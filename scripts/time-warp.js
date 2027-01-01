@@ -1,4 +1,4 @@
-// scripts/time-warp.js: makes time seem to pass, so a playtest doesn't have to wait 8 hours.
+// scripts/time-warp.js: makes time seem to pass, so a playtest doesn't have to wait 12 hours.
 //
 //   npm run warp -- 4              pretend 4 hours went by, on your own computer
 //   npm run warp -- 4 --remote     the same in the live database, for EVERY player
@@ -16,7 +16,7 @@ const ms = Math.round(hours * 3_600_000);
 const shift = (table, columns) => `UPDATE ${table} SET ${columns.map((c) => `${c} = ${c} - ${ms}`).join(", ")};`;
 
 runSql([
-  shift("players", ["activity_since", "started_at", "settled_at", "seen_at", "created_at"]),
+  shift("players", ["activity_since", "started_at", "settled_at", "seen_at", "created_at", "oil_until", "counted_at"]),
   shift("lamp_fills", ["lit_at", "ends_at"]),
   shift("dojo_log", ["at"]),
 ].join(" "), { remote: process.argv.includes("--remote") });

@@ -19,7 +19,7 @@ import guest from "./3-guest.png";
 import arrival from "./3.png";
 import training from "./4.png";
 import belts from "./5.png";
-import dark from "./6.png";
+import drained from "./6.png";
 import fork from "./7.png";
 import sign from "./sign.png";
 
@@ -27,6 +27,7 @@ const SIZE = { width: 216, height: 205, left: 11, top: 3 }; // the pictures, and
 const ROOM = 194; // the square of it that always shows
 const BEAT = 0.8;
 const FRAME_MS = 50;
+const LITTLE = 0.12; // what the cat leaves in the lamp: one of the six panes, and not all of that
 
 const scene = (activityId, more) => ({ activityId, word: ACTIVITIES[activityId].kanji, season: "winter", belt: "white", oil: 1, ...more });
 
@@ -39,7 +40,7 @@ const SHOTS = [
   { pictures: [[0, guest]], calm: [[0, arrival]], clock: 16.3, room: () => scene("meditation", { season: "summer", away: true }) },
   { calm: [[0, training]], room: (t) => scene(t < 1.6 ? "meditation" : t < 4 ? "martial_arts" : "tea_ceremony") },
   { calm: [[0, belts]], room: (t) => scene("martial_arts", { belt: BELTS[Math.min(BELTS.length - 1, Math.floor(t / BEAT))].id }) },
-  { calm: [[0, dark]], room: (t) => scene("meditation", t < 2 ? {} : { oil: null, blownOut: true }) },
+  { calm: [[0, drained]], room: (t) => scene("meditation", t < 2 ? {} : { oil: LITTLE, drained: true }) },
   { pictures: [[0, fork]], calm: [[0, fork]], over: kidsAndLight },
   { pictures: [[0, sign]], calm: [[0, sign]], over: flicker },
 ];
@@ -57,10 +58,10 @@ const HOP = [0, 1, 2, 2, 1, 0, 0, 0]; // over one beat
 const KIDS = { at: [41, 55, 69], top: 78, width: 12, height: 19, gap: 53 }; // gap: a column of bare steps between two of them
 const LIGHT = { x: 197, y: 71 };
 
-/** The kids jump when it says "Sensei", and the light out on the water pulses when it says "Ronin". */
+/** The light out on the water pulses while it's about the ronin, and the kids jump when it says "sensei". */
 function kidsAndLight(g, t, picture) {
-  const [, [sensei], [ronin]] = STORY[6].says;
-  if (t >= sensei && t < ronin) {
+  const [[leaves], , [sensei]] = STORY[6].says;
+  if (t >= sensei) {
     KIDS.at.forEach((x, i) => {
       const up = HOP[Math.floor(((t - sensei + i * 0.1) % BEAT) / BEAT * HOP.length)];
       if (!up) return;
@@ -69,8 +70,8 @@ function kidsAndLight(g, t, picture) {
       g.drawImage(picture, gap, top + height - up, 1, up, x, top + height - up, width, up);
     });
   }
-  if (t >= ronin) {
-    const pulse = 0.5 - 0.5 * Math.cos(((t - ronin) / (BEAT * 2)) * 2 * Math.PI);
+  if (t >= leaves && t < sensei) {
+    const pulse = 0.5 - 0.5 * Math.cos(((t - leaves) / (BEAT * 2)) * 2 * Math.PI);
     for (const [reach, strength] of [[13, 0.1], [9, 0.16], [5, 0.3], [2, 0.8]]) {
       g.fillStyle = `rgba(255, 196, 104, ${(strength * Math.round(pulse * 4) / 4).toFixed(3)})`;
       for (let y = -reach; y <= reach; y += 1) {

@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
-import { duration } from "../shared/format.js";
+import { duration, hours } from "../shared/format.js";
 import { describe, seasonAt } from "../shared/rules.js";
 import { Gate } from "./components/Gate.jsx";
 import { Intro } from "./components/Intro.jsx";
 import { List } from "./components/List.jsx";
 import { Log } from "./components/Log.jsx";
 import { Music } from "./components/Music.jsx";
-import { ConfirmRefill, Credits, Recap, Welcome } from "./components/Notes.jsx";
+import { Credits, Recap, Welcome } from "./components/Notes.jsx";
 import { Notice } from "./components/Notice.jsx";
 import { Plates } from "./components/Plates.jsx";
 import { Scrolls } from "./components/Scrolls.jsx";
@@ -38,16 +38,14 @@ export function App() {
 
 function Dojo({ playerKey, onKey }) {
   const { view, dojo } = useDojo(playerKey);
-  const [welcomed, setWelcomed] = useState(false);
-  const [refilling, setRefilling] = useState(false);
   const [credits, setCredits] = useState(false);
   const [sawIntro, setSawIntro] = useState(readIntro);
   const [replaying, setReplaying] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const summary = view.state && describe(view.state, view.now);
-  const music = useMusic(summary?.activityId, Boolean(summary?.lamp));
-  const timeLeft = summary?.lamp ? duration(summary.lamp.burnsUntil - view.now) : null;
+  const music = useMusic(summary?.activityId, summary?.oil.leftMs > 0);
+  const timeLeft = summary?.oil.leftMs > 0 ? hours(summary.oil.leftMs) : null;
   useEffect(() => { document.title = timeLeft ? `${timeLeft} · Road to Sensei` : "Road to Sensei"; }, [timeLeft]);
 
   if (view.locked) return <Gate reason={view.locked} onKey={onKey} />;
@@ -61,7 +59,7 @@ function Dojo({ playerKey, onKey }) {
     );
   }
 
-  /** One server action at a time, so a double tap can't use two flasks. */
+  /** One server action at a time, so a double tap can't send the cat twice. */
   async function whileBusy(action) {
     setBusy(true);
     try {
@@ -71,27 +69,24 @@ function Dojo({ playerKey, onKey }) {
     }
   }
 
-  const isNew = view.player.isNew && !summary.lamp && view.online;
   return (
     <main className="dojo">
       <PixelScene
-        activityId={summary.activityId} lamp={summary.lamp} season={seasonAt(view.now)} now={view.now}
+        activityId={summary.activityId} oil={summary.oil} season={seasonAt(view.now)}
         asleep={summary.asleep} belt={summary.belt}
       >
         <Music music={music} />
       </PixelScene>
       <div className="panel">
         <Standing name={view.player.name} summary={summary} />
-        <Lamp
-          summary={summary} now={view.now} busy={busy}
-          onLight={() => (summary.lamp ? setRefilling(true) : whileBusy(dojo.lightLamp()))}
-        />
+        <Lamp summary={summary} now={view.now} busy={busy} onFill={() => whileBusy(dojo.fillLamp())} />
         <Scrolls summary={summary} onChoose={(id) => dojo.switchActivity(id)} />
         <List summary={summary} now={view.now} onChange={(list) => dojo.setList(list)} />
         <Plates
-          me={{ id: view.player.id, name: view.player.name, level: summary.level, rank: summary.rank.name, lamp: summary.lamp }}
-          players={view.players} blowOutsLeft={summary.blowOutsLeft} now={view.now} busy={busy}
-          onBlowOut={(targetId, message) => whileBusy(dojo.blowOut(targetId, message))}
+          me={{ id: view.player.id, name: view.player.name, level: summary.level, rank: summary.rank.name }}
+          summary={summary} players={view.players} now={view.now} busy={busy}
+          onPour={(targetId, message) => whileBusy(dojo.pourFor(targetId, message))}
+          onDrain={(targetId, message) => whileBusy(dojo.drain(targetId, message))}
         />
         <Log log={view.log} now={view.now} onOlder={dojo.loadOlderLog} />
         <Connection view={view} onRetry={dojo.retry} />
@@ -102,19 +97,13 @@ function Dojo({ playerKey, onKey }) {
       </div>
 
       {view.recap && <Recap recap={view.recap} onClose={dojo.dismissRecap} />}
-      {((isNew && !sawIntro && !view.recap) || replaying) && (
+      {((view.newcomer && !sawIntro) || replaying) && (
         <Intro
           music={music} ask={!replaying}
           onClose={() => { storeIntro(); setSawIntro(true); setReplaying(false); }}
         />
       )}
-      {isNew && sawIntro && !welcomed && !view.recap && !replaying && <Welcome name={view.player.name} onClose={() => setWelcomed(true)} />}
-      {refilling && summary.lamp && (
-        <ConfirmRefill
-          lamp={summary.lamp} flasksLeft={summary.flasksLeft} now={view.now} onClose={() => setRefilling(false)}
-          onConfirm={() => { setRefilling(false); whileBusy(dojo.lightLamp(summary.lamp.litAt)); }}
-        />
-      )}
+      {view.newcomer && sawIntro && !replaying && <Welcome name={view.player.name} onClose={dojo.dismissWelcome} />}
       {credits && <Credits onClose={() => setCredits(false)} />}
       {view.notice && <Notice notice={view.notice} onClose={dojo.dismissNotice} />}
     </main>
@@ -125,7 +114,7 @@ function Connection({ view, onRetry }) {
   if (view.online === false) {
     return (
       <footer className="connection" data-online="false">
-        <p>Offline. You keep training here, and the dojo catches up when you&apos;re back. Lighting your lamp has to wait.</p>
+        <p>Offline. You keep training here, and the dojo catches up when you&apos;re back. Filling your lamp has to wait.</p>
         <button type="button" className="quiet" onClick={onRetry}>Try now</button>
       </footer>
     );

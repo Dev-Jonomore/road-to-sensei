@@ -1,5 +1,5 @@
 // worker/discord/rest.js: calls to Discord. The only file that reads the bot token.
-import { linkMessage, blownOutAlert } from "./render.js";
+import { lampAlert, linkMessage } from "./render.js";
 
 const USER_AGENT = "DiscordBot (https://developers.cloudflare.com/workers, 1.0)";
 
@@ -15,13 +15,13 @@ export async function sendLink(env, userId, link, intro) {
 }
 
 /**
- * Tells a player their lamp was blown out, if they asked for that with /alerts.
+ * Tells a player that someone was at their lamp, if they asked for that with /alerts.
  * @param target their row from the players table
  */
-export async function alertBlownOut(env, target, blowerName, hit) {
+export async function alertAboutLamp(env, target, actorName, deed) {
   if (!target.dm_alerts || target.kind === "bot") return; // Discord doesn't let bots DM bots
   try {
-    await sendDirectMessage(env, target.id, blownOutAlert(blowerName, hit));
+    await sendDirectMessage(env, target.id, lampAlert(actorName, deed));
   } catch (error) {
     console.warn("Couldn't send an alert", error.message); // the recap tells them anyway
   }

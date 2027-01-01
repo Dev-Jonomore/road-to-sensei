@@ -4,10 +4,16 @@ import { GameError, badRequest } from "./errors.js";
 import * as game from "./game.js";
 import { authenticate } from "./keys.js";
 import {
-  parseBoolean, parseChanges, parseLampId, parseList, parseMessage, parsePlayerId, parseReportedProgress,
+  parseBoolean, parseChanges, parseList, parseMessage, parsePlayerId, parseReportedProgress,
 } from "./validate.js";
 
 const MAX_BODY_LENGTH = 16_384;
+
+const fill = ({ env, playerId, body }) => game.fillLamp(env, playerId, { seen: parseBoolean(body.seen, "seen") });
+const touch = (deed) => ({ env, ctx, playerId, body }) => deed(env, ctx, playerId, parsePlayerId(body.targetId), {
+  message: parseMessage(body.message),
+  seen: parseBoolean(body.seen, "seen"),
+});
 
 // Each handler gets { env, ctx, playerId, body, query } and returns the JSON to send.
 const ROUTES = {
@@ -24,15 +30,12 @@ const ROUTES = {
     const list = parseList(body.list);
     return game.changeList(env, playerId, () => list, { seen: parseBoolean(body.seen, "seen") });
   },
-  "POST /api/lamp": ({ env, playerId, body }) => game.lightLamp(env, playerId, {
-    refill: parseLampId(body.refill),
-    seen: parseBoolean(body.seen, "seen"),
-  }),
-  "POST /api/blow-out": ({ env, ctx, playerId, body }) =>
-    game.blowOut(env, ctx, playerId, parsePlayerId(body.targetId), {
-      message: parseMessage(body.message),
-      seen: parseBoolean(body.seen, "seen"),
-    }),
+  "POST /api/fill": fill,
+  "POST /api/pour": touch(game.pourFor),
+  "POST /api/drain": touch(game.drain),
+  // What these were called before rules 3.0.0, for bot players that haven't caught up.
+  "POST /api/lamp": fill,
+  "POST /api/blow-out": touch(game.drain),
   "GET /api/players": ({ env, playerId }) => game.listPlayers(env, playerId),
   "GET /api/log": ({ env, query }) => game.getLog(env, { before: parseCursor(query.get("before")) }),
 };
@@ -58,10 +61,10 @@ export async function handleApi(request, env, ctx) {
 }
 
 function describeRules() {
-  const { RULES_VERSION, TIMING, SYNC, LAMP, LIST, BLOW_OUT, PROGRESSION, RANKS, BELTS, ACTIVITIES } = rules;
+  const { RULES_VERSION, TIMING, SYNC, LAMP, LIST, FRIENDS, PROGRESSION, RANKS, BELTS, ACTIVITIES } = rules;
   return {
     rulesVersion: RULES_VERSION, serverTime: Date.now(), activities: ACTIVITIES, ranks: RANKS, belts: BELTS,
-    lamp: LAMP, list: LIST, blowOut: BLOW_OUT, progression: PROGRESSION, timing: TIMING, sync: SYNC,
+    lamp: LAMP, list: LIST, friends: FRIENDS, progression: PROGRESSION, timing: TIMING, sync: SYNC,
   };
 }
 

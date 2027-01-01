@@ -1,5 +1,5 @@
 // src/components/Notes.jsx: the paper notes that open over the page.
-import { GOAL, activityName, amount, duration, flaskCost } from "../../shared/format.js";
+import { GOAL, activityName, amount, duration, lampDeed } from "../../shared/format.js";
 import { ACTIVITIES, LAMP } from "../../shared/rules.js";
 import { Dialog } from "./Dialog.jsx";
 
@@ -13,26 +13,25 @@ export function Recap({ recap, onClose }) {
           {earned.map(([id, n]) => <li key={id}><span>{activityName(id)}</span><b>+{amount(n)}</b></li>)}
         </ul>
       ) : <p>No training happened.</p>}
-      {recap.blowOuts.map((hit) => <Hit key={hit.at} hit={hit} />)}
-      {recap.blowOuts.length === 0 && earned.length > 0 && <p>Nobody touched your lamp.</p>}
+      {recap.lamp.map((news) => <LampNews key={`${news.at} ${news.by.id}`} news={news} />)}
+      {recap.lamp.length === 0 && earned.length > 0 && <p>Nobody touched your lamp.</p>}
       <div className="choices"><button type="button" className="primary" onClick={onClose}>Back to training</button></div>
     </Dialog>
   );
 }
 
-/** Someone blew out your lamp: who, what it cost, their note, and what you kept. */
-export function Hit({ hit }) {
+/** What someone did to your lamp: who, how much, their note, and why you noticed nothing. */
+export function LampNews({ news }) {
   return (
     <div className="hit">
-      <p><b>{hit.by.name}</b> blew out your lamp with {duration(hit.forfeitedMs)} of oil left.</p>
-      {hit.message && <q>{hit.message}</q>}
-      <p>{ACTIVITIES[hit.activityId]?.blownOut}</p>
+      <p><b>{news.by.name}</b> {lampDeed(news, "your")}</p>
+      {news.message && <q>{news.message}</q>}
+      {news.kind === "drained" && <p>{ACTIVITIES[news.activityId]?.distracted}</p>}
     </div>
   );
 }
 
 export function Welcome({ name, onClose }) {
-  const oil = LAMP.OILS[0];
   return (
     <Dialog title={`Welcome to the dojo, ${name}`} onClose={onClose}>
       <p>{GOAL}</p>
@@ -42,30 +41,15 @@ export function Welcome({ name, onClose }) {
           closed, too.
         </li>
         <li>
-          <b>Light your lamp.</b> You train twice as fast while it burns. A flask of midnight oil lasts{" "}
-          {duration(oil.burnMs)}, and you get {LAMP.FLASKS_PER_DAY} a day.
+          <b>Keep your lamp filled.</b> You train twice as fast while there&apos;s oil in it. It&apos;s full now, which
+          lasts {duration(LAMP.TANKS[0].holdsMs)}.
         </li>
         <li>
-          <b>Watch its panes.</b> A full lamp burns too strong to blow out. Once half the panes are dark, someone can.
-          You&apos;d lose the oil that&apos;s left, never what you&apos;ve earned. You can do the same to them.
+          <b>Visit your friends&apos; lamps.</b> Pour some of your oil in, or send the cat to drain it. That only ever costs
+          time, never what anyone has earned. They can do the same to you.
         </li>
       </ol>
       <div className="choices"><button type="button" className="primary" onClick={onClose}>Step inside</button></div>
-    </Dialog>
-  );
-}
-
-export function ConfirmRefill({ lamp, flasksLeft, now, onClose, onConfirm }) {
-  return (
-    <Dialog title="Refill it now?" onClose={onClose}>
-      <p>
-        Your lamp still has {duration(Math.max(0, lamp.burnsUntil - now))} of oil, and it only holds one flask.
-        Refilling now wastes what&apos;s left and {flaskCost(flasksLeft)}.
-      </p>
-      <div className="choices">
-        <button type="button" className="primary" onClick={onConfirm}>Refill it</button>
-        <button type="button" className="quiet" onClick={onClose}>Keep it burning</button>
-      </div>
     </Dialog>
   );
 }

@@ -49,21 +49,14 @@ export function parsePlayerId(value) {
   return value;
 }
 
-/** litAt of the lit lamp the player means to refill, or null. */
-export function parseLampId(value) {
-  if (value === undefined || value === null) return null;
-  if (!Number.isSafeInteger(value)) throw badRequest("refill must be the litAt of your lamp as it is now.");
-  return value;
-}
-
-/** A one-line note left with a blown-out lamp. */
+/** A one-line note left at someone's lamp. */
 export function parseMessage(value) {
   if (value === undefined || value === null) return "";
   if (typeof value !== "string") throw badRequest("message must be text.");
   // Line breaks, control characters and text-direction overrides could garble someone's screen.
   const text = value.replace(/[\s\p{Cc}\u202a-\u202e\u2066-\u2069]+/gu, " ").trim();
-  if ([...text].length > rules.BLOW_OUT.MESSAGE_MAX_LENGTH) {
-    throw badRequest(`Keep the message to ${rules.BLOW_OUT.MESSAGE_MAX_LENGTH} characters.`);
+  if ([...text].length > rules.FRIENDS.MESSAGE_MAX_LENGTH) {
+    throw badRequest(`Keep the message to ${rules.FRIENDS.MESSAGE_MAX_LENGTH} characters.`);
   }
   return text;
 }

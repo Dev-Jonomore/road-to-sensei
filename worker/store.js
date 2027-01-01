@@ -2,72 +2,49 @@
 // and back. Nothing here decides a rule.
 import * as rules from "../shared/rules.js";
 
+// Players who haven't been saved since 0003_oil.sql still have their oil in lamp_fills.
+const OLD_LAMP = "CASE WHEN p.oil_until IS NULL THEN (SELECT MAX(ends_at) FROM lamp_fills WHERE player_id = p.id) END AS old_lamp_until";
+
 /**
  * Loads one player, or null.
- * @returns {{ row, state, seenProgress, blowOuts } | null} state is as of the last save, so run it
+ * @returns {{ row, state, seenProgress, lampNews } | null} state is as of the last save, so run it
  *   through the rules before showing it.
  */
-export async function loadPlayer(db, id, now) {
-  const today = rules.dayStart(now);
-  const [players, progress, fills, used, blowOuts] = await db.batch([
-    db.prepare(
-      `SELECT p.*, EXISTS (SELECT 1 FROM lamp_fills WHERE player_id = p.id) AS has_lit
-       FROM players p WHERE p.id = ?1`,
-    ).bind(id),
+export async function loadPlayer(db, id) {
+  const [players, progress, news] = await db.batch([
+    db.prepare(`SELECT p.*, ${OLD_LAMP} FROM players p WHERE p.id = ?1`).bind(id),
     db.prepare("SELECT * FROM activity_progress WHERE player_id = ?1").bind(id),
-    // Today's flasks, plus any that ended since the last save and still has training to credit.
+    // What others did to this player's lamp that they haven't seen yet, for the recap.
     db.prepare(
-      `SELECT f.* FROM lamp_fills f JOIN players p ON p.id = f.player_id
-       WHERE f.player_id = ?1 AND f.ends_at >= MIN(?2, p.settled_at)`,
-    ).bind(id, today),
-    db.prepare("SELECT COUNT(*) AS n FROM lamp_fills WHERE blown_out_by = ?1 AND ends_at >= ?2")
-      .bind(id, today),
-    // Not yet seen by this player, for the recap.
-    db.prepare(
-      `SELECT l.at, l.detail, a.id AS actor_id, a.name AS actor_name
+      `SELECT l.at, l.kind, l.detail, a.id AS actor_id, a.name AS actor_name
        FROM dojo_log l JOIN players p ON p.id = l.target_id JOIN players a ON a.id = l.actor_id
-       WHERE l.target_id = ?1 AND l.kind = 'blew_out' AND l.at > p.seen_at
-       ORDER BY l.at`,
+       WHERE l.target_id = ?1 AND l.kind IN ('drained', 'helped') AND l.at > p.seen_at
+       ORDER BY l.at, l.id`,
     ).bind(id),
   ]);
   const row = players.results[0];
   if (!row) return null;
   return {
     row,
-    state: toState(row, progress.results, fills.results, used.results[0].n, now),
+    state: toState(row, progress.results),
     seenProgress: Object.fromEntries(progress.results.map((p) => [p.activity_id, p.seen_progress])),
-    blowOuts: blowOuts.results.map(({ at, detail, actor_id, actor_name }) => ({
-      at, by: { id: actor_id, name: actor_name }, ...JSON.parse(detail),
+    lampNews: news.results.map(({ at, kind, detail, actor_id, actor_name }) => ({
+      at, kind, by: { id: actor_id, name: actor_name }, ...JSON.parse(detail),
     })),
   };
 }
 
-/** Everyone, for the list of who can be blown out. @returns {{ row, state }[]} */
-export async function loadPlayers(db, now) {
-  const today = rules.dayStart(now);
-  const [players, progress, fills] = await db.batch([
-    db.prepare("SELECT * FROM players ORDER BY name COLLATE NOCASE, id"),
+/** Everyone, for the list of who's in the dojo. @returns {{ row, state }[]} */
+export async function loadPlayers(db) {
+  const [players, progress] = await db.batch([
+    db.prepare(`SELECT p.*, ${OLD_LAMP} FROM players p ORDER BY p.name COLLATE NOCASE, p.id`),
     db.prepare("SELECT * FROM activity_progress"),
-    // CROSS JOIN makes SQLite go player by player. Left to choose, it reads every flask ever used,
-    // which would use up D1's free daily reads within months.
-    db.prepare(
-      `SELECT f.* FROM players p
-       CROSS JOIN lamp_fills f ON f.player_id = p.id AND f.ends_at >= MIN(?1, p.settled_at)`,
-    ).bind(today),
   ]);
   const progressOf = Map.groupBy(progress.results, (p) => p.player_id);
-  const fillsOf = Map.groupBy(fills.results, (f) => f.player_id);
-  return players.results.map((row) => ({
-    row,
-    state: toState(row, progressOf.get(row.id) ?? [], fillsOf.get(row.id) ?? [], 0, now),
-  }));
+  return players.results.map((row) => ({ row, state: toState(row, progressOf.get(row.id) ?? []) }));
 }
 
-function toState(row, progress, fills, blowOutsUsed, now) {
-  const today = rules.dayStart(now);
-  // At most one: lighting the lamp settles everything before it. If someone blew it out, ends_at is
-  // that moment, so settle() credits exactly up to there.
-  const unsettled = fills.find((f) => f.ends_at > row.settled_at);
+function toState(row, progress) {
   return {
     ...rules.createState(row.settled_at),
     list: listOf(row),
@@ -75,20 +52,8 @@ function toState(row, progress, fills, blowOutsUsed, now) {
     startedAt: row.started_at,
     finished: row.finished,
     progress: Object.fromEntries(progress.map((p) => [p.activity_id, p.progress])),
-    lamp: unsettled
-      ? {
-        oilId: unsettled.oil_id,
-        multiplier: unsettled.multiplier,
-        litAt: unsettled.lit_at,
-        burnsUntil: unsettled.ends_at,
-      }
-      : null,
-    today: {
-      day: rules.dayIndex(now),
-      flasksUsed: fills.filter((f) => f.lit_at >= today).length,
-      blowOutsUsed,
-      blowOutsReceived: fills.filter((f) => f.cut_short === "blown_out" && f.ends_at >= today).length,
-    },
+    oilUntil: row.oil_until ?? row.old_lamp_until ?? 0,
+    today: { at: row.counted_at, pouredMs: row.poured_ms, drains: row.drains },
   };
 }
 
@@ -109,11 +74,12 @@ export function saveStatements(db, player, after, { now, seen = false }) {
     db.prepare(
       `UPDATE players SET rev = CASE WHEN rev = ?2 THEN rev + 1 ELSE 0 END,
          activity_id = ?3, list = ?4, activity_since = ?5, started_at = ?6, finished = ?7,
-         settled_at = ?8, seen_at = ?9
+         settled_at = ?8, seen_at = ?9, oil_until = ?10, counted_at = ?11, poured_ms = ?12, drains = ?13
        WHERE id = ?1`,
     ).bind(
       row.id, row.rev, after.list[0], JSON.stringify(after.list), after.listSince, after.startedAt, after.finished,
       after.settledAt, seen ? now : row.seen_at,
+      after.oilUntil, after.today.at, after.today.pouredMs, after.today.drains,
     ),
   ];
 
@@ -128,21 +94,6 @@ export function saveStatements(db, player, after, { now, seen = false }) {
     ).bind(row.id, activityId, progress, seenNow));
   }
 
-  if (after.lamp && after.lamp.litAt !== before.lamp?.litAt) {
-    if (before.lamp) {
-      // Does nothing if it had already run dry.
-      statements.push(db.prepare(
-        `UPDATE lamp_fills SET ends_at = ?3, cut_short = 'refilled'
-         WHERE player_id = ?1 AND lit_at = ?2 AND ends_at > ?3`,
-      ).bind(row.id, before.lamp.litAt, now));
-    }
-    const { litAt, burnsUntil, oilId, multiplier } = after.lamp;
-    statements.push(db.prepare(
-      `INSERT INTO lamp_fills (player_id, lit_at, ends_at, oil_id, multiplier)
-       VALUES (?1, ?2, ?3, ?4, ?5)`,
-    ).bind(row.id, litAt, burnsUntil, oilId, multiplier));
-  }
-
   const rank = rules.rankOf(after);
   if (rank.id !== rules.rankOf(before).id) {
     statements.push(logStatement(db, { at: now, kind: "ranked_up", actorId: row.id, detail: { rankId: rank.id } }));
@@ -150,18 +101,9 @@ export function saveStatements(db, player, after, { now, seen = false }) {
   return statements;
 }
 
-/** Puts out another player's lamp. Undoes the whole batch if it changed since it was read. */
-export function blowOutStatement(db, { targetId, lamp, blowerId, now }) {
-  return db.prepare(
-    `UPDATE lamp_fills SET ends_at = CASE WHEN ends_at = ?3 THEN ?4 ELSE 0 END,
-       cut_short = 'blown_out', blown_out_by = ?5
-     WHERE player_id = ?1 AND lit_at = ?2`,
-  ).bind(targetId, lamp.litAt, lamp.burnsUntil, now, blowerId);
-}
-
 /** True if a batch was undone because someone else saved first. Reload and try again. */
 export function isStale(error) {
-  return /stale_rev|stale_lamp/.test(String(error?.message));
+  return /stale_rev/.test(String(error?.message));
 }
 
 export function logStatement(db, { at, kind, actorId, targetId = null, detail = {} }) {
@@ -193,9 +135,9 @@ export async function savePlayer(db, { id, kind, name }, now) {
   const [added] = await db.batch([
     db.prepare(
       `INSERT INTO players
-         (id, kind, name, activity_id, list, activity_since, started_at, settled_at, seen_at, created_at)
-       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?6, ?6, ?6, ?6) ON CONFLICT (id) DO NOTHING`,
-    ).bind(id, kind, name, fresh.list[0], JSON.stringify(fresh.list), now),
+         (id, kind, name, activity_id, list, activity_since, started_at, settled_at, seen_at, created_at, oil_until)
+       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?6, ?6, ?6, ?6, ?7) ON CONFLICT (id) DO NOTHING`,
+    ).bind(id, kind, name, fresh.list[0], JSON.stringify(fresh.list), now, fresh.oilUntil),
     // changes() is 1 only if the insert above added someone.
     db.prepare("INSERT INTO dojo_log (at, kind, actor_id) SELECT ?2, 'joined', ?1 WHERE changes() = 1")
       .bind(id, now),

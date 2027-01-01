@@ -19,28 +19,15 @@ const REFUSALS = {
   LIST_EMPTY: "Leave at least one thing on your list.",
   LIST_REPEATS: "Each thing can be on your list once.",
   LIST_TOO_LONG: "Your belt doesn't fit that many things yet.",
-  UNKNOWN_OIL: "There's no oil by that name.",
-  OIL_LOCKED: "You haven't unlocked that oil yet.",
-  ALREADY_BURNING: "Your lamp is still burning.",
-  LAMP_CHANGED: "Your lamp has changed since then. Here's where things stand now.",
-  NO_OIL_LEFT: "You've used all of today's oil.",
-  NO_USES_LEFT: "You've already blown out someone's lamp today.",
-  LAMP_NOT_LIT: "Their lamp is already out.",
-  LAMP_TOO_FULL: "Their lamp is still burning too strong to blow out.",
-  TARGET_ALREADY_HIT: "Someone already blew out their lamp today.",
+  LAMP_FULL: "Your lamp is full.",
+  THEIR_LAMP_FULL: "Their lamp is full.",
+  THEIR_LAMP_EMPTY: "There's no oil left in their lamp.",
+  NO_OIL_LEFT: "You've poured all of today's oil.",
+  CAT_IS_FULL: "Your cat has had three lamps today, and it's full.",
 };
 
-/**
- * Turns a refusal code from shared/rules.js into an error the player can read.
- * @param lamp the lamp the refusal is about, if it's lit
- */
-export function refusal(code, now, lamp = null) {
-  const retryAt = {
-    ALREADY_BURNING: lamp?.burnsUntil,
-    LAMP_TOO_FULL: lamp && rules.safeUntil(lamp),
-    NO_OIL_LEFT: rules.nextDayAt(now),
-    NO_USES_LEFT: rules.nextDayAt(now),
-    TARGET_ALREADY_HIT: rules.nextDayAt(now),
-  }[code];
+/** Turns a refusal code from shared/rules.js into an error the player can read. */
+export function refusal(code, now) {
+  const retryAt = ["NO_OIL_LEFT", "CAT_IS_FULL"].includes(code) ? rules.nextDayAt(now) : null;
   return new GameError(409, code, REFUSALS[code] ?? "You can't do that right now.", retryAt ? { retryAt } : {});
 }

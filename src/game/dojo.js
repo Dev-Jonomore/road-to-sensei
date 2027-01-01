@@ -28,7 +28,8 @@ export function createDojo(key) {
     players: [],
     log: null,           // { entries, nextBefore }
     recap: null,         // open until dismissed
-    notice: null,        // { text, note, retryAt }
+    newcomer: false,     // true on the very first visit, until the welcome note is closed
+    notice: null,        // { text, retryAt } or { news }, something that was done to the lamp
     online: null,        // null until the first answer
     syncedAt: save?.syncedAt ?? null,
     locked: null,        // why the key was refused
@@ -43,6 +44,9 @@ export function createDojo(key) {
     const now = clock.now();
     return rules.replayChanges(base, changes.map(({ list, at }) => ({ list, agoMs: now - at })), now);
   }
+
+  /** Whether the player sees what an answer says. While a note covers the page, it waits. */
+  const isLooking = () => !view.recap && !view.newcomer;
 
   const tick = () => base && show({ now: clock.now(), state: predict() });
 
@@ -118,9 +122,10 @@ export function createDojo(key) {
     const answer = await sync();
     if (!answer) return;
     refreshDojo();
-    if (view.recap) return; // still open from last time
+    if (!isLooking()) return; // a note is still open from last time
     // Someone new hasn't missed anything yet, and gets the welcome note instead.
-    if (!answer.player.isNew && rules.isRecapDue(answer.state, answer.recap, answer.serverTime)) {
+    if (answer.player.isNew) show({ newcomer: true });
+    else if (rules.isRecapDue(answer.state, answer.recap, answer.serverTime)) {
       show({ recap: { ...answer.recap, until: answer.serverTime }, notice: null });
     } else {
       sync({ seen: true });
@@ -128,18 +133,18 @@ export function createDojo(key) {
   }
 
   async function routineSync() {
-    const answer = await sync({ seen: !view.recap });
+    const answer = await sync({ seen: isLooking() });
     if (!answer) return;
     refreshDojo();
-    noticeHits(answer);
+    noticeLamp(answer);
     // A new version was deployed. Everything is saved by now, so pick it up quietly.
-    if (answer.version !== version && !view.recap && !document.querySelector("dialog[open]")) window.location.reload();
+    if (answer.version !== version && isLooking() && !document.querySelector("dialog[open]")) window.location.reload();
   }
 
-  /** Mentions a blow-out that happened while the player was here. */
-  function noticeHits({ recap }, since = 0) {
-    const hit = recap.blowOuts.findLast((blowOut) => blowOut.at > since);
-    if (hit && !view.recap) show({ notice: { hit } });
+  /** Mentions what someone did to the lamp while the player was here. */
+  function noticeLamp({ recap }, since = 0) {
+    const news = recap.lamp.findLast(({ at }) => at > since);
+    if (news && isLooking()) show({ notice: { news } });
   }
 
   /** Who else is here and what's been happening. */
@@ -155,10 +160,10 @@ export function createDojo(key) {
   /** Anything that needs the server's say-so right now. */
   async function act(path, body) {
     if (changes.length > 0) await sync(); // so earlier choices count first
-    const answer = await attempt(() => request(key, "POST", path, { body: { ...body, seen: !view.recap } }));
+    const answer = await attempt(() => request(key, "POST", path, { body: { ...body, seen: isLooking() } }));
     if (answer) {
       accept(answer);
-      noticeHits(answer);
+      noticeLamp(answer);
     } else if (view.locked) {
       return null;
     } else if (view.online) {
@@ -228,15 +233,15 @@ export function createDojo(key) {
       changes = [...changes, { list, at: clock.now() }].slice(-rules.SYNC.MAX_CHANGES);
       tick();
       persist();
-      sync({ seen: !view.recap });
+      sync({ seen: isLooking() });
     },
     /** Does this now, and the rest of the list after it. */
     switchActivity(activityId) {
       if (activityId !== view.state.list[0]) this.setList(rules.setActivity(view.state, activityId, clock.now()).state.list);
     },
-    /** @param refill litAt of the lamp as it is now, to refill it while it's still burning */
-    lightLamp: (refill = null) => act("/api/lamp", { refill }),
-    blowOut: (targetId, message) => act("/api/blow-out", { targetId, message }),
+    fillLamp: () => act("/api/fill", {}),
+    pourFor: (targetId, message) => act("/api/pour", { targetId, message }),
+    drain: (targetId, message) => act("/api/drain", { targetId, message }),
     async loadOlderLog() {
       const older = await attempt(() => request(key, "GET", `/api/log?before=${view.log.nextBefore}`));
       if (older) show({ log: { ...older, entries: [...view.log.entries, ...older.entries] } });
@@ -245,7 +250,13 @@ export function createDojo(key) {
       const { until } = view.recap;
       show({ recap: null });
       const answer = await sync({ seen: true });
-      if (answer) noticeHits(answer, until);
+      if (answer) noticeLamp(answer, until);
+    },
+    /** The welcome note was read. Only now does the first visit count as seen. */
+    async dismissWelcome() {
+      show({ newcomer: false });
+      const answer = await sync({ seen: true });
+      if (answer) noticeLamp(answer);
     },
     dismissNotice: () => show({ notice: null }),
     retry: arrive,

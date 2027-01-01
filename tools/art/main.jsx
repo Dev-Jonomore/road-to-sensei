@@ -23,21 +23,20 @@ const SCREENS = [
 function ArtDesk() {
   const [activityId, setActivityId] = useState(Object.keys(ACTIVITIES)[0]);
   const [season, setSeason] = useState("winter");
-  const [left, setLeft] = useState(60); // percent of the oil that's left; 0 is out
+  const [left, setLeft] = useState(60); // percent of the oil that's left
+  const [until, setUntil] = useState(0); // a drop in this means somebody's cat was there
   const [belt, setBelt] = useState("white");
   const [asleep, setAsleep] = useState(false);
   const [drawn, setDrawn] = useState(false); // the earlier scene, drawn as SVG; guides and Save as SVG are for that one
   const [guides, setGuides] = useState(false);
   const first = useRef(null);
 
-  const lamp = { litAt: 0, burnsUntil: LAMP.OILS[0].burnMs };
   const View = drawn ? Scene : PixelScene;
   const scene = {
     season,
     belt,
     asleep,
-    lamp: left > 0 ? lamp : null,
-    now: lamp.burnsUntil * (1 - left / 100),
+    oil: { share: left / 100, until },
   };
 
   return (
@@ -49,9 +48,10 @@ function ArtDesk() {
         <Choice label="Activity" value={activityId} onChange={setActivityId} options={Object.keys(ACTIVITIES)} />
         <Choice label="Season" value={season} onChange={setSeason} options={SEASONS} />
         <label>
-          {left > 0 ? `Lamp: ${((left / 100) * (lamp.burnsUntil / HOUR)).toFixed(1)}h of oil left` : "Lamp: out"}
+          {left > 0 ? `Lamp: ${((left / 100) * (LAMP.TANKS[0].holdsMs / HOUR)).toFixed(1)}h of oil left` : "Lamp: no oil left"}
           <input type="range" min="0" max="100" value={left} onChange={(event) => setLeft(Number(event.target.value))} />
         </label>
+        <button type="button" className="quiet" disabled={drawn} onClick={() => { setLeft(Math.max(0, left - 17)); setUntil(until - HOUR); }}>Send the cat</button>
         <Choice label="Belt" value={belt} onChange={setBelt} options={Object.keys(BELTS)} />
         <label className="check">
           <input type="checkbox" checked={asleep} onChange={(event) => setAsleep(event.target.checked)} />

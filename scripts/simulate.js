@@ -5,44 +5,34 @@ import * as rules from "../shared/rules.js";
 
 const DAYS = 90;
 const SEED = Number(process.argv[2] ?? 1);
-const SPREAD_SEEDS = 200;              // runs used for the "range across seeds" table
+const SPREAD_SEEDS = 60;               // runs used for the "range across seeds" table
 const START = rules.nextDayAt(Date.UTC(2027, 0, 1)); // any fixed instant; aligned to a daily reset
 const MILESTONE_DAYS = [1, 3, 7, 14, 21, 30, 45, 60, 75, 90];
 const { HOUR, DAY } = rules;
-
 const ACTIVITY_IDS = Object.keys(rules.ACTIVITIES);
-const FASTEST_ACTIVITY = ACTIVITY_IDS.reduce((best, id) =>
-  rules.ACTIVITIES[id].yieldMultiplier > rules.ACTIVITIES[best].yieldMultiplier ? id : best);
 
 // Three play styles, not game modes. Visit times are hours after the daily reset (about 5am for
-// a US East player).
+// a US East player). Every visit fills the lamp and moves on to the next activity.
 const PROFILES = {
   // Opens the game about 5 days in 7, once, at no fixed time.
-  Lazy: { visits: [{ from: 4, to: 17, chance: 0.7 }] },
-  // Morning, after work, before bed, refilling the lamp and changing activity each time.
-  // Misses 1 visit in 10.
-  Normal: {
-    visits: [
-      { from: 2.5, to: 3.5, chance: 0.9 },
-      { from: 11.5, to: 13, chance: 0.9 },
-      { from: 17, to: 18, chance: 0.9 },
-    ],
-  },
-  // Refills the instant the oil runs out, all day and night, and blows someone out daily.
-  Nolife: { perfect: true },
+  Lazy: [{ from: 4, to: 17, chance: 0.7 }],
+  // Morning, after work, before bed. Misses 1 visit in 10.
+  Normal: [{ from: 2.5, to: 3.5, chance: 0.9 }, { from: 11.5, to: 13, chance: 0.9 }, { from: 17, to: 18, chance: 0.9 }],
+  // Never more than two hours away, day and night.
+  Nolife: Array.from({ length: 12 }, (_, i) => ({ from: i * 2, to: i * 2, chance: 1 })),
 };
-const FALLBACK_HOUR = 12;              // after this, Nolife hits anyone whose lamp is low
+const names = Object.keys(PROFILES);
 
-// Who Nolife goes after on a given day. null = nobody.
-const SCENARIOS = {
-  "Nobody": () => null,
-  "Alternating": (day) => (day % 2 === 0 ? "Normal" : "Lazy"),
-  "Always Normal": () => "Normal",
-  "Always Lazy": () => "Lazy",
+// What friends do to this player's lamp, every single day, at any time of day.
+const FRIENDS = {
+  "Nobody": { drains: 0, pours: 0 },
+  "3 drains a day, if everyone spreads theirs": { drains: 3, pours: 0 },
+  "9 drains, three friends all on you": { drains: 9, pours: 0 },
+  "One friend pours some in": { drains: 0, pours: 1 },
+  "3 drains, and two friends pour": { drains: 3, pours: 2 },
 };
 
-// Small seeded generator (mulberry32). Each player gets their own stream, so visit times are
-// identical across scenarios and any difference is caused by blow-outs alone.
+// Small seeded generator (mulberry32).
 function createRng(seed) {
   let a = seed >>> 0;
   return () => {
@@ -53,153 +43,96 @@ function createRng(seed) {
   };
 }
 
-function simulate(pickVictim, seed) {
-  const players = {};
-  const queue = [];
-  let order = 0;
-  const schedule = (at, run) => queue.push({ at, order: order++, run });
+function simulate(name, { drains, pours }, seed) {
+  // One stream for the visits and one for the friends, so that the visits are the same whatever the
+  // friends do, and any difference comes from them alone.
+  const visits = createRng(seed * 1000 + names.indexOf(name)), friends = createRng(seed * 1000 + 500);
+  const p = { state: rules.createState(START), withOilMs: 0, pouredMs: 0, lostMs: 0, masteredOn: [], rankOn: {}, daily: [], longestGap: 0 };
+  let lastStep = "0:1", lastStepAt = START, turn = 0;
   const dayOf = (now) => (now - START) / DAY;
 
-  for (const [i, name] of Object.keys(PROFILES).entries()) {
-    players[name] = {
-      name, state: rules.createState(START), litMs: 0, flasks: 0, hits: 0, forfeitedMs: 0,
-      masteredOn: [], rankOn: {}, daily: [], lastStepAt: START, lastStep: "0:1", longestGap: 0,
-    };
-    const rng = createRng(seed * 1000 + i);
-    for (const [slot, visit] of (PROFILES[name].visits ?? []).entries()) {
-      const activityId = ACTIVITY_IDS[slot % ACTIVITY_IDS.length];
-      for (let day = 0; day < DAYS; day++) {
-        const attends = rng() < visit.chance;
-        const at = START + day * DAY + Math.round((visit.from + rng() * (visit.to - visit.from)) * HOUR);
-        if (attends) schedule(at, (now) => visitGame(players[name], activityId, now));
+  /** Moves the clock, and counts the hours with oil. */
+  function pass(now) {
+    p.withOilMs += Math.min(now - p.state.settledAt, rules.oilLeft(p.state, p.state.settledAt));
+    p.state = rules.settle(p.state, now);
+  }
+  const does = {
+    visit(now) {
+      p.state = rules.setActivity(p.state, ACTIVITY_IDS[turn++ % ACTIVITY_IDS.length], now).state;
+      while (rules.canPrestige(p.state)) {
+        p.state = rules.prestige(p.state, now).state;
+        p.masteredOn.push(dayOf(now));
       }
-    }
-  }
-
-  // Nolife strikes at the first possible moment, which costs the victim the most.
-  function strike(victim, now) {
-    const day = Math.floor(dayOf(now));
-    const wanted = pickVictim(day);
-    if (!wanted) return;
-    if (wanted !== victim.name && dayOf(now) - day < FALLBACK_HOUR / 24) return;
-    const result = rules.blowOut(players.Nolife.state, victim.state, now);
-    players.Nolife.state = result.attacker;
-    victim.state = result.target;
-    if (!result.ok) return;
-    victim.hits += 1;
-    victim.forfeitedMs += result.forfeitedMs;
-    victim.litMs -= result.forfeitedMs;
-  }
-
-  function visitGame(p, activityId, now) {
-    p.state = rules.setActivity(p.state, activityId, now).state;
-    while (rules.canPrestige(p.state)) {
-      p.state = rules.prestige(p.state, now).state;
-      p.masteredOn.push(dayOf(now));
-    }
-    const remaining = rules.burnTimeLeft(p.state, now);
-    const oilId = rules.unlockedOils(p.state).at(-1).id;
-    const lit = rules.lightLamp(p.state, oilId, now, { refill: true });
-    p.state = lit.state;
-    if (lit.ok) {
-      p.flasks += 1;
-      p.litMs += rules.burnTimeLeft(p.state, now) - remaining;
-      const { lamp } = p.state;
-      if (PROFILES[p.name].perfect) {
-        schedule(lamp.burnsUntil, (t) => visitGame(p, activityId, t));
-      } else {
-        schedule(rules.safeUntil(lamp), (t) => {
-          if (p.state.lamp?.litAt === lamp.litAt) strike(p, t); // skip if since refilled
-        });
+      const filled = rules.fillLamp(p.state, now);
+      p.state = filled.state;
+      p.pouredMs += filled.ms;
+      // Progress feel: longest wait between visits that showed a new level or style.
+      const step = `${p.state.stylesMastered}:${rules.levelOf(p.state)}`;
+      if (step !== lastStep) {
+        p.longestGap = Math.max(p.longestGap, dayOf(now) - dayOf(lastStepAt));
+        lastStep = step;
+        lastStepAt = now;
       }
-    } else if (PROFILES[p.name].perfect) {
-      schedule(rules.nextDayAt(now), (t) => visitGame(p, activityId, t)); // out of oil: wait for the reset
-    }
-    // Progress feel: longest wait between visits that showed a new level or style.
-    const step = `${p.state.stylesMastered}:${rules.levelOf(p.state)}`;
-    if (step !== p.lastStep) {
-      p.longestGap = Math.max(p.longestGap, dayOf(now) - dayOf(p.lastStepAt));
-      p.lastStep = step;
-      p.lastStepAt = now;
-    }
-    p.rankOn[rules.rankOf(p.state).id] ??= dayOf(now);
-  }
+      p.rankOn[rules.rankOf(p.state).id] ??= dayOf(now);
+    },
+    drain(now) {
+      const result = rules.drain(rules.createState(now), p.state, now);
+      p.state = result.them;
+      p.lostMs += result.ms;
+    },
+    pour(now) { p.state = rules.pourFor(rules.createState(now), p.state, now).them; },
+    look(now) {
+      const s = p.state; // a snapshot is not a visit
+      p.daily.push({ styles: s.stylesMastered, level: rules.levelOf(s), students: rules.studentCount(s), studentsPerHour: rules.hourlyRates(s).students });
+      return now;
+    },
+  };
 
-  schedule(START, (now) => visitGame(players.Nolife, FASTEST_ACTIVITY, now));
   for (let day = 0; day < DAYS; day++) {
-    schedule(START + day * DAY + FALLBACK_HOUR * HOUR, (now) => {
-      // Take whoever loses the most. The rules refuse it if today's use is already spent.
-      const targets = [players.Normal, players.Lazy]
-        .sort((a, b) => rules.burnTimeLeft(b.state, now) - rules.burnTimeLeft(a.state, now));
-      for (const target of targets) strike(target, now);
-    });
-    schedule(START + (day + 1) * DAY - 1, (now) => {
-      for (const p of Object.values(players)) {
-        const s = rules.settle(p.state, now); // look only; a snapshot is not a visit
-        p.daily.push({
-          styles: s.stylesMastered, level: rules.levelOf(s),
-          students: rules.studentCount(s), studentsPerHour: rules.hourlyRates(s).students,
-        });
-      }
-    });
-  }
-
-  const end = START + DAYS * DAY;
-  while (queue.length > 0) {
-    let next = 0;
-    for (let i = 1; i < queue.length; i++) {
-      const a = queue[i], b = queue[next];
-      if (a.at < b.at || (a.at === b.at && a.order < b.order)) next = i;
+    const from = START + day * DAY;
+    const events = PROFILES[name].map((slot) => ({
+      goes: visits() < slot.chance, at: from + Math.round((slot.from + visits() * (slot.to - slot.from)) * HOUR), does: "visit",
+    })).filter(({ goes }) => goes);
+    for (let i = 0; i < drains; i++) events.push({ at: from + Math.round(friends() * (DAY - 2)), does: "drain" });
+    for (let i = 0; i < pours; i++) events.push({ at: from + Math.round(friends() * (DAY - 2)), does: "pour" });
+    events.sort((a, b) => a.at - b.at).push({ at: from + DAY - 1, does: "look" });
+    for (const event of events) {
+      pass(event.at);
+      does[event.does](event.at);
     }
-    const [event] = queue.splice(next, 1);
-    if (event.at < end) event.run(event.at);
   }
-  for (const p of Object.values(players)) p.litMs -= rules.burnTimeLeft(p.state, end);
-  return players;
+  return p;
 }
 
 // ---------- Report ----------
 const fmt = (n) => (n === undefined ? "-" : n.toFixed(1));
-const names = Object.keys(PROFILES);
+const perPlayer = (cell) => Object.fromEntries(names.map((name) => [name, cell(name)]));
 
 console.log(`rules ${rules.RULES_VERSION}, seed ${SEED}, ${DAYS} days\n`);
 
-const main = simulate(SCENARIOS.Alternating, SEED);
-console.log("MILESTONES (Nolife alternates targets): style.level, students");
-console.table(Object.fromEntries(MILESTONE_DAYS.map((d) => [`day ${d}`, Object.fromEntries(
-  names.map((n) => {
-    const s = main[n].daily[d - 1];
-    return [n, `${s.styles + 1}.${String(s.level).padStart(2, "0")}  ${s.students} st (${s.studentsPerHour}/h)`];
-  }))])));
+const alone = perPlayer((name) => simulate(name, FRIENDS.Nobody, SEED));
+console.log("MILESTONES, with nobody at the lamp: style.level, students");
+console.table(Object.fromEntries(MILESTONE_DAYS.map((d) => [`day ${d}`, perPlayer((name) => {
+  const s = alone[name].daily[d - 1];
+  return `${s.styles + 1}.${String(s.level).padStart(2, "0")}  ${s.students} st (${s.studentsPerHour.toFixed(0)}/h)`;
+})])));
 
-console.log("DAY EACH RANK WAS REACHED (Nolife alternates targets)");
-console.table(Object.fromEntries(rules.RANKS.map(({ id }) => [id, Object.fromEntries(
-  names.map((n) => [n, fmt(main[n].rankOn[id])]))])));
+console.log("DAY EACH RANK WAS REACHED");
+console.table(Object.fromEntries(rules.RANKS.map(({ id }) => [id, perPlayer((name) => fmt(alone[name].rankOn[id]))])));
 
-console.log("WHO NOLIFE TARGETS (this seed)");
-console.table(Object.entries(SCENARIOS).flatMap(([scenario, pick]) => {
-  const result = simulate(pick, SEED);
-  return names.map((n) => {
-    const p = result[n];
-    return {
-      targets: scenario, player: n,
-      "styles finished on day": p.masteredOn.map(fmt).join(", ") || "-",
-      "lit h/day": fmt(p.litMs / HOUR / DAYS), "flasks/day": fmt(p.flasks / DAYS),
-      hits: p.hits, "h lost": Math.round(p.forfeitedMs / HOUR),
-      "longest gap (days)": fmt(p.longestGap),
-    };
-  });
-}));
-
-console.log(`DAY LEVEL ${rules.PROGRESSION.MAX_LEVEL} WAS REACHED ACROSS ${SPREAD_SEEDS} SEEDS: `
-  + `min / median / max (runs not there by day ${DAYS})`);
-console.table(Object.fromEntries(Object.entries(SCENARIOS).map(([scenario, pick]) => {
-  const runs = Array.from({ length: SPREAD_SEEDS }, (_, i) => simulate(pick, i + 1));
-  return [scenario, Object.fromEntries(names.map((n) => {
-    const days = runs.map((r) => r[n].masteredOn[0] ?? Infinity).sort((a, b) => a - b);
-    const missed = days.filter((d) => d === Infinity).length;
-    const show = (d) => (d === Infinity ? `>${DAYS}` : fmt(d));
-    return [n, `${show(days[0])} / ${show(days[days.length >> 1])} / ${show(days.at(-1))}`
-      + (missed ? ` (${missed})` : "")];
-  }))];
+console.log("WHAT FRIENDS DO (this seed)");
+console.table(Object.entries(FRIENDS).flatMap(([friends, what]) => names.map((name) => {
+  const p = simulate(name, what, SEED);
+  return {
+    friends, player: name, "styles finished on day": p.masteredOn.map(fmt).join(", ") || "-", "h with oil/day": fmt(p.withOilMs / HOUR / DAYS),
+    "h poured/day": fmt(p.pouredMs / HOUR / DAYS), "h drained/day": fmt(p.lostMs / HOUR / DAYS), "longest gap (days)": fmt(p.longestGap),
+  };
 })));
+
+console.log(`DAY LEVEL ${rules.PROGRESSION.MAX_LEVEL} WAS REACHED ACROSS ${SPREAD_SEEDS} SEEDS: min / median / max (runs not there by day ${DAYS})`);
+console.table(Object.fromEntries(Object.entries(FRIENDS).map(([friends, what]) => [friends, perPlayer((name) => {
+  const days = Array.from({ length: SPREAD_SEEDS }, (_, i) => simulate(name, what, i + 1).masteredOn[0] ?? Infinity).sort((a, b) => a - b);
+  const missed = days.filter((d) => d === Infinity).length;
+  const show = (d) => (d === Infinity ? `>${DAYS}` : fmt(d));
+  return `${show(days[0])} / ${show(days[days.length >> 1])} / ${show(days.at(-1))}${missed ? ` (${missed})` : ""}`;
+})])));

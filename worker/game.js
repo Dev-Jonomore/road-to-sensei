@@ -2,10 +2,8 @@
 // two can't behave differently. The server's clock is the only one used.
 import * as rules from "../shared/rules.js";
 import { GameError, badRequest, refusal } from "./errors.js";
-import {
-  blowOutStatement, isStale, loadPlayer, loadPlayers, logStatement, readLog, saveStatements,
-} from "./store.js";
-import { alertBlownOut } from "./discord/rest.js";
+import { isStale, loadPlayer, loadPlayers, logStatement, readLog, saveStatements } from "./store.js";
+import { alertAboutLamp } from "./discord/rest.js";
 
 const MAX_ATTEMPTS = 5;
 export const LOG_PAGE_SIZE = 20;
@@ -13,7 +11,7 @@ export const LOG_PAGE_SIZE = 20;
 /** Current state without saving anything. Leaves the recap unread. */
 export async function getState(env, playerId) {
   const now = Date.now();
-  const player = await loadPlayer(env.DB, playerId, now);
+  const player = await loadPlayer(env.DB, playerId);
   if (!player) throw unknownPlayer();
   return snapshot(env, player, rules.settle(player.state, now), now);
 }
@@ -52,60 +50,52 @@ export async function changeList(env, playerId, change, { seen = false } = {}) {
   });
 }
 
-/**
- * Fills the lamp with the best oil the player has unlocked, and lights it.
- * @param options.refill litAt of the lamp as it is now, to refill it while it's still burning.
- *   Naming it means a repeated request can't use up a second flask.
- */
-export async function lightLamp(env, playerId, { refill = null, seen = false } = {}) {
+/** Fills the player's own lamp, as far as today's oil goes. */
+export async function fillLamp(env, playerId, { seen = false } = {}) {
   return update(env, playerId, (player, now) => {
-    const current = rules.settle(player.state, now);
-    if (refill !== null && current.lamp?.litAt !== refill) throw refusal("LAMP_CHANGED", now);
-    const oilId = rules.unlockedOils(current).at(-1).id;
-    const result = rules.lightLamp(current, oilId, now, { refill: refill !== null });
-    if (!result.ok) throw refusal(result.code, now, current.lamp);
-    return { state: result.state, seen };
+    const result = rules.fillLamp(player.state, now);
+    if (!result.ok) throw refusal(result.code, now);
+    return { state: result.state, seen, extra: { poured: { ms: result.ms } } };
   });
 }
 
-/** Blows out someone's lamp. Both players are checked and saved in one transaction. */
-export async function blowOut(env, ctx, playerId, targetId, { message = "", seen = false } = {}) {
+/** Drains someone's lamp. @param options { message, seen } */
+export const drain = (env, ctx, playerId, targetId, options) =>
+  touchLamp(env, ctx, playerId, targetId, { kind: "drained", act: rules.drain, ...options });
+
+/** Pours some of the player's own oil into someone's lamp. @param options { message, seen } */
+export const pourFor = (env, ctx, playerId, targetId, options) =>
+  touchLamp(env, ctx, playerId, targetId, { kind: "helped", act: rules.pourFor, ...options });
+
+/** Both players are checked and saved in one transaction. */
+async function touchLamp(env, ctx, playerId, targetId, { kind, act, message = "", seen = false }) {
   if (targetId === playerId) throw badRequest("That's your own lamp.");
   let target;
   const result = await update(env, playerId, async (player, now) => {
-    target = await loadPlayer(env.DB, targetId, now);
+    target = await loadPlayer(env.DB, targetId);
     if (!target) throw unknownPlayer();
-    const outcome = rules.blowOut(player.state, target.state, now);
-    if (!outcome.ok) throw refusal(outcome.code, now, outcome.target.lamp);
-    const hit = {
-      targetId,
-      targetName: target.row.name,
-      forfeitedMs: outcome.forfeitedMs,
-      activityId: outcome.target.list[0],
-      message,
-    };
+    const { ok, code, me, them, ms } = act(player.state, target.state, now);
+    if (!ok) throw refusal(code, now);
+    const detail = { ms, activityId: them.list[0], message };
     return {
-      state: outcome.attacker,
+      state: me,
       seen,
       also: [
-        blowOutStatement(env.DB, { targetId, lamp: target.state.lamp, blowerId: playerId, now }),
-        logStatement(env.DB, {
-          at: now, kind: "blew_out", actorId: playerId, targetId,
-          detail: { forfeitedMs: hit.forfeitedMs, activityId: hit.activityId, message },
-        }),
+        ...saveStatements(env.DB, target, them, { now }),
+        logStatement(env.DB, { at: now, kind, actorId: playerId, targetId, detail }),
       ],
-      extra: { hit },
+      extra: { deed: { kind, targetId, targetName: target.row.name, ...detail } },
     };
   });
   // Happens after the answer is sent, so a Discord hiccup can't fail the action itself.
-  ctx.waitUntil(alertBlownOut(env, target.row, result.player.name, result.hit));
+  ctx.waitUntil(alertAboutLamp(env, target.row, result.player.name, result.deed));
   return result;
 }
 
-/** Everyone else in the dojo, highest level first, with what's needed to tell who can be blown out. */
+/** Everyone else in the dojo, highest level first, with what's needed to see how much oil they have. */
 export async function listPlayers(env, viewerId) {
   const now = Date.now();
-  const players = (await loadPlayers(env.DB, now)).filter(({ row }) => row.id !== viewerId);
+  const players = (await loadPlayers(env.DB)).filter(({ row }) => row.id !== viewerId);
   return {
     serverTime: now,
     players: players.map(({ row, state }) => {
@@ -117,11 +107,8 @@ export async function listPlayers(env, viewerId) {
         rank: rules.rankOf(s).name,
         activityId: s.list[0],
         asleep: rules.isAsleep(s),
-        // The two parts of state that rules.shieldOf() reads, so the page can keep it current.
-        lamp: s.lamp,
-        today: { day: s.today.day, blowOutsReceived: s.today.blowOutsReceived },
-        shield: rules.shieldOf(s, now),
-        safeUntil: s.lamp && rules.safeUntil(s.lamp),
+        oilUntil: s.oilUntil,
+        holdsMs: rules.tankOf(s),
       };
     }).sort((a, b) => b.level - a.level),
   };
@@ -143,7 +130,7 @@ export async function getLog(env, { before, limit = LOG_PAGE_SIZE } = {}) {
 async function update(env, playerId, change) {
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
     const now = Date.now();
-    const player = await loadPlayer(env.DB, playerId, now);
+    const player = await loadPlayer(env.DB, playerId);
     if (!player) throw unknownPlayer();
     const { state, seen = false, also = [], extra = {} } = await change(player, now);
     try {
@@ -158,18 +145,18 @@ async function update(env, playerId, change) {
 
 /** What the page, the bot and bot players all get back. */
 function snapshot(env, player, state, now) {
-  const { row, seenProgress, blowOuts } = player;
+  const { row, seenProgress, lampNews } = player;
   const gained = Object.entries(state.progress).map(([id, n]) => [id, n - (seenProgress[id] ?? 0)]);
   return {
     version: env.VERSION.id, // an open page reloads itself when this changes
     serverTime: now,
-    player: { id: row.id, name: row.name, isNew: !row.has_lit }, // new until the first lamp is lit
+    player: { id: row.id, name: row.name, isNew: row.seen_at === row.created_at }, // new until the first visit
     state, // in the shape shared/rules.js works on
     summary: rules.describe(state, now), // the same, worked out for display
     recap: {
       since: row.seen_at,
-      progress: Object.fromEntries(gained.filter(([, n]) => n > 0)),
-      blowOuts,
+      progress: Object.fromEntries(gained.filter(([, n]) => n >= 1)), // less would be listed as +0
+      lamp: lampNews,
     },
   };
 }

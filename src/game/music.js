@@ -3,15 +3,15 @@
 import { LOOP_SECONDS, TRACKS } from "../music/tracks.js";
 import { readMusic, storeMusic } from "./storage.js";
 
-// In seconds. `dark` is how long the cat in the picture takes to blow the lamp out.
-const FADE = { start: 0.6, next: 1.5, stop: 0.3, light: 0.8, dark: 1.7 };
+// In seconds. `filled` and `empty` are for the drums, when there's oil again and when it runs out.
+const FADE = { start: 0.6, next: 1.5, stop: 0.3, filled: 0.8, empty: 1.7 };
 
 export function createMusic() {
   // status: quiet, loading, playing or failed. Quiet with `on` means it's waiting for the first click,
   // because browsers don't allow any sound before that.
   let view = { on: readMusic(), status: "quiet", name: "" };
   let activityId = null;
-  let lit = false;
+  let oil = false;
   let film = null;  // while the intro plays: () => how many seconds in it is
   let ctx = null;
   let voice = null; // what you hear: { track, out, startedAt, sources, drums }
@@ -61,7 +61,7 @@ export function createMusic() {
 
   // The intro has its own music, drums included, whatever the player is doing.
   const track = () => TRACKS[film ? "meditation" : activityId];
-  const isLit = () => lit || film !== null;
+  const hasOil = () => oil || film !== null;
 
   /** Brings in the track that belongs here. */
   async function play() {
@@ -96,13 +96,13 @@ export function createMusic() {
     }
   }
 
-  /** The drums play only while the lamp is lit. */
+  /** The drums play only while there's oil in the lamp. */
   async function matchLamp() {
     const now = voice;
     if (!now) return;
     if (now.drums) {
-      ramp(now.drums, isLit() ? 1 : 0, isLit() ? FADE.light : FADE.dark);
-    } else if (isLit() && !now.fetching) {
+      ramp(now.drums, hasOil() ? 1 : 0, hasOil() ? FADE.filled : FADE.empty);
+    } else if (hasOil() && !now.fetching) {
       now.fetching = true;
       try {
         const drums = await load(now.track.drums);
@@ -110,7 +110,7 @@ export function createMusic() {
         now.drums = addLayer(now, drums, 0);
         matchLamp();
       } catch {
-        now.fetching = false; // it goes on without them, and tries again when the lamp is next lit
+        now.fetching = false; // it goes on without them, and tries again when the lamp is next filled
       }
     }
   }
@@ -146,16 +146,16 @@ export function createMusic() {
       return () => listeners.delete(listener);
     },
 
-    /** What the player is doing, and whether their lamp is lit. */
-    follow(nextActivityId, nextLit) {
+    /** What the player is doing, and whether there's oil in their lamp. */
+    follow(nextActivityId, nextOil) {
       const newTrack = TRACKS[nextActivityId] !== TRACKS[activityId];
-      const newLight = nextLit !== lit;
+      const hasChanged = nextOil !== oil;
       activityId = nextActivityId;
-      lit = nextLit;
+      oil = nextOil;
       if (film) return;
       if (view.status === "quiet") show({ name: TRACKS[activityId]?.name ?? "" });
       else if (newTrack) play();
-      else if (newLight) matchLamp();
+      else if (hasChanged) matchLamp();
     },
 
     /**

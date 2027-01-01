@@ -5,14 +5,13 @@ import { City } from "./City.jsx";
 import { Room } from "./Room.jsx";
 import { Weather } from "./Weather.jsx";
 
-/** @param lamp from rules.describe(), or null when it's out */
-export function Scene({ activityId, lamp = null, season, now = 0 }) {
-  const left = lamp ? (lamp.burnsUntil - now) / (lamp.burnsUntil - lamp.litAt) : 0;
+/** @param oil { share } from rules.describe() */
+export function Scene({ activityId, oil, season }) {
   return (
-    <div className="scene" data-lit={Boolean(lamp)} style={{ "--accent": ACTIVITIES[activityId].color }}>
+    <div className="scene" data-lit={oil.share > 0} style={{ "--accent": ACTIVITIES[activityId].color }}>
       <City />
       <Weather season={season} />
-      <Room activityId={activityId} done={lamp ? 1 - left : 0} />
+      <Room activityId={activityId} done={1 - oil.share} />
     </div>
   );
 }

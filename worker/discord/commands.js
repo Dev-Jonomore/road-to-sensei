@@ -1,9 +1,14 @@
 // worker/discord/commands.js: slash command definitions. After changing this file, or the list of
 // activities, run `npm run register`.
-import { ACTIVITIES, BLOW_OUT } from "../../shared/rules.js";
+import { ACTIVITIES, FRIENDS } from "../../shared/rules.js";
 
 const SUBCOMMAND = 1, STRING = 3, BOOLEAN = 5, USER = 6; // Discord option types
 const SERVER_AND_DMS = { integration_types: [0], contexts: [0, 1] };
+
+const forSomeone = (whose) => [
+  { type: STRING, name: "player", description: whose, required: true, autocomplete: true },
+  { type: STRING, name: "message", description: "Leave them a note", max_length: FRIENDS.MESSAGE_MAX_LENGTH },
+];
 
 const PLAYER_COMMANDS = [
   { name: "play", description: "Get your personal link to the dojo by DM" },
@@ -18,22 +23,13 @@ const PLAYER_COMMANDS = [
     }],
   },
   { name: "list", description: "Line up what to do, so you can be away for days" },
-  { name: "light", description: "Light your lamp. You train twice as fast while it burns" },
-  {
-    name: "blowout",
-    description: "Blow out someone's lamp. They lose time, never progress",
-    options: [
-      { type: STRING, name: "player", description: "Whose lamp", required: true, autocomplete: true },
-      {
-        type: STRING, name: "message", description: "Leave them a note",
-        max_length: BLOW_OUT.MESSAGE_MAX_LENGTH,
-      },
-    ],
-  },
+  { name: "fill", description: "Fill your lamp. You train twice as fast while there's oil in it" },
+  { name: "pour", description: "Pour some of your oil into a friend's lamp", options: forSomeone("Whose lamp to fill up") },
+  { name: "drain", description: "Send the cat to someone's lamp. They lose time, never progress", options: forSomeone("Whose oil") },
   { name: "log", description: "Read the dojo log" },
   {
     name: "alerts",
-    description: "Choose whether you get a DM when someone blows out your lamp",
+    description: "Choose whether you get a DM when someone was at your lamp",
     options: [{ type: BOOLEAN, name: "on", description: "True for DMs, False for none", required: true }],
   },
 ];

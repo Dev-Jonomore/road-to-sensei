@@ -12,7 +12,7 @@
 //
 // STATE: functions never mutate. They return new state, or { ok, code?, state } for actions.
 
-export const RULES_VERSION = "2.0.0"; // bump when a rule, number or activity changes
+export const RULES_VERSION = "3.0.0"; // bump when a rule, number or activity changes
 
 export const MINUTE = 60_000;
 export const HOUR = 60 * MINUTE;
@@ -30,7 +30,7 @@ export const DAY = 24 * HOUR;
 //   yieldMultiplier  scales training speed. Keep the average near 1, or the pacing shifts.
 //   limitMs          how long it goes on before the next thing on the list starts
 //   doing            completes "Kaito is ..."
-//   blownOut         what its player reads when someone blows out their lamp
+//   distracted       why its player noticed nothing when someone drained their lamp
 //   color            accent for the page and the Discord embed
 //   art              optional picture for the Discord card, served from public/
 export const ACTIVITIES = Object.freeze({
@@ -41,7 +41,7 @@ export const ACTIVITIES = Object.freeze({
     color: "#8db4e8",
     art: "/art/meditation.jpg",
     doing: "sitting quietly and clearing their head",
-    blownOut: "The room goes dark and your focus slips. You keep going, but only half as fast.",
+    distracted: "You had your eyes closed the whole time.",
     yieldMultiplier: 1,
     limitMs: 3 * DAY,
   },
@@ -52,7 +52,7 @@ export const ACTIVITIES = Object.freeze({
     color: "#f08a6c",
     art: "/art/martial_arts.jpg",
     doing: "drilling sword forms",
-    blownOut: "Swinging a sword in the dark takes care. You keep going, but only half as fast.",
+    distracted: "You were in the middle of a kata and saw nothing.",
     yieldMultiplier: 1,
     limitMs: 1 * DAY,
   },
@@ -63,7 +63,7 @@ export const ACTIVITIES = Object.freeze({
     color: "#a3c585",
     art: "/art/tea_ceremony.jpg",
     doing: "filling water jars for tea",
-    blownOut: "Filling jars in the dark takes care. You keep going, but only half as fast.",
+    distracted: "You were busy with the water jars.",
     yieldMultiplier: 1,
     limitMs: 1 * DAY, // until there are dishes to run out of
   },
@@ -77,8 +77,8 @@ export const DEFAULT_ACTIVITY = "meditation";
 export const TIMING = Object.freeze({
   LOCAL_SAVE_MS: 1 * MINUTE,
   SYNC_MS: 5 * MINUTE,
-  // Away at least this long before "While you were away..." opens by itself. A blown-out lamp
-  // always opens it.
+  // Away at least this long before "While you were away..." opens by itself. If anyone has touched
+  // the lamp, it always opens.
   RECAP_AFTER_MS: 10 * MINUTE,
   // A "day" is a fixed 24h block starting at this UTC hour. 09:00 UTC is the middle of the
   // night in North America, so the reset never lands mid-session. No daylight-saving shifts.
@@ -99,38 +99,36 @@ export const SYNC = Object.freeze({
   TOLERANCE: 5,
 });
 
-// The lamp decides how fast you train. It holds one flask of midnight oil.
+// The lamp never goes out, but its oil runs down, an hour of it every hour. With oil you train at
+// full speed.
 export const LAMP = Object.freeze({
-  DARK_SPEED: 0.5, // training speed with the lamp out. At 1 there'd be no reason to ever come by
-  FLASKS_PER_DAY: 3,
-  // Three 8h flasks already cover 24h, so longer-burning oil can't raise the ceiling. It buys
-  // convenience: fewer check-ins for the same coverage. That helps normal players most.
-  // `unlock` is the point of progression where the oil opens; it never closes again.
-  OILS: Object.freeze([
-    { id: "midnight", name: "Midnight oil", burnMs: 8 * HOUR, unlock: { styles: 0, level: 1 } },
-    { id: "fine", name: "Fine midnight oil", burnMs: 9 * HOUR, unlock: { styles: 0, level: 25 } },
-    { id: "superior", name: "Superior midnight oil", burnMs: 10 * HOUR, unlock: { styles: 1, level: 1 } },
-    { id: "master", name: "Master's midnight oil", burnMs: 12 * HOUR, unlock: { styles: 2, level: 1 } },
+  EMPTY_SPEED: 0.5, // training speed without oil. At 1 there'd be no reason to ever come by
+  // What everyone can pour in a day, into their own lamp and into others'. It's exactly a day's worth,
+  // so an hour that's drained is an hour lost, even for someone who never sleeps.
+  OIL_PER_DAY_MS: 24 * HOUR,
+  // What the lamp holds. A bigger tank makes nobody faster. It saves visits, which helps those who
+  // come by rarely and gives a bot nothing. `unlock` is the point of progression where it opens; it
+  // never closes again. Once there are coins, you'll buy them instead.
+  TANKS: Object.freeze([
+    { holdsMs: 12 * HOUR, unlock: { styles: 0, level: 1 } },
+    { holdsMs: 16 * HOUR, unlock: { styles: 0, level: 15 } },
+    { holdsMs: 20 * HOUR, unlock: { styles: 0, level: 30 } },
+    { holdsMs: 24 * HOUR, unlock: { styles: 0, level: 50 } },
   ]),
-  // Yield multiplier on the first flask used each day. Everyone can get it, so it narrows the
-  // gap between playing once a day and playing all day. 1 = off.
-  FIRST_FLASK_MULTIPLIER: 2,
 });
 
-export const BLOW_OUT = Object.freeze({
-  USES_PER_DAY: 1,
-  // Protection 1: a whole group can't dogpile one person.
-  RECEIVED_PER_DAY: 1,
-  // Protection 2: a full lamp burns too strong to blow out. It can't be done until this share of
-  // the oil is gone, so a hit costs at most the rest. At 0, someone who plays once a day can be
-  // held at zero progress forever.
-  PROTECTED_SHARE: 0.5,
+// What friends do to each other's lamps. Nobody is protected: an empty lamp still means half speed,
+// so that's the worst anyone can do. The only limit is the cat, which is full after three.
+export const FRIENDS = Object.freeze({
+  DRAIN_MS: 2 * HOUR,
+  DRAINS_PER_DAY: 3,
+  POUR_MS: 2 * HOUR, // out of the helper's own oil for the day
   MESSAGE_MAX_LENGTH: 200,
 });
 
 export const PROGRESSION = Object.freeze({
-  BASE_PER_HOUR: 100,   // progress per burning hour; the unit everything else is relative to
-  MAX_LEVEL: 50,        // completes a style. The first time, this is the Sensei / Ronin fork
+  BASE_PER_HOUR: 130,   // progress per hour at full speed; the unit everything else is relative to
+  MAX_LEVEL: 50,        // completes a style. The first time, this makes a Sensei
   // Total progress to reach level L in the first style, with n = L - 1:
   //   LINEAR * n + QUADRATIC * n * n
   // QUADRATIC sets how much slower levels get. Kept low on purpose: the last level takes about 4
@@ -143,9 +141,8 @@ export const PROGRESSION = Object.freeze({
 });
 
 // Lowest first. Ranks are never lost.
-// NOT FINAL: the agreed shape is student -> samurai -> [sensei | ronin]. Ronin is missing until
-// its bounties are designed (docs/DESIGN.md), and nothing past samurai is reachable yet (see
-// "After the fork").
+// NOT FINAL: Ronin will be a road a samurai can take, not a rank (docs/DESIGN.md), and nothing past
+// samurai is reachable yet (see "After the black belt").
 export const RANKS = Object.freeze([
   { id: "student", name: "Student", unlock: { styles: 0, level: 1 } },
   { id: "samurai", name: "Samurai", unlock: { styles: 0, level: 25 } },
@@ -169,8 +166,8 @@ export const BELTS = Object.freeze([
 export const STUDENTS = Object.freeze({
   FIRST_RECRUITS: 3,          // granted on first becoming Sensei
   LEVELS_PER_RECRUIT: 10,     // +1 per this many levels in later styles
-  YIELD_SHARE: 0.05,          // each trains at this share of BASE_PER_HOUR
-  // Students need no oil and can't be blown out, but stop this long after the last visit.
+  YIELD_SHARE: 0.04,          // each trains at this share of BASE_PER_HOUR
+  // Students need no oil, but stop this long after the last visit.
   UNATTENDED_MS: 48 * HOUR,
 });
 
@@ -185,11 +182,11 @@ export function createState(now) {
     startedAt: now,             // when the limit of the first one began to count
     finished: 0,                // how many have reached their limit since the last visit
     progress: {},               // { [activity id]: progress earned by training it }, fractional
-    lamp: null,                 // { oilId, multiplier, litAt, burnsUntil }, or null when it's out
+    oilUntil: now + LAMP.TANKS[0].holdsMs, // when the oil runs out. The old sensei left the lamp full
     today: freshDay(now),
     settledAt: now,             // progress is credited up to here
 
-    // After the fork. Nothing in Phase 1 changes these.
+    // After the black belt. Nothing in Phase 1 changes these.
     stylesMastered: 0,          // prestige count
     spentProgress: 0,           // used up by finished styles
     studentProgress: 0,         // earned by students rather than by training
@@ -197,11 +194,11 @@ export function createState(now) {
   };
 }
 
-// Counters carry their day, so they reset by themselves and need no scheduled job.
-function freshDay(now) {
-  return { day: dayIndex(now), flasksUsed: 0, blowOutsUsed: 0, blowOutsReceived: 0 };
-}
-const todayOf = (state, now) => (state.today.day === dayIndex(now) ? state.today : freshDay(now));
+// Counters carry the time they were last changed. That tells which day they're for, so they reset by
+// themselves and need no scheduled job.
+const freshDay = (now) => ({ at: now, pouredMs: 0, drains: 0 });
+const todayOf = (state, now) =>
+  (dayIndex(state.today.at) === dayIndex(now) ? { ...state.today, at: now } : freshDay(now));
 
 // ---------------------------------------------------------------------------
 // Days and seasons
@@ -302,8 +299,9 @@ export function isActivity(id) {
   return typeof id === "string" && Object.hasOwn(ACTIVITIES, id);
 }
 
-export function burnTimeLeft(state, now) {
-  return state.lamp ? Math.max(0, state.lamp.burnsUntil - now) : 0;
+/** How long the oil lasts from now. Works for anything with an oilUntil. */
+export function oilLeft({ oilUntil }, now) {
+  return Math.max(0, oilUntil - now);
 }
 
 /** True once everything on the list has reached its limit. Any visit wakes the student up. */
@@ -313,7 +311,7 @@ export function isAsleep(state) {
 
 /** Progress per hour from each source, if that source is running. */
 export function hourlyRates(state) {
-  const speed = state.lamp ? state.lamp.multiplier : LAMP.DARK_SPEED;
+  const speed = oilLeft(state, state.settledAt) > 0 ? 1 : LAMP.EMPTY_SPEED;
   return {
     training: isAsleep(state) ? 0 : PROGRESSION.BASE_PER_HOUR * ACTIVITIES[state.list[0]].yieldMultiplier * speed,
     students: PROGRESSION.BASE_PER_HOUR * STUDENTS.YIELD_SHARE * studentCount(state),
@@ -332,14 +330,14 @@ export function settle(state, now) {
   let s = state;
   while (s.settledAt < now) {
     const from = s.settledAt;
-    if (s.lamp && s.lamp.burnsUntil <= from) s = { ...s, lamp: null };
     const activityId = s.list[0];
     const { training, students } = hourlyRates(s);
     const limitAt = isAsleep(s) ? Infinity : Math.max(from, s.startedAt + ACTIVITIES[activityId].limitMs);
     const studentsStopAt = s.lastSeenAt + STUDENTS.UNATTENDED_MS;
     const teaching = from < studentsStopAt ? students : 0;
 
-    let until = Math.min(now, limitAt, s.lamp?.burnsUntil ?? Infinity);
+    let until = Math.min(now, limitAt);
+    if (s.oilUntil > from) until = Math.min(until, s.oilUntil);
     if (teaching > 0) until = Math.min(until, studentsStopAt);
     const untilRecruit = nextRecruitProgress(s) - styleProgress(s);
     if (training + teaching > 0 && untilRecruit < Infinity) {
@@ -361,7 +359,7 @@ export function settle(state, now) {
       s = { ...s, list: [...s.list.slice(1), activityId], startedAt: until, finished: s.finished + 1 };
     }
   }
-  return s.lamp && s.lamp.burnsUntil <= now ? { ...s, lamp: null } : s;
+  return s;
 }
 
 // Progress at which the next student joins in this style, or Infinity.
@@ -449,87 +447,76 @@ export function planOf(state) {
 }
 
 // ---------------------------------------------------------------------------
-// The lamp and its oil
+// The oil: filling up, and what friends do
 // ---------------------------------------------------------------------------
 
-/** Flasks left today. A flask counts on the day it's lit. Unused ones do not carry over. */
-export function flasksLeft(state, now) {
-  return Math.max(0, LAMP.FLASKS_PER_DAY - todayOf(state, now).flasksUsed);
+/** How much oil this player's lamp holds, in hours of burning. */
+export function tankOf(state) {
+  return LAMP.TANKS.filter((tank) => hasReached(state, tank.unlock)).at(-1).holdsMs;
 }
 
-export function unlockedOils(state) {
-  return LAMP.OILS.filter((oil) => hasReached(state, oil.unlock));
+const roomIn = (state, now) => Math.max(0, tankOf(state) - oilLeft(state, now));
+
+/** What's left to pour today. It starts over every day and doesn't add up. */
+export function oilForToday(state, now) {
+  return Math.max(0, LAMP.OIL_PER_DAY_MS - todayOf(state, now).pouredMs);
 }
 
-/**
- * Fills the lamp with one flask and lights it. It holds only one, or one visit could cover the
- * whole day.
- * While it's still burning, pass { refill: true }: the oil that was left is wasted and a fresh
- * flask is used. Without this, a half-full lamp at bedtime would block the overnight flask, and
- * having it blown out could actually help.
- * A lamp lit before the daily reset keeps burning through it.
- */
-export function lightLamp(state, oilId, now, { refill = false } = {}) {
+export function drainsLeft(state, now) {
+  return Math.max(0, FRIENDS.DRAINS_PER_DAY - todayOf(state, now).drains);
+}
+
+// Less than a minute of oil isn't worth a trip, and would only make the numbers on screen look wrong.
+const isWorthIt = (ms) => ms >= MINUTE;
+
+/** Why `giver` can't pour oil into this lamp, or null if they can. Both states are from now. */
+function pourRefusal(giver, lamp, now, full) {
+  if (!isWorthIt(oilForToday(giver, now))) return "NO_OIL_LEFT";
+  return isWorthIt(roomIn(lamp, now)) ? null : full;
+}
+
+const withPoured = (state, ms, now) => {
+  const today = todayOf(state, now);
+  return { ...state, today: { ...today, pouredMs: today.pouredMs + ms } };
+};
+const withOil = (state, ms, now) => ({ ...state, oilUntil: now + Math.max(0, oilLeft(state, now) + ms) });
+
+/** Fills up your own lamp, as far as today's oil goes. Nothing is wasted, however often you do it. */
+export function fillLamp(state, now) {
   const s = checkIn(state, now);
-  const oil = LAMP.OILS.find((o) => o.id === oilId);
-  if (!oil) return { ok: false, code: "UNKNOWN_OIL", state: s };
-  if (!hasReached(s, oil.unlock)) return { ok: false, code: "OIL_LOCKED", state: s };
-  if (burnTimeLeft(s, now) > 0 && !refill) return { ok: false, code: "ALREADY_BURNING", state: s };
-  if (flasksLeft(s, now) === 0) return { ok: false, code: "NO_OIL_LEFT", state: s };
-
-  const today = todayOf(s, now);
-  const multiplier = today.flasksUsed === 0 ? LAMP.FIRST_FLASK_MULTIPLIER : 1;
-  return {
-    ok: true,
-    state: {
-      ...s,
-      lamp: { oilId, multiplier, litAt: now, burnsUntil: now + oil.burnMs },
-      today: { ...today, flasksUsed: today.flasksUsed + 1 },
-    },
-  };
-}
-
-// ---------------------------------------------------------------------------
-// Blowing out someone's lamp: costs time, never earned progress
-// ---------------------------------------------------------------------------
-
-/** Server timestamp from which a lit lamp is low enough to blow out. */
-export function safeUntil(lamp) {
-  return lamp.litAt + (lamp.burnsUntil - lamp.litAt) * BLOW_OUT.PROTECTED_SHARE;
-}
-
-export function blowOutsLeft(state, now) {
-  return Math.max(0, BLOW_OUT.USES_PER_DAY - todayOf(state, now).blowOutsUsed);
-}
-
-/** Why this player's lamp can't be blown out right now, or null if it can. */
-export function shieldOf(target, now) {
-  if (burnTimeLeft(target, now) === 0) return "LAMP_NOT_LIT";
-  if (todayOf(target, now).blowOutsReceived >= BLOW_OUT.RECEIVED_PER_DAY) return "TARGET_ALREADY_HIT";
-  if (now < safeUntil(target.lamp)) return "LAMP_TOO_FULL";
-  return null;
+  const code = pourRefusal(s, s, now, "LAMP_FULL");
+  if (code) return { ok: false, code, state: s, ms: 0 };
+  const ms = Math.min(roomIn(s, now), oilForToday(s, now));
+  return { ok: true, state: withOil(withPoured(s, ms, now), ms, now), ms };
 }
 
 /**
- * Attacker blows out the target's lamp.
- *  - The target keeps everything earned up to `now`, and only the oil that was left is lost.
- *  - The flask stays used, but the target may light another right away if any are left.
- *  - A refused attempt does not use up the attacker's daily use.
- * The caller must pass two different players, each with all earlier events applied.
+ * Pours some of my oil into a friend's lamp: what a flask holds, or less if there's less room.
+ * The caller must pass two different players, each with all earlier events applied. So for drain().
+ * @returns {{ ok, code?, me, them, ms }}
  */
-export function blowOut(attacker, target, now) {
-  const a = checkIn(attacker, now);
-  const t = settle(target, now); // not a visit by the target, so lastSeenAt stays
-  const code = blowOutsLeft(a, now) === 0 ? "NO_USES_LEFT" : shieldOf(t, now);
-  if (code) return { ok: false, code, attacker: a, target: t, forfeitedMs: 0 };
+export function pourFor(me, them, now) {
+  const mine = checkIn(me, now);
+  const theirs = settle(them, now); // not a visit by them, so lastSeenAt stays
+  const code = pourRefusal(mine, theirs, now, "THEIR_LAMP_FULL");
+  if (code) return { ok: false, code, me: mine, them: theirs, ms: 0 };
+  const ms = Math.min(FRIENDS.POUR_MS, roomIn(theirs, now), oilForToday(mine, now));
+  return { ok: true, me: withPoured(mine, ms, now), them: withOil(theirs, ms, now), ms };
+}
 
-  const mine = todayOf(a, now);
-  const theirs = todayOf(t, now);
+/**
+ * My cat licks oil out of someone's lamp. They keep everything earned up to now.
+ * A refused attempt doesn't count.
+ */
+export function drain(me, them, now) {
+  const mine = checkIn(me, now);
+  const theirs = settle(them, now);
+  const ms = Math.min(FRIENDS.DRAIN_MS, oilLeft(theirs, now));
+  const code = drainsLeft(mine, now) === 0 ? "CAT_IS_FULL" : ms === 0 && "THEIR_LAMP_EMPTY";
+  if (code) return { ok: false, code, me: mine, them: theirs, ms: 0 };
+  const today = todayOf(mine, now);
   return {
-    ok: true,
-    attacker: { ...a, today: { ...mine, blowOutsUsed: mine.blowOutsUsed + 1 } },
-    target: { ...t, lamp: null, today: { ...theirs, blowOutsReceived: theirs.blowOutsReceived + 1 } },
-    forfeitedMs: burnTimeLeft(t, now),
+    ok: true, me: { ...mine, today: { ...today, drains: today.drains + 1 } }, them: withOil(theirs, -ms, now), ms,
   };
 }
 
@@ -539,10 +526,10 @@ export function blowOut(attacker, target, now) {
 
 /**
  * Whether "While you were away..." should open by itself.
- * @param recap { since, blowOuts } from the server
+ * @param recap { since, lamp } from the server
  */
 export function isRecapDue(state, recap, now) {
-  if (recap.blowOuts.length > 0) return true;
+  if (recap.lamp.length > 0) return true;
   const started = styleProgress(state) > 0; // someone who has never trained has missed nothing
   return started && now - recap.since >= TIMING.RECAP_AFTER_MS;
 }
@@ -561,14 +548,15 @@ function levelProgress(progress, stylesMastered = 0) {
  */
 export function describe(state, now) {
   const s = settle(state, now);
-  const oil = unlockedOils(s).at(-1);
-  const today = todayOf(s, now);
+  const leftMs = oilLeft(s, now);
+  const holdsMs = tankOf(s);
+  const todayMs = oilForToday(s, now);
   return {
     ...levelProgress(styleProgress(s), s.stylesMastered),
     rank: rankOf(s),
     belt: beltOf(s),
     nextBelt: nextBeltOf(s),
-    atFork: canPrestige(s),
+    isDone: canPrestige(s), // level 50, which is the top for now
     activityId: s.list[0],
     list: planOf(s),
     listFits: listFits(s),
@@ -579,29 +567,25 @@ export function describe(state, now) {
       ...levelProgress(s.progress[id] ?? 0),
     })),
     perHour: hourlyRates(s).training,
-    lamp: s.lamp && {
-      ...s.lamp,
-      name: LAMP.OILS.find((o) => o.id === s.lamp.oilId)?.name ?? "Oil",
-      safeUntil: safeUntil(s.lamp),
-      doubled: s.lamp.multiplier > 1,
+    oil: {
+      leftMs,
+      until: s.oilUntil,
+      holdsMs,
+      share: leftMs / holdsMs,
+      todayMs,                        // what's left to pour today
+      refusal: pourRefusal(s, s, now, "LAMP_FULL"), // why it can't be filled up now, or null
+      fillMs: Math.min(holdsMs - leftMs, todayMs),  // what filling it up would pour in
     },
-    flasksLeft: flasksLeft(s, now),
-    nextFlask: {
-      oilId: oil.id,
-      name: oil.name,
-      burnMs: oil.burnMs,
-      doubled: today.flasksUsed === 0 && LAMP.FIRST_FLASK_MULTIPLIER > 1,
-    },
-    blowOutsLeft: blowOutsLeft(s, now),
+    drainsLeft: drainsLeft(s, now),
     nextDayAt: nextDayAt(now),
   };
 }
 
 // ---------------------------------------------------------------------------
-// After the fork
+// After the black belt
 // ---------------------------------------------------------------------------
 // The tuned math for what follows level 50: only scripts/simulate.js calls it. The Worker won't
-// until Sensei versus Ronin is designed. Players who get there early keep earning, and prestige()
+// until there's something for a Sensei to do. Players who get there early keep earning, and prestige()
 // carries everything past the threshold forward, so nobody loses anything by waiting.
 
 export function canPrestige(state) {
@@ -611,8 +595,8 @@ export function canPrestige(state) {
 /**
  * Completes the style and starts the next one.
  *  Resets:   level within the style.
- *  Persists: rank, students, unlocked oils, each activity's own progress, the lit lamp,
- *            daily counters, and any progress past the threshold.
+ *  Persists: rank, students, the tank and its oil, each activity's own progress, daily counters,
+ *            and any progress past the threshold.
  */
 export function prestige(state, now) {
   const s = checkIn(state, now);

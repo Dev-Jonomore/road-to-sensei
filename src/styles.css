@@ -108,7 +108,7 @@ progress::-moz-progress-bar { background: var(--accent); }
 .ladle { transform-origin: 436px 432px; animation: ladle 6s ease-in-out infinite; }
 .train { animation: train 34s linear infinite; }
 .beacon { animation: blink 3s steps(1) infinite; }
-/* Nobody trains in the dark. */
+/* Without oil they take it slow. */
 .scene[data-lit="false"] :is(.swing, .ladle) { animation-play-state: paused; }
 
 /* ---------- Who you are ---------- */
@@ -184,7 +184,8 @@ progress::-moz-progress-bar { background: var(--accent); }
 }
 .plate b { overflow-wrap: anywhere; }
 .plate span { font-size: 0.85rem; color: #4d3822; }
-.plate button { margin-top: 0.5rem; padding: 0.55rem 0.8rem; background: var(--ink); color: var(--paper); }
+.plate-deeds { display: flex; gap: 0.4rem; margin-top: 0.5rem; }
+.plate button { flex: 1; padding: 0.55rem 0.5rem; background: var(--ink); color: var(--paper); }
 .plate button:hover:not(:disabled) { background: #483729; }
 .plate-state::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: #7d6446; }
 .plate[data-lit="true"] .plate-state::before { background: #ff6a1f; box-shadow: 0 0 5px 1px #ff8b4a; }

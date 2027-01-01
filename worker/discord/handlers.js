@@ -1,5 +1,6 @@
 // worker/discord/handlers.js: what each command, button, menu and form does. The game itself is in
 // ../game.js, shared with the web API.
+import { oilText } from "../../shared/format.js";
 import { ACTIVITIES } from "../../shared/rules.js";
 import { STORY } from "../../shared/story.js";
 import { GameError, badRequest } from "../errors.js";
@@ -15,14 +16,19 @@ const REPLY = 4, DEFERRED_REPLY = 5, UPDATE = 7, CHOICES = 8, OPEN_FORM = 9; // 
 const EPHEMERAL = 64;                                                 // only the caller sees it
 
 const COMMANDS = {
-  play, newkey, status, log: showLog, botkey, blowout, alerts, list: (c) => showList(c),
+  play, newkey, status, log: showLog, botkey, alerts, list: (c) => showList(c), fill: (c) => fill(c),
   train: (c, { activity }) => train(c, activity),
-  light: (c) => light(c),
+  pour: (c, options) => touchByName(c, "pour", options),
+  drain: (c, options) => touchByName(c, "drain", options),
 };
 const COMPONENTS = {
-  status, train, light, log: showLog, targets: showTargets, aim: openNoteForm, intro,
+  status, train, fill, log: showLog, lamps: showLamps, intro,
+  pour: (c, targetId) => openNoteForm(c, "pour", targetId), drain: (c, targetId) => openNoteForm(c, "drain", targetId),
   list: showList, "list-now": startNow, "list-add": addToList, "list-drop": takeOffList,
+  light: fill, targets: showLamps, // on messages from before the light stayed on
 };
+/** What one player can do to another's lamp. */
+const DEEDS = { pour: game.pourFor, drain: game.drain };
 const WORKS_WITHOUT_ACCOUNT = ["play", "botkey"];
 
 /** @returns {Promise<object>} the interaction response to send back */
@@ -44,7 +50,7 @@ export async function respond(interaction, env, ctx, origin) {
   if (type === AUTOCOMPLETE) return suggestPlayers(c, data.options);
   const [action, argument] = (data.custom_id ?? "").split(":");
   if (type === COMPONENT && COMPONENTS[action]) return COMPONENTS[action](c, data.values?.[0] ?? argument);
-  if (type === FORM && action === "blowout") return submitNoteForm(c, argument, data.components);
+  if (type === FORM && DEEDS[action]) return submitNoteForm(c, action, argument, data.components);
   throw badRequest("I don't know that one. Try /status.");
 }
 
@@ -131,45 +137,37 @@ async function takeOffList(c, activityId) {
   return show(c, render.listCard(await game.changeList(c.env, c.userId, without)));
 }
 
-/** @param lampId litAt of the lamp to refill while it's burning, from the confirm button */
-async function light(c, lampId) {
-  try {
-    const snapshot = await game.lightLamp(c.env, c.userId, { refill: lampId ? Number(lampId) : null, seen: true });
-    const { name, burnsUntil } = snapshot.summary.lamp;
-    return card(c, snapshot, `🏮 Your lamp is lit. This flask of ${name.toLowerCase()} lasts until ${render.at(burnsUntil, "t")}.`);
-  } catch (error) {
-    if (error.code !== "ALREADY_BURNING") throw error;
-    const snapshot = await game.getState(c.env, c.userId);
-    if (snapshot.summary.flasksLeft === 0) throw error;
-    return show(c, render.confirmRefill(snapshot));
-  }
+async function fill(c) {
+  const snapshot = await game.fillLamp(c.env, c.userId, { seen: true });
+  return card(c, snapshot, `🏮 You pour in ${oilText(snapshot.poured.ms)}.`);
 }
 
 async function showLog(c, before) {
   return show(c, render.logCard(await game.getLog(c.env, { before: Number(before) || undefined, limit: 10 })));
 }
 
-async function showTargets(c) {
-  return show(c, render.targetsCard(await game.listPlayers(c.env, c.userId)));
+async function showLamps(c) {
+  const [mine, others] = await Promise.all([game.getState(c.env, c.userId), game.listPlayers(c.env, c.userId)]);
+  return show(c, render.lampsCard(mine, others));
 }
 
-async function openNoteForm(c, targetId) {
-  return { type: OPEN_FORM, data: render.noteModal(await findPlayer(c.env.DB, parsePlayerId(targetId))) };
+async function openNoteForm(c, deed, targetId) {
+  return { type: OPEN_FORM, data: render.noteModal(deed, await findPlayer(c.env.DB, parsePlayerId(targetId))) };
 }
 
-async function submitNoteForm(c, targetId, components) {
+async function submitNoteForm(c, deed, targetId, components) {
   const message = parseMessage(components[0]?.component?.value);
-  const snapshot = await game.blowOut(c.env, c.ctx, c.userId, parsePlayerId(targetId), { message, seen: true });
-  return card(c, snapshot, render.blowOutHeadline(snapshot));
+  const snapshot = await DEEDS[deed](c.env, c.ctx, c.userId, parsePlayerId(targetId), { message, seen: true });
+  return card(c, snapshot, render.deedText(snapshot));
 }
 
-async function blowout(c, { player, message }) {
+async function touchByName(c, deed, { player, message }) {
   const note = parseMessage(message);
   const target = await resolvePlayer(c, player);
-  const snapshot = await game.blowOut(c.env, c.ctx, c.userId, target.id, { message: note, seen: true });
+  const snapshot = await DEEDS[deed](c.env, c.ctx, c.userId, target.id, { message: note, seen: true });
   // In a channel it's public: half the fun is everyone seeing it.
-  if (c.inServer) return { type: REPLY, data: render.blowOutNews(snapshot) };
-  return card(c, snapshot, render.blowOutHeadline(snapshot));
+  if (c.inServer) return { type: REPLY, data: render.textMessage(render.deedText(snapshot)) };
+  return card(c, snapshot, render.deedText(snapshot));
 }
 
 /** Autocomplete sends an ID, but people can also just type a name. */
@@ -190,7 +188,7 @@ async function suggestPlayers(c, options) {
 async function alerts(c, { on }) {
   await setAlerts(c.env.DB, c.userId, on);
   return show(c, render.textMessage(on
-    ? "I'll DM you when someone blows out your lamp."
+    ? "I'll DM you when someone was at your lamp."
     : "No more DMs about your lamp. You'll still see it when you come back."));
 }
 

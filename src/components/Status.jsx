@@ -1,6 +1,6 @@
 // src/components/Status.jsx: who you are, how far along, and your lamp.
-import { amount, duration, nextBeltText } from "../../shared/format.js";
-import { LAMP, nextDayAt } from "../../shared/rules.js";
+import { amount, duration, hours, nextBeltText, oilText } from "../../shared/format.js";
+import { LAMP } from "../../shared/rules.js";
 import { clockTime } from "../time.js";
 
 export function Standing({ name, summary: s }) {
@@ -9,66 +9,54 @@ export function Standing({ name, summary: s }) {
       <h1>{name}</h1>
       <p className="level">Level <b>{s.level}</b></p>
       <p className="rank">{s.rank.name}, {s.belt} belt</p>
-      <p className="count">{s.atFork ? `${amount(s.into)} banked` : `${amount(s.into)} / ${amount(s.size)}`}</p>
-      <progress value={s.atFork ? 1 : s.into / s.size} aria-label={`Progress to level ${s.level + 1}`} />
+      <p className="count">{s.isDone ? `${amount(s.into)} banked` : `${amount(s.into)} / ${amount(s.size)}`}</p>
+      <progress value={s.isDone ? 1 : s.into / s.size} aria-label={`Progress to level ${s.level + 1}`} />
       {s.nextBelt && <p className="next-belt">{nextBeltText(s)}</p>}
-      {s.atFork && (
+      {s.isDone && (
         <p className="fork">
-          You&apos;ve reached the fork in the path: Sensei or Ronin. That choice comes in a later update, and
-          everything you earn until then still counts.
+          You&apos;ve made it to the black belt. What a sensei does comes in a later update, and everything you earn
+          until then still counts.
         </p>
       )}
     </section>
   );
 }
 
-export function Lamp({ summary: s, now, busy, onLight }) {
-  const { lamp, nextFlask, flasksLeft } = s;
+export function Lamp({ summary: s, now, busy, onFill }) {
+  const { oil } = s;
+  const isEmpty = oil.leftMs === 0;
   return (
     <section className="lamp-status" aria-label="Your lamp">
-      {lamp ? (
-        <>
-          <p className="timer">{duration(lamp.burnsUntil - now)}</p>
-          <p className="detail">
-            of oil left, until {clockTime(lamp.burnsUntil)}. Training at +{amount(s.perHour)} an hour
-            {lamp.doubled && ` (×${lamp.multiplier}, first flask of the day)`}.
-          </p>
-          <p className="detail">
-            {now < lamp.safeUntil
-              ? `It burns too strong to blow out until ${clockTime(lamp.safeUntil)}.`
-              : "It's burning low, so someone can blow it out."}
-          </p>
-        </>
-      ) : (
-        <>
-          <p className="timer out">Your lamp is out</p>
-          <p className="detail">In the dark you train at half speed, +{amount(s.perHour)} an hour.</p>
-        </>
-      )}
+      <p className={isEmpty ? "timer out" : "timer"}>{isEmpty ? "No oil left" : hours(oil.leftMs)}</p>
+      <p className="detail">
+        {isEmpty
+          ? `You still train, but only half as fast: +${amount(s.perHour)} an hour.`
+          : `of oil left, until ${clockTime(oil.until)}. With oil you train at full speed, +${amount(s.perHour)} an hour.`}
+      </p>
       <div className="light">
-        <button type="button" className={lamp ? "quiet" : "primary"} disabled={busy || flasksLeft === 0} onClick={onLight}>
-          {lamp ? "Refill your lamp" : "Light your lamp"}
-          <small>
-            {flasksLeft === 0
-              ? `More oil in ${duration(nextDayAt(now) - now)}`
-              : `${nextFlask.name}, ${duration(nextFlask.burnMs)}${nextFlask.doubled ? `, trains ×${LAMP.FIRST_FLASK_MULTIPLIER}` : ""}`}
-          </small>
+        <button type="button" className={oil.share < 0.5 ? "primary" : "quiet"} disabled={busy || oil.refusal !== null} onClick={onFill}>
+          Fill your lamp
+          <small>{fillText(oil, s.nextDayAt - now)}</small>
         </button>
-        <p className="flasks" aria-label={`${flasksLeft} of ${LAMP.FLASKS_PER_DAY} flasks of oil left today`}>
-          {Array.from({ length: LAMP.FLASKS_PER_DAY }, (_, i) => <Flask key={i} full={i < flasksLeft} />)}
-          <span>{flasksLeft} left today</span>
-        </p>
+        <p className="flasks"><Flask share={oil.todayMs / LAMP.OIL_PER_DAY_MS} /><span>{oil.todayMs > 0 ? `${oilText(oil.todayMs)} left to pour today` : "Nothing left to pour today"}</span></p>
       </div>
     </section>
   );
 }
 
+function fillText({ refusal, fillMs, holdsMs }, untilMore) {
+  if (refusal === "LAMP_FULL") return `It's full. It holds ${hours(holdsMs)}`;
+  if (refusal === "NO_OIL_LEFT") return `More oil in ${duration(untilMore)}`;
+  return `Pours in ${hours(fillMs)}`;
+}
+
 /** Drawn on a 9 x 14 grid, to sit with the pixel scene. */
-function Flask({ full }) {
+function Flask({ share }) {
+  const rows = Math.ceil(Math.min(1, share) * 7);
   return (
     <svg viewBox="0 0 9 14" width="18" height="28" shapeRendering="crispEdges" aria-hidden="true">
       <path className="flask-glass" d="M3 1h3v3h1v1h1v8h-7v-8h1v-1h1z" />
-      {full && <path className="flask-oil" d="M2 6h5v6h-5z" />}
+      {rows > 0 && <path className="flask-oil" d={`M2 ${12 - rows}h5v${rows}h-5z`} />}
       <path className="flask-cork" d="M3 0h3v2h-3z" />
     </svg>
   );
