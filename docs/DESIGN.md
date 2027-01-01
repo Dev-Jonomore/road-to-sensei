@@ -65,6 +65,58 @@ To decide:
 4. Can a bounty go wrong?
 5. Should there be long bounties for people who check in once a day?
 
+## Playing with each other, first draft
+
+Something to argue with, not a decision. It answers two questions: how do you leave the game alone for a while and still
+get several things done, and how do players get to each other more often?
+
+**The lamp is your list.** It has six panes, so it holds six things to do. You say what goes in each pane when you fill the
+lamp, and they're done one after the other, page open or closed. An empty pane repeats the one before, so nobody has to
+plan. The oil is still the cap: 8 hours are 8 hours, 80 minutes a pane, more with better oil.
+
+**Sabotage takes one pane, not the whole lamp.** You pick one of the panes that are still to come. You see the panes, never
+what's in them. The one you pick earns nothing and stays dark in the picture, and everything after it goes on.
+
+**The bell.** When you fill the lamp you hide a bell behind one pane. Whoever picks that one is caught: nothing happens to
+you, the log tells everybody, and the next thing they bring home from shopping is yours. Where people hide their bell is a
+habit, and habits can be read.
+
+- Today one hit a day is allowed, and it costs up to 4 hours. A pane costs 80 minutes, so three different people could each
+  hit you once, and the worst day stays the same as now.
+- Nobody has to be awake for any of this, so a player who never sleeps has no edge.
+- In DMs it's six buttons, two by three, like the lamp.
+
+**Shopping, and everything else that isn't training.** It brings things instead of progress. Shopping brings more, and you
+don't get to choose. Going out for one thing, such as fishing, brings less, and you know what you get.
+
+Everybody gets the same number of things, but everybody's shop leans a little toward two of six kinds, and keeps doing so.
+Then there's always someone to ask. Four people simulated over 60 days, six things a day each, where a piece for the room
+takes two each of three random kinds:
+
+| | Pieces on your own | Pieces with swaps | Swaps per person per day |
+|---|---|---|---|
+| The same shop for everyone | 46 | 53 | 0.8 |
+| Leans a little: 57% of your things are your two kinds | 30 | 50 | 1.3 |
+| Leans a lot: 70% are | 20 | 46 | 1.7 |
+
+**Things are for your room.** They go up in the picture, where everyone who comes over sees them. They never make training
+faster, so trading can't decide who's ahead.
+
+**Coming over.** "At someone's place" can go in a pane too. You train as usual, and they see you sitting in their room. You
+can leave something on the table: a gift, or an offer that waits for an answer.
+
+Order: panes and bell first, since they need no things. Then shopping, rooms and swaps together. Then coming over.
+
+To decide:
+
+1. Is it still one try a day for the attacker?
+2. Does a full lamp stay safe until half the oil is gone? With 80 minutes at stake it may not need to.
+3. What are the six kinds of things? They should be worth drawing.
+4. Can you change a pane later, or only when you fill the lamp? Changing a pane that was just picked would give it away.
+
+For whoever builds it: a list is a row of activity switches with their times set ahead. `replaySwitches()` in
+`shared/rules.js` already settles switches at given moments, so the core loop can stay as it is.
+
 ## Still open
 
 **Before anyone reaches level 50**
