@@ -28,8 +28,8 @@ a shrine.
 | Place | Name in the map | What it's for |
 |---|---|---|
 | The dojo | `dojo` | Meditation and martial arts. Where everyone starts |
-| Tea house | `tea-house` | Tea ceremony: coins, and dirty dishes |
-| Wash-house | `wash-house` | Washing up |
+| Tea house | `tea-house` | The [tea shops](DESIGN.md#the-tea-shop), one for each of us: serving, washing up, drinking |
+| Wash-house | `wash-house` | Free again, the dishes are washed in the shops. Maybe the bath house |
 | Market | `market` | Shopping and trading |
 | Festival square | `festival-square` | Festivals |
 | Tea fields | `tea-fields` | Tea leaves |
@@ -82,9 +82,9 @@ their own there. So the map also shows who's been where.
 | Brown | The mountains |
 | Black | The far side |
 
-- **Nothing anyone needs early can wait for a belt.** Tea stops once every dish is dirty, and the first blue belt comes on
-  day 7 at the earliest. So the wash-house stands behind the tea house in the city, and only the paper mill is at the
-  river. In the sketch the second house there is still the wash-house. It's free now: somewhere to fish, maybe.
+- **Nothing anyone needs early can wait for a belt.** The first blue belt comes on day 7 at the earliest, so the tea shops
+  can't be at the river. They're in the city, where there's light from the start, and the dishes are washed right there. In
+  the sketch the second house at the river is still a wash-house. It's free now: somewhere to fish, maybe.
 - **The grove needs something of its own.** You can meditate in the dojo from the first day, long before anyone is green.
 - **The far side has to be lit by the time someone can become a Ronin.** Today that's level 50, and so is the black belt.
   If there are 200 levels and the split stays at 50, an earlier belt has to light it.
