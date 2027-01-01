@@ -19,6 +19,9 @@ Feet and cushion stand on the bottom row. Column 46 is the middle when he sits.
 **A new activity:** add its frames to `hero.png`, then a case in `heroPose()` in `stage.js`. Until then it shows him
 sitting still.
 
+**The scroll on the wall** is blank in `room.png`. `scroll.js` brushes the activity's kanji from `shared/rules.js` onto it, one to
+three characters, in the same brush font as the scrolls beside it.
+
 **The lamp is the timer.** Six panes, a sixth of the time each, going dark from the top. With three of them dark, half
 the time is gone. Its light shrinks with it. When it goes out early, somebody blew it out, and the cat is seen doing it.
 

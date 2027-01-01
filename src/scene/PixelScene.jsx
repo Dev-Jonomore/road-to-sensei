@@ -1,6 +1,7 @@
 // src/scene/PixelScene.jsx: the picture at the top, in pixels. The lamp in it is the real timer: each
 // of its six panes is a sixth of the time, and they go dark from the top. Takes what Scene takes.
 import { useEffect, useRef } from "react";
+import { ACTIVITIES } from "../../shared/rules.js";
 import { prefersStillness } from "./canvas.js";
 import { createStage } from "./pixel/stage.js";
 
@@ -26,7 +27,7 @@ export function PixelScene({ activityId, lamp = null, season, now = 0, belt = "w
     // Gone before its time: somebody blew it out.
     const blownOut = oil === null && endsRef.current > now;
     endsRef.current = ends;
-    stageRef.current.set({ activityId, season, belt, oil, blownOut });
+    stageRef.current.set({ activityId, word: ACTIVITIES[activityId].kanji, season, belt, oil, blownOut });
   }, [activityId, season, belt, oil, ends, now]);
 
   return (
