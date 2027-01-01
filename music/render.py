@@ -24,6 +24,7 @@ import soundfile as sf
 from scipy import fft, signal
 
 HERE = Path(__file__).resolve().parent
+GAME = HERE.parent / "src" / "music"
 SR = 44100
 STEMS = ("drums", "bass", "melody", "texture")
 BEND_RANGE = 2.0  # semitones at full pitch wheel, the MIDI default
@@ -580,13 +581,16 @@ def true_peak(x):
 LEAD = 2304  # two MP3 frames
 
 
-def write_mp3(path, loop):
+ENCODER_GAIN = {"192k": 0.97, "160k": 0.95, "128k": 0.95}  # LAME turns files down a little, by this much
+
+
+def write_mp3(path, loop, rate="192k"):
     """An MP3 normally has a gap at both ends. Here it gets a bit of its own end in front and of
     its own start behind, and the header tells the player to hide exactly that. Browsers that
     follow the header get the exact loop; those that don't get extra music instead of a gap."""
-    audio = np.concatenate([loop[-LEAD:], loop, loop[:LEAD]]) / 0.97  # the encoder turns 192 kbps files down by 3 percent
+    audio = np.concatenate([loop[-LEAD:], loop, loop[:LEAD]]) / ENCODER_GAIN[rate]
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", "-",
-                    "-c:a", "libmp3lame", "-b:a", "192k", "-map_metadata", "-1", str(path)], input=audio.astype("<f4").tobytes(), check=True)
+                    "-c:a", "libmp3lame", "-b:a", rate, "-map_metadata", "-1", str(path)], input=audio.astype("<f4").tobytes(), check=True)
     data = bytearray(path.read_bytes())
     tag = data.find(b"Info", 0, 4000)
     assert tag > 0, "unexpected MP3 header"
@@ -693,6 +697,7 @@ def main():
     args = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     args.add_argument("slugs", nargs="*", help="track names, for example midnight-oil")
     args.add_argument("--stems", action="store_true", help="also write drums, bass, melody and texture")
+    args.add_argument("--game", action="store_true", help="also write what the game plays, into src/music: the drums, and everything else")
     args = args.parse_args()
     out = HERE / "out"
     out.mkdir(exist_ok=True)
@@ -705,6 +710,10 @@ def main():
         if args.stems:
             for stem, audio in done["stems"].items():
                 write_mp3(out / f"{slug}.{stem}.mp3", audio)
+        if args.game:  # two layers, so the drums can stop when the lamp goes out
+            drums = done["stems"]["drums"]
+            write_mp3(GAME / f"{slug}.mp3", total - drums, "160k")
+            write_mp3(GAME / f"{slug}-drums.mp3", drums, "128k")
         (out / f"{slug}.json").write_text(json.dumps(info, indent=2, ensure_ascii=False) + "\n")
         draw(out / f"{slug}.png", info, done, total)
         print(f"  {info['loop_seconds']} s, {info['loudness_lufs']} LUFS, true peak {info['true_peak_dbtp']} dBTP")

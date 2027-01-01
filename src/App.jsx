@@ -3,7 +3,8 @@ import { duration } from "../shared/format.js";
 import { describe, seasonAt, styleProgress } from "../shared/rules.js";
 import { Gate } from "./components/Gate.jsx";
 import { Log } from "./components/Log.jsx";
-import { ConfirmRefill, Recap, Welcome } from "./components/Notes.jsx";
+import { Music } from "./components/Music.jsx";
+import { ConfirmRefill, Credits, Recap, Welcome } from "./components/Notes.jsx";
 import { Notice } from "./components/Notice.jsx";
 import { Plates } from "./components/Plates.jsx";
 import { Scrolls } from "./components/Scrolls.jsx";
@@ -36,6 +37,7 @@ function Dojo({ playerKey, onKey }) {
   const { view, dojo } = useDojo(playerKey);
   const [welcomed, setWelcomed] = useState(false);
   const [refilling, setRefilling] = useState(false);
+  const [credits, setCredits] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const summary = view.state && describe(view.state, view.now);
@@ -69,7 +71,9 @@ function Dojo({ playerKey, onKey }) {
       <PixelScene
         activityId={summary.activityId} lamp={summary.lamp} season={seasonAt(view.now)} now={view.now}
         belt={summary.belt}
-      />
+      >
+        <Music activityId={summary.activityId} lit={Boolean(summary.lamp)} />
+      </PixelScene>
       <div className="panel">
         <Standing name={view.player.name} summary={summary} />
         <Lamp
@@ -84,6 +88,7 @@ function Dojo({ playerKey, onKey }) {
         />
         <Log log={view.log} now={view.now} onOlder={dojo.loadOlderLog} />
         <Connection view={view} onRetry={dojo.retry} />
+        <button type="button" className="credits" onClick={() => setCredits(true)}>Music credits</button>
       </div>
 
       {view.recap && <Recap recap={view.recap} onClose={dojo.dismissRecap} />}
@@ -94,6 +99,7 @@ function Dojo({ playerKey, onKey }) {
           onConfirm={() => { setRefilling(false); whileBusy(dojo.lightLamp(summary.lamp.litAt)); }}
         />
       )}
+      {credits && <Credits onClose={() => setCredits(false)} />}
       {view.notice && <Notice notice={view.notice} onClose={dojo.dismissNotice} />}
     </main>
   );

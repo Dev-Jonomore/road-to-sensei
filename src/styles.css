@@ -77,6 +77,14 @@ progress::-moz-progress-bar { background: var(--accent); }
 .layer { position: absolute; inset: 0; width: 100%; height: 100%; }
 /* One pixel of the art is a whole number of screen pixels, see pixel/stage.js. */
 .pixels { position: absolute; inset: 0 auto auto 0; image-rendering: pixelated; }
+.music {
+  position: absolute; top: max(0.75rem, env(safe-area-inset-top)); right: 0.75rem; display: flex; align-items: center; gap: 0.55rem; min-height: 44px;
+  padding: 0.4rem 0.9rem 0.4rem 0.75rem; background: rgb(18 12 26 / 0.72); color: var(--muted); font-size: 0.9rem;
+}
+.music:hover { background: rgb(18 12 26 / 0.9); }
+.music svg { fill: currentColor; }
+.music[aria-pressed="true"] { color: var(--text); }
+.music[aria-pressed="true"] svg { fill: var(--flame); }
 .sign text { font-family: "DotGothic16", sans-serif; }
 .hanging text { font-family: var(--brush); }
 
@@ -179,6 +187,8 @@ progress::-moz-progress-bar { background: var(--accent); }
 .connection { font-size: 0.85rem; color: var(--muted); }
 .connection[data-online="false"] { display: flex; align-items: center; gap: 1rem; padding: 0.8rem 1rem; border-radius: 8px; color: var(--text); background: var(--wall-raised); }
 .connection button { flex: none; }
+.credits { justify-self: start; margin-top: -1.5rem; padding: 0.7rem 0; background: none; color: var(--muted); font-weight: 400; font-size: 0.9rem; text-decoration: underline; text-underline-offset: 0.2em; }
+.credits:hover { color: var(--text); }
 
 /* ---------- Paper notes ---------- */
 
@@ -193,6 +203,7 @@ progress::-moz-progress-bar { background: var(--accent); }
 .note-body input { width: 100%; padding: 0.65rem 0.75rem; border: 1.5px solid var(--ink-soft); border-radius: 6px; background: #fbf5e8; color: var(--ink); }
 .note-body :focus-visible { outline-color: #b04a12; }
 .away { color: var(--ink-soft); }
+.note-body a { color: #8a3a0e; overflow-wrap: anywhere; }
 .earned li { display: flex; justify-content: space-between; gap: 1rem; padding: 0.4rem 0; border-bottom: 1px solid rgb(42 33 28 / 0.18); }
 .earned b { font: 400 1.25rem var(--digits); }
 .hit { display: grid; gap: 0.3rem; padding: 0.8rem 0.9rem; border-radius: 3px; background: rgb(176 74 18 / 0.13); overflow-wrap: anywhere; }

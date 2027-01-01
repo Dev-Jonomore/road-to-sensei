@@ -28,7 +28,6 @@ snare = song.part("snare", channel=9, late_ms=17, loose_ms=5, uneven=4)
 hats = song.part("hats", channel=9, late_ms=2, loose_ms=6, uneven=5)
 shaker = song.part("shaker", channel=9, late_ms=6, loose_ms=7, uneven=5)
 rain = song.part("rain", program=122)
-vinyl = song.part("vinyl", program=122)
 
 KICK, RIM, SNARE, HAT, PEDAL, OPEN, SHAKE_DOWN, SHAKE_UP = 36, 37, 38, 42, 44, 46, 70, 82
 
@@ -227,10 +226,10 @@ snare.grid(41, {RIM: "....o.......o... ....o.......o..g"}, bars=4, vel=-8)
 hats.grid(41, {HAT: "o.g.o.g.o.g.o.g."}, bars=4, vel=-8)
 shaker.grid(45, {SHAKE_DOWN: "g...g...g...g...", SHAKE_UP: "..g...g...g...g."}, bars=2, vel=-8)
 
-# ------------------------------------------------- the room: heavier rain when the music is thin
+# ------------------------------------------------- the room: rain, heavier when the music is thin.
+# No crackle on top of it: one or the other, never both. The crackle belongs to Tea Money.
 
 rain.bed("C4", 9, 17)
 rain.knob(11, [(1, 106), (9, 88), (23, 88), (26, 104), (33, 84), (41, 86), (49, 106)])
-vinyl.bed("C4", 7, 13)
 
 song.save()

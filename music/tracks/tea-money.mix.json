@@ -127,11 +127,6 @@
       "eq": [["highpass", 180], ["lowpass", 5000]],
       "send_db": {"dojo": -12, "night": -9}
     },
-    "rain": {
-      "stem": "texture", "level_db": -11,
-      "play": [{"samples": "rain_window", "anywhere": true, "loose_cents": 0, "crossfade": true, "attack_ms": 2500, "release_ms": 2500}],
-      "eq": [["highpass", 250], ["lowpass", 6500]]
-    },
     "vinyl": {
       "stem": "texture", "level_db": 13.5,
       "play": [{"samples": "vinyl_crackle", "anywhere": true, "loose_cents": 0, "crossfade": true, "attack_ms": 1500, "release_ms": 1500}],

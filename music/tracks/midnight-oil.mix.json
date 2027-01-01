@@ -105,12 +105,6 @@
       "stem": "texture", "level_db": -12.5,
       "play": [{"samples": "rain_window", "anywhere": true, "loose_cents": 0, "crossfade": true, "attack_ms": 2500, "release_ms": 2500}],
       "eq": [["highpass", 250], ["lowpass", 6500]]
-    },
-    "vinyl": {
-      "stem": "texture", "level_db": 11.5,
-      "play": [{"samples": "vinyl_crackle", "anywhere": true, "loose_cents": 0, "crossfade": true, "attack_ms": 1500, "release_ms": 1500}],
-      "eq": [["highpass", 300], ["lowpass", 7000]],
-      "saturate_db": -40
     }
   }
 }

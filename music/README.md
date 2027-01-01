@@ -1,7 +1,7 @@
 # Road to Sensei: the music
 
 Three loops for the dojo: recorded instruments and synths, played from MIDI.
-They aren't in the game yet: people have to hear them first.
+The game plays them from `src/music/`.
 
 | Track | For | Tempo | Scale |
 |---|---|---|---|
@@ -20,6 +20,7 @@ python -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt
 python render.py                       # all three, about a minute each
 python render.py midnight-oil --stems  # one track, plus drums, bass, melody and texture
+python render.py --game                # also writes what the game plays into src/music/
 ```
 
 The results land in `out/`: the MP3, a picture of the track, and a JSON file with everything a game needs. `out/` isn't in the
@@ -58,8 +59,10 @@ src.connect(ctx.destination);
 src.start(0, src.loopStart);
 ```
 
-All three loops last exactly 153.6 seconds. The four stems of a track add up to the full mix, so the game can play them together and fade one out, for example the drums when the lamp goes out.
+All three loops last exactly 153.6 seconds. The four stems of a track add up to the full mix. The game plays two layers, the drums and everything else, so the drums can stop when the lamp goes out. That's in `src/game/music.js`.
 
-## What nobody has checked yet
+## What only people can hear
 
-This music was written and mixed by Claude with measurements, not by ear. Pitch, loudness, clicks, the loop point and the balance between instruments were measured. Whether it feels right, whether the koto sounds alive, and what gets on your nerves after an hour: only people can tell.
+This music was written and mixed by Claude with measurements, not by ear. Pitch, loudness, clicks, the loop point and the balance between instruments were measured. Whether it feels right and what gets on your nerves after an hour, only people can tell, so every note from a listener counts.
+
+- **Rain or vinyl crackle, never both in one track.** Midnight Oil has the rain, Tea Money the crackle.

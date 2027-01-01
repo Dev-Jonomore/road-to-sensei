@@ -8,8 +8,9 @@ import { createStage } from "./pixel/stage.js";
 /**
  * @param lamp from rules.describe(), or null when it's out
  * @param belt an id from BELTS in shared/rules.js
+ * @param children what lies on top of the picture
  */
-export function PixelScene({ activityId, lamp = null, season, now = 0, belt = "white" }) {
+export function PixelScene({ activityId, lamp = null, season, now = 0, belt = "white", children }) {
   const canvasRef = useRef(null);
   const stageRef = useRef(null);
   const endsRef = useRef(0);
@@ -33,6 +34,7 @@ export function PixelScene({ activityId, lamp = null, season, now = 0, belt = "w
   return (
     <div className="scene" data-lit={oil !== null}>
       <canvas ref={canvasRef} className="pixels" aria-hidden="true" />
+      {children}
     </div>
   );
 }

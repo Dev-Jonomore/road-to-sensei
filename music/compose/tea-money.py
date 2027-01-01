@@ -36,7 +36,6 @@ shaker = song.part("shaker", channel=9, late_ms=5, loose_ms=6, uneven=5)
 block = song.part("woodblock", channel=9, late_ms=4, loose_ms=6, uneven=6)
 ticks = song.part("ticks", channel=9, loose_ms=5, uneven=8)
 knock = song.part("bamboo knock", channel=9, loose_ms=0, uneven=3)
-rain = song.part("rain", program=122)
 vinyl = song.part("vinyl", program=122)
 
 KICK, RIM, SNARE, HAT, PEDAL, OPEN, SHAKE_DOWN, SHAKE_UP, WOOD, TICK, BAMBOO = 36, 37, 38, 42, 44, 46, 70, 82, 76, 80, 77
@@ -295,10 +294,9 @@ ticks.grid(57, {TICK: ".... ...g .... .g.. ...g .... .... ...o"}, bars=3)
 for bar, beat in ((4, 2.5), (12, 2.52), (20, 2.5), (32, 3.5), (40, 2.0), (40, 3.06), (48, 2.52), (60, 2.0)):
     knock.hit(bar, beat, BAMBOO, 92)
 
-# ------------------------------------------------- the room
+# ------------------------------------------------- the room: an old record. No rain on top of it:
+# one or the other, never both. The rain belongs to Midnight Oil.
 
-rain.bed("C4", 9, 17)
-rain.knob(11, [(1, 96), (5, 84), (28, 84), (30, 110), (33, 84), (56, 84), (61, 96)])
 vinyl.bed("C4", 7, 13)
 
 song.save()
