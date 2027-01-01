@@ -2,15 +2,24 @@
 // and back. Nothing here decides a rule.
 import * as rules from "../shared/rules.js";
 
-// Players who haven't been saved since 0003_oil.sql still have their oil in lamp_fills.
-const OLD_LAMP = "CASE WHEN p.oil_until IS NULL THEN (SELECT MAX(ends_at) FROM lamp_fills WHERE player_id = p.id) END AS old_lamp_until";
+// Before 0003_oil.sql, oil came in flasks, and the first one of a day counted double. Whoever hasn't
+// been saved since then keeps the oil they had and everything it earned. This, OLD_LAMP and lamp_fills
+// can go once the database has been reset.
+function takeOver(row, now) {
+  const { until = 0, times = 1 } = JSON.parse(row.old_lamp ?? "{}");
+  const hours = Math.max(0, Math.min(until, now) - row.settled_at) / rules.HOUR;
+  return { oilUntil: until, extra: Math.max(0, times * 100 - rules.PROGRESSION.BASE_PER_HOUR) * hours };
+}
+const OLD_LAMP = `CASE WHEN p.oil_until IS NULL THEN (
+  SELECT json_object('until', ends_at, 'times', multiplier) FROM lamp_fills WHERE player_id = p.id ORDER BY ends_at DESC LIMIT 1
+) END AS old_lamp`;
 
 /**
  * Loads one player, or null.
- * @returns {{ row, state, seenProgress, lampNews } | null} state is as of the last save, so run it
- *   through the rules before showing it.
+ * @returns {{ row, state, savedProgress, seenProgress, lampNews } | null} state is as of the last save,
+ *   so run it through the rules before showing it.
  */
-export async function loadPlayer(db, id) {
+export async function loadPlayer(db, id, now) {
   const [players, progress, news] = await db.batch([
     db.prepare(`SELECT p.*, ${OLD_LAMP} FROM players p WHERE p.id = ?1`).bind(id),
     db.prepare("SELECT * FROM activity_progress WHERE player_id = ?1").bind(id),
@@ -26,7 +35,8 @@ export async function loadPlayer(db, id) {
   if (!row) return null;
   return {
     row,
-    state: toState(row, progress.results),
+    state: toState(row, progress.results, now),
+    savedProgress: Object.fromEntries(progress.results.map((p) => [p.activity_id, p.progress])),
     seenProgress: Object.fromEntries(progress.results.map((p) => [p.activity_id, p.seen_progress])),
     lampNews: news.results.map(({ at, kind, detail, actor_id, actor_name }) => ({
       at, kind, by: { id: actor_id, name: actor_name }, ...JSON.parse(detail),
@@ -35,24 +45,28 @@ export async function loadPlayer(db, id) {
 }
 
 /** Everyone, for the list of who's in the dojo. @returns {{ row, state }[]} */
-export async function loadPlayers(db) {
+export async function loadPlayers(db, now) {
   const [players, progress] = await db.batch([
     db.prepare(`SELECT p.*, ${OLD_LAMP} FROM players p ORDER BY p.name COLLATE NOCASE, p.id`),
     db.prepare("SELECT * FROM activity_progress"),
   ]);
   const progressOf = Map.groupBy(progress.results, (p) => p.player_id);
-  return players.results.map((row) => ({ row, state: toState(row, progressOf.get(row.id) ?? []) }));
+  return players.results.map((row) => ({ row, state: toState(row, progressOf.get(row.id) ?? [], now) }));
 }
 
-function toState(row, progress) {
+function toState(row, rows, now) {
+  const list = listOf(row);
+  const progress = Object.fromEntries(rows.map((p) => [p.activity_id, p.progress]));
+  const { oilUntil, extra } = row.oil_until === null ? takeOver(row, now) : { oilUntil: row.oil_until, extra: 0 };
+  if (extra > 0) progress[list[0]] = (progress[list[0]] ?? 0) + extra;
   return {
     ...rules.createState(row.settled_at),
-    list: listOf(row),
+    list,
     listSince: row.activity_since,
     startedAt: row.started_at,
     finished: row.finished,
-    progress: Object.fromEntries(progress.map((p) => [p.activity_id, p.progress])),
-    oilUntil: row.oil_until ?? row.old_lamp_until ?? 0,
+    progress,
+    oilUntil,
     today: { at: row.counted_at, pouredMs: row.poured_ms, drains: row.drains },
   };
 }
@@ -69,7 +83,7 @@ function listOf(row) {
  * @param seen true if the player is looking at the result, which clears their recap
  */
 export function saveStatements(db, player, after, { now, seen = false }) {
-  const { row, state: before, seenProgress } = player;
+  const { row, state: before, savedProgress, seenProgress } = player;
   const statements = [
     db.prepare(
       `UPDATE players SET rev = CASE WHEN rev = ?2 THEN rev + 1 ELSE 0 END,
@@ -85,7 +99,7 @@ export function saveStatements(db, player, after, { now, seen = false }) {
 
   for (const [activityId, progress] of Object.entries(after.progress)) {
     const seenNow = seen ? progress : seenProgress[activityId] ?? 0;
-    if (progress === before.progress[activityId] && seenNow === seenProgress[activityId]) continue;
+    if (progress === savedProgress[activityId] && seenNow === seenProgress[activityId]) continue;
     statements.push(db.prepare(
       `INSERT INTO activity_progress (player_id, activity_id, progress, seen_progress)
        VALUES (?1, ?2, ?3, ?4)

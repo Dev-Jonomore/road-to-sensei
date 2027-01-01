@@ -96,7 +96,8 @@ files. `.dev.vars` is ignored by git.
 npm run deploy
 ```
 
-The first time, Wrangler asks you to pick a `workers.dev` name. It ends by printing your address, such as
+It brings the database up to date, then builds the page and puts everything online. The first time, Wrangler asks you to pick a
+`workers.dev` name. It ends by printing your address, such as
 `https://road-to-sensei.your-name.workers.dev`.
 
 ## 6. Connect Discord
@@ -136,10 +137,12 @@ Cloudflare can deploy by itself whenever something lands on `main`, so nobody ha
    there.
 2. In the [Cloudflare dashboard](https://dash.cloudflare.com), go to **Workers & Pages > road-to-sensei > Settings >
    Builds** and choose **Connect**. Pick this repository and the `main` branch.
-3. Leave the build command empty and the deploy command at `npx wrangler deploy`, which builds the page too. Untick
-   **Enable Preview builds**: a preview has no database and no secrets, so it wouldn't work.
+3. Leave the build command empty and set the deploy command to `npm run deploy`, which also builds the page and brings the
+   database up to date. Untick **Enable Preview builds**: a preview has no database and no secrets, so it wouldn't work.
+4. Cloudflare makes an API token for these builds, and that one can't change databases yet. Under **My Profile > API
+   Tokens**, edit it and add the permission **Account > D1 > Edit**.
 
-If a push doesn't build, the live game stays as it was.
+If a push doesn't build, or the database step fails, the live game stays as it was.
 
 ## Later changes
 
@@ -149,8 +152,9 @@ If you did step 8, pushing to `main` is enough. Otherwise:
 npm run deploy
 ```
 
-Run `npm run register` as well after changing commands or the list of activities. If you add a file to `migrations/`, run
-`npm run db:remote` before deploying.
+Run `npm run register` as well after changing commands or the list of activities. New files in `migrations/` are applied by
+the deploy itself, before the new version goes online. So they may only add things: for a minute, the old version is still
+running on them.
 
 ## If something doesn't work
 
@@ -159,6 +163,7 @@ Run `npm run register` as well after changing commands or the list of activities
 | The portal says the endpoint couldn't be verified | `DISCORD_PUBLIC_KEY` in `wrangler.toml`, then deploy again. Opening the endpoint in a browser should say "Discord posts here." |
 | "Not set up yet: ..." | That setting is empty. Steps 2 and 4 |
 | Deploying says required secrets have not been set | Step 4 |
+| A build on Cloudflare stops at the database with an authentication error | The token's permission in step 8 |
 | Commands don't show up | Restart Discord. Check that the bot was added with the link in step 1 |
 | "The application did not respond" | Run `npx wrangler tail`, then try the command again to see the error |
 | `/play` answers in the server instead of a DM | That person's DMs from the server are closed. The private reply has their link |

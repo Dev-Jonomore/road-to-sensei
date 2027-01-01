@@ -128,7 +128,7 @@ export const FRIENDS = Object.freeze({
 
 export const PROGRESSION = Object.freeze({
   BASE_PER_HOUR: 130,   // progress per hour at full speed; the unit everything else is relative to
-  MAX_LEVEL: 50,        // completes a style. The first time, this makes a Sensei
+  MAX_LEVEL: 50,        // completes a style
   // Total progress to reach level L in the first style, with n = L - 1:
   //   LINEAR * n + QUADRATIC * n * n
   // QUADRATIC sets how much slower levels get. Kept low on purpose: the last level takes about 4
@@ -139,16 +139,6 @@ export const PROGRESSION = Object.freeze({
   // Students also grow linearly, so runs neither collapse nor stall.
   STYLE_COST_STEP: 0.375,
 });
-
-// Lowest first. Ranks are never lost.
-// NOT FINAL: Ronin will be a road a samurai can take, not a rank (docs/DESIGN.md), and nothing past
-// samurai is reachable yet (see "After the black belt").
-export const RANKS = Object.freeze([
-  { id: "student", name: "Student", unlock: { styles: 0, level: 1 } },
-  { id: "samurai", name: "Samurai", unlock: { styles: 0, level: 25 } },
-  { id: "sensei", name: "Sensei", unlock: { styles: 1, level: 1 } },
-  { id: "grandmaster", name: "Grandmaster", unlock: { styles: 2, level: 1 } },
-]);
 
 // Belts, by level within a style. They're the next thing to work toward. The black belt comes with
 // finishing a style, and stays. The colors are in src/scene/pixel/belts.js.
@@ -161,6 +151,20 @@ export const BELTS = Object.freeze([
   { id: "purple", level: 30 },
   { id: "brown", level: 40 },
   { id: "black", level: 50 },
+]);
+
+// What people call you: a new word with every belt, and the last one for whoever comes home from the
+// road. From foot soldier up it's the order they really had. Ranks are never lost.
+export const RANKS = Object.freeze([
+  { id: "minarai", name: "Minarai", means: "apprentice", belt: "white" },
+  { id: "deshi", name: "Deshi", means: "pupil", belt: "yellow" },
+  { id: "kenshi", name: "Kenshi", means: "sword fighter", belt: "orange" },
+  { id: "ashigaru", name: "Ashigaru", means: "foot soldier", belt: "green" },
+  { id: "samurai", name: "Samurai", means: "one who serves", belt: "blue" },
+  { id: "hatamoto", name: "Hatamoto", means: "guard of the shogun", belt: "purple" },
+  { id: "daimyo", name: "Daimyo", means: "lord", belt: "brown" },
+  { id: "shogun", name: "Shogun", means: "ruler of the land", belt: "black" },
+  { id: "sensei", name: "Sensei", means: "teacher", belt: null }, // not reachable yet, see "After the black belt"
 ]);
 
 export const STUDENTS = Object.freeze({
@@ -267,13 +271,13 @@ export function hasReached(state, { styles, level }) {
     || (state.stylesMastered === styles && levelOf(state) >= level);
 }
 
-export function rankOf(state) {
-  return RANKS.filter((rank) => hasReached(state, rank.unlock)).at(-1);
-}
-
 export function beltOf(state) {
   if (state.stylesMastered > 0) return "black";
   return BELTS.filter((belt) => levelOf(state) >= belt.level).at(-1).id;
+}
+
+export function rankOf(state) {
+  return state.stylesMastered > 0 ? RANKS.at(-1) : RANKS.find((rank) => rank.belt === beltOf(state));
 }
 
 /** The belt after this one, or null when it's black. */

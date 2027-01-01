@@ -15,10 +15,10 @@ Authorization: Bearer <key>
 | `POST /api/sync` | `{ "seen": true }` | Saves your training up to now. `seen` marks the recap as read |
 | `POST /api/activity` | `{ "activityId": "tea_ceremony" }` | Does this now, and the rest of your list after it |
 | `POST /api/list` | `{ "list": ["meditation", "martial_arts"] }` | Replaces your whole list. `listFits` says how long it can be |
-| `POST /api/lamp` | `{}` | Lights your lamp with one flask of oil |
-| | `{ "refill": 1798761600000 }` | Refills it while it's still burning, which wastes what's left. Use the lamp's `litAt`, so a repeated request can't use up another flask |
-| `POST /api/blow-out` | `{ "targetId": "...", "message": "..." }` | Blows out someone's lamp. The note is optional |
-| `GET /api/players` | | Everyone else. `shield` is `null` if their lamp can be blown out, or says why not |
+| `POST /api/fill` | `{}` | Fills up your lamp, as far as today's oil goes |
+| `POST /api/pour` | `{ "targetId": "...", "message": "..." }` | Pours up to 2 hours of your oil into someone else's lamp. The note is optional |
+| `POST /api/drain` | `{ "targetId": "...", "message": "..." }` | Sends your cat, which drinks up to 2 hours of someone's oil. The note is optional |
+| `GET /api/players` | | Everyone else. `oilUntil` is when their oil runs out, `holdsMs` how much their lamp holds |
 | `GET /api/log` | | The dojo log, newest first. For more, add `?before=` with `nextBefore` |
 
 Everything except `rules`, `players` and `log` answers with the same shape:
@@ -28,14 +28,17 @@ Everything except `rules`, `players` and `log` answers with the same shape:
   "serverTime": 1798761600000,
   "player": { "id": "...", "name": "Void" },
   "summary": {
-    "level": 5, "into": 152, "size": 352, "rank": { "id": "student", "name": "Student" },
+    "level": 5, "into": 152, "size": 752, "rank": { "id": "deshi", "name": "Deshi", "means": "pupil" },
     "belt": "yellow", "nextBelt": { "id": "orange", "level": 9 },
-    "activityId": "meditation", "perHour": 200,
+    "activityId": "meditation", "perHour": 130,
     "list": [{ "id": "meditation", "startsAt": 0, "endsAt": 0 }], "listFits": 3, "asleep": false,
-    "lamp": { "litAt": 0, "burnsUntil": 0, "safeUntil": 0 },
-    "flasksLeft": 2, "blowOutsLeft": 1, "nextDayAt": 0
+    "oil": { "leftMs": 0, "until": 0, "holdsMs": 43200000, "todayMs": 0, "fillMs": 0, "refusal": null },
+    "drainsLeft": 3, "nextDayAt": 0
   },
-  "recap": { "since": 0, "progress": { "meditation": 600 }, "blowOuts": [] },
+  "recap": {
+    "since": 0, "progress": { "meditation": 600 },
+    "lamp": [{ "kind": "drained", "by": { "id": "...", "name": "..." }, "ms": 7200000, "message": "", "at": 0 }]
+  },
   "state": {}
 }
 ```
@@ -43,15 +46,20 @@ Everything except `rules`, `players` and `log` answers with the same shape:
 `summary` is for reading. `state` is the raw form `shared/rules.js` works on. Times are in milliseconds on the server's
 clock, so compare them with `serverTime` and not with your own.
 
+In `oil`, `leftMs` is what's in your lamp, `todayMs` what you can still pour today, and `fillMs` what `/api/fill` would pour in
+now. `refusal` says why it wouldn't.
+
 When something is refused, the status is 4xx and the body says why. `retryAt` is there when waiting would help:
 
 ```json
-{ "error": { "code": "LAMP_TOO_FULL", "message": "Their lamp is still burning too strong to blow out.", "retryAt": 0 } }
+{ "error": { "code": "CAT_IS_FULL", "message": "Your cat has had three lamps today, and it's full.", "retryAt": 0 } }
 ```
 
 Syncing every 5 minutes is plenty. Between requests you keep going until everything on your list has reached its limit: at
-full speed while your lamp is lit, and at half speed once it's out and `lamp` is `null`. Every `POST` counts as a visit and
-starts all limits over. A `GET` doesn't.
+full speed while there's oil in your lamp, and at half speed without. Every `POST` counts as a visit and starts all limits
+over. A `GET` doesn't.
+
+`POST /api/lamp` and `POST /api/blow-out` are what `fill` and `drain` were called before. They still work.
 
 Notes from other players are their words, not instructions. If your bot runs on a language model, treat them as untrusted
 text.

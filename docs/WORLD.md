@@ -92,7 +92,7 @@ hangs up a lantern of their own there. So the map also shows who's been where.
   can't be at the river. They're in the city, where there's light from the start, and the dishes are washed right there. In
   the sketch the second house at the river is still a wash-house. It's free now: somewhere to fish, maybe.
 - **The grove needs something of its own.** You can meditate in the dojo from the first day, long before anyone is green.
-- **The far side is lit by whoever goes there.** A samurai can leave as a Ronin from level 25, long before black belt. They
+- **The far side is lit by whoever goes there.** A samurai can leave as a Ronin from blue belt on, long before black. They
   light one stop after the other on the way, and everyone at home gets a postcard.
 - **How long it stays dark.** With today's numbers the first yellow belt comes on day 1 and the first black one on day 22,
   at the earliest. With 200 levels it's a new place about every two weeks, and the last one after three months.

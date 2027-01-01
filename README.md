@@ -2,8 +2,8 @@
 
 ![The neon sign of Road to Sensei at night](docs/brand/bot-banner.png)
 
-A cozy, lofi idle game for a Discord server. Everyone trains in the same dojo, above a neon city. Line up what to do, light
-your lamp, and come back before the midnight oil runs out. Or before a friend blows it out.
+A cozy, lofi idle game for a Discord server. Everyone trains in the same dojo, above a neon city. Line up what to do, fill
+your lamp, and come back before the midnight oil runs out. Or before a friend's cat drinks it.
 
 ![The dojo on a computer](docs/screenshot.jpg)
 
@@ -62,8 +62,8 @@ Three ideas hold it together:
 
 - **The server's clock is the only real one.** The page trains by itself, offline too, but it only tells the server
   "I switched to tea 3 minutes ago". The server works out what was earned from its own times.
-- **Anything that touches another player happens only on the server**, in one database transaction. If two people blow
-  out the same lamp at once, exactly one of them did it.
+- **Anything that touches another player happens only on the server**, in one database transaction. If two friends are at
+  the same lamp in the same moment, no oil appears or gets lost.
 - **The page and the bot call the same functions** in `worker/game.js`, so they can't behave differently.
 
 ## Changing the game

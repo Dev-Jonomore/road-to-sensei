@@ -23,10 +23,16 @@ export const amount = (n) => Math.floor(n).toLocaleString("en-US");
 export const activityName = (id) => ACTIVITIES[id]?.name ?? id;
 
 /** What all of it is for. The welcome on the page and the first DM both start with this. */
-export const GOAL = "You start as a student with a white belt. Train your way to the black one, and you're the sensei.";
+export const GOAL = "You start as an apprentice with a white belt. Every belt brings a new name, and at the end of the road "
+  + "you're the sensei.";
 
-/** "The yellow belt comes at level 4." Empty once it's black. */
-export const nextBeltText = ({ nextBelt }) => (nextBelt ? `The ${nextBelt.id} belt comes at level ${nextBelt.level}.` : "");
+/** "Deshi (pupil)" */
+export const rankName = ({ name, means }) => `${name} (${means})`;
+
+/** What the next belt is, and when. Empty once it's black. */
+export const nextBeltText = ({ nextBelt }) => (nextBelt
+  ? `The ${nextBelt.id} belt comes at level ${nextBelt.level}, and with it a new name: ${rankName(RANKS.find(({ belt }) => belt === nextBelt.id))}.`
+  : "");
 
 /** What somebody did to a lamp, to follow their name. @param whose "your" or "Mira's" */
 export const lampDeed = ({ kind, ms }, whose) => (kind === "drained"
@@ -39,8 +45,11 @@ export function logSentence(entry, clean = (text) => text) {
   switch (entry.kind) {
     case "joined":
       return `${actor} joined the dojo.`;
-    case "ranked_up":
-      return `${actor} became a ${RANKS.find((rank) => rank.id === entry.rankId)?.name ?? entry.rankId}.`;
+    case "ranked_up": {
+      const rank = RANKS.find(({ id }) => id === entry.rankId);
+      if (!rank) return `${actor} has a new name.`; // from a newer version than this page
+      return rank.belt ? `${actor} earned the ${rank.belt} belt and is called ${rankName(rank)} now.` : `${actor} came home, and is the sensei now.`;
+    }
     case "drained":
     case "helped":
       return `${actor} ${lampDeed(entry, `${clean(entry.target.name)}'s`)}`;

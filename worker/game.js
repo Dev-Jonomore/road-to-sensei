@@ -11,7 +11,7 @@ export const LOG_PAGE_SIZE = 20;
 /** Current state without saving anything. Leaves the recap unread. */
 export async function getState(env, playerId) {
   const now = Date.now();
-  const player = await loadPlayer(env.DB, playerId);
+  const player = await loadPlayer(env.DB, playerId, now);
   if (!player) throw unknownPlayer();
   return snapshot(env, player, rules.settle(player.state, now), now);
 }
@@ -72,7 +72,7 @@ async function touchLamp(env, ctx, playerId, targetId, { kind, act, message = ""
   if (targetId === playerId) throw badRequest("That's your own lamp.");
   let target;
   const result = await update(env, playerId, async (player, now) => {
-    target = await loadPlayer(env.DB, targetId);
+    target = await loadPlayer(env.DB, targetId, now);
     if (!target) throw unknownPlayer();
     const { ok, code, me, them, ms } = act(player.state, target.state, now);
     if (!ok) throw refusal(code, now);
@@ -95,7 +95,7 @@ async function touchLamp(env, ctx, playerId, targetId, { kind, act, message = ""
 /** Everyone else in the dojo, highest level first, with what's needed to see how much oil they have. */
 export async function listPlayers(env, viewerId) {
   const now = Date.now();
-  const players = (await loadPlayers(env.DB)).filter(({ row }) => row.id !== viewerId);
+  const players = (await loadPlayers(env.DB, now)).filter(({ row }) => row.id !== viewerId);
   return {
     serverTime: now,
     players: players.map(({ row, state }) => {
@@ -130,7 +130,7 @@ export async function getLog(env, { before, limit = LOG_PAGE_SIZE } = {}) {
 async function update(env, playerId, change) {
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
     const now = Date.now();
-    const player = await loadPlayer(env.DB, playerId);
+    const player = await loadPlayer(env.DB, playerId, now);
     if (!player) throw unknownPlayer();
     const { state, seen = false, also = [], extra = {} } = await change(player, now);
     try {
@@ -143,7 +143,11 @@ async function update(env, playerId, change) {
   throw new GameError(503, "BUSY", "The dojo is busy. Try again in a moment.");
 }
 
-/** What the page, the bot and bot players all get back. */
+/**
+ * What the page, the bot and bot players all get back.
+ * state.activityId and recap.blowOuts are only there for pages from before rules 3.0.0 that are still open.
+ * They reload themselves when they see a new version, and without these two they'd break before that.
+ */
 function snapshot(env, player, state, now) {
   const { row, seenProgress, lampNews } = player;
   const gained = Object.entries(state.progress).map(([id, n]) => [id, n - (seenProgress[id] ?? 0)]);
@@ -151,12 +155,13 @@ function snapshot(env, player, state, now) {
     version: env.VERSION.id, // an open page reloads itself when this changes
     serverTime: now,
     player: { id: row.id, name: row.name, isNew: row.seen_at === row.created_at }, // new until the first visit
-    state, // in the shape shared/rules.js works on
+    state: { ...state, activityId: state.list[0] }, // in the shape shared/rules.js works on
     summary: rules.describe(state, now), // the same, worked out for display
     recap: {
       since: row.seen_at,
       progress: Object.fromEntries(gained.filter(([, n]) => n >= 1)), // less would be listed as +0
       lamp: lampNews,
+      blowOuts: [],
     },
   };
 }

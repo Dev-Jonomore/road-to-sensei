@@ -55,7 +55,8 @@ follows Japan's seasons. Things on the page are things in the room: activities a
 wooden name plates a dojo hangs on its wall.
 
 **The lamp is the timer.** Its six panes go dark one by one as the midnight oil runs down, and its light shrinks with
-them. Once half are dark it's burning low enough to blow out. When someone does, the picture blames the cat.
+them. It never goes out. When someone takes oil, you see the cat drink it through a straw, and then look at you as if nothing
+had happened.
 
 The student's belt changes color with their level, from white to black.
 
@@ -68,7 +69,7 @@ There are three loops so far, one for each activity: **Midnight Oil** for medita
 [music/](../music/README.md).
 
 - It's off until you turn it on, and then it stays on. The button is in the corner of the picture.
-- **The drums follow the lamp.** When it goes out they stop, and they come back with the light.
+- **The drums follow the oil.** When it runs out they stop, and they come back once there's more.
 - **Rain or crackle, never both.** Midnight Oil has the rain, Tea Money the crackle of an old record.
 - It's the one thing DMs can't do: bots can't play sound there.
 
@@ -76,14 +77,26 @@ There are three loops so far, one for each activity: **Midnight Oil** for medita
 
 ## The path
 
-Student, then Samurai at level 25. From then on the road is open.
+Every belt brings a new name. From foot soldier up, that's the order people really had back then.
 
-- **Ronin is a road you can take, not where you end up.** A samurai can take the last train whenever they like, and go after
-  the old sensei. They stay out there as long as they want.
+| Belt | Level | They call you | That means |
+|---|---|---|---|
+| White | 1 | Minarai | apprentice |
+| Yellow | 4 | Deshi | pupil |
+| Orange | 9 | Kenshi | sword fighter |
+| Green | 15 | Ashigaru | foot soldier |
+| Blue | 22 | Samurai | one who serves |
+| Purple | 30 | Hatamoto | guard of the shogun |
+| Brown | 40 | Daimyo | lord |
+| Black | 50 | Shogun | ruler of the land |
+| | You come home | Sensei | teacher |
+
+- **From Samurai on the road is open.** You can take the last train whenever you like, and go after the old sensei. Out there
+  you're a Ronin, for as long as you want. People really did that: they left their school and wandered the country alone to
+  get better. It's called *musha shugyo*.
 - **Out there** some things earn more and the story goes on. The price is being alone: nobody can help you, and nobody can
   get at your oil either.
-- **Sensei** comes with the black belt, whether you came home for it or never left. You train students, and you leave the lamp
-  on for whoever comes next.
+- **Sensei** is the one name no belt brings. You train students, and you leave the lamp on for whoever comes next.
 
 More about both is [further down](#sensei-and-ronin).
 
@@ -96,9 +109,9 @@ progress past it still counts.
 
 ## Next: a to-do list, and what each activity gives you
 
-This is the direction, not the final word: the story may still change it. **The list and half speed in the dark are in the
-game now**, with a day of tea until there are dishes to run out of. The rest isn't. Everything
-marked **Draft** is a number or an idea from a simulation, there to be argued with.
+This is the direction, not the final word: the story may still change it. **The list, the oil and the nine names are in the
+game now**, with a day of tea until there's a shop to run. The rest isn't. Everything marked **Draft** is a number or an idea
+from a simulation, there to be argued with.
 
 ### The list
 
@@ -131,31 +144,35 @@ The first three count the same toward your level. The others bring things instea
 The light stays on. What runs out is the oil, and that's what everyone is after.
 
 - **With oil you train at full speed, without it at half.** The flame gets small, but nobody sits in the dark. Only the tea
-  shop closes.
+  shop will close.
 - **Your lamp holds 12 hours.** Everyone gets 24 hours of oil a day and pours in what fits, as often as they like. Nothing
   is wasted, and nothing counts double.
-- **Draining:** a friend takes 2 hours out of it, and one of the six panes goes dark. The cat did it. Cheap lamp oil was made
-  from sardines, and cats in old Japan really did lick it up.
-- **Helping:** a friend pours in 2 hours of their own. Whoever comes by once a day has oil to spare, so they're the ones who
-  can help.
-- **A bigger tank** is what you save up for: 16 hours, then 20, then 24.
+- **Draining:** your cat drinks 2 hours of somebody's oil. Cheap lamp oil was made from sardines, and cats in old Japan really
+  did lick it up.
+- **Nobody is protected.** The worst anyone can do to you is half speed, so nobody has to be. The only limit is the cat: after
+  three lamps a day it's full.
+- **Helping:** you pour 2 hours of your own oil into a friend's lamp. Whoever comes by once a day has oil to spare, so they're
+  the ones who can help.
+- **A bigger tank:** 16 hours with the green belt, 20 with the purple one, 24 with the black one. Once there are coins, you'll
+  buy them instead.
 
-**Draft:** days to level 50, simulated with the play styles in this repository.
+Days to level 50, from `npm run simulate`:
 
-| | Once a day, 5 days in 7 | Three times a day | Never misses a minute |
+| | Once a day, 5 days in 7 | Three times a day | Never away |
 |---|---|---|---|
-| Flasks of 8 hours, and the first one counts double | 35 | 24 | 22 |
-| The new oil, at 130 progress an hour | 35 | 24 | 23 |
-| A friend drains you every single day | 35 | 25 | 24 |
-| Three friends do | 37 | 26 | 26 |
-| A friend helps you every day | 33 | 24 | 23 |
-| A 24-hour tank from the start | 28 | 23 | 23 |
+| Before: flasks of 8 hours, and the first one counts double | 35 | 24 | 22 |
+| The oil | 32 | 24 | 23 |
+| Every day, 3 cats at your lamp: everyone spreads theirs | 33 | 26 | 26 |
+| Every day, 9 cats: three friends are all after you | 36 | 30 | 29 |
+| Your lamp is always empty, the worst there is | 46 | 46 | 46 |
+| A friend helps you every day | 30 | 24 | 23 |
+| Every day, 3 cats and two friends who help | 31 | 24 | 24 |
 
-So for people the pace stays the same, and a bigger tank helps exactly those who come by rarely. A bot gets nothing out of it.
+A bigger tank helps exactly those who come by rarely. A bot gets nothing out of it.
 
-**The bell, still a draft.** You hang it at one of the six panes. Whoever drains you while your oil stands at that pane is
-caught: you lose nothing, and everyone reads about it. They can see how high your oil stands, but not where the bell hangs.
-Where people hang it is a habit, and habits can be read.
+**The bell, a draft.** You hang it at one of the six panes. Whoever drains you while your oil stands at that pane is caught: you
+lose nothing, and everyone reads about it. They can see how high your oil stands, but not where the bell hangs. Where people
+hang it is a habit, and habits can be read.
 
 ### Playing yourself
 
@@ -177,20 +194,36 @@ ever loses what they've earned, and nothing starts over.
 
 | | The prank |
 |---|---|
-| Anything | Drain the oil |
+| Anything | The cat drinks your oil. That one is in the game |
 | Meditation | A loud noise outside the window |
 | Martial arts | Hide his sword and leave him a radish |
 | Tea | Salt in the tea, or a cup goes missing |
 | Shopping | You break it, you buy it: see [Shopping](#shopping) |
 
-**Draft:** one prank a day for each of us, and nobody gets more than three in a day.
+**Draft:** three a day for each of us, like the cat. Nobody is protected here either.
+
+### Eight skins
+
+You pick who you are. It only changes how you look and what people call you, never how fast you are. Each has nine names of its
+own, one for every belt and the last one for coming home.
+
+Besides the student there are a duelist, a robot with a paper lantern for a head, a cyber samurai, a cook, a ninja, a black cat
+and a grandma.
+
+**Starting over:** once you've come home, you can begin again as somebody else. Whoever you finished hangs on the wall of your
+dojo. There are eight frames from the first day, so you can see who's still missing.
 
 ### Stats
 
-Inner peace, wisdom, strength and skill say what kind of person you're becoming. They never go down. The same time gives
-everyone the same number of points, split at random between that activity's two stats.
+Inner peace, wisdom, strength and skill say what kind of person you're becoming, and that's what all the activities quietly work
+toward. They never go down. The same time gives everyone the same number of points, split at random between that activity's two
+stats.
 
-**A good name** comes from serving tea and from fair trades. Whoever has one gets better prices.
+- **A good name** comes from serving tea and from fair trades. Whoever has one gets better prices.
+- **Focus** comes from studying, fishing and washing up.
+
+**Your crest shows them.** Everybody gets a family crest like the ones in old Japan, with a petal for every stat that grows with
+what you do. It sits next to your name and hangs on your shop's curtain, so you can see what somebody is like without a number.
 
 **Draft:** luck alone evens out. After 90 lamps everyone is within a point of 50/50, so nobody turns out different. Giving
 each student a natural lean, anywhere from 30/70 to 70/30, fixes that. You'd find out what yours is by playing.
@@ -224,9 +257,9 @@ you can take over your character and pour the tea yourself. In DMs the same is a
 tub.
 
 - **Serving and washing** earn coins and a good name with the guests. Every guest needs a clean cup, so somebody has to
-  wash. A friend who comes over does one while you do the other.
-- **First he makes the tea, then he serves it.** Making it takes tea leaves. When they're gone the shop closes, just like when
-  the oil runs out.
+  wash. With friends everybody has a job: one makes the tea, one serves, one washes.
+- **First he makes the tea, then he serves it.** Leaves in, hot water from the fire, and let it steep. One pot is good for three
+  cups. When the leaves are gone the shop closes, just like when the oil runs out.
 - **You start with one cup.** More cups, better tea and a bigger room are what you save up for.
 - **Three tables, three teas.** Everyone secretly likes some teas more than others. The more you like what you drink, the
   more inner peace it brings. You only find out by trying, and most people want something else after a while.
@@ -346,7 +379,7 @@ For later, in no particular order.
 
 | | Sensei | Ronin |
 |---|---|---|
-| Since | Black belt | Samurai, whenever you take the last train |
+| Since | You came home | Samurai, whenever you take the last train |
 | Until | | You come home. You can leave again |
 | Always running | Training students | Small bounties |
 | You pick | A lesson for one particular student | One particular bounty |
@@ -376,13 +409,14 @@ at a time, having more friends doesn't make you stronger.
 
 ### Order
 
-1. The list. It's built, and waits to go live.
-2. The oil, since everything else hangs on it.
-3. The tea shops, in the room that's already there. That's where the coins come from.
-4. Walking around outside.
-5. Shopping and trading.
-6. Playing yourself: kata, flashcards, notes.
-7. The Ronin's road.
+The list, the oil and the nine names are done. Then:
+
+1. The tea shops, in the room that's already there. That's where the coins come from.
+2. Walking around outside.
+3. The skins and the crest.
+4. Shopping and trading.
+5. Playing yourself: kata, flashcards, notes.
+6. The Ronin's road.
 
 ## Still open
 
@@ -399,10 +433,9 @@ More questions are waiting on the map: [WORLD.md](WORLD.md#still-blank).
 
 - Once the design is final, the database gets reset. Everyone should know that before they start playing.
 
-**For the list and the oil**
+**For the list**
 
 - How long do meditation and martial arts last? 8 hours of meditation is realistic. 3 days lets people stay away longer.
-- Is drained oil just gone, or does whoever drained it get to keep it?
 
 **For shopping and trading**
 
@@ -412,7 +445,7 @@ More questions are waiting on the map: [WORLD.md](WORLD.md#still-blank).
 
 **Before anyone reaches level 50**
 
-- With 200 levels, when does the black belt come? Until then nobody is a Sensei.
+- With 200 levels, when does each belt come? And does someone who never takes the train become a Sensei, too?
 - Who are the characters, and what are the bounties? Guarding a night market, walking someone home, finding a lost cat?
 - The second style takes about as long as the first and feels the same. Should it bring new activities?
 
@@ -423,7 +456,6 @@ More questions are waiting on the map: [WORLD.md](WORLD.md#still-blank).
 ## Agreed, not built yet
 
 - Seasonal events, and seasons that change some of what you do.
-- More tiers after Sensei, such as Grandmaster.
 - Big moments posted in the server, pinging only people who opted in.
 - "Log in with Discord". The accounts are already set up for it.
 

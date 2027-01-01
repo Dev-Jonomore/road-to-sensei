@@ -2,7 +2,7 @@
 
 You need two people. One can be a second account or a bot player.
 
-A flask of oil lasts 8 hours, so skip the waiting. This moves the whole live game 4 hours forward, **for everyone**:
+A full lamp lasts 12 hours, so skip the waiting. This moves the whole live game 4 hours forward, **for everyone**:
 
 ```bash
 npm run warp -- 4 --remote
@@ -15,8 +15,8 @@ npm run warp -- 4 --remote
 - [ ] `/newkey`: the old link stops working, the new one works, and nobody else is affected
 
 ## Training
-- [ ] You train from the start, at half speed in the dark. Lighting your lamp speeds it up
-- [ ] The first flask of the day doubles that again
+- [ ] You train from the start, with a full lamp
+- [ ] Warp 13 hours. The oil is gone, a small flame is left, and you go on at half speed. Filling the lamp speeds it up again
 - [ ] Switch between Meditation, Martial Arts and Tea Ceremony. Each keeps its own total
 - [ ] Switch on your phone. Your computer shows it within 5 minutes
 - [ ] Put two things on your list and warp 80 hours. Both have earned, and the second one is going on
@@ -24,19 +24,20 @@ npm run warp -- 4 --remote
 - [ ] Turn on airplane mode, switch activity, then reconnect. The switch counts from when you made it
 - [ ] Close the page, warp 4 hours, open it. "While you were away..." shows the time and what you earned
 - [ ] The lamp's panes go dark from the top as time passes
-- [ ] A fourth flask in one day is refused
+- [ ] Filling up pours in exactly what's missing. What's left to pour today goes down by that much
+- [ ] Every belt brings a new name, and the log tells everyone
 
-## Blowing out a lamp
-- [ ] A lamp can't be blown out until half its panes are dark
-- [ ] Warp 5 hours, then blow out the other person's lamp and leave a note
-- [ ] Their training slows to half, and everything they had earned is still there
-- [ ] Their recap says who did it, and shows the note
-- [ ] You can't do it twice in a day, and nobody can hit the same person twice in a day
+## Friends' lamps
+- [ ] Drain the other person's lamp and leave a note. They have 2 hours less, and everything they had earned is still there
+- [ ] Their recap says who did it, blames the cat, and shows the note
+- [ ] With their page open, they see the cat drink
+- [ ] After three drains your cat is full until tomorrow
+- [ ] Pour some of your oil into their lamp. They have up to 2 hours more, and you have that much less to pour today
 
 ## Discord only
-- [ ] In DMs with the bot, do all of it without the page: `/status`, `/train`, `/list`, `/light`, `/log`, `/blowout`
+- [ ] In DMs with the bot, do all of it without the page: `/status`, `/train`, `/list`, `/fill`, `/pour`, `/drain`, `/log`
 - [ ] The buttons under `/status` work too
-- [ ] `/alerts on:True`, then have someone blow out your lamp. You get one DM
+- [ ] `/alerts on:True`, then have someone drain your lamp. You get one DM
 
 ## Bots
 - [ ] `/botkey issue` makes a key that works. Someone who isn't the owner is refused
@@ -48,5 +49,5 @@ npm run warp -- 4 --remote
 
 ## Worth writing down
 - How often did you want to check in? Did it feel cozy, or like a chore?
-- Did being blown out feel funny or annoying?
+- Did being drained feel funny or annoying? Did anyone help anyone?
 - Did choosing an activity feel like a choice?

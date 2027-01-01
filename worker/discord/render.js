@@ -1,6 +1,6 @@
 // worker/discord/render.js: turns game data into Discord messages.
 import * as rules from "../../shared/rules.js";
-import { GOAL, activityName, amount, duration, lampDeed, logSentence, nextBeltText, oilText } from "../../shared/format.js";
+import { GOAL, activityName, amount, duration, lampDeed, logSentence, nextBeltText, oilText, rankName } from "../../shared/format.js";
 import { STORY } from "../../shared/story.js";
 import { GameError } from "../errors.js";
 
@@ -88,11 +88,11 @@ export function statusCard(snapshot, origin, headline = "") {
 
 function levelText(s) {
   if (s.isDone) {
-    return "**You've made it to the black belt.** What a sensei does comes in a later update. Everything you "
-      + "earn until then still counts.";
+    return "**You've made it to the black belt, and they call you Shogun.** The road opens in a later update. Everything "
+      + "you earn until then still counts.";
   }
   return `${bar(s.into / s.size)}  ${amount(s.into)} / ${amount(s.size)} to level ${s.level + 1}\n`
-    + `Your belt is ${s.belt}. ${nextBeltText(s)}`;
+    + `You wear the ${s.belt} belt, and they call you ${rankName(s.rank)}. ${nextBeltText(s)}`;
 }
 
 function lampText({ oil, nextDayAt }, now) {
