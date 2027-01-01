@@ -2,10 +2,16 @@
 // of the server's.
 const KEY = "sensei.key";
 const SAVE = "sensei.save";
+const MUSIC = "sensei.music";
 
 export const readKey = () => read(KEY);
 
 export const storeKey = (key) => write(KEY, key);
+
+/** Whether the music was left on. It starts out off. */
+export const readMusic = () => read(MUSIC) === "on";
+
+export const storeMusic = (on) => write(MUSIC, on ? "on" : "off");
 
 // Saves are marked with the end of their key. Two players can share a browser, even in two tabs at
 // once, and neither should see the other's save.

@@ -69,3 +69,43 @@ export function ConfirmRefill({ lamp, flasksLeft, now, onClose, onConfirm }) {
     </Dialog>
   );
 }
+
+const BY_4 = ["CC BY 4.0", "https://creativecommons.org/licenses/by/4.0/"];
+const BY_3 = ["CC BY 3.0", "https://creativecommons.org/licenses/by/3.0/"];
+
+// The recordings whose license asks for a credit. What was done to each, and everyone else's: music/CREDITS.md.
+const RECORDINGS = [
+  { what: "Bamboo flute", by: "tarane468", license: BY_4, files: [
+    ["K1 Shaku-D4", "https://freesound.org/people/tarane468/sounds/444654/"],
+    ["Shakuhachi D5.wav", "https://freesound.org/people/tarane468/sounds/473843/"],
+  ] },
+  { what: "Taiko", by: "klemmy", license: BY_3, files: [
+    ["123-Taiko-Open.wav", "https://freesound.org/people/klemmy/sounds/203344/"],
+    ["124-Taiko-Rim.wav", "https://freesound.org/people/klemmy/sounds/203343/"],
+  ] },
+  { what: "Bamboo knock", by: "morgantj", license: BY_4, files: [["deerchaser.mp3", "https://freesound.org/people/morgantj/sounds/58569/"]] },
+  { what: "City hum", by: "gezortenplotz", license: BY_3, files: [["City ambience", "https://freesound.org/people/gezortenplotz/sounds/44796/"]] },
+];
+
+const Away = ({ to, children }) => <a href={to} target="_blank" rel="noreferrer">{children}</a>;
+
+export function Credits({ onClose }) {
+  return (
+    <Dialog title="Who you hear" onClose={onClose}>
+      <p>The music was written for this game and is played on recordings of real instruments. Thank you to:</p>
+      <ul className="steps">
+        {RECORDINGS.map(({ what, by, license: [name, url], files }) => (
+          <li key={what}>
+            <b>{what}:</b> {files.map(([file, source], i) => <span key={source}>{i > 0 && " and "}<Away to={source}>{file}</Away></span>)}{" "}
+            by {by}, <Away to={url}>{name}</Away>, cut and mixed for this game.
+          </li>
+        ))}
+      </ul>
+      <p>
+        The other recordings are in the public domain. Everyone who made them is in{" "}
+        <Away to="https://github.com/Dev-Jonomore/road-to-sensei/blob/main/music/CREDITS.md">the full list</Away>.
+      </p>
+      <div className="choices"><button type="button" className="primary" onClick={onClose}>Close</button></div>
+    </Dialog>
+  );
+}

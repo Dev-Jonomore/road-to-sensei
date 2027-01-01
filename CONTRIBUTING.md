@@ -27,6 +27,7 @@ changes as soon as you save a file.
 | The app icon | `public/icon.svg`, plus `icon-180.png` and `icon-512.png` |
 | The map of the world, still a sketch | `docs/world-map.svg`, together with [docs/WORLD.md](docs/WORLD.md) |
 | The sketch of the land and its lights | `docs/world-land.png` and `docs/world-belts.gif`, made in [tools/map](tools/map/README.md) |
+| The music | `music/`: open the MIDI in any music program, or read [music/README.md](music/README.md) |
 | The neon sign | `public/logo.png`, one pixel per pixel. The bot's icon and banner are in `docs/brand/` |
 
 **Rather use your own program?** For pixels, open the PNGs in `src/scene/pixel/`. For vector art, tick **Drawn version** in

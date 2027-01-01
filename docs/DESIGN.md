@@ -39,7 +39,18 @@ The student's belt changes color with their level, from white to black.
 
 ## The sound
 
-Japanese instruments over techno and cyberpunk electronics, soft enough to leave on for hours. Being made now.
+Japanese instruments over techno and cyberpunk electronics, soft enough to leave on for hours.
+
+There are three loops so far, one for each activity: **Midnight Oil** for meditation, **Neon Kata** for martial arts and
+**Tea Money** for tea. All three share one tune of five notes. Notes, instruments and credits are in
+[music/](../music/README.md).
+
+- It's off until you turn it on, and then it stays on. The button is in the corner of the picture.
+- **The drums follow the lamp.** When it goes out they stop, and they come back with the light.
+- **Rain or crackle, never both.** Midnight Oil has the rain, Tea Money the crackle of an old record.
+- It's the one thing DMs can't do: bots can't play sound there.
+
+**Draft:** once there's a world to walk around in, a loop for each region instead of each activity.
 
 ## The path
 
