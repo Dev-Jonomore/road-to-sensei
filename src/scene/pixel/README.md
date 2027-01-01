@@ -12,6 +12,7 @@ See it in every state with `npm run art`.
 | `lamp.png` | Two frames of 22 x 38: lit, out |
 | `hero.png` | Seven frames of 132 x 136, see below. The belt is in three shades of pure magenta, which `stage.js` turns into the real belt |
 | `cat.png` | Four frames of 36 x 44: watches the lamp, watches you, blows, asleep |
+| `tux.png` | JoJo's cat Tux in his box. Four frames of 47 x 25: judges you, side-eyes the other cat, asleep, shocked |
 
 Frames of `hero.png`: holds his tea, drinks, sits still, has dozed off (the lamp is out), sword raised, cut, sword low.
 Feet and cushion stand on the bottom row. Column 46 is the middle when he sits.
