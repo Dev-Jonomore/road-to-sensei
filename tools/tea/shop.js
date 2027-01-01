@@ -62,7 +62,7 @@ export function createShop(room, onChange) {
     room.set({
       people: [
         { id: ME, name: "You", look: "student", jacket: "night", belt: "yellow", job: "hands", at: [196, 142] },
-        ...(job ? [{ id: FRIEND, name: "Kai", look: "student", jacket: "teal", belt: "green", job }] : []),
+        ...(job ? [{ id: FRIEND, name: "Hana", look: "student", jacket: "teal", belt: "green", job }] : []),
         ...guests.map((guest) => ({ ...guest, job: "guest" })),
       ],
     });

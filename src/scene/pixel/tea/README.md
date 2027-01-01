@@ -22,7 +22,7 @@ room.set({
   tub: { coins: 6 }, // what lies on its edge
   people: [
     { id: "1", look: "student", jacket: "night", belt: "yellow", job: "hands", at: [196, 142] }, // you
-    { id: "2", name: "Kai", look: "student", jacket: "teal", belt: "green", job: "wash" },
+    { id: "2", name: "Hana", look: "student", jacket: "teal", belt: "green", job: "wash" },
     { id: "3", look: "grandma", job: "guest", table: 0, side: 1 },
   ],
 });
