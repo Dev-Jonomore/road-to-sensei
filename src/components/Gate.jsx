@@ -20,6 +20,7 @@ export function Gate({ reason, onKey }) {
     <main className="gate">
       <Scene activityId={DEFAULT_ACTIVITY} season={seasonAt(Date.now())} />
       <div className="note-body">
+        <p className="brand">Road to Sensei</p>
         <h1>The door is closed</h1>
         <p>{reason ?? "Everyone here has their own link. Run /play in Discord, then open the one the bot sends you."}</p>
         <form onSubmit={submit}>

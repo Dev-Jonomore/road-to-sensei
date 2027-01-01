@@ -1,5 +1,5 @@
 {
-  "name": "sensei",
+  "name": "road-to-sensei",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -7,10 +7,11 @@
     "dev": "wrangler dev",
     "build": "vite build && node scripts/check-bundle.js",
     "deploy": "wrangler deploy",
-    "db:local": "wrangler d1 migrations apply sensei --local",
-    "db:remote": "wrangler d1 migrations apply sensei --remote",
+    "db:local": "wrangler d1 migrations apply road-to-sensei --local",
+    "db:remote": "wrangler d1 migrations apply road-to-sensei --remote",
     "register": "node scripts/register-commands.js",
     "local-player": "node scripts/local-player.js",
+    "art": "vite --open /tools/art/",
     "warp": "node scripts/time-warp.js",
     "simulate": "node scripts/simulate.js",
     "lint": "eslint ."

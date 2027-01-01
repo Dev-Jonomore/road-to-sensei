@@ -1,0 +1,57 @@
+# Working on Road to Sensei
+
+To play it on your own computer, follow "Try it on your computer" in the [README](README.md). It doesn't need Discord.
+If you only want to work on the art, `npm install` is the only step you need from there.
+
+What the game is, what's decided and what's still open is in [docs/DESIGN.md](docs/DESIGN.md).
+
+## Art
+
+```bash
+npm run art
+```
+
+That opens the art desk: every scene at phone, computer and wide sizes, with any season and any amount of incense left. It
+changes as soon as you save a file.
+
+| To change | Edit |
+|---|---|
+| The people training | `src/scene/figures.jsx`, one drawing per activity |
+| The room | `src/scene/Room.jsx` |
+| The city outside | `src/scene/City.jsx` |
+| Snow, rain, petals and leaves | `src/scene/Weather.jsx` |
+| Colors, fonts and layout | `src/styles.css`. The colors are listed at the top |
+| Pictures on the Discord cards | `public/art/`, JPG, 1200 × 672 |
+| The app icon | `public/icon.svg`, plus `icon-180.png` and `icon-512.png` |
+
+**Rather use your own program?** Press **Save as SVG** in the art desk. You get the whole scene as one file that Figma,
+Illustrator or Inkscape can edit. Turn on **Show guides** first to see the part phones show, where the floor starts and
+where people stand. Send back an SVG or a PNG, and it gets wired in for you. You don't have to write code.
+
+Moving parts need their own shape or layer, such as a sword arm or a ladle.
+
+## Gameplay
+
+Ideas go in [docs/DESIGN.md](docs/DESIGN.md), even rough ones.
+
+Every rule, number and activity is in `shared/rules.js`, with a comment on what each does. After changing a number, run:
+
+```bash
+npm run simulate
+```
+
+It plays 90 days as three kinds of player and shows how fast each one gets places:
+
+- **Lazy** opens the game once a day, about 5 days in 7.
+- **Normal** checks in morning, after work and before bed.
+- **Nolife** never misses a minute, and blows someone out every day.
+
+They're play styles for testing, not modes in the game.
+
+## Sending changes
+
+1. Make a branch, so nobody works over anybody else.
+2. Run `npm run lint`.
+3. Open a pull request and say what it changes. Pictures help.
+
+This repository is public. Never commit `.dev.vars`, a bot token or anyone's personal link.

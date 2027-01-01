@@ -7,7 +7,7 @@ export default [
   js.configs.recommended,
   { languageOptions: { ecmaVersion: "latest", sourceType: "module" } },
   {
-    files: ["src/**"],
+    files: ["src/**", "tools/**"],
     ...reactHooks.configs.flat.recommended,
     languageOptions: { globals: globals.browser, parserOptions: { ecmaFeatures: { jsx: true } } },
   },

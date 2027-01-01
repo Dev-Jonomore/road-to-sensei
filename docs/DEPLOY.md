@@ -1,4 +1,4 @@
-# Putting Sensei online
+# Putting Road to Sensei online
 
 Everything here fits in the free plans. The page, the API and the bot all run on one Cloudflare Worker, so there's
 nothing separate to host.
@@ -12,7 +12,8 @@ npm install
 
 ## 1. Create the Discord app
 
-Open the [Developer Portal](https://discord.com/developers/applications) and choose **New Application**.
+Open the [Developer Portal](https://discord.com/developers/applications) and choose **New Application**. Name it
+**Road to Sensei**, since that's the name people see on the bot.
 
 1. **General Information:** copy the **Application ID** and the **Public Key**.
 2. **Installation:** under Installation Contexts, keep only **Guild Install**. Set Install Link to **None**.
@@ -48,7 +49,7 @@ OWNER_DISCORD_ID = "..."       # your own ID. Only you can make keys for bot pla
 npx wrangler login
 ```
 ```bash
-npx wrangler d1 create sensei
+npx wrangler d1 create road-to-sensei
 ```
 
 That prints a `database_id`. In `wrangler.toml`, put it in place of the zeros:
@@ -56,7 +57,7 @@ That prints a `database_id`. In `wrangler.toml`, put it in place of the zeros:
 ```toml
 [[d1_databases]]
 binding = "DB"
-database_name = "sensei"
+database_name = "road-to-sensei"
 database_id = "paste it here"
 ```
 
@@ -72,7 +73,7 @@ npm run db:remote
 npx wrangler secret put DISCORD_BOT_TOKEN
 ```
 
-Paste the bot token. The first time, Wrangler asks whether to create a Worker called "sensei". Say yes.
+Paste the bot token. The first time, Wrangler asks whether to create a Worker called "road-to-sensei". Say yes.
 
 ```bash
 node -e "console.log(require('crypto').randomBytes(32).toString('base64'))" | npx wrangler secret put KEY_SECRET
@@ -95,7 +96,7 @@ npm run deploy
 ```
 
 The first time, Wrangler asks you to pick a `workers.dev` name. It ends by printing your address, such as
-`https://sensei.your-name.workers.dev`.
+`https://road-to-sensei.your-name.workers.dev`.
 
 ## 6. Connect Discord
 
@@ -103,7 +104,7 @@ The first time, Wrangler asks you to pick a `workers.dev` name. It ends by print
    `/discord/interactions`, then save. Discord tests it on the spot.
 
    ```text
-   https://sensei.your-name.workers.dev/discord/interactions
+   https://road-to-sensei.your-name.workers.dev/discord/interactions
    ```
 
 2. Make a file for the secrets your own computer needs, and put the bot token in it:

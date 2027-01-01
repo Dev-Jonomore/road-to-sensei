@@ -40,7 +40,7 @@ function Dojo({ playerKey, onKey }) {
 
   const summary = view.state && describe(view.state, view.now);
   const timeLeft = summary?.stick ? duration(summary.stick.burnsUntil - view.now) : null;
-  useEffect(() => { document.title = timeLeft ? `${timeLeft} · Sensei` : "Sensei"; }, [timeLeft]);
+  useEffect(() => { document.title = timeLeft ? `${timeLeft} · Road to Sensei` : "Road to Sensei"; }, [timeLeft]);
 
   if (view.locked) return <Gate reason={view.locked} onKey={onKey} />;
   if (!summary) {

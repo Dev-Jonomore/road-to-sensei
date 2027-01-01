@@ -1,4 +1,4 @@
-# Sensei
+# Road to Sensei
 
 A cozy, lofi idle game for a Discord server. Everyone trains in the same dojo, above a neon city. Light a stick of
 incense, pick something to train, and come back before it goes out. Or before a friend blows it out.
@@ -7,7 +7,7 @@ incense, pick something to train, and come back before it goes out. Or before a 
 
 You can play on a web page or entirely in DMs with the bot. Both do the same things.
 
-**Status: Phase 1, ready to playtest.** "Sensei" is a working title.
+**Status: Phase 1, ready to playtest.**
 
 ## Try it on your computer
 
@@ -52,6 +52,7 @@ database stores the game.
 | `src/` | The React page. `src/game/` is the game without React, `src/scene/` is the picture |
 | `migrations/` | The database tables |
 | `scripts/` | Registering commands, time warp, pacing simulation, secret check |
+| `tools/art/` | The art desk, for working on the scene. Not part of the game |
 
 Three ideas hold it together:
 
@@ -72,13 +73,12 @@ Three ideas hold it together:
 
 Pages that are already open reload themselves within 5 minutes of a deploy.
 
-## Ground rules for text and art
+## Joining in
 
-Cultural, never religious. Temples can be scenery, but there's no prayer, offerings, deities or spirits. Meditation is
-quiet focus, and incense is only a clock: people really did time things with it.
+- [docs/DESIGN.md](docs/DESIGN.md): what's decided, what's still open, and the ground rules for text and art
+- [CONTRIBUTING.md](CONTRIBUTING.md): how to change the art or the gameplay, with or without writing code
 
 ## Not built yet
 
-What happens at level 50, where the path splits into Sensei or Ronin. The math for the Sensei side is in
-`shared/rules.js` and the simulation, but nothing in the game uses it. Players who get there early keep what they earn.
+What happens at level 50, where the path splits into Sensei or Ronin. Players who get there early keep what they earn.
 Trading, wars, truces and festivals are later phases.

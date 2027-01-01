@@ -1,4 +1,4 @@
-name = "sensei"
+name = "road-to-sensei"
 main = "worker/index.js"
 compatibility_date = "2026-12-15"
 upload_source_maps = true
@@ -17,8 +17,8 @@ run_worker_first = ["/api/*", "/discord/*"]
 
 [[d1_databases]]
 binding = "DB"
-database_name = "sensei"
-database_id = "00000000-0000-0000-0000-000000000000" # from `npx wrangler d1 create sensei`
+database_name = "road-to-sensei"
+database_id = "00000000-0000-0000-0000-000000000000" # from `npx wrangler d1 create road-to-sensei`
 migrations_dir = "migrations"
 
 # Not secret: these IDs are visible to anyone in your Discord server.

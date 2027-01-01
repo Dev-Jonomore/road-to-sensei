@@ -12,7 +12,7 @@
 //
 // STATE: functions never mutate. They return new state, or { ok, code?, state } for actions.
 
-export const RULES_VERSION = "1.0.0"; // bump on any change to this file
+export const RULES_VERSION = "1.0.0"; // bump when a rule, number or activity changes
 
 export const MINUTE = 60_000;
 export const HOUR = 60 * MINUTE;
@@ -25,8 +25,7 @@ export const DAY = 24 * HOUR;
 // To add an activity, add an entry. The core loop, database, API and page need no changes.
 // Then run `npm run register` so Discord's /train menu lists it.
 //
-// Ground rule for all game text and art: cultural, never religious. Temples can be scenery, but no
-// prayer, offerings, deities or spirits. Meditation is quiet focus, and incense is only a clock.
+// Ground rule for all game text and art: cultural, never religious. See docs/DESIGN.md.
 //
 //   yieldMultiplier  scales training speed. Keep the average near 1, or the pacing shifts.
 //   doing            completes "Kaito is ..."
@@ -130,7 +129,8 @@ export const PROGRESSION = Object.freeze({
 
 // Lowest first. Ranks are never lost.
 // NOT FINAL: the agreed shape is student -> samurai -> [sensei | ronin]. Ronin is missing until
-// its perk is decided, and nothing past samurai is reachable yet (see "After the fork").
+// its bounties are designed (docs/DESIGN.md), and nothing past samurai is reachable yet (see
+// "After the fork").
 export const RANKS = Object.freeze([
   { id: "student", name: "Student", unlock: { styles: 0, level: 1 } },
   { id: "samurai", name: "Samurai", unlock: { styles: 0, level: 25 } },
