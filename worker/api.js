@@ -38,6 +38,8 @@ export async function handleApi(request, env, ctx) {
   try {
     // Public, so bot players can read the rules before they have a key.
     if (request.method === "GET" && url.pathname === "/api/rules") return json(200, describeRules());
+    // Public too: before a release goes out, this tells whether the database is ready for it.
+    if (request.method === "GET" && url.pathname === "/api/health") return json(200, await checkHealth(env));
 
     const handler = ROUTES[`${request.method} ${url.pathname}`];
     if (!handler) throw new GameError(404, "NOT_FOUND", "There's no such endpoint.");
@@ -51,6 +53,12 @@ export async function handleApi(request, env, ctx) {
     console.error(`${request.method} ${url.pathname} failed`, error);
     return json(500, { error: { code: "INTERNAL", message: "Something went wrong in the dojo. Try again in a moment." } });
   }
+}
+
+/** Which files of migrations/ the database has. */
+async function checkHealth(env) {
+  const { results } = await env.DB.prepare("SELECT name FROM d1_migrations ORDER BY id").all();
+  return { ok: true, serverTime: Date.now(), migrations: results.map(({ name }) => name) };
 }
 
 function describeRules() {
