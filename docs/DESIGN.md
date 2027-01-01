@@ -200,8 +200,12 @@ For whoever builds it: a list is a row of activity switches with their times set
 
 **After some playtesting**
 
-- How long should the whole path be? Leaning longer, so that it keeps earning for a long time. Once the design is final,
-  the database gets reset and everyone starts fresh.
+- How long should the whole path be? Leaning longer, so that it keeps earning for a long time.
+  **Draft:** more levels, not slower ones. With 200 levels at today's pace, someone who checks in three times a day needs
+  about 100 days. The first level still takes 3 hours, they still gain about 2 a day later on, and a new belt comes every
+  two weeks. Making the 50 levels 4 times as long also takes 100 days, but then the first one alone takes more than a day.
+  A long path suits a long list, too: 4 days away is a sixth of 25 days, and next to nothing of 100.
+- Once the design is final, the database gets reset. Everyone should know that before they start playing.
 
 **For the list**
 
