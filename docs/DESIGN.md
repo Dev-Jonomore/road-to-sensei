@@ -50,7 +50,8 @@ Student, then Samurai at level 25. At level 50 you choose Sensei or Ronin for go
 needs about 100 days for 200. The first level still takes 3 hours, they still gain about 2 a day later on, and a new belt
 comes every two weeks. A long path also suits a long list: 4 days away is a sixth of 25 days, and next to nothing of 100.
 
-Until then the game stops counting at level 50, and the path isn't in it yet. The fastest anyone can reach level 50 is about 22 days, and progress past it still counts.
+Until then level 50 is the top, and the path isn't in the game yet. The fastest anyone can get there is about 22 days, and
+progress past it still counts.
 
 ## Next: a to-do list, and what each activity gives you
 
