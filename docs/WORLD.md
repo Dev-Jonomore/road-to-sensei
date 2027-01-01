@@ -9,8 +9,9 @@ What the owner has in mind:
 - **A full map you look down on, like an agent town.** You see everyone walking around on it, busy with their own things.
 - **A land like Hyrule in Ocarina of Time.** Separate regions, each with a look of its own.
 
-The map was drawn before that, so it doesn't show it yet. It gives a home to everything that was already planned, and only
-the dojo has its light on, because that's the only place in the game so far.
+The map was drawn before that, so it doesn't show it yet. [A sketch further down](#draft-the-belts-light-it-up) does. The
+map gives a home to everything that was already planned, and only the dojo has its light on, because that's the only place
+in the game so far.
 
 ## Changing it
 
@@ -51,11 +52,48 @@ from there to every region, and no two regions alike, so you can tell from far a
 | The field | The crossroads, where you see each other walk by | Open grass, tall sky |
 | The hill | The dojo and the school | Warm light, pine trees |
 | The grove | Meditation | Bamboo, green and quiet |
-| The city | Tea house, market, festival square, the tower | Neon and crowds |
-| The river | Wash-house and paper mill | Water wheels, mist |
+| The city | Tea house, wash-house, market, festival square, the tower | Neon and crowds |
+| The river | Paper mill | Water wheels, mist |
+| The kilns | Clay, and making your own dishes | Red maples, brick ovens, smoke |
 | The farms | Tea fields and oil press | Green steps up a slope |
 | The mountains | Mine and forge | Snow, rock and smoke |
 | The far side | Bounties. Ronin country | Black rock and lava |
+
+## Draft: the belts light it up
+
+Nobody has decided this one either.
+
+[![The land at night, seen from above. At first only the dojo and the city have light. Then one belt after the other lights the place that goes with it, and small lanterns appear in the trees](world-belts.gif)](world-land.png)
+
+*A sketch, not art for the game. Click it for the big picture with every light on.*
+
+Every place starts dark. The first player to earn a belt lights the place that goes with it, and from then on it's lit
+for everybody: anyone can go there, whatever belt they wear. Everyone who earns that belt later hangs up a lantern of
+their own there. So the map also shows who's been where.
+
+| Belt | Lights up |
+|---|---|
+| White | The hill and the city, except for the tower. They have light from the start |
+| Yellow | The farms |
+| Orange | The kilns |
+| Green | The grove |
+| Blue | The river |
+| Purple | The tower. Then everyone finds out who's at the top |
+| Brown | The mountains |
+| Black | The far side |
+
+- **Nothing anyone needs early can wait for a belt.** Tea stops once every dish is dirty, and the first blue belt comes on
+  day 7 at the earliest. So the wash-house stands behind the tea house in the city, and only the paper mill is at the
+  river. In the sketch the second house there is still the wash-house. It's free now: somewhere to fish, maybe.
+- **The grove needs something of its own.** You can meditate in the dojo from the first day, long before anyone is green.
+- **The far side has to be lit by the time someone can become a Ronin.** Today that's level 50, and so is the black belt.
+  If there are 200 levels and the split stays at 50, an earlier belt has to light it.
+- **How long it stays dark.** With today's numbers the first yellow belt comes on day 1 and the first black one on day 22,
+  at the earliest. With 200 levels it's a new place about every two weeks, and the last one after three months.
+- **The kilns are new.** Clay is on the [list of things](DESIGN.md#what-things-are-for), and no place had it. They aren't
+  in `world-map.svg` yet.
+
+How the sketch is made, and how to change it: [tools/map](../tools/map/README.md).
 
 ## Still blank
 
@@ -81,6 +119,8 @@ Write an answer under any of these. Crossing one out is fine too.
 
 *Whoever gets there first lights its lamp, and it stays lit for everybody. A war could put lamps out for a while, and a
 festival could light them all at once.*
+
+**Draft:** [the belts light it up](#draft-the-belts-light-it-up).
 
 ### The story
 
