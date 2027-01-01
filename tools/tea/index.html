@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>The tea room, to try out</title>
+  <style>
+    @font-face { font-family: "Zen Maru Gothic"; font-weight: 500; src: url("../../node_modules/@fontsource/zen-maru-gothic/files/zen-maru-gothic-latin-500-normal.woff2") format("woff2"); }
+    @font-face { font-family: "Zen Maru Gothic"; font-weight: 700; src: url("../../node_modules/@fontsource/zen-maru-gothic/files/zen-maru-gothic-latin-700-normal.woff2") format("woff2"); }
+    @font-face { font-family: "Dojo Digits"; src: url("../../node_modules/@fontsource/dotgothic16/files/dotgothic16-latin-400-normal.woff2") format("woff2"); unicode-range: U+21-2B, U+2D-7E; }
+    /* The colours and the roundness of src/styles.css. */
+    :root {
+      color-scheme: dark;
+      --wall: #1a141f; --wall-raised: #251c29; --line: #3d2f3d; --text: #f3e9da; --muted: #b5a6a3; --flame: #ff9152;
+      --body: "Zen Maru Gothic", ui-rounded, "Hiragino Maru Gothic ProN", system-ui, sans-serif;
+      --digits: "Dojo Digits", "Zen Maru Gothic", sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; }
+    [hidden] { display: none !important; }
+    html { background: var(--wall); }
+    body { display: grid; grid-template-rows: auto 1fr; min-height: 100dvh; font: 500 1rem/1.4 var(--body); color: var(--text); -webkit-text-size-adjust: 100%; }
+    button { font: inherit; font-weight: 700; color: inherit; cursor: pointer; border: 0; border-radius: 8px; min-height: 44px; padding: 0.5rem 0.9rem; touch-action: manipulation; }
+    button:disabled { cursor: default; opacity: 0.45; }
+    .primary { background: var(--flame); color: #2b1206; }
+    .quiet { background: none; box-shadow: inset 0 0 0 1.5px var(--muted); }
+    .quiet[aria-pressed="true"] { background: var(--text); color: var(--wall); }
+    :focus-visible { outline: 3px solid var(--flame); outline-offset: 3px; }
+
+    .scene { position: relative; overflow: hidden; width: 100%; max-width: 864px; height: clamp(400px, calc(100dvh - 150px), 738px); margin-inline: auto; background: #150c1c; user-select: none; -webkit-user-select: none; }
+    @media (max-width: 600px) { .scene { height: min(103vw, 66dvh); } }
+    .pixels { position: absolute; inset: 0 auto auto 0; image-rendering: pixelated; -webkit-tap-highlight-color: transparent; }
+    .tea-name {
+      position: absolute; top: 0; left: 0; padding: 0 0.4em; border-radius: 5px; background: rgb(18 12 26 / 0.72); font-size: 0.72rem; line-height: 1.35;
+      white-space: nowrap; pointer-events: none;
+    }
+    .music { position: absolute; top: 0.6rem; right: 0.6rem; background: rgb(18 12 26 / 0.72); color: var(--muted); font-size: 0.9rem; }
+    .music[aria-pressed="true"] { color: var(--flame); }
+    .help { position: absolute; inset: auto 0.6rem 0.7rem; text-align: center; font-size: 1rem; line-height: 1.25; pointer-events: none; text-shadow: 0 1px 3px #000; }
+    .tub { position: absolute; inset: auto 0.6rem 0.6rem; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; }
+    .tub .quiet { background: var(--wall-raised); }
+
+    .panel { display: grid; gap: 0.8rem; align-content: start; width: 100%; max-width: 864px; margin-inline: auto; padding: 0.8rem 0.9rem calc(1rem + env(safe-area-inset-bottom)); }
+    .numbers { display: flex; flex-wrap: wrap; gap: 0.3rem 1.3rem; font: 400 1.25rem/1.3 var(--digits); }
+    .numbers span { display: flex; align-items: center; gap: 0.35rem; }
+    .numbers i { width: 24px; height: 24px; background-size: 192px 24px; image-rendering: pixelated; }
+    @media (min-width: 840px) { #buttons { margin-top: -3.2rem; justify-content: flex-end; } .numbers { min-height: 44px; align-items: center; } }
+    @media (max-width: 600px) { #buttons { display: grid; grid-template-columns: 1fr 1fr; } }
+    #cup-icon { background-size: 72px 24px; }
+    .row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+    #spots button { padding: 0.3rem 0.65rem; background: var(--wall-raised); color: var(--muted); font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+  <div class="scene">
+    <canvas id="room" class="pixels" aria-label="A tea room. Your student walks where you tap."></canvas>
+    <p id="help" class="help">tap a teapot, then the guest who wants that color</p>
+    <button id="music" class="music" type="button" aria-pressed="false">music</button>
+    <div id="tub" class="tub" hidden></div>
+  </div>
+  <main class="panel">
+    <div class="numbers">
+      <span title="coins"><i data-icon="0"></i><b id="coins">0</b></span>
+      <span title="reputation"><i data-icon="1"></i><b id="stars">0</b></span>
+      <span title="inner peace"><i data-icon="7"></i><b id="peace">0</b></span>
+      <span title="clean cups"><i id="cup-icon"></i><b id="cups">1/1</b></span>
+    </div>
+    <div id="buttons" class="row"></div>
+    <div id="spots" class="row"></div>
+  </main>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>
