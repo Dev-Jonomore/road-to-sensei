@@ -6,6 +6,7 @@
 // wall, the mat starts at 145. Left, right and below there is spare wall and mat for other shapes
 // of screen.
 import catUrl from "./cat.png";
+import drinksUrl from "./cat_drinks.png";
 import glassUrl from "./glass.png";
 import heroUrl from "./hero.png";
 import lampUrl from "./lamp.png";
@@ -21,6 +22,7 @@ const BEACON = { x: 125, y: 40, width: 2, height: 3, off: "#15143f" };
 const HERO = { width: 132, height: 136, middle: 46, floor: 178 };
 const CAT = { width: 36, height: 44, floor: 173 };
 const TUX = { width: 47, height: 25, x: 162, floor: 196 }; // in front of the lamp, and low enough to leave its panes free
+const DRINKS = { width: 46, height: 44 }; // the cat with a straw in the lamp: three frames, wider, so that the straw gets there
 const LAMP = { width: 22, height: 38, floor: 166 };
 const PANES = [[3, 3, 7, 9], [12, 3, 7, 9], [3, 14, 7, 8], [12, 14, 7, 8], [3, 24, 7, 9], [12, 24, 7, 9]]; // in the order they go dark
 
@@ -36,6 +38,8 @@ const LOW = { at: 6, waist: 97 };
 const [WATCHES_LAMP, WATCHES_YOU, BLOWS, CURLED_UP] = [0, 1, 2, 3];
 // Frames of tux.png.
 const [JUDGES, SIDE_EYE, SLEEPS, SHOCKED] = [0, 1, 2, 3];
+const SIP_MS = 2000; // how long the cat drinks; the oil goes down while it does
+const INNOCENT_MS = 4000; // and how long it looks at you afterwards, as if nothing had happened
 const GRUDGE_MS = 60000; // how long Tux judges everybody after the lamp was blown out, longer than it takes to read the note about it
 
 const SEASONS = {
@@ -69,8 +73,9 @@ export function viewOf(columns, rows) {
  * @param canvas the visible canvas; its parent decides the size
  * @param still  true draws single pictures instead of moving ones
  * @param clock  () => milliseconds, for the intro, which decides for itself what time it is
- * @returns { set(state), stop() }. state: { activityId, word, season, belt, oil, blownOut, away }, where word
- *   is what the scroll says and oil is the share left in the lamp from 1 to 0, or null when it is out.
+ * @returns { set(state), stop() }. state: { activityId, word, season, belt, oil, blownOut, drained, away }, where
+ *   word is what the scroll says and oil is the share left in the lamp from 1 to 0. At 0 the light is small, but it is
+ *   on; null is a lamp that is out. drained goes with a new, lower oil: somebody took some, and the cat is seen doing it.
  *   away leaves out the student and Tux
  */
 export function createStage(canvas, { still = false, clock = () => performance.now() } = {}) {
@@ -80,6 +85,7 @@ export function createStage(canvas, { still = false, clock = () => performance.n
   let state = { activityId: "", season: "winter", belt: "white", oil: null };
   let view = { left: 0, top: 0, width: 1, height: 1 };
   let puff = null; // { from, oil } while the cat is blowing the lamp out
+  let sip = null; // { from, oil } since the cat drank from the lamp, oil is what was in it before
   let grudgeUntil = 0;
   let hero = null; // { belt, lit, dark }
   let scroll = { word: "", ink: null }; // the old word stays up until the new one is brushed
@@ -200,7 +206,7 @@ export function createStage(canvas, { still = false, clock = () => performance.n
     g.drawImage(weather, WINDOW.x, WINDOW.y);
   }
 
-  function drawLamp(x, oil, warmth) {
+  function drawLamp(x, oil, warmth, seconds) {
     const y = LAMP.floor - LAMP.height;
     g.drawImage(art.lamp, LAMP.width, 0, LAMP.width, LAMP.height, x, y, LAMP.width, LAMP.height);
     if (oil === null) return;
@@ -213,6 +219,13 @@ export function createStage(canvas, { still = false, clock = () => performance.n
       g.drawImage(art.lamp, LAMP.width + px, py, width, height, x + px, y + py, width, height);
     });
     g.globalAlpha = 1;
+    if (oil > 0) return;
+    // Nothing left but the wick: a small flame behind the bar between the lowest two panes.
+    const tall = wrap(seconds, 1.3) > 1 ? 3 : 4;
+    for (const [dx, width, color, more] of [[7, 3, "#a8561f", 1], [12, 3, "#a8561f", 1], [8, 2, "#ffd877", 0], [12, 2, "#ffd877", 0]]) {
+      g.fillStyle = color;
+      g.fillRect(x + dx, y + 33 - tall - more, width, tall + more);
+    }
   }
 
   /** Draws a sprite from its two sheets, as warm as the lamp is. `waist` splits it for breathing. */
@@ -282,15 +295,32 @@ export function createStage(canvas, { still = false, clock = () => performance.n
     }
   }
 
+  const isSipping = (ms) => sip !== null && ms - sip.from < SIP_MS;
+
+  /** What the lamp shows: while the cat drinks, the oil goes down from what was there to what is left. */
+  function oilAt(ms) {
+    if (puff) return puff.oil;
+    if (!isSipping(ms)) return state.oil;
+    const gone = Math.min(1, Math.max(0, (ms - sip.from - 400) / (SIP_MS - 800)));
+    return sip.oil + ((state.oil ?? 0) - sip.oil) * gone;
+  }
+
+  function drawCat(x, seconds, ms, warmth) {
+    const y = CAT.floor - CAT.height;
+    if (!puff && isSipping(ms)) drawSprite(art.drinks, Math.floor(ms / 130) % 3, DRINKS, x, y, warmth);
+    else drawSprite(art.cats, catFrame(seconds), CAT, x, y, warmth, 24, breath(seconds + 1, 4.4));
+  }
+
   function catFrame(seconds) {
     if (puff) return BLOWS;
+    if (sip) return WATCHES_YOU;
     if (state.oil === null) return WATCHES_YOU; // it has no idea what happened to your lamp
     if (wrap(seconds + 50, 150) > 110) return CURLED_UP;
     return wrap(seconds, 23) > 19.5 ? WATCHES_YOU : WATCHES_LAMP;
   }
 
   function tuxFrame(seconds, ms) {
-    if (puff) return SHOCKED;
+    if (puff || isSipping(ms)) return SHOCKED;
     if (still || ms < grudgeUntil) return JUDGES;
     const t = wrap(seconds, 41);
     if (t < 29) return SLEEPS;
@@ -310,8 +340,9 @@ export function createStage(canvas, { still = false, clock = () => performance.n
     if (!art) return;
     if (hero?.belt !== state.belt) dress(state.belt);
     if (puff && ms - puff.from > 1500) puff = null;
+    if (sip && ms - sip.from > SIP_MS + INNOCENT_MS) sip = null;
     const seconds = still ? 1 : ms / 1000;
-    const oil = puff ? puff.oil : state.oil;
+    const oil = oilAt(ms);
     const flicker = oil === null || still ? 0 : [0, 0.03, 0, 0.05, 0.02][Math.floor(seconds * 5) % 5];
     const warmth = oil === null ? 0 : Math.min(1, 0.45 + oil * 0.7) - flicker;
     const lampX = Math.min(166, view.left + view.width - LAMP.width - 4);
@@ -340,8 +371,8 @@ export function createStage(canvas, { still = false, clock = () => performance.n
       g.globalAlpha = 1;
       g.globalCompositeOperation = "source-over";
     }
-    drawLamp(lampX, oil, warmth);
-    drawSprite(art.cats, catFrame(seconds), CAT, lampX - CAT.width + 3, CAT.floor - CAT.height, warmth, 24, breath(seconds + 1, 4.4));
+    drawLamp(lampX, oil, warmth, seconds);
+    drawCat(lampX - CAT.width + 3, seconds, ms, warmth);
     if (state.away) return;
     drawHero(seconds, warmth);
     drawTux(seconds, ms, warmth);
@@ -366,9 +397,10 @@ export function createStage(canvas, { still = false, clock = () => performance.n
   }
 
   const observer = new ResizeObserver(fit);
-  Promise.all([roomUrl, glassUrl, lampUrl, heroUrl, catUrl, tuxUrl].map(load)).then(([room, glass, lamp, heroSheet, cat, tux]) => {
+  Promise.all([roomUrl, glassUrl, lampUrl, heroUrl, catUrl, drinksUrl, tuxUrl].map(load)).then(([room, glass, lamp, heroSheet, cat, drinks, tux]) => {
     if (stopped) return;
-    art = { room, glass, lamp, hero: heroSheet, cats: { lit: cat, dark: unlit(cat, true) }, tux: { lit: tux, dark: unlit(tux, true) } };
+    const both = (image) => ({ lit: image, dark: unlit(image, true) });
+    art = { room, glass, lamp, hero: heroSheet, cats: both(cat), drinks: both(drinks), tux: both(tux) };
     observer.observe(canvas.parentElement);
     fit();
     if (!still) frame = requestAnimationFrame(loop);
@@ -380,6 +412,10 @@ export function createStage(canvas, { still = false, clock = () => performance.n
       if (!still && art && next.blownOut && state.oil !== null) {
         puff = { from: clock(), oil: state.oil };
         grudgeUntil = puff.from + GRUDGE_MS;
+      }
+      if (!still && art && next.drained && state.oil !== null) {
+        sip = { from: clock(), oil: state.oil };
+        grudgeUntil = sip.from + GRUDGE_MS;
       }
       if (next.oil !== null) puff = null;
       state = next;

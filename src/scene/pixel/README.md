@@ -12,6 +12,7 @@ See it in every state with `npm run art`.
 | `lamp.png` | Two frames of 22 x 38: lit, out |
 | `hero.png` | Seven frames of 132 x 136, see below. The belt is in three shades of pure magenta, which `stage.js` turns into the real belt |
 | `cat.png` | Four frames of 36 x 44: watches the lamp, watches you, blows, asleep |
+| `cat_drinks.png` | Three frames of 46 x 44: the cat with a straw in the lamp, and the oil on its way up. Wider than the others, because column 33 is where the lamp begins |
 | `tux.png` | JoJo's cat Tux in his box. Four frames of 47 x 25: judges you, side-eyes the other cat, asleep, shocked |
 
 Frames of `hero.png`: holds his tea, drinks, sits still, has dozed off (the lamp is out), sword raised, cut, sword low.
@@ -25,6 +26,11 @@ three characters, in the same brush font as the scrolls beside it.
 
 **The lamp is the timer.** Six panes, a sixth of the time each, going dark from the top. With three of them dark, half
 the time is gone. Its light shrinks with it. When it goes out early, somebody blew it out, and the cat is seen doing it.
+
+**The light that stays on.** `oil: 0` is a lamp with nothing left but its wick: every pane is dark, a small flame is there, and
+he goes on training. `set({ ..., oil: 0.5, drained: true })` says that somebody took oil: the cat drinks for two seconds, the
+panes go down to the new level while it does, and then it looks at you as if nothing had happened. `null` and `blownOut` are
+still the old way and can go once nobody uses them.
 
 The art was made with an image generator, then put on one pixel grid and cleaned up. The neon signs are lettered in
 [Misaki](https://littlelimit.net/misaki.htm), a free 8 pixel font.
