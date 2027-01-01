@@ -12,6 +12,7 @@ export function createMusic() {
   let view = { on: readMusic(), status: "quiet", name: "" };
   let activityId = null;
   let lit = false;
+  let film = null;  // while the intro plays: () => how many seconds in it is
   let ctx = null;
   let voice = null; // what you hear: { track, out, startedAt, sources, drums }
   let turn = 0;     // counts requests, so only the newest one gets to play
@@ -58,30 +59,35 @@ export function createMusic() {
     for (const source of old.sources) source.stop(ctx.currentTime + seconds + 0.05);
   }
 
-  /** Brings in the track of the current activity. */
+  // The intro has its own music, drums included, whatever the player is doing.
+  const track = () => TRACKS[film ? "meditation" : activityId];
+  const isLit = () => lit || film !== null;
+
+  /** Brings in the track that belongs here. */
   async function play() {
-    const track = TRACKS[activityId];
-    if (!track) return;
+    const next = track();
+    if (!next) return;
     const mine = ++turn;
     if (navigator.audioSession) navigator.audioSession.type = "playback"; // iPhones: also with the ringer off
     ctx ??= new AudioContext({ latencyHint: "playback", sampleRate: 44100 });
     ctx.resume();
-    if (voice?.track === track) {
-      show({ status: "playing", name: track.name });
+    if (voice?.track === next) {
+      show({ status: "playing", name: next.name });
       return;
     }
-    if (!voice) show({ status: "loading", name: track.name });
+    if (!voice) show({ status: "loading", name: next.name });
     try {
-      const base = await load(track.base);
+      const base = await load(next.base);
       if (mine !== turn) return;
       const before = voice;
-      voice = { track, out: ctx.createGain(), startedAt: ctx.currentTime + 0.05, sources: [], drums: null };
+      // The film doesn't wait for the download, so its music joins in where the film is by now.
+      voice = { track: next, out: ctx.createGain(), startedAt: ctx.currentTime + 0.05 - (film?.() ?? 0), sources: [], drums: null };
       voice.out.gain.value = 0;
       voice.out.connect(ctx.destination);
       addLayer(voice, base, 1);
       hush(before, FADE.next);
       ramp(voice.out.gain, 1, before ? FADE.next : FADE.start);
-      show({ status: "playing", name: track.name });
+      show({ status: "playing", name: next.name });
       matchLamp();
     } catch (error) {
       if (mine !== turn) return;
@@ -95,8 +101,8 @@ export function createMusic() {
     const now = voice;
     if (!now) return;
     if (now.drums) {
-      ramp(now.drums, lit ? 1 : 0, lit ? FADE.light : FADE.dark);
-    } else if (lit && !now.fetching) {
+      ramp(now.drums, isLit() ? 1 : 0, isLit() ? FADE.light : FADE.dark);
+    } else if (isLit() && !now.fetching) {
       now.fetching = true;
       try {
         const drums = await load(now.track.drums);
@@ -113,8 +119,8 @@ export function createMusic() {
     turn += 1;
     hush(voice, FADE.stop);
     voice = null;
-    setTimeout(() => { if (!voice) ctx?.suspend(); }, 500); // no work for the phone while it's off
     show({ status: "quiet" });
+    setTimeout(() => { if (view.status === "quiet") ctx?.suspend(); }, 500); // no work for the phone while it's off
   }
 
   /** Any click will do to start it after a reload. Also when a phone call has interrupted it. */
@@ -146,9 +152,29 @@ export function createMusic() {
       const newLight = nextLit !== lit;
       activityId = nextActivityId;
       lit = nextLit;
+      if (film) return;
       if (view.status === "quiet") show({ name: TRACKS[activityId]?.name ?? "" });
       else if (newTrack) play();
       else if (newLight) matchLamp();
+    },
+
+    /**
+     * Plays Midnight Oil from its start while the intro runs. Afterwards it goes on only for someone who has
+     * the music on anyway. @param seconds () => how far the intro is, or null when it's over
+     */
+    score(seconds) {
+      film = seconds;
+      if (film) {
+        if (voice) silence();
+        show({ on: true });
+        play();
+      } else if (view.on && readMusic()) {
+        play();
+        matchLamp();
+      } else {
+        if (voice || view.status === "loading") silence();
+        show({ on: false, name: TRACKS[activityId]?.name ?? "" });
+      }
     },
 
     toggle() {

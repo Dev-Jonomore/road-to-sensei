@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { duration } from "../shared/format.js";
 import { describe, seasonAt, styleProgress } from "../shared/rules.js";
 import { Gate } from "./components/Gate.jsx";
+import { Intro } from "./components/Intro.jsx";
 import { Log } from "./components/Log.jsx";
 import { Music } from "./components/Music.jsx";
 import { ConfirmRefill, Credits, Recap, Welcome } from "./components/Notes.jsx";
@@ -9,8 +10,9 @@ import { Notice } from "./components/Notice.jsx";
 import { Plates } from "./components/Plates.jsx";
 import { Scrolls } from "./components/Scrolls.jsx";
 import { Lamp, Standing } from "./components/Status.jsx";
-import { readKey, storeKey, takeKeyFromUrl } from "./game/storage.js";
+import { readIntro, readKey, storeIntro, storeKey, takeKeyFromUrl } from "./game/storage.js";
 import { useDojo } from "./game/useDojo.js";
+import { useMusic } from "./game/useMusic.js";
 import { PixelScene } from "./scene/PixelScene.jsx";
 
 export function App() {
@@ -38,9 +40,12 @@ function Dojo({ playerKey, onKey }) {
   const [welcomed, setWelcomed] = useState(false);
   const [refilling, setRefilling] = useState(false);
   const [credits, setCredits] = useState(false);
+  const [sawIntro, setSawIntro] = useState(readIntro);
+  const [replaying, setReplaying] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const summary = view.state && describe(view.state, view.now);
+  const music = useMusic(summary?.activityId, Boolean(summary?.lamp));
   const timeLeft = summary?.lamp ? duration(summary.lamp.burnsUntil - view.now) : null;
   useEffect(() => { document.title = timeLeft ? `${timeLeft} · Road to Sensei` : "Road to Sensei"; }, [timeLeft]);
 
@@ -72,7 +77,7 @@ function Dojo({ playerKey, onKey }) {
         activityId={summary.activityId} lamp={summary.lamp} season={seasonAt(view.now)} now={view.now}
         belt={summary.belt}
       >
-        <Music activityId={summary.activityId} lit={Boolean(summary.lamp)} />
+        <Music music={music} />
       </PixelScene>
       <div className="panel">
         <Standing name={view.player.name} summary={summary} />
@@ -88,11 +93,20 @@ function Dojo({ playerKey, onKey }) {
         />
         <Log log={view.log} now={view.now} onOlder={dojo.loadOlderLog} />
         <Connection view={view} onRetry={dojo.retry} />
-        <button type="button" className="credits" onClick={() => setCredits(true)}>Music credits</button>
+        <p className="extras">
+          <button type="button" onClick={() => setReplaying(true)}>Watch the story</button>
+          <button type="button" onClick={() => setCredits(true)}>Music credits</button>
+        </p>
       </div>
 
       {view.recap && <Recap recap={view.recap} onClose={dojo.dismissRecap} />}
-      {isNew && !welcomed && !view.recap && <Welcome name={view.player.name} onClose={() => setWelcomed(true)} />}
+      {((isNew && !sawIntro && !view.recap) || replaying) && (
+        <Intro
+          music={music} ask={!replaying}
+          onClose={() => { storeIntro(); setSawIntro(true); setReplaying(false); }}
+        />
+      )}
+      {isNew && sawIntro && !welcomed && !view.recap && !replaying && <Welcome name={view.player.name} onClose={() => setWelcomed(true)} />}
       {refilling && summary.lamp && (
         <ConfirmRefill
           lamp={summary.lamp} flasksLeft={summary.flasksLeft} now={view.now} onClose={() => setRefilling(false)}

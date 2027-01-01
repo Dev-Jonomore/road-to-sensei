@@ -3,6 +3,7 @@
 const KEY = "sensei.key";
 const SAVE = "sensei.save";
 const MUSIC = "sensei.music";
+const INTRO = "sensei.intro";
 
 export const readKey = () => read(KEY);
 
@@ -12,6 +13,11 @@ export const storeKey = (key) => write(KEY, key);
 export const readMusic = () => read(MUSIC) === "on";
 
 export const storeMusic = (on) => write(MUSIC, on ? "on" : "off");
+
+/** Whether the intro was watched or skipped here. */
+export const readIntro = () => read(INTRO) === "seen";
+
+export const storeIntro = () => write(INTRO, "seen");
 
 // Saves are marked with the end of their key. Two players can share a browser, even in two tabs at
 // once, and neither should see the other's save.

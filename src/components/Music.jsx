@@ -1,8 +1,5 @@
-import { useMusic } from "../game/useMusic.js";
-
 /** The switch in the corner of the picture. While it's on, it says what's playing. */
-export function Music({ activityId, lit }) {
-  const { view: { on, status, name }, toggle } = useMusic(activityId, lit);
+export function Music({ music: { view: { on, status, name }, toggle } }) {
   const text = !on ? "Music" : { loading: "Loading", failed: "Didn't load, try again" }[status] ?? name;
   return (
     <button type="button" className="music" aria-pressed={on} aria-label={on ? `Music: ${text}` : text} onClick={toggle}>

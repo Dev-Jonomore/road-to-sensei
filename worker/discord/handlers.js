@@ -1,6 +1,7 @@
 // worker/discord/handlers.js: what each command, button, menu and form does. The game itself is in
 // ../game.js, shared with the web API.
 import { ACTIVITIES } from "../../shared/rules.js";
+import { STORY } from "../../shared/story.js";
 import { GameError, badRequest } from "../errors.js";
 import * as game from "../game.js";
 import { getKey, linkFor, revokeKey, rotateKey } from "../keys.js";
@@ -18,7 +19,7 @@ const COMMANDS = {
   train: (c, { activity }) => train(c, activity),
   light: (c) => light(c),
 };
-const COMPONENTS = { status, train, light, log: showLog, targets: showTargets, aim: openNoteForm };
+const COMPONENTS = { status, train, light, log: showLog, targets: showTargets, aim: openNoteForm, intro };
 const WORKS_WITHOUT_ACCOUNT = ["play", "botkey"];
 
 /** @returns {Promise<object>} the interaction response to send back */
@@ -71,6 +72,14 @@ async function deliverLink(c, key, intro) {
   if (!c.inServer) return render.linkMessage(link, intro); // the reply is already a DM
   if (await sendLink(c.env, c.userId, link, intro)) return render.textMessage("I've sent your link. Check your DMs.");
   return render.linkMessage(link, `I couldn't DM you, so here it is. Only you can see this.\n${intro}`);
+}
+
+/** The story, card by card. The first one is a message of its own, so the link it was opened from stays. */
+function intro(c, shot) {
+  const number = Math.min(STORY.length - 1, Math.max(0, Math.trunc(Number(shot)) || 0));
+  const card = render.introCard(number, c.origin);
+  if (number > 0) return show(c, card);
+  return c.inServer ? privately(card) : { type: REPLY, data: card };
 }
 
 /** Owner only. Issues or revokes the key a bot player uses on the web API. */

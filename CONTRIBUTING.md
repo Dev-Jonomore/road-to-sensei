@@ -28,7 +28,7 @@ changes as soon as you save a file.
 | The map of the world, still a sketch | `docs/world-map.svg`, together with [docs/WORLD.md](docs/WORLD.md) |
 | The sketch of the land and its lights | `docs/world-land.png` and `docs/world-belts.gif`, made in [tools/map](tools/map/README.md) |
 | The music | `music/`: open the MIDI in any music program, or read [music/README.md](music/README.md) |
-| The intro, still a draft | `docs/intro/`, one picture per shot. Its story is in [docs/DESIGN.md](docs/DESIGN.md#draft-the-story) |
+| The intro | `src/intro/`, one picture per shot, see its [README](src/intro/README.md). The words are in `shared/story.js` |
 | The neon sign | `public/logo.png`, one pixel per pixel. The bot's icon and banner are in `docs/brand/` |
 
 **Rather use your own program?** For pixels, open the PNGs in `src/scene/pixel/`. For vector art, tick **Drawn version** in

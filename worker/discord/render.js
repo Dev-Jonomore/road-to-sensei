@@ -1,10 +1,12 @@
 // worker/discord/render.js: turns game data into Discord messages.
 import * as rules from "../../shared/rules.js";
 import { GOAL, activityName, amount, duration, logSentence, flaskCost, nextBeltText } from "../../shared/format.js";
+import { STORY } from "../../shared/story.js";
 import { GameError } from "../errors.js";
 
 const ROW = 1, BUTTON = 2, SELECT = 3, TEXT_INPUT = 4, LABEL = 18; // component types
 const PRIMARY = 1, SECONDARY = 2, DANGER = 4;                      // button styles
+const FLAME = 0xff9152;                                            // the lamp's orange
 const MAX_OPTIONS = 25, MAX_ROW_BUTTONS = 5, MAX_ACTIVITY_ROWS = 3;
 
 // Every part is always set, because updating a message keeps any part that's left out.
@@ -234,10 +236,27 @@ export function welcomeText(name) {
     + "they've earned. They can do the same to you.\n\n**Your way in:**";
 }
 
+/** The intro, one card per shot. The pictures are made by tools/intro/cards.py. @param shot counts from 0 */
+export function introCard(shot, origin) {
+  const isLast = shot === STORY.length - 1;
+  return message({
+    embeds: [{
+      color: FLAME,
+      description: isLast ? "**His lamp is still waiting.**" : STORY[shot].says.map(([, text]) => text).join("\n"),
+      image: { url: `${origin}/art/intro/${shot + 1}.${shot === 0 ? "gif" : "png"}` },
+      footer: { text: `${shot + 1} of ${STORY.length}` },
+    }],
+    components: [isLast
+      ? row(button("light", "Light your lamp", { emoji: "🏮", style: PRIMARY }), button("status", "Look around"))
+      : row(button(`intro:${shot + 1}`, "Next", { style: PRIMARY }), button("status", "Skip"))],
+  });
+}
+
 export const linkMessage = (link, intro) => message({
   content: `${intro}\n<${link}>\n\nThis link is your key, so anyone who has it can play as you. It works on your phone `
     + "and your computer. If it ever gets out, run `/newkey`.\n\nRather stay in Discord? `/status` does everything "
     + "the page does, and `/alerts` DMs you when someone blows out your lamp.",
+  components: [row(button("intro:0", "Watch the story", { emoji: "🎬" }))],
 });
 
 export const botKeyMessage = (name, key, link, origin) => message({

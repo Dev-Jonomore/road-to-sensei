@@ -26,9 +26,10 @@ The game takes place in a whole land, not in one room. You look down on it like 
 around, and its regions are as different from each other as the ones in Ocarina of Time. Today there's only the dojo. The
 map, its places and its blank spots have a page of their own: [WORLD.md](WORLD.md).
 
-## Draft: the story
+## The story
 
-Nobody has decided this. It's what the intro tells, one picture and one line at a time: [intro/](intro/README.md).
+It's what the intro tells, one picture and one line at a time: [src/intro/](../src/intro/README.md). Nothing about it is
+carved in stone. Every line and every picture can be swapped on its own.
 
 Every valley used to have a light at night. Then one night, they all went out. Only the city kept its neon, and it was too
 loud to even notice. The old sensei of this dojo took the last train to find out why. He left his lamp on, and his cat,
@@ -234,7 +235,7 @@ For whoever builds it: a list is a row of activity switches with their times set
 
 ## Still open
 
-**The story.** Some questions to start from. [The draft](#draft-the-story) has an answer to each:
+**The story.** Some questions we started from. [The story](#the-story) has an answer to each:
 
 - Why does everyone train at night? Why does it take midnight oil?
 - Whose dojo was this, and where are they now?
@@ -273,7 +274,6 @@ More questions are waiting on the map: [WORLD.md](WORLD.md#still-blank).
 
 ## Agreed, not built yet
 
-- A skippable intro, long enough to read along, then a quick rundown. For now there's a three-step welcome. **Draft:** [seven pictures](intro/README.md).
 - Seasonal events, and seasons that change some of what you do.
 - More tiers after Sensei, such as Grandmaster.
 - Big moments posted in the server, pinging only people who opted in.
