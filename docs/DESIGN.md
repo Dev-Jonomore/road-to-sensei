@@ -239,4 +239,17 @@ For whoever builds it: a list is a row of activity switches with their times set
 - Big moments posted in the server, pinging only people who opted in.
 - "Log in with Discord". The accounts are already set up for it.
 
-Later phases: trading, then wars, truces and festivals.
+## Phases 2 and 3: what they have to do
+
+These come from the owner. How they play is above, or still open.
+
+**In both:** everything between players happens on the server, in one database transaction, by the server's clock. It works
+the same on the page, in DMs and for bots over the API. What happened while you were away is in the recap.
+
+**Phase 2, trading:** make an offer, accept it, decline it, or take it back.
+
+**Phase 3, social events:**
+
+- **Wars** start between players, for example after sabotage. They cost time or speed for a while, never anything you earned.
+- **Truces** end a war when both sides agree, with a button in DMs or on the page.
+- **Festivals** are for the whole server or a group, and give everyone who joins in a bonus for a while.
