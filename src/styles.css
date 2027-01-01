@@ -202,8 +202,9 @@ progress::-moz-progress-bar { background: var(--accent); }
 .connection { font-size: 0.85rem; color: var(--muted); }
 .connection[data-online="false"] { display: flex; align-items: center; gap: 1rem; padding: 0.8rem 1rem; border-radius: 8px; color: var(--text); background: var(--wall-raised); }
 .connection button { flex: none; }
-.credits { justify-self: start; margin-top: -1.5rem; padding: 0.7rem 0; background: none; color: var(--muted); font-weight: 400; font-size: 0.9rem; text-decoration: underline; text-underline-offset: 0.2em; }
-.credits:hover { color: var(--text); }
+.extras { display: flex; flex-wrap: wrap; gap: 0 1.5rem; margin-top: -1.5rem; }
+.extras button { padding: 0.7rem 0; background: none; color: var(--muted); font-weight: 400; font-size: 0.9rem; text-decoration: underline; text-underline-offset: 0.2em; }
+.extras button:hover { color: var(--text); }
 
 /* ---------- Paper notes ---------- */
 
@@ -233,6 +234,41 @@ progress::-moz-progress-bar { background: var(--accent); }
 }
 .notice > :first-child { flex: 1; }
 .notice .hit { padding: 0; background: none; }
+
+/* ---------- The intro ---------- */
+
+.intro { width: 100vw; height: 100dvh; max-width: none; max-height: none; padding: 0; border: 0; background: #100a18; color: var(--text); }
+.intro::backdrop { background: #100a18; }
+.intro-door { min-height: 100%; display: grid; place-content: center; justify-items: center; gap: 1.25rem; padding: 1.5rem; text-align: center; font-size: 1.15rem; }
+.intro-door img { width: 324px; height: auto; image-rendering: pixelated; }
+.intro-door .choices { flex-direction: column; width: min(18rem, 100%); }
+.intro-door .choices button { flex: none; }
+.film {
+  position: relative; height: 100%; display: grid; grid-template-rows: minmax(0, 1fr) auto; outline: none; cursor: pointer;
+  padding: calc(4.25rem + env(safe-area-inset-top)) env(safe-area-inset-right) calc(1rem + env(safe-area-inset-bottom)) env(safe-area-inset-left);
+}
+.film .music { right: auto; left: 0.75rem; }
+.film-skip { position: absolute; top: max(0.75rem, env(safe-area-inset-top)); right: 0.75rem; min-height: 44px; background: none; color: var(--muted); }
+.film-skip:hover { color: var(--text); }
+.film-area { display: grid; place-items: end center; min-width: 0; min-height: 0; overflow: hidden; }
+.film-frame { position: relative; overflow: hidden; }
+.film-words { display: grid; gap: 0.75rem; width: min(40rem, 100%); margin-inline: auto; padding: 1rem 1.25rem 0; }
+/* Room for three lines, so the picture never moves. */
+.film-words p { min-height: 4.05em; font-size: clamp(1.25rem, 1rem + 1.4vw, 1.6rem); line-height: 1.35; text-wrap: pretty; }
+.film-words span { display: block; animation: say 0.5s both; }
+.film-foot { display: flex; align-items: center; gap: 1rem; }
+.film-foot ol { flex: 1; display: flex; gap: 5px; }
+.film-foot li { flex: 1; height: 4px; border-radius: 2px; background: var(--line); }
+.film-foot li[data-done="true"] { background: var(--flame); }
+.film-foot button { min-width: 6rem; min-height: 44px; }
+@keyframes say { from { opacity: 0; } }
+/* On a phone held sideways the words go beside the picture. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .film { grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(15rem, 40%); padding-top: 0.75rem; padding-bottom: 0.75rem; }
+  .film-area { place-items: center; }
+  .film-words { align-content: end; }
+  .film .music { left: auto; right: 5.5rem; }
+}
 
 /* ---------- Without a key ---------- */
 

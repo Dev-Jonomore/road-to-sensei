@@ -54,14 +54,27 @@ function load(url) {
   return image.decode().then(() => image);
 }
 
+/** Which part of the world a picture of this size shows. */
+export function viewOf(columns, rows) {
+  const left = Math.round(97 - columns / 2);
+  return {
+    left: left + Math.min(16, Math.max(0, 192 - left - columns)),
+    top: rows > 194 ? -Math.min(14, Math.round((rows - 194) * 0.3)) : 186 - rows,
+    width: columns,
+    height: rows,
+  };
+}
+
 /**
  * @param canvas the visible canvas; its parent decides the size
  * @param still  true draws single pictures instead of moving ones
- * @returns { set(state), stop() }. state: { activityId, word, season, belt, oil, asleep, blownOut }, where
- *   word is what the scroll says and oil is the share left in the lamp from 1 to 0, or null when it is
- *   out. Without oil he goes on in the dark; he only falls asleep once his list is done
+ * @param clock  () => milliseconds, for the intro, which decides for itself what time it is
+ * @returns { set(state), stop() }. state: { activityId, word, season, belt, oil, asleep, blownOut, away },
+ *   where word is what the scroll says and oil is the share left in the lamp from 1 to 0, or null when it is
+ *   out. Without oil he goes on in the dark; he only falls asleep once his list is done. away leaves out the
+ *   student and Tux
  */
-export function createStage(canvas, { still = false } = {}) {
+export function createStage(canvas, { still = false, clock = () => performance.now() } = {}) {
   const g = canvas.getContext("2d");
   const weather = layer(WINDOW.size, WINDOW.size);
   let art = null;
@@ -90,14 +103,8 @@ export function createStage(canvas, { still = false } = {}) {
     const rows = Math.ceil(height / zoom);
     Object.assign(canvas, { width: columns, height: rows });
     Object.assign(canvas.style, { width: `${(columns * zoom) / ratio}px`, height: `${(rows * zoom) / ratio}px` });
-    const left = Math.round(97 - columns / 2);
-    view = {
-      left: left + Math.min(16, Math.max(0, 192 - left - columns)),
-      top: rows > 194 ? -Math.min(14, Math.round((rows - 194) * 0.3)) : 186 - rows,
-      width: columns,
-      height: rows,
-    };
-    draw(performance.now());
+    view = viewOf(columns, rows);
+    draw(clock());
   }
 
   // ---- colours -------------------------------------------------------------
@@ -336,6 +343,7 @@ export function createStage(canvas, { still = false } = {}) {
     }
     drawLamp(lampX, oil, warmth);
     drawSprite(art.cats, catFrame(seconds), CAT, lampX - CAT.width + 3, CAT.floor - CAT.height, warmth, 24, breath(seconds + 1, 4.4));
+    if (state.away) return;
     drawHero(seconds, warmth);
     drawTux(seconds, ms, warmth);
   }
@@ -345,7 +353,7 @@ export function createStage(canvas, { still = false } = {}) {
     brush(word).then((ink) => {
       if (stopped || scroll.word !== word) return;
       scroll = { word, ink };
-      if (still) draw(performance.now());
+      if (still) draw(clock());
     });
   }
 
@@ -353,7 +361,7 @@ export function createStage(canvas, { still = false } = {}) {
     if (stopped) return;
     if (ms - drawnAt >= FRAME_MS) {
       drawnAt = ms;
-      draw(ms);
+      draw(clock());
     }
     frame = requestAnimationFrame(loop);
   }
@@ -371,13 +379,13 @@ export function createStage(canvas, { still = false } = {}) {
     set(next) {
       // Somebody blew the lamp out while the page was open. In the picture there is only one suspect.
       if (!still && art && next.blownOut && state.oil !== null) {
-        puff = { from: performance.now(), oil: state.oil };
+        puff = { from: clock(), oil: state.oil };
         grudgeUntil = puff.from + GRUDGE_MS;
       }
       if (next.oil !== null) puff = null;
       state = next;
       if (next.word && next.word !== scroll.word) write(next.word);
-      if (still) draw(performance.now());
+      if (still) draw(clock());
     },
     stop() {
       stopped = true;

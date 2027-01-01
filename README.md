@@ -49,6 +49,7 @@ database stores the game.
 |---|---|
 | `shared/rules.js` | **Every rule, number and activity.** The Worker, bot, page and simulation all import this one file |
 | `shared/format.js` | Wording the page and the bot share |
+| `shared/story.js` | What the intro says, shot by shot. Its pictures are in `src/intro/` |
 | `worker/` | The server: API, keys, database queries |
 | `worker/discord/` | The bot: commands, buttons, messages |
 | `src/` | The React page. `src/game/` is the game without React, `src/scene/` is the picture |
