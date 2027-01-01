@@ -1,5 +1,7 @@
 # Road to Sensei
 
+![The neon sign of Road to Sensei at night](docs/brand/bot-banner.png)
+
 A cozy, lofi idle game for a Discord server. Everyone trains in the same dojo, above a neon city. Light your lamp, pick
 something to train, and come back before the midnight oil runs out. Or before a friend blows it out.
 

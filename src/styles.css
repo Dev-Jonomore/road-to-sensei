@@ -210,7 +210,7 @@ progress::-moz-progress-bar { background: var(--accent); }
 .gate { position: relative; min-height: 100dvh; display: grid; place-items: center; padding: 1.25rem; }
 .gate .scene { position: absolute; inset: 0; height: auto; filter: brightness(0.55); }
 .gate .note-body { position: relative; width: min(27rem, 100%); }
-.brand { font: 400 1.05rem/1.2 var(--digits); color: #b04a12; }
+.brand { justify-self: center; image-rendering: pixelated; } /* one pixel of the sign is one CSS pixel */
 .waiting { min-height: 100dvh; display: grid; place-content: center; justify-items: center; gap: 1rem; padding: 1.5rem; text-align: center; color: var(--muted); }
 
 @media (prefers-reduced-motion: reduce) {

@@ -25,6 +25,7 @@ changes as soon as you save a file.
 | Colors, fonts and layout | `src/styles.css`. The colors are listed at the top |
 | Pictures on the Discord cards | `public/art/`, JPG, 1200 × 672 |
 | The app icon | `public/icon.svg`, plus `icon-180.png` and `icon-512.png` |
+| The neon sign | `public/logo.png`, one pixel per pixel. The bot's icon and banner are in `docs/brand/` |
 
 **Rather use your own program?** For pixels, open the PNGs in `src/scene/pixel/`. For vector art, tick **Drawn version** in
 the art desk and press **Save as SVG**. You get that whole scene as one file that Figma, Illustrator or Inkscape can edit. Turn on **Show guides** first to see the part phones show, where the floor starts and

@@ -21,7 +21,7 @@ export function Gate({ reason, onKey }) {
     <main className="gate">
       <PixelScene activityId={DEFAULT_ACTIVITY} season={season} />
       <div className="note-body">
-        <p className="brand">Road to Sensei</p>
+        <img className="brand" src="/logo.png" alt="Road to Sensei" width="211" height="97" />
         <h1>The door is closed</h1>
         <p>{reason ?? "Everyone here has their own link. Run /play in Discord, then open the one the bot sends you."}</p>
         <form onSubmit={submit}>
