@@ -10,7 +10,7 @@ and low-stress: something you check in on, not something you have to keep up wit
 
 ## Ground rules
 
-- **Earned progress is never taken away.** Blowing out someone's lamp costs them time, nothing else.
+- **Earned progress is never taken away.** Sabotage costs time, nothing else.
 - **Everyone plays by the same rules**, bots included.
 - **Anything you can do on the page, you can do in DMs.**
 - **A steady climb.** No rush at the start and no crawl at the end. The last level takes about 4 times as long as the
@@ -22,9 +22,9 @@ and low-stress: something you check in on, not something you have to keep up wit
 
 ## The world
 
-The game takes place in a whole land, not in one room. You look down on it like an agent town and see everyone walking
-around, and its regions are as different from each other as the ones in Ocarina of Time. Today there's only the dojo. The
-map, its places and its blank spots have a page of their own: [WORLD.md](WORLD.md).
+The game takes place in a whole land, not in one room. You walk around in it yourself, one screen at a time, and its regions
+are as different from each other as the ones in Ocarina of Time. On the map you look down on all of it and see where everyone
+is. Today there's only the dojo. The map, its places and its blank spots have a page of their own: [WORLD.md](WORLD.md).
 
 ## The story
 
@@ -40,7 +40,7 @@ for whoever comes next. That's you.
 | Why does everyone train at night? | It's been dark out there ever since. |
 | Why does it take midnight oil? | It's the old sensei's lamp. Somebody has to keep it burning. |
 | Whose dojo was this, and where are they now? | His. He's wherever the last train goes. |
-| Why would someone leave and become a Ronin? | To go after him. A Sensei stays, and teaches in his place. |
+| Why would someone leave and become a Ronin? | To go after him. Whoever comes home is the Sensei, and leaves the lamp on for the next one. |
 | Whose cat is that, and why does it get the blame? | His too. It sits right next to the lamp, and it can't deny it. |
 
 It fits the map as well: every belt brings one of the lights back, see
@@ -76,18 +76,20 @@ There are three loops so far, one for each activity: **Midnight Oil** for medita
 
 ## The path
 
-Student, then Samurai at level 25. At level 50 you choose Sensei or Ronin for good. The two never cross.
+Student, then Samurai at level 25. From then on the road is open.
 
-| | Sensei | Ronin |
-|---|---|---|
-| Always running | Training students | Small bounties |
-| You pick | A lesson for one particular student | One particular bounty |
-| What builds up | Students | Allies: mostly characters, plus other players |
-| Your own training | Starts over in a new style | Never stops. You keep your level and keep going |
+- **Ronin is a road you can take, not where you end up.** A samurai can take the last train whenever they like, and go after
+  the old sensei. They stay out there as long as they want.
+- **Out there** some things earn more and the story goes on. The price is being alone: nobody can help you, and nobody can
+  get at your oil either.
+- **Sensei** comes with the black belt, whether you came home for it or never left. You train students, and you leave the lamp
+  on for whoever comes next.
+
+More about both is [further down](#sensei-and-ronin).
 
 **For 1.0: 200 levels, maybe more.** More levels, not slower ones. At today's pace, someone who checks in three times a day
-needs about 100 days for 200. The first level still takes 3 hours, they still gain about 2 a day later on, and a new belt
-comes every two weeks. A long path also suits a long list: 4 days away is a sixth of 25 days, and next to nothing of 100.
+needs about 100 days for 200. They still gain about 2 a day later on, and a new belt comes every two weeks. A long path
+also suits a long list: 4 days away is a sixth of 25 days, and next to nothing of 100.
 
 Until then level 50 is the top, and the path isn't in the game yet. The fastest anyone can get there is about 22 days, and
 progress past it still counts.
@@ -107,11 +109,11 @@ something happens the whole time. Coming back starts every limit over.
 |---|---|---|
 | Meditation | its time is up | Inner peace and wisdom |
 | Martial Arts | its time is up | Strength and skill, with room for more stats |
-| Your tea shop | your lamp goes out, that's closing time | Coins and a good name |
+| Your tea shop | your oil runs out, that's closing time | Coins and a good name |
 | Drinking tea at someone's shop | they close, or you've had enough | Inner peace |
 | The hot tub | the coins you set aside are gone | Inner peace |
-| Shopping | the money you set aside is spent | Random things |
-| Bounties for a Ronin, teaching for a Sensei | never | See "After level 50" |
+| Shopping | the backpack is full, or the money you set aside is spent | Random things |
+| Bounties for a Ronin, teaching for a Sensei | never | See [Sensei and Ronin](#sensei-and-ronin) |
 
 The first three count the same toward your level. The others bring things instead of progress.
 
@@ -123,42 +125,96 @@ The first three count the same toward your level. The others bring things instea
   would be a month away. It also gives the belts something to do.
 - The one that never stops always goes last. It's what your student does instead of falling asleep.
 
-### The lamp decides how fast
+### The oil
 
-Until now, no oil means no training. With a list, training goes on in the dark at half speed, and oil is what makes
-coming by worth it. Only the tea shop is closed without light. If it just slowed down, blowing out the lamp would cost a
-shopkeeper nothing: the same guests, the same coins, just later.
+The light stays on. What runs out is the oil, and that's what everyone is after.
 
-**Draft:** days to level 50, simulated with the play styles and numbers in this repository.
+- **With oil you train at full speed, without it at half.** The flame gets small, but nobody sits in the dark. Only the tea
+  shop closes.
+- **Your lamp holds 12 hours.** Everyone gets 24 hours of oil a day and pours in what fits, as often as they like. Nothing
+  is wasted, and nothing counts double.
+- **Draining:** a friend takes 2 hours out of it, and one of the six panes goes dark. The cat did it. Cheap lamp oil was made
+  from sardines, and cats in old Japan really did lick it up.
+- **Helping:** a friend pours in 2 hours of their own. Whoever comes by once a day has oil to spare, so they're the ones who
+  can help.
+- **A bigger tank** is what you save up for: 16 hours, then 20, then 24.
+
+**Draft:** days to level 50, simulated with the play styles in this repository.
 
 | | Once a day, 5 days in 7 | Three times a day | Never misses a minute |
 |---|---|---|---|
-| Today: no oil, no training | 60 | 25 | 22 |
-| A list of 4 days, half speed in the dark | 36 | 24 | 22 |
-| The same, with one pane blown out every day | 37 | 25 | 23 |
-| The same, with three panes | 40 | 27 | 26 |
-| A list of 4 days and no lamp at all | 31 | 30 | 30 |
+| Flasks of 8 hours, and the first one counts double | 35 | 24 | 22 |
+| The new oil, at 130 progress an hour | 35 | 24 | 23 |
+| A friend drains you every single day | 35 | 25 | 24 |
+| Three friends do | 37 | 26 | 26 |
+| A friend helps you every day | 33 | 24 | 23 |
+| A 24-hour tank from the start | 28 | 23 | 23 |
 
-Without the lamp everybody needs the same 30 days, so there would be no reason to ever come by.
+So for people the pace stays the same, and a bigger tank helps exactly those who come by rarely. A bot gets nothing out of it.
 
-### Blowing out a pane
+**The bell, still a draft.** You hang it at one of the six panes. Whoever drains you while your oil stands at that pane is
+caught: you lose nothing, and everyone reads about it. They can see how high your oil stands, but not where the bell hangs.
+Where people hang it is a habit, and habits can be read.
 
-**Draft:** sabotage only reaches the lamp, never the list. You pick one of the panes that are still lit, and that one goes
-dark: 80 minutes at half speed. Today a hit costs up to 4 hours of no training at all, and only one a day is allowed. At
-this price several people can each have a try at you.
+### Playing yourself
 
-**The bell.** When you fill the lamp you hide a bell behind one pane. Whoever picks that one is caught: nothing happens to
-you, the log tells everybody, and the next thing they bring home from shopping is yours. Where people hide their bell is a
-habit, and habits can be read. Nobody has to be awake for it, so a player who never sleeps has no edge. In DMs it's six
-buttons, two by three, like the lamp.
+With the page open you can take over and play, and in DMs there's a version with buttons. One rule for all of it, so it's
+worth doing without being a duty: **a good round is worth an hour of whatever he's doing, and three rounds a day count.**
+Whoever never misses one gets to level 50 about 10% sooner.
+
+| | On the page | In DMs |
+|---|---|---|
+| Tea | Pour everyone the tea they want | Who wants which tea, with three pots to tap |
+| Martial arts | A kata to the beat of Neon Kata, or your flashcards | Five moves to remember, or your flashcards |
+| Meditation | A verse with words missing, and silly thoughts to tap away | The missing word, three to pick from |
+| Shopping | Haggling | Haggling: three offers |
+
+### Making trouble
+
+Every activity has a prank of its own, and one rule goes for all of them: **it slows you down for two hours at most.** Nobody
+ever loses what they've earned, and nothing starts over.
+
+| | The prank |
+|---|---|
+| Anything | Drain the oil |
+| Meditation | A loud noise outside the window |
+| Martial arts | Hide his sword and leave him a radish |
+| Tea | Salt in the tea, or a cup goes missing |
+| Shopping | You break it, you buy it: see [Shopping](#shopping) |
+
+**Draft:** one prank a day for each of us, and nobody gets more than three in a day.
 
 ### Stats
 
 Inner peace, wisdom, strength and skill say what kind of person you're becoming. They never go down. The same time gives
 everyone the same number of points, split at random between that activity's two stats.
 
+**A good name** comes from serving tea and from fair trades. Whoever has one gets better prices.
+
 **Draft:** luck alone evens out. After 90 lamps everyone is within a point of 50/50, so nobody turns out different. Giving
 each student a natural lean, anywhere from 30/70 to 70/30, fixes that. You'd find out what yours is by playing.
+
+### Meditation
+
+The one that's useful outside of the game too. It's also the quietest: you do it by yourself.
+
+- **Leave yourself a note:** something you're learning by heart, something you should be doing, something coming up. While
+  your student meditates, it drifts by like a thought. In DMs it's on the card.
+- **Learning by heart:** it comes back with one more word missing every time, and you tap the one that goes there. At some
+  point all of them are gone, and you know it.
+- **Nobody but you ever sees your notes.** Not the others, and not the log.
+- **One note at first,** more with a better mat.
+
+### Martial arts
+
+- **Outdoors or in the dojo.** Which one he likes better comes from what you have him do, and from a little luck.
+- **A kata is a row of moves.** Every belt teaches you one. You put your own together, and that's what he trains while you're
+  gone.
+- **Your flashcards.** Three straw dummies hold three answers, and you cut down the right one. The wrong ones come from your
+  other cards, so you only type in the question and the answer.
+- **Sparring.** A friend's kata comes at you, and you counter on the beat. It works while they're away, too. With flashcards
+  you get their deck.
+- **Better gear and better places** cost coins. Better moves come with levels.
 
 ### The tea shop
 
@@ -168,54 +224,60 @@ tub.
 
 - **Serving and washing** earn coins and a good name with the guests. Every guest needs a clean cup, so somebody has to
   wash. A friend who comes over does one while you do the other.
+- **First he makes the tea, then he serves it.** Making it takes tea leaves. When they're gone the shop closes, just like when
+  the oil runs out.
 - **You start with one cup.** More cups, better tea and a bigger room are what you save up for.
 - **Three tables, three teas.** Everyone secretly likes some teas more than others. The more you like what you drink, the
   more inner peace it brings. You only find out by trying, and most people want something else after a while.
 - **Drinking is free.** It's a ceremony, and sometimes it's nice to just sit there.
 - **The hot tub** brings inner peace too. It's free for a while, then it costs coins.
-- **Making trouble:** take a cup, take the water, or put something in the tea that guests won't like.
 - **Close friends can merge their shops.**
 
-**Your lamp is your opening hours.** Lit means open. So there's one timer instead of two, and whoever blows out your lamp
-closes your shop early.
+**Your oil is your opening hours.** So there's one timer instead of two, and whoever drains it closes your shop early.
 
-**Draft: what a shop can do.** It's as fast as its slowest part, and you can see which one that is. Guests waiting outside
-need more cups, guests in front of an empty cup need a bigger kettle, and a pile of dirty cups needs a bigger sink.
+**The room exists already,** and you can walk around in it: [try it](https://road-to-sensei.roadtosensei.workers.dev/tools/tea/).
+The prices in there are made up. How it works is in its [README](../src/scene/pixel/tea/README.md).
+
+**Draft: what a shop can do.** Every table seats two and has room for two cups, so a full house is six guests. A cup is good
+for five guests an hour, and what they pay depends on your tea.
 
 | | At first | | | Full house |
 |---|---|---|---|---|
-| Tables | 1 | 1 | 2, for 400 coins | 3, for 1,600 more |
-| Cups, each good for 2.5 guests an hour | 1 | 4 | 8 | 12 |
-| Kettle and sink, guests an hour | 5 | 10 | 20 | 30 |
-| Coins a day, with one lamp | 40 | 160 | 400 | 560 |
+| Tables, each with a tea of its own | 1 | 1 | 2, for 900 coins | 3, for 6,000 more |
+| Cups | 1 | 2 | 4 | 6 |
+| Coins from every guest | 2 | 3 | 3 | 4 |
+| Coins a day, with one full lamp | 120 | 360 | 720 | 1,440 |
 
-A guest pays 2 coins, and 3 at the right table. Your student seats them by chance. If you do it yourself everyone sits
-right, which makes up to 29% more. That's worth doing without being a duty.
+What a guest pays is what's left after paying for the leaves.
 
-**Draft: how long it takes,** simulated with one lamp a day for the shop:
+**Draft: the leaves.** You keep them in a tea chest. The first one holds enough for 60 guests, a whole day for a shop with one
+cup. A full house gets through that in two hours, so you need a bigger one: 150, then 360. You buy leaves at the market, pick
+them yourself in the tea fields, or get some from a friend.
 
-| | 4 cups | 8 cups | Full house | Coins a day after that |
-|---|---|---|---|---|
-| Alone | day 3 | day 12 | day 25 | 560 |
-| You seat every guest yourself | day 3 | day 12 | day 22 | 720 |
-| Someone takes a cup every single day | day 3 | day 14 | day 29 | 560 |
-| First you help out in a full house for three days | day 1 | day 8 | day 21 | 560 |
-| Two friends with a merged shop | day 2 | day 4 | day 9 | 840 each |
-| Alone, but open day and night | day 1 | day 4 | day 9 | 1,680 |
+**Draft: how long it takes,** simulated with one full lamp a day for the shop, and enough leaves:
+
+| | 4 cups | Full house | Coins a day after that |
+|---|---|---|---|
+| Alone | day 6 | day 22 | 1,440 |
+| You play three rounds a day yourself | day 5 | day 18 | 1,800 |
+| Someone takes a cup every single day | day 6 | day 27 | 1,440 |
+| First you help out in a full house for three days | day 3 | day 19 | 1,440 |
+| Two friends with a merged shop | day 2 | day 8 | 2,160 each |
+| Alone, but open day and night | day 3 | day 11 | 2,880 |
 
 **Draft: friends.**
 
 - **Helping out.** Nobody has to run back and forth between the tables and the sink, so there are half again as many
-  guests. That extra half goes to the helper. Having someone over costs you nothing, and someone new earns seven times as
-  much in a full house as in their own shop.
+  guests. That extra half goes to the helper. Having someone over costs you nothing, and someone new earns six times as much
+  in a full house as in their own shop.
 - **Merging.** One room, one till, and everything you both own goes in. Every lamp counts: if they burn one after the other
   you're open longer, if they burn at once there's twice as much going on. Together you're half as fast again, and you
   split it by lamps. So everybody gets 50% more, whoever they're with.
-- Why not just one lamp after the other? A day has only 24 hours. Two people who play a lot would then make half of what
+- Why not simply one lamp after the other? A day has only 24 hours. Two people who play a lot would then make half of what
   they make alone.
 
 **Draft: trouble.** A stolen cup stands in the thief's shop, in your color. You can go and get it, and after a day it comes
-home by itself. It only works on shops with four cups or more, or someone new would lose everything they have.
+home by itself. It only works on shops with four cups or more, or someone new would lose half of what they have.
 
 **Draft: inner peace.** Of the three teas you love one, like one and don't care for one: half again as much, the normal
 amount, or half. So nobody is born lucky. In the tub the first half hour is free. The next hour costs 10 coins, and every
@@ -229,6 +291,11 @@ table each.
 
 You say how much money may be spent, and your student comes home with things. You don't get to choose which. Going out for
 one thing, such as fishing, brings less, but you know what you get.
+
+- **The village and the city.** Buy cheap in one, sell in the other. What you don't want you can sell or swap.
+- **His backpack is the limit.** When it's full he walks home. So you save up for a bigger one, and then for a wagon.
+- **You break it, you buy it.** A friend sends the cat, and it pushes a vase off the stall right next to him. Now it's his. But
+  he takes it home and mends it with gold, as people in Japan really do, and then it's worth more than before.
 
 **Draft:** everybody gets the same number of things for their money, but everybody's shop leans a little toward two of six
 kinds, and always the same two. Then there's always someone to ask. Four people simulated over 60 days, six things a day
@@ -249,14 +316,14 @@ comes over sees them. They never make training faster, so trading can't decide w
 
 | Thing | Could be for |
 |---|---|
-| Tea leaves | Better tea, so guests pay more |
+| Tea leaves | Making tea. Without them your shop is closed |
 | Metal and coal | Forging |
 | Paper and ink | Letters, lessons, and choosing what the scroll in the dojo says |
 | Clay | Making your own dishes |
-| Oil | A spare flask for your lamp |
+| Oil | More of it for your lamp |
 
-**Oil is the one exception, so it needs a limit** of one bought flask a day. Otherwise whoever is online most could keep
-topping up and train almost twice as long as they can now.
+**Oil is the one exception, so it needs a limit** of 2 more hours a day. Otherwise whoever trades the most would never have to
+care about the others draining it.
 
 ### Trading, and coming over
 
@@ -265,16 +332,39 @@ Thing for thing, between any two players.
 **Draft:** "At someone's place" can go on the list too. You train as usual, and they see you sitting in their room. You
 can leave something on the table: a gift, or an offer that waits for an answer.
 
-### After level 50
+### Fishing, the arcade, studying
 
-Both paths get something that never stops, plus particular jobs you pick for more.
+For later, in no particular order.
+
+- **Fishing:** sardines turn into lamp oil. The cat wants them too.
+- **The arcade in the city:** small games as cabinets, with everybody's best score on them.
+- **Studying** only counts while you really do it. You set 25 minutes and put the phone away, your student sits at his desk the
+  whole time, and you both come out smarter. If a friend is studying too, you share the desk.
+
+### Sensei and Ronin
+
+| | Sensei | Ronin |
+|---|---|---|
+| Since | Black belt | Samurai, whenever you take the last train |
+| Until | | You come home. You can leave again |
+| Always running | Training students | Small bounties |
+| You pick | A lesson for one particular student | One particular bounty |
+| What builds up | Students | Allies: mostly characters you meet out there |
+| Others can | Visit, help, make trouble | Read your postcards |
+
+- **Postcards.** From every new place a ronin sends one home: a picture and two lines of the story. So he's alone out there, but
+  everyone reads along.
+- **The last stop** is where you find out what happened to the old sensei. Nobody has to go there.
 
 **Draft:**
 
+- **A ronin earns about as much extra as good friends would bring him:** half again as many coins and things, and the same
+  progress. If it was much more, everyone would leave and the dojo would be empty.
+- **Ten stops, two days each.** That's three weeks for the whole road, or a stop now and then between seasons.
 - **The part that never stops pays progress**, with the same math for both: a Ronin meets an ally whenever a Sensei would
-  take on a student. So neither path falls behind. Today students stop 48 hours after your last visit. That goes.
-- **The jobs you pick pay in things**: coins, dishes, materials, sometimes a new ally. One at a time. Your stats decide
-  how well it goes, and a bad match pays less instead of failing.
+  take on a student. So neither falls behind. Today students stop 48 hours after your last visit. That goes.
+- **The jobs you pick pay in things**: coins, cups, materials, sometimes a new ally. One at a time. Your stats decide how well
+  it goes, and a bad match pays less instead of failing.
 
 ### Player allies
 
@@ -285,11 +375,13 @@ at a time, having more friends doesn't make you stronger.
 
 ### Order
 
-The list and half speed first, since everything else hangs on them. Then panes and the bell. Then the tea shops, because
-that's where the coins come from. Then shopping, rooms and swaps together.
-
-For whoever builds it: a list is a row of activity switches with their times set ahead. `replaySwitches()` in
-`shared/rules.js` already settles switches at given moments.
+1. The list. It's built, and waits to go live.
+2. The oil, since everything else hangs on it.
+3. The tea shops, in the room that's already there. That's where the coins come from.
+4. Walking around outside.
+5. Shopping and trading.
+6. Playing yourself: kata, flashcards, notes.
+7. The Ronin's road.
 
 ## Still open
 
@@ -306,12 +398,10 @@ More questions are waiting on the map: [WORLD.md](WORLD.md#still-blank).
 
 - Once the design is final, the database gets reset. Everyone should know that before they start playing.
 
-**For the list**
+**For the list and the oil**
 
 - How long do meditation and martial arts last? 8 hours of meditation is realistic. 3 days lets people stay away longer.
-- Does a full lamp stay safe until half the oil is gone? At 80 minutes a hit it may not need to.
-- Should sabotage be able to hit a random thing on the list instead? Then it should take a few hours off it, never the
-  whole thing, or a bad night costs somebody three days.
+- Is drained oil just gone, or does whoever drained it get to keep it?
 
 **For shopping and trading**
 
@@ -321,8 +411,7 @@ More questions are waiting on the map: [WORLD.md](WORLD.md#still-blank).
 
 **Before anyone reaches level 50**
 
-- Does the split stay at level 50? That's about a month in, so most of the 200 levels would be played as a Sensei or a
-  Ronin. At level 200 it would take about four months to get to the part with bounties and students.
+- With 200 levels, when does the black belt come? Until then nobody is a Sensei.
 - Who are the characters, and what are the bounties? Guarding a night market, walking someone home, finding a lost cat?
 - The second style takes about as long as the first and feels the same. Should it bring new activities?
 

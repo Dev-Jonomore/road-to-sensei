@@ -6,7 +6,9 @@ The game takes place in a whole land, not in one room. This is a first map of it
 
 What the owner has in mind:
 
-- **A full map you look down on, like an agent town.** You see everyone walking around on it, busy with their own things.
+- **Walking around in it yourself,** like in Link's Awakening, A Link to the Past or Stardew Valley. This is what counts most.
+- **A full map you look down on, like an agent town.** It shows everyone busy with their own things, and it's the fast way to
+  get somewhere.
 - **A land like Hyrule in Ocarina of Time.** Separate regions, each with a look of its own.
 
 The map was drawn before that, so it doesn't show it yet. [A sketch further down](#draft-the-belts-light-it-up) does. The
@@ -30,17 +32,21 @@ a shrine.
 | The dojo | `dojo` | Meditation and martial arts. Where everyone starts |
 | Tea house | `tea-house` | The [tea shops](DESIGN.md#the-tea-shop), one for each of us: serving, washing up, drinking |
 | Wash-house | `wash-house` | Free again, the dishes are washed in the shops. Maybe the bath house |
-| Market | `market` | Shopping and trading |
+| Market | `market` | Shopping and trading. Maybe one in a village too, so you can buy in one and sell in the other |
 | Festival square | `festival-square` | Festivals |
-| Tea fields | `tea-fields` | Tea leaves |
+| Tea fields | `tea-fields` | Tea leaves, which every tea shop needs |
 | Oil press | `oil-press` | Oil for the lamps |
 | Mine and forge | `mine-and-forge` | Metal and coal |
 | Paper mill | `paper-mill` | Paper and ink |
 | Sensei's school | `school` | Students |
-| Bounty road | `bounty-road` | Bounties for a Ronin. This is where the road leaves the map |
+| Bounty road | `bounty-road` | The [Ronin's road](DESIGN.md#sensei-and-ronin). This is where it leaves the map |
 
 **Draft: what every place needs.** A picture, one thing to do, someone to meet, and something to bring back. In DMs a place
 is one message with a picture and buttons, so nothing may depend on seeing the map.
+
+**Draft: how you walk.** One screen at a time, as in the old Link's Awakening. You can go anywhere from the first day. In some
+places it's just too dark to do anything until [somebody has lit them](#draft-the-belts-light-it-up). In DMs every way out of a
+place is a button. The [tea room](https://road-to-sensei.roadtosensei.workers.dev/tools/tea/) already works like this inside.
 
 ## Draft: the regions
 
@@ -67,9 +73,9 @@ Nobody has decided this one either.
 
 *A sketch, not art for the game. Click it for the big picture with every light on.*
 
-Every place starts dark. The first player to earn a belt lights the place that goes with it, and from then on it's lit
-for everybody: anyone can go there, whatever belt they wear. Everyone who earns that belt later hangs up a lantern of
-their own there. So the map also shows who's been where.
+Every place starts dark. You can walk in, but there's nothing you can do there yet. The first player to earn a belt lights the
+place that goes with it, and from then on it's lit for everybody, whatever belt they wear. Everyone who earns that belt later
+hangs up a lantern of their own there. So the map also shows who's been where.
 
 | Belt | Lights up |
 |---|---|
@@ -80,14 +86,14 @@ their own there. So the map also shows who's been where.
 | Blue | The river |
 | Purple | The tower. Then everyone finds out who's at the top |
 | Brown | The mountains |
-| Black | The far side |
+| Black | Still open. The far side doesn't need a belt: the first Ronin lights it |
 
 - **Nothing anyone needs early can wait for a belt.** The first blue belt comes on day 7 at the earliest, so the tea shops
   can't be at the river. They're in the city, where there's light from the start, and the dishes are washed right there. In
   the sketch the second house at the river is still a wash-house. It's free now: somewhere to fish, maybe.
 - **The grove needs something of its own.** You can meditate in the dojo from the first day, long before anyone is green.
-- **The far side has to be lit by the time someone can become a Ronin.** Today that's level 50, and so is the black belt.
-  If there are 200 levels and the split stays at 50, an earlier belt has to light it.
+- **The far side is lit by whoever goes there.** A samurai can leave as a Ronin from level 25, long before black belt. They
+  light one stop after the other on the way, and everyone at home gets a postcard.
 - **How long it stays dark.** With today's numbers the first yellow belt comes on day 1 and the first black one on day 22,
   at the earliest. With 200 levels it's a new place about every two weeks, and the last one after three months.
 - **The kilns are new.** Clay is on the [list of things](DESIGN.md#what-things-are-for), and no place had it. They aren't
@@ -113,7 +119,7 @@ Write an answer under any of these. Crossing one out is fine too.
 
 ### Does walking somewhere take time?
 
-*If everyone can be seen walking, it has to. Then it should count as training, or far places would be a waste.*
+*You walk there yourself, so it takes as long as your feet do. Or you pick a place on the map, and you're there.*
 
 ### What if every place starts dark?
 
