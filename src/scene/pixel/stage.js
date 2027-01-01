@@ -11,6 +11,7 @@ import heroUrl from "./hero.png";
 import lampUrl from "./lamp.png";
 import roomUrl from "./room.png";
 import { BELTS } from "./belts.js";
+import { PAPER, brush } from "./scroll.js";
 
 const FRAME_MS = 100; // ten pictures a second are plenty for pixel art, and kind to a page left open all night
 const ROOM = { x: -85, width: 364, height: 274, ceiling: "#1d0f22" };
@@ -51,8 +52,8 @@ function load(url) {
 /**
  * @param canvas the visible canvas; its parent decides the size
  * @param still  true draws single pictures instead of moving ones
- * @returns { set(state), stop() }. state: { activityId, season, belt, oil, blownOut }, where oil is
- *   the share left in the lamp from 1 to 0, or null when it is out
+ * @returns { set(state), stop() }. state: { activityId, word, season, belt, oil, blownOut }, where word
+ *   is what the scroll says and oil is the share left in the lamp from 1 to 0, or null when it is out
  */
 export function createStage(canvas, { still = false } = {}) {
   const g = canvas.getContext("2d");
@@ -62,6 +63,7 @@ export function createStage(canvas, { still = false } = {}) {
   let view = { left: 0, top: 0, width: 1, height: 1 };
   let puff = null; // { from, oil } while the cat is blowing the lamp out
   let hero = null; // { belt, lit, dark }
+  let scroll = { word: "", ink: null }; // the old word stays up until the new one is brushed
   let stopped = false;
   let frame = 0;
   let drawnAt = 0;
@@ -297,6 +299,7 @@ export function createStage(canvas, { still = false } = {}) {
     if (view.left + view.width > right) g.drawImage(art.room, ROOM.width - 1, 0, 1, ROOM.height, right, 0, view.left + view.width - right, ROOM.height);
     if (view.top + view.height > ROOM.height) g.drawImage(art.room, 0, ROOM.height - 20, ROOM.width, 20, ROOM.x, ROOM.height, ROOM.width, view.top + view.height - ROOM.height);
     g.drawImage(art.room, ROOM.x, 0);
+    if (scroll.ink) g.drawImage(scroll.ink, PAPER.x, PAPER.y);
     if (wrap(seconds, 3) > 1.5) {
       g.fillStyle = BEACON.off;
       g.fillRect(BEACON.x, BEACON.y, BEACON.width, BEACON.height);
@@ -312,6 +315,15 @@ export function createStage(canvas, { still = false } = {}) {
     drawLamp(lampX, oil, warmth);
     drawSprite(art.cats, catFrame(seconds), CAT, lampX - CAT.width + 3, CAT.floor - CAT.height, warmth, 24, breath(seconds + 1, 4.4));
     drawHero(seconds, warmth);
+  }
+
+  function write(word) {
+    scroll = { ...scroll, word };
+    brush(word).then((ink) => {
+      if (stopped || scroll.word !== word) return;
+      scroll = { word, ink };
+      if (still) draw(performance.now());
+    });
   }
 
   function loop(ms) {
@@ -338,6 +350,7 @@ export function createStage(canvas, { still = false } = {}) {
       if (!still && art && next.blownOut && state.oil !== null) puff = { from: performance.now(), oil: state.oil };
       if (next.oil !== null) puff = null;
       state = next;
+      if (next.word && next.word !== scroll.word) write(next.word);
       if (still) draw(performance.now());
     },
     stop() {
