@@ -46,7 +46,11 @@ Student, then Samurai at level 25. At level 50 you choose Sensei or Ronin for go
 | What builds up | Students | Allies: mostly characters, plus other players |
 | Your own training | Starts over in a new style | Never stops. You keep your level and keep going |
 
-The path isn't in the game yet. The fastest anyone can reach level 50 is about 22 days, and progress past it still counts.
+**For 1.0: 200 levels, maybe more.** More levels, not slower ones. At today's pace, someone who checks in three times a day
+needs about 100 days for 200. The first level still takes 3 hours, they still gain about 2 a day later on, and a new belt
+comes every two weeks. A long path also suits a long list: 4 days away is a sixth of 25 days, and next to nothing of 100.
+
+Until then the game stops counting at level 50, and the path isn't in it yet. The fastest anyone can reach level 50 is about 22 days, and progress past it still counts.
 
 ## Next: a to-do list, and what each activity gives you
 
@@ -200,11 +204,6 @@ For whoever builds it: a list is a row of activity switches with their times set
 
 **After some playtesting**
 
-- How long should the whole path be? Leaning longer, so that it keeps earning for a long time.
-  **Draft:** more levels, not slower ones. With 200 levels at today's pace, someone who checks in three times a day needs
-  about 100 days. The first level still takes 3 hours, they still gain about 2 a day later on, and a new belt comes every
-  two weeks. Making the 50 levels 4 times as long also takes 100 days, but then the first one alone takes more than a day.
-  A long path suits a long list, too: 4 days away is a sixth of 25 days, and next to nothing of 100.
 - Once the design is final, the database gets reset. Everyone should know that before they start playing.
 
 **For the list**
@@ -222,6 +221,8 @@ For whoever builds it: a list is a row of activity switches with their times set
 
 **Before anyone reaches level 50**
 
+- Does the split stay at level 50? That's about a month in, so most of the 200 levels would be played as a Sensei or a
+  Ronin. At level 200 it would take about four months to get to the part with bounties and students.
 - Who are the characters, and what are the bounties? Guarding a night market, walking someone home, finding a lost cat?
 - The second style takes about as long as the first and feels the same. Should it bring new activities?
 

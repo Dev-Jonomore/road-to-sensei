@@ -136,8 +136,8 @@ Cloudflare can deploy by itself whenever something lands on `main`, so nobody ha
    there.
 2. In the [Cloudflare dashboard](https://dash.cloudflare.com), go to **Workers & Pages > road-to-sensei > Settings >
    Builds** and choose **Connect**. Pick this repository and the `main` branch.
-3. Leave the build command empty and the deploy command at `npx wrangler deploy`, which builds the page too. Leave builds
-   for other branches off.
+3. Leave the build command empty and the deploy command at `npx wrangler deploy`, which builds the page too. Untick
+   **Enable Preview builds**: a preview has no database and no secrets, so it wouldn't work.
 
 If a push doesn't build, the live game stays as it was.
 
