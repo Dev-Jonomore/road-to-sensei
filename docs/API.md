@@ -11,6 +11,7 @@ Authorization: Bearer <key>
 | Request | Body | What it does |
 |---|---|---|
 | `GET /api/rules` | | Every rule and number, and the activities. Needs no key |
+| `GET /api/health` | | Whether the server and its database are there, and which `migrations/` it has. Needs no key |
 | `GET /api/state` | | Where you stand. Changes nothing |
 | `POST /api/sync` | `{ "seen": true }` | Saves your training up to now. `seen` marks the recap as read |
 | `POST /api/activity` | `{ "activityId": "tea_ceremony" }` | Does this now, and the rest of your list after it |
