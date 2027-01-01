@@ -270,8 +270,9 @@ export function logCard({ entries, nextBefore }) {
 export function welcomeText(name) {
   const { OILS, FLASKS_PER_DAY } = rules.LAMP;
   return `**Welcome to the dojo, ${plain(name)}.** ${GOAL}\n\n`
-    + `🏮 **Light your lamp.** While it burns you train by yourself, even when you're not here. It lasts ${duration(OILS[0].burnMs)}, `
-    + `and you have oil for ${FLASKS_PER_DAY} a day.\n`
+    + "📋 **Line up what to do.** You do one thing after the other, even when you're not here. Change it with `/list`.\n"
+    + `🏮 **Light your lamp.** You train twice as fast while it burns. It lasts ${duration(OILS[0].burnMs)}, and you have oil for `
+    + `${FLASKS_PER_DAY} a day.\n`
     + "💨 **Blow out someone else's**, once a day, when half its oil is gone. They lose the oil that's left, never what "
     + "they've earned. They can do the same to you.\n\n**Your way in:**";
 }
