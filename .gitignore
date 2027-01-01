@@ -7,3 +7,8 @@ dist/
 .env*
 .DS_Store
 *.log
+
+# Made by music/render.py from the files next to it. Only tracks that are in the game belong in public/.
+music/out/
+music/.venv/
+__pycache__/

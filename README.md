@@ -55,6 +55,7 @@ database stores the game.
 | `migrations/` | The database tables |
 | `scripts/` | Registering commands, time warp, pacing simulation, secret check |
 | `tools/art/` | The art desk, for working on the scene. Not part of the game |
+| `music/` | Three loops: the notes, the recorded instruments and the script that turns them into MP3s. Not in the game yet |
 
 Three ideas hold it together:
 

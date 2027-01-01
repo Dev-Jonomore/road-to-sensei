@@ -1,0 +1,142 @@
+{
+  "title": "Tea Money",
+  "scale": "yo on F (F G Bb C D), heard as B flat major",
+  "bars": 60,
+  "beats_per_bar": 4,
+  "kick": "kick",
+  "master": {
+    "loudness_lufs": -18, "true_peak_dbtp": -1.5, "wobble_cents": 2.5, "mono_below_hz": 130,
+    "eq": [["highpass", 30], ["lowpass", 12500]],
+    "stems": {"drums": {"saturate_db": -10}, "melody": {"saturate_db": -9}}
+  },
+  "rooms": {
+    "dojo": {"seconds": 0.6, "wait_ms": 6, "bloom_ms": 4, "reflections": 10, "highpass_hz": 220, "lowpass_hz": 6000},
+    "night": {"seconds": 2.4, "wait_ms": 28, "bloom_ms": 35, "highpass_hz": 320, "lowpass_hz": 4200}
+  },
+  "tracks": {
+    "dan tranh": {
+      "stem": "melody", "level_db": -5, "pan": -0.2, "spread": 0.06, "choke": "same",
+      "play": [
+        {"samples": "dan_tranh", "to": "D4", "gain_db": -2, "release_ms": 1300, "soft_lowpass_hz": [1500, 8000], "dynamics": 0.8},
+        {"samples": "dan_tranh", "from": "D#4", "release_ms": 1300, "soft_lowpass_hz": [1500, 8000], "dynamics": 0.8}
+      ],
+      "eq": [["highpass", 150], ["bell", 600, -4, 0.6], ["bell", 3200, -2, 0.8], ["lowpass", 7000]],
+      "saturate_db": -9,
+      "echo": {"beats": 0.75, "each_db": -9, "level_db": -17, "highpass_hz": 500, "lowpass_hz": 2400},
+      "send_db": {"dojo": -13, "night": -16}
+    },
+    "dan tranh vibrato": {
+      "stem": "melody", "level_db": -6.5, "pan": -0.2, "spread": 0.06,
+      "play": [
+        {"samples": "dan_tranh", "layer": "vibrato", "from": "D#4", "to": "G4", "tune": -0.28, "release_ms": 900, "soft_lowpass_hz": [1500, 8000]},
+        {"samples": "dan_tranh", "layer": "vibrato", "from": "G#4", "to": "D5", "tune": 0.05, "release_ms": 900, "soft_lowpass_hz": [1500, 8000]}
+      ],
+      "eq": [["highpass", 150], ["bell", 600, -4, 0.6], ["bell", 3200, -2, 0.8], ["lowpass", 7000]],
+      "saturate_db": -9,
+      "echo": {"beats": 0.75, "each_db": -9, "level_db": -15, "highpass_hz": 500, "lowpass_hz": 2400},
+      "send_db": {"dojo": -14, "night": -16}
+    },
+    "dan tranh glissando": {
+      "stem": "melody", "level_db": -8.5, "pan": -0.1,
+      "play": [
+        {"samples": "dan_tranh/dan_tranh_gliss_down", "layer": "gliss", "keys": [48], "tune": -1, "ring": true, "loose_cents": 0},
+        {"samples": "dan_tranh/dan_tranh_gliss_up", "layer": "gliss", "keys": [50], "tune": -1, "ring": true, "loose_cents": 0}
+      ],
+      "eq": [["highpass", 200], ["bell", 3200, -3, 0.8], ["lowpass", 5000]],
+      "send_db": {"night": -12}
+    },
+    "bamboo flute": {
+      "stem": "melody", "level_db": 3.5, "pan": 0.24,
+      "play": [{"samples": "bamboo_flute", "attack_ms": 45, "release_ms": 130, "slur_from_ms": 250, "early_ms": 25, "vibrato_cents": 26}],
+      "eq": [["highpass", 350], ["bell", 900, -2.5, 0.7], ["bell", 2600, -3, 0.8], ["lowpass", 5500]],
+      "echo": {"beats": 1.5, "each_db": -9, "level_db": -19, "highpass_hz": 600, "lowpass_hz": 2200},
+      "send_db": {"dojo": -15, "night": -10}
+    },
+    "glass bell": {
+      "stem": "melody", "level_db": -19.5, "pan": 0.45,
+      "play": [{"samples": "glass_bell", "release_ms": 300, "soft_lowpass_hz": [1500, 6500]}],
+      "eq": [["highpass", 450], ["lowpass", 5500]],
+      "send_db": {"dojo": -16, "night": -14}
+    },
+    "pad": {
+      "stem": "texture", "level_db": -12,
+      "play": [{"samples": "pad_warm", "attack_ms": 320, "release_ms": 900, "early_ms": 130, "loose_cents": 2}],
+      "eq": [["highpass", 230], ["bell", 420, -3, 0.7], ["lowpass", 2200]],
+      "duck_db": 3, "duck_ms": 320,
+      "send_db": {"night": -16}
+    },
+    "bass": {
+      "stem": "bass", "level_db": -5.5, "choke": "all",
+      "play": [{"samples": "bass_analog", "layer": "bright", "attack_ms": 6, "release_ms": 80, "loose_cents": 1}],
+      "eq": [["highpass", 36], ["lowpass", 520]],
+      "saturate_db": -12, "lean": 0.3,
+      "duck_db": 7, "duck_ms": 160
+    },
+    "kick": {
+      "stem": "drums", "level_db": -6.5,
+      "play": [
+        {"samples": "lofi_kit/kick_lofi", "keys": [36], "ring": true},
+        {"samples": "analog_kit/kick_techno_short", "keys": [36], "ring": true, "gain_db": -9}
+      ],
+      "eq": [["highpass", 36], ["bell", 300, -4, 0.9], ["lowpass", 5000]],
+      "send_db": {"dojo": -26}
+    },
+    "snare": {
+      "stem": "drums", "level_db": -5, "pan": 0.05,
+      "play": [
+        {"samples": "lofi_kit/snare_lofi", "keys": [38], "ring": true},
+        {"samples": "lofi_kit/rimshot_lofi", "keys": [37], "ring": true, "gain_db": -3}
+      ],
+      "eq": [["highpass", 140], ["bell", 1100, -2, 0.8], ["bell", 3500, -2, 0.8], ["lowpass", 7500]],
+      "send_db": {"dojo": -14, "night": -25}
+    },
+    "hats": {
+      "stem": "drums", "level_db": -12.5, "pan": -0.24, "choke": "all",
+      "play": [
+        {"samples": "lofi_kit/hat_closed_lofi", "keys": [42], "ring": true},
+        {"samples": "lofi_kit/hat_pedal_lofi", "keys": [44], "ring": true, "gain_db": -6},
+        {"samples": "lofi_kit/hat_open_lofi", "keys": [46], "ring": true, "gain_db": -5}
+      ],
+      "eq": [["highpass", 600], ["lowpass", 9000]],
+      "send_db": {"dojo": -20}
+    },
+    "shaker": {
+      "stem": "drums", "level_db": -1, "pan": 0.38,
+      "play": [
+        {"samples": "shaker/shaker_down", "keys": [70], "ring": true},
+        {"samples": "shaker/shaker_up", "keys": [82], "ring": true}
+      ],
+      "eq": [["highpass", 900], ["lowpass", 8500]],
+      "send_db": {"dojo": -18}
+    },
+    "woodblock": {
+      "stem": "drums", "level_db": 2, "pan": 0.3,
+      "play": [{"samples": "woodblock", "keys": [76], "ring": true, "loose_cents": 15, "dynamics": 0.55}],
+      "eq": [["highpass", 400], ["bell", 1400, -2, 1.0], ["lowpass", 4500]],
+      "send_db": {"dojo": -9}
+    },
+    "ticks": {
+      "stem": "drums", "level_db": -1.5, "pan": -0.5,
+      "play": [{"samples": "glitch_ticks", "keys": [80], "ring": true, "loose_cents": 60}],
+      "eq": [["highpass", 800], ["lowpass", 6000]],
+      "send_db": {"dojo": -14}
+    },
+    "bamboo knock": {
+      "stem": "drums", "level_db": -16, "pan": 0.15,
+      "play": [{"samples": "shishi_odoshi", "keys": [77], "ring": true, "loose_cents": 20}],
+      "eq": [["highpass", 180], ["lowpass", 5000]],
+      "send_db": {"dojo": -12, "night": -9}
+    },
+    "rain": {
+      "stem": "texture", "level_db": -11,
+      "play": [{"samples": "rain_window", "anywhere": true, "loose_cents": 0, "crossfade": true, "attack_ms": 2500, "release_ms": 2500}],
+      "eq": [["highpass", 250], ["lowpass", 6500]]
+    },
+    "vinyl": {
+      "stem": "texture", "level_db": 13.5,
+      "play": [{"samples": "vinyl_crackle", "anywhere": true, "loose_cents": 0, "crossfade": true, "attack_ms": 1500, "release_ms": 1500}],
+      "eq": [["highpass", 300], ["lowpass", 7000]],
+      "saturate_db": -40
+    }
+  }
+}

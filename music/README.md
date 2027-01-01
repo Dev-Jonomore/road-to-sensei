@@ -1,0 +1,65 @@
+# Road to Sensei: the music
+
+Three loops for the dojo: recorded instruments and synths, played from MIDI.
+They aren't in the game yet: people have to hear them first.
+
+| Track | For | Tempo | Scale |
+|---|---|---|---|
+| Midnight Oil | meditation | 75 BPM, 48 bars | hirajoshi, with a middle part in kumoi-joshi |
+| Neon Kata | martial arts | 125 BPM, 80 bars | in (miyako-bushi) |
+| Tea Money | tea | 93.75 BPM, 60 bars | yo |
+
+They share one motif of five notes: home, fifth, fourth, sixth, fifth. The koto plays it openly at the start of Midnight Oil. In the other two it is hidden, and the top of each file in `compose/` says where.
+
+## Render
+
+You need ffmpeg and Python 3.12 or newer (tested with 3.13).
+
+```
+python -m venv .venv && . .venv/bin/activate
+pip install -r requirements.txt
+python render.py                       # all three, about a minute each
+python render.py midnight-oil --stems  # one track, plus drums, bass, melody and texture
+```
+
+The results land in `out/`: the MP3, a picture of the track, and a JSON file with everything a game needs. `out/` isn't in the
+repo, because the same files always come out the same.
+
+## Change a track
+
+**The notes.** Open `tracks/<slug>.mid` in any music program, change it, save it under the same name and render. Keep the track names and the single tempo. Or edit the melodies in `compose/<slug>.py` and run that file, which overwrites the MIDI. They are written as text, explained at the top of `compose/score.py`.
+
+Besides notes, the renderer listens to pitch bend (two semitones), controller 1 (vibrato), 11 (volume) and 74 (filter, where a track has `sweep_hz`). Notes that overlap on the flutes are slurred.
+
+**The sound.** `tracks/<slug>.mix.json` says for every track which samples it plays and how:
+
+- `play`: sample sets and the keys they answer to. `samples` is a set (`koto`) or the start of a file name (`lofi_kit/snare_lofi`).
+- `level_db`, `pan`, `eq`, `echo`, `send_db` (reverbs, defined under `rooms`).
+- `duck_db`: how far the track dips on every kick.
+- `saturate_db`: the level where peaks start to round off. Lower is warmer.
+- `stem`: which of the four groups it belongs to.
+
+The volume of the finished file is always set to `loudness_lufs`, so turning one track up turns the others down a little.
+
+## Loop it in a browser
+
+`<audio loop>` leaves a gap. Use Web Audio:
+
+```js
+const info = await (await fetch("midnight-oil.json")).json();
+const data = await (await fetch("midnight-oil.mp3")).arrayBuffer();
+const src = ctx.createBufferSource();
+src.buffer = await ctx.decodeAudioData(data);
+src.loop = true;
+// Some browsers keep the hidden lead at both ends of an MP3. Then start inside it.
+src.loopStart = src.buffer.duration > info.loop_seconds + 0.01 ? info.mp3_safe_start_s : 0;
+src.loopEnd = src.loopStart + info.loop_seconds;
+src.connect(ctx.destination);
+src.start(0, src.loopStart);
+```
+
+All three loops last exactly 153.6 seconds. The four stems of a track add up to the full mix, so the game can play them together and fade one out, for example the drums when the lamp goes out.
+
+## What nobody has checked yet
+
+This music was written and mixed by Claude with measurements, not by ear. Pitch, loudness, clicks, the loop point and the balance between instruments were measured. Whether it feels right, whether the koto sounds alive, and what gets on your nerves after an hour: only people can tell.

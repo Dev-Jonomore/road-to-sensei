@@ -33,7 +33,13 @@ The student's belt changes color with their level, from white to black.
 
 ## The sound
 
-Japanese instruments over techno and cyberpunk electronics, soft enough to leave on for hours. Being made now.
+Japanese instruments over techno and cyberpunk electronics, soft enough to leave on for hours.
+
+There are three loops so far, one for each activity: **Midnight Oil** for meditation, **Neon Kata** for martial arts and
+**Tea Money** for tea. All three share one tune of five notes. They join the game once somebody has listened to them and
+likes them. Notes, instruments and credits are in [music/](../music/README.md).
+
+**Draft:** when the lamp goes out, the drums stop, and they come back with the light.
 
 ## The path
 
