@@ -50,8 +50,8 @@ The path isn't in the game yet. The fastest anyone can reach level 50 is about 2
 
 ## Next: what each activity gives you
 
-The outline is decided. None of it is in the game yet. Everything marked **Draft** is a number or an idea from a rough
-simulation, there to be argued with.
+This is the direction, not the final word: the story may still change it. None of it is in the game yet. Everything
+marked **Draft** is a number or an idea from a rough simulation, there to be argued with.
 
 | Activity | You gain |
 |---|---|
