@@ -80,9 +80,9 @@ The first three count the same toward your level. Washing up and shopping bring 
 
 ### The lamp decides how fast
 
-Until now, no oil means no training. With a list, training goes on in the dark at half speed, and oil is what makes coming
-by worth it. Tea keeps its pace in the dark, but guests pay half. If it only slowed down, blowing out the lamp would cost a
-tea drinker nothing: the same dishes, the same coins, just later.
+Until now, no oil means no training. With a list, training goes on in the dark at half speed, and oil is what makes
+coming by worth it. Tea keeps its pace in the dark, but guests pay half. If it only slowed down, blowing out the lamp
+would cost a tea drinker nothing: the same dishes, the same coins, just later.
 
 **Draft:** days to level 50, simulated with the play styles and numbers in this repository.
 
@@ -160,8 +160,8 @@ topping up and train almost twice as long as they can now.
 
 Thing for thing, between any two players.
 
-**Draft:** "At someone's place" can go on the list too. You train as usual, and they see you sitting in their room. You can
-leave something on the table: a gift, or an offer that waits for an answer.
+**Draft:** "At someone's place" can go on the list too. You train as usual, and they see you sitting in their room. You
+can leave something on the table: a gift, or an offer that waits for an answer.
 
 ### After level 50
 
@@ -178,8 +178,8 @@ Both paths get something that never stops, plus particular jobs you pick for mor
 
 They trade with you, and take on jobs with you and split the reward.
 
-**Draft:** a job alone pays 4 things, and the same job together pays 10, split 5 and 5. Since you can only be on one job at
-a time, having more friends doesn't make you stronger.
+**Draft:** a job alone pays 4 things, and the same job together pays 10, split 5 and 5. Since you can only be on one job
+at a time, having more friends doesn't make you stronger.
 
 ### Order
 
@@ -197,6 +197,11 @@ For whoever builds it: a list is a row of activity switches with their times set
 - Whose dojo was this, and where are they now?
 - Why would someone leave and become a Ronin?
 - Whose cat is that, and why does it get the blame?
+
+**After some playtesting**
+
+- How long should the whole path be? Leaning longer, so that it keeps earning for a long time. Once the design is final,
+  the database gets reset and everyone starts fresh.
 
 **For the list**
 
