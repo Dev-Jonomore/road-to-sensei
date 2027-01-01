@@ -26,6 +26,27 @@ The game takes place in a whole land, not in one room. You look down on it like 
 around, and its regions are as different from each other as the ones in Ocarina of Time. Today there's only the dojo. The
 map, its places and its blank spots have a page of their own: [WORLD.md](WORLD.md).
 
+## Draft: the story
+
+Nobody has decided this. It's what the intro tells, one picture and one line at a time: [intro/](intro/README.md).
+
+Every valley used to have a light at night. Then one night, they all went out. Only the city kept its neon, and it was too
+loud to even notice. The old sensei of this dojo took the last train to find out why. He left his lamp on, and his cat,
+for whoever comes next. That's you.
+
+| The question | What the story says |
+|---|---|
+| Why does everyone train at night? | It's been dark out there ever since. |
+| Why does it take midnight oil? | It's the old sensei's lamp. Somebody has to keep it burning. |
+| Whose dojo was this, and where are they now? | His. He's wherever the last train goes. |
+| Why would someone leave and become a Ronin? | To go after him. A Sensei stays, and teaches in his place. |
+| Whose cat is that, and why does it get the blame? | His too. It sits right next to the lamp, and it can't deny it. |
+
+It fits the map as well: every belt brings one of the lights back, see
+[the belts light it up](WORLD.md#draft-the-belts-light-it-up).
+
+**Left open on purpose:** why the lights went out, and what's at the end of the line.
+
 ## The look
 
 Pixel art. A quiet dojo above a neon city: warm lamplight inside, cold neon outside. The weather through the round window
@@ -213,7 +234,7 @@ For whoever builds it: a list is a row of activity switches with their times set
 
 ## Still open
 
-**The story.** Some questions to start from:
+**The story.** Some questions to start from. [The draft](#draft-the-story) has an answer to each:
 
 - Why does everyone train at night? Why does it take midnight oil?
 - Whose dojo was this, and where are they now?
@@ -252,7 +273,7 @@ More questions are waiting on the map: [WORLD.md](WORLD.md#still-blank).
 
 ## Agreed, not built yet
 
-- A skippable 20-second intro, then a quick rundown. For now there's a three-step welcome.
+- A skippable 20-second intro, then a quick rundown. For now there's a three-step welcome. **Draft:** [seven pictures](intro/README.md).
 - Seasonal events, and seasons that change some of what you do.
 - More tiers after Sensei, such as Grandmaster.
 - Big moments posted in the server, pinging only people who opted in.
