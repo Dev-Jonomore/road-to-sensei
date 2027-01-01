@@ -19,10 +19,10 @@ shot can be swapped without touching the others.
 | 1 | `1-0.png` to `1-6.png` | Every valley used to have a light at night. Then one night, they all went out. | 8.0 |
 | 2 | `2.png`, `2-dry.png` | The old sensei took the last train to find out why. | 4.8 |
 | 3 | `3.png` | He left his lamp on for whoever comes next. That's you. | 6.4 |
-| 4 | `4.png` | Light the lamp and you train, even when you're gone. | 6.4 |
+| 4 | `4.png` | Pour in some oil and you train, even when you're gone. | 6.4 |
 | 5 | `5.png` | Train long enough, and your belt changes color. | 6.4 |
-| 6 | `6.png` | Your friends can blow it out. The cat gets the blame. | 6.4 |
-| 7 | `7.png` | At black belt you choose. Sensei: stay and teach. Ronin: go after him. | 9.6 |
+| 6 | `6.png` | Your friends can drain your oil. The cat gets the blame. | 6.4 |
+| 7 | `7.png` | One day, the road is open. Go after him, for as long as you like. Come home, and you're the sensei. | 9.6 |
 | Sign | `sign.png` | | 3.2 |
 
 That's 51.2 seconds, the first sixteen bars of Midnight Oil. At 75 BPM a beat is 0.8 seconds, so every cut lands on one, and
@@ -44,10 +44,9 @@ On the page:
 - **4:** He sits for 1.6 seconds, takes three poses with the sword for 2.4, and has tea for the last 2.4. "Even when you're gone."
   comes in at 2.4.
 - **5:** One student instead of four, and his belt goes through all eight colors, one on every beat.
-- **6:** Lamp on for 2 seconds, the cat blows for 1.2, then it's dark and the second half of the line comes in. In the last 2
-  seconds the cat looks at you as if nothing happened.
-- **7:** "Sensei" comes in at 2.4 seconds and the kids jump. "Ronin" comes in at 5.6 and the light far out on the water starts
-  to pulse.
+- **6:** At 1.6 seconds the cat drinks from the lamp, and the oil goes down by two panes. At 3.6 it looks at you as if nothing
+  had happened, and at 4 the second half of the line comes in. He wears the black belt here, because shot 5 ended with it.
+- **7:** At 2.4 seconds he can go, and the light far out on the water starts to pulse. At 5.6 he comes home and the kids jump.
 - **Sign:** It flickers, then it stays on.
 
 ## Measures
