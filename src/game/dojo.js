@@ -1,7 +1,7 @@
 // src/game/dojo.js: the game as this device plays it, without any React.
 //
 // Training runs here, offline if need be, using the same shared/rules.js as the server. `base` is
-// the last state the server confirmed and `switches` is what the player has changed since. What's
+// the last state the server confirmed and `changes` is what the player has changed since. What's
 // on screen is always worked out from those two, so this page can't drift from the server.
 // It saves to the device every minute, and syncs every 5 minutes and whenever it's hidden or shown.
 import * as rules from "../../shared/rules.js";
@@ -15,8 +15,8 @@ export function createDojo(key) {
   const clock = createClock();
   const save = restore(key, clock);
   let base = save?.state ?? null;
-  let switches = save?.switches ?? []; // [{ activityId, at }], in estimated server time
-  let version = null;                  // of the deployed game, from the first answer
+  let changes = save?.changes ?? []; // [{ list, at }], in estimated server time
+  let version = null;                // of the deployed game, from the first answer
   let timers = [];
   let running = false;
 
@@ -41,7 +41,7 @@ export function createDojo(key) {
 
   function predict() {
     const now = clock.now();
-    return rules.replaySwitches(base, switches.map(({ activityId, at }) => ({ activityId, agoMs: now - at })), now);
+    return rules.replayChanges(base, changes.map(({ list, at }) => ({ list, agoMs: now - at })), now);
   }
 
   const tick = () => base && show({ now: clock.now(), state: predict() });
@@ -49,7 +49,7 @@ export function createDojo(key) {
   function persist() {
     if (!base || !running) return;
     writeSave(key, {
-      rulesVersion: rules.RULES_VERSION, player: view.player, state: base, switches,
+      rulesVersion: rules.RULES_VERSION, player: view.player, state: base, changes,
       syncedAt: view.syncedAt, clock: clock.save(),
     });
   }
@@ -83,31 +83,31 @@ export function createDojo(key) {
   }
 
   /**
-   * Sends offline switches and what this page thinks it earned. The server checks both against its
+   * Sends offline changes and what this page thinks it earned. The server checks both against its
    * own clock and answers with the real state.
    * @param seen true if the player will see the answer, which clears their recap
    */
   async function sync({ seen = false, keepalive = false } = {}) {
-    const sent = switches;
+    const sent = changes;
     const now = clock.now();
     const answer = await attempt(async () => {
       try {
         return await request(key, "POST", "/api/sync", {
           keepalive,
           body: {
-            switches: sent.map(({ activityId, at }) => ({ activityId, secondsAgo: Math.max(0, now - at) / 1000 })),
+            changes: sent.map(({ list, at }) => ({ list, secondsAgo: Math.max(0, now - at) / 1000 })),
             progress: base ? predict().progress : {},
             seen,
           },
         });
       } catch (error) {
-        // A switch the server won't accept now never will be, so don't keep sending it.
-        if (error instanceof Refused && error.status === 400) switches = [];
+        // A change the server won't accept now never will be, so don't keep sending it.
+        if (error instanceof Refused && error.status === 400) changes = [];
         throw error;
       }
     });
     if (!answer) return null;
-    switches = switches.filter((item) => !sent.includes(item));
+    changes = changes.filter((item) => !sent.includes(item));
     if (answer.corrected) console.info("The server's numbers differed from this device's, so they replaced them.");
     accept(answer);
     return answer;
@@ -119,7 +119,8 @@ export function createDojo(key) {
     if (!answer) return;
     refreshDojo();
     if (view.recap) return; // still open from last time
-    if (rules.isRecapDue(answer.state, answer.recap, answer.serverTime)) {
+    // Someone new hasn't missed anything yet, and gets the welcome note instead.
+    if (!answer.player.isNew && rules.isRecapDue(answer.state, answer.recap, answer.serverTime)) {
       show({ recap: { ...answer.recap, until: answer.serverTime }, notice: null });
     } else {
       sync({ seen: true });
@@ -153,7 +154,7 @@ export function createDojo(key) {
 
   /** Anything that needs the server's say-so right now. */
   async function act(path, body) {
-    if (switches.length > 0) await sync(); // so earlier choices count first
+    if (changes.length > 0) await sync(); // so earlier choices count first
     const answer = await attempt(() => request(key, "POST", path, { body: { ...body, seen: !view.recap } }));
     if (answer) {
       accept(answer);
@@ -222,12 +223,16 @@ export function createDojo(key) {
     },
 
     /** Works offline: takes effect here at once, and the server hears about it when it can. */
-    switchActivity(activityId) {
-      if (activityId === view.state.activityId) return;
-      switches = [...switches, { activityId, at: clock.now() }].slice(-rules.SYNC.MAX_SWITCHES);
+    setList(list) {
+      if (!rules.setList(view.state, list, clock.now()).ok) return;
+      changes = [...changes, { list, at: clock.now() }].slice(-rules.SYNC.MAX_CHANGES);
       tick();
       persist();
       sync({ seen: !view.recap });
+    },
+    /** Does this now, and the rest of the list after it. */
+    switchActivity(activityId) {
+      if (activityId !== view.state.list[0]) this.setList(rules.setActivity(view.state, activityId, clock.now()).state.list);
     },
     /** @param refill litAt of the lamp as it is now, to refill it while it's still burning */
     lightLamp: (refill = null) => act("/api/lamp", { refill }),
@@ -253,11 +258,13 @@ function restore(key, clock) {
     const save = readSave(key);
     if (!Number.isFinite(save.clock.serverTime) || !Number.isFinite(save.clock.deviceTime)) return null;
     clock.resume(save.clock);
-    const switches = save.switches.filter(({ activityId, at }) => rules.isActivity(activityId) && Number.isFinite(at));
+    // Before 2.0.0 a save held switches from one activity to another instead of whole lists.
+    const changes = (save.changes ?? save.switches.map(({ activityId, at }) => ({ list: [activityId], at })))
+      .filter(({ list, at }) => Array.isArray(list) && list.every(rules.isActivity) && Number.isFinite(at));
     // Numbers saved under older rules may not fit the new ones. The server has the real ones.
-    if (save.rulesVersion !== rules.RULES_VERSION) return { ...save, switches, state: null };
+    if (save.rulesVersion !== rules.RULES_VERSION) return { ...save, changes, state: null };
     rules.describe(save.state, clock.now());
-    return { ...save, switches };
+    return { ...save, changes };
   } catch {
     return null; // no save yet, or one that's damaged or edited by hand
   }

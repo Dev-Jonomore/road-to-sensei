@@ -10,7 +10,7 @@ function standing(player, shield, now) {
     case null: return `${duration(player.lamp.burnsUntil - now)} left`;
     case "LAMP_TOO_FULL": return `Safe for ${duration(safeUntil(player.lamp) - now)}`;
     case "TARGET_ALREADY_HIT": return "Already hit today";
-    default: return "Lamp is out";
+    default: return player.asleep ? "Asleep" : "Training in the dark";
   }
 }
 

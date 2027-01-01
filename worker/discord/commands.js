@@ -11,13 +11,14 @@ const PLAYER_COMMANDS = [
   { name: "status", description: "See your training, your lamp and what happened while you were away" },
   {
     name: "train",
-    description: "Switch to another activity",
+    description: "Do this now. The rest of your list comes after it",
     options: [{
       type: STRING, name: "activity", description: "What to train", required: true,
       choices: Object.entries(ACTIVITIES).map(([value, { name }]) => ({ name, value })),
     }],
   },
-  { name: "light", description: "Light your lamp. You only train while it burns" },
+  { name: "list", description: "Line up what to do, so you can be away for days" },
+  { name: "light", description: "Light your lamp. You train twice as fast while it burns" },
   {
     name: "blowout",
     description: "Blow out someone's lamp. They lose time, never progress",

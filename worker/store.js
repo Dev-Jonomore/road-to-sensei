@@ -10,7 +10,10 @@ import * as rules from "../shared/rules.js";
 export async function loadPlayer(db, id, now) {
   const today = rules.dayStart(now);
   const [players, progress, fills, used, blowOuts] = await db.batch([
-    db.prepare("SELECT * FROM players WHERE id = ?1").bind(id),
+    db.prepare(
+      `SELECT p.*, EXISTS (SELECT 1 FROM lamp_fills WHERE player_id = p.id) AS has_lit
+       FROM players p WHERE p.id = ?1`,
+    ).bind(id),
     db.prepare("SELECT * FROM activity_progress WHERE player_id = ?1").bind(id),
     // Today's flasks, plus any that ended since the last save and still has training to credit.
     db.prepare(
@@ -67,9 +70,10 @@ function toState(row, progress, fills, blowOutsUsed, now) {
   const unsettled = fills.find((f) => f.ends_at > row.settled_at);
   return {
     ...rules.createState(row.settled_at),
-    // Falls back if an activity was removed from the rules while someone was training it.
-    activityId: rules.isActivity(row.activity_id) ? row.activity_id : rules.DEFAULT_ACTIVITY,
-    activitySince: row.activity_since,
+    list: listOf(row),
+    listSince: row.activity_since,
+    startedAt: row.started_at,
+    finished: row.finished,
     progress: Object.fromEntries(progress.map((p) => [p.activity_id, p.progress])),
     lamp: unsettled
       ? {
@@ -88,6 +92,12 @@ function toState(row, progress, fills, blowOutsUsed, now) {
   };
 }
 
+/** Leaves out any activity that was removed from the rules while it was on someone's list. */
+function listOf(row) {
+  const list = JSON.parse(row.list).filter(rules.isActivity);
+  return list.length > 0 ? list : [rules.DEFAULT_ACTIVITY];
+}
+
 /**
  * Statements that save `after` over a player from loadPlayer. Run them in one db.batch(), which is
  * a transaction: if anyone saved this player in between, all of it is undone (see isStale).
@@ -98,9 +108,13 @@ export function saveStatements(db, player, after, { now, seen = false }) {
   const statements = [
     db.prepare(
       `UPDATE players SET rev = CASE WHEN rev = ?2 THEN rev + 1 ELSE 0 END,
-         activity_id = ?3, activity_since = ?4, settled_at = ?5, seen_at = ?6
+         activity_id = ?3, list = ?4, activity_since = ?5, started_at = ?6, finished = ?7,
+         settled_at = ?8, seen_at = ?9
        WHERE id = ?1`,
-    ).bind(row.id, row.rev, after.activityId, after.activitySince, after.settledAt, seen ? now : row.seen_at),
+    ).bind(
+      row.id, row.rev, after.list[0], JSON.stringify(after.list), after.listSince, after.startedAt, after.finished,
+      after.settledAt, seen ? now : row.seen_at,
+    ),
   ];
 
   for (const [activityId, progress] of Object.entries(after.progress)) {
@@ -178,9 +192,10 @@ export async function savePlayer(db, { id, kind, name }, now) {
   const fresh = rules.createState(now);
   await db.batch([
     db.prepare(
-      `INSERT INTO players (id, kind, name, activity_id, activity_since, settled_at, seen_at, created_at)
-       VALUES (?1, ?2, ?3, ?4, ?5, ?5, ?5, ?5) ON CONFLICT (id) DO NOTHING`,
-    ).bind(id, kind, name, fresh.activityId, now),
+      `INSERT INTO players
+         (id, kind, name, activity_id, list, activity_since, started_at, settled_at, seen_at, created_at)
+       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?6, ?6, ?6, ?6) ON CONFLICT (id) DO NOTHING`,
+    ).bind(id, kind, name, fresh.list[0], JSON.stringify(fresh.list), now),
     // changes() is 1 only if the insert above added someone.
     db.prepare("INSERT INTO dojo_log (at, kind, actor_id) SELECT ?2, 'joined', ?1 WHERE changes() = 1")
       .bind(id, now),

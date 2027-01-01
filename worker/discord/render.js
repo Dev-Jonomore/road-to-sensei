@@ -53,7 +53,7 @@ export function statusCard(snapshot, origin, headline = "") {
         {
           name: "Training",
           value: `${activity.emoji} **${activity.name}**, ${activity.doing}\n`
-            + (s.perHour > 0 ? `+${amount(s.perHour)} an hour` : "Paused. You only train while your lamp is lit."),
+            + `+${amount(s.perHour)} an hour${s.lamp ? "" : ", half speed in the dark"}\n${planLines(s).join("\n")}`,
         },
         { name: "Lamp", value: lampText(s, now) },
         {
@@ -75,6 +75,7 @@ export function statusCard(snapshot, origin, headline = "") {
         button("light", s.lamp ? "Refill your lamp" : "Light your lamp", {
           emoji: "🏮", style: s.lamp ? SECONDARY : PRIMARY, disabled: s.flasksLeft === 0,
         }),
+        button("list", "Change the list", { emoji: "📋" }),
         button("targets", "Blow out a lamp", { emoji: "💨", disabled: s.blowOutsLeft === 0 }),
         button("log", "Dojo log", { emoji: "📜" }),
         button("status", "Refresh", { emoji: "🔄" }),
@@ -93,7 +94,7 @@ function levelText(s) {
 
 function lampText(s, now) {
   const left = `${s.flasksLeft} of ${rules.LAMP.FLASKS_PER_DAY} flasks of oil left today. More ${at(s.nextDayAt)}.`;
-  if (!s.lamp) return `Out.\n${left}`;
+  if (!s.lamp) return `Out. In the dark you train at half speed.\n${left}`;
   const { litAt, burnsUntil, safeUntil, multiplier, doubled } = s.lamp;
   return [
     `${panes((burnsUntil - now) / (burnsUntil - litAt))}  ${duration(burnsUntil - now)} of oil left, until ${at(burnsUntil, "t")}`,
@@ -109,7 +110,7 @@ function recapText({ state, recap, serverTime }) {
   return [
     `**While you were away** (${duration(serverTime - recap.since)})`,
     ...earned.map(([id, n]) => `${rules.ACTIVITIES[id]?.emoji ?? "•"} ${activityName(id)} +${amount(n)}`),
-    earned.length === 0 && "Your lamp was out, so no training happened.",
+    earned.length === 0 && "No training happened.",
     ...recap.blowOuts.map((hit) =>
       `💨 **${plain(hit.by.name)}** blew out your lamp with ${duration(hit.forfeitedMs)} of oil left.${quote(hit.message)}`),
   ].filter(Boolean).join("\n");
@@ -127,6 +128,47 @@ export function confirmRefill({ summary: s, serverTime: now }) {
   });
 }
 
+/** When each thing on the list ends, if nobody comes by. */
+function planLines({ list }) {
+  const lines = list.filter((item) => !item.finished)
+    .map(({ id, endsAt }, i) => (i === 0 ? `Until ${at(endsAt, "f")}` : `Then ${named(id)}, until ${at(endsAt, "f")}`));
+  return [...lines, lines.length > 0 ? "Then asleep, until you're back" : "Asleep. Everything on the list is done."];
+}
+
+const named = (activityId) => `${rules.ACTIVITIES[activityId].emoji} ${activityName(activityId)}`;
+
+/** What the student does next, with menus to change it. */
+export function listCard({ summary: s }) {
+  const ids = Object.keys(rules.ACTIVITIES);
+  const onList = s.list.map((item) => item.id);
+  const menu = (custom_id, placeholder, choices) => choices.length > 0 && row({
+    type: SELECT,
+    custom_id,
+    placeholder,
+    options: choices.slice(0, MAX_OPTIONS).map((id) => ({
+      label: activityName(id), value: id, emoji: { name: rules.ACTIVITIES[id].emoji },
+      description: `Goes on for ${duration(rules.ACTIVITIES[id].limitMs)}`,
+    })),
+  });
+  return message({
+    embeds: [{
+      title: "Your list",
+      color: colorOf(s.activityId),
+      description: [
+        ...onList.map((id, i) => `${i + 1}. ${named(id)}, for ${duration(rules.ACTIVITIES[id].limitMs)}`),
+        "\nEach goes on until its limit, then the next one starts. Coming back starts every limit over.",
+      ].join("\n"),
+      footer: { text: `Your ${s.belt} belt fits ${s.listFits} things.` },
+    }],
+    components: [
+      menu("list-now", "Do this now", ids.filter((id) => id !== s.activityId)),
+      onList.length < s.listFits && menu("list-add", "Add to the end", ids.filter((id) => !onList.includes(id))),
+      onList.length > 1 && menu("list-drop", "Take off the list", onList),
+      row(button("status", "Back")),
+    ].filter(Boolean),
+  });
+}
+
 // ---------------------------------------------------------------------------
 // Blowing out someone's lamp
 // ---------------------------------------------------------------------------
@@ -137,7 +179,7 @@ function targetStatus(player, when) {
     case null: return "can be blown out";
     case "LAMP_TOO_FULL": return `safe ${when(player.safeUntil)}`;
     case "TARGET_ALREADY_HIT": return "already blown out today";
-    default: return "lamp is out";
+    default: return player.asleep ? "asleep" : "in the dark";
   }
 }
 

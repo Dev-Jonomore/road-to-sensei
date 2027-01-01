@@ -25,6 +25,7 @@ function ArtDesk() {
   const [season, setSeason] = useState("winter");
   const [left, setLeft] = useState(60); // percent of the oil that's left; 0 is out
   const [belt, setBelt] = useState("white");
+  const [asleep, setAsleep] = useState(false);
   const [drawn, setDrawn] = useState(false); // the earlier scene, drawn as SVG; guides and Save as SVG are for that one
   const [guides, setGuides] = useState(false);
   const first = useRef(null);
@@ -34,6 +35,7 @@ function ArtDesk() {
   const scene = {
     season,
     belt,
+    asleep,
     lamp: left > 0 ? lamp : null,
     now: lamp.burnsUntil * (1 - left / 100),
   };
@@ -51,6 +53,10 @@ function ArtDesk() {
           <input type="range" min="0" max="100" value={left} onChange={(event) => setLeft(Number(event.target.value))} />
         </label>
         <Choice label="Belt" value={belt} onChange={setBelt} options={Object.keys(BELTS)} />
+        <label className="check">
+          <input type="checkbox" checked={asleep} onChange={(event) => setAsleep(event.target.checked)} />
+          Asleep
+        </label>
         <label className="check">
           <input type="checkbox" checked={drawn} onChange={(event) => setDrawn(event.target.checked)} />
           Drawn version

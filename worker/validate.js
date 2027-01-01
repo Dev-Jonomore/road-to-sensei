@@ -4,17 +4,26 @@ import { badRequest } from "./errors.js";
 
 const MAX_AGO_S = 366 * 86_400; // anything older is a broken clock, and would be skipped anyway
 
-/** Activity switches made offline. @returns {{ activityId, agoMs }[]} */
-export function parseSwitches(value = []) {
-  if (!Array.isArray(value) || value.length > rules.SYNC.MAX_SWITCHES) {
-    throw badRequest(`switches must be a list of at most ${rules.SYNC.MAX_SWITCHES}.`);
+/** A to-do list: activity ids in order. Whether it fits is up to the rules. */
+export function parseList(value) {
+  if (!Array.isArray(value) || value.length > Object.keys(rules.ACTIVITIES).length) {
+    throw badRequest("list must be a list of activity ids, each at most once.");
+  }
+  if (!value.every(rules.isActivity)) throw badRequest("The list names an unknown activity.");
+  return value;
+}
+
+/** Changes made to the list while offline. @returns {{ list, agoMs }[]} */
+export function parseChanges(value = []) {
+  if (!Array.isArray(value) || value.length > rules.SYNC.MAX_CHANGES) {
+    throw badRequest(`changes must be a list of at most ${rules.SYNC.MAX_CHANGES}.`);
   }
   return value.map((item) => {
-    if (!rules.isActivity(item?.activityId)) throw badRequest("A switch names an unknown activity.");
+    const list = parseList(item?.list);
     if (!Number.isFinite(item.secondsAgo) || item.secondsAgo < 0 || item.secondsAgo > MAX_AGO_S) {
-      throw badRequest("A switch needs secondsAgo, a number of seconds from 0 up.");
+      throw badRequest("A change needs secondsAgo, a number of seconds from 0 up.");
     }
-    return { activityId: item.activityId, agoMs: Math.round(item.secondsAgo * 1000) };
+    return { list, agoMs: Math.round(item.secondsAgo * 1000) };
   });
 }
 

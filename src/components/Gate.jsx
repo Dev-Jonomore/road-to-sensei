@@ -19,7 +19,7 @@ export function Gate({ reason, onKey }) {
 
   return (
     <main className="gate">
-      <PixelScene activityId={DEFAULT_ACTIVITY} season={season} />
+      <PixelScene activityId={DEFAULT_ACTIVITY} season={season} asleep />
       <div className="note-body">
         <img className="brand" src="/logo.png" alt="Road to Sensei" width="211" height="97" />
         <h1>The door is closed</h1>

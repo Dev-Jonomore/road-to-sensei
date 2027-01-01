@@ -4,7 +4,7 @@ import { GameError, badRequest } from "./errors.js";
 import * as game from "./game.js";
 import { authenticate } from "./keys.js";
 import {
-  parseBoolean, parseLampId, parseMessage, parsePlayerId, parseReportedProgress, parseSwitches,
+  parseBoolean, parseChanges, parseLampId, parseList, parseMessage, parsePlayerId, parseReportedProgress,
 } from "./validate.js";
 
 const MAX_BODY_LENGTH = 16_384;
@@ -13,13 +13,17 @@ const MAX_BODY_LENGTH = 16_384;
 const ROUTES = {
   "GET /api/state": ({ env, playerId }) => game.getState(env, playerId),
   "POST /api/sync": ({ env, playerId, body }) => game.sync(env, playerId, {
-    switches: parseSwitches(body.switches),
+    changes: parseChanges(body.changes),
     reported: parseReportedProgress(body.progress),
     seen: parseBoolean(body.seen, "seen"),
   }),
   "POST /api/activity": ({ env, playerId, body }) => game.switchActivity(env, playerId, body.activityId, {
     seen: parseBoolean(body.seen, "seen"),
   }),
+  "POST /api/list": ({ env, playerId, body }) => {
+    const list = parseList(body.list);
+    return game.changeList(env, playerId, () => list, { seen: parseBoolean(body.seen, "seen") });
+  },
   "POST /api/lamp": ({ env, playerId, body }) => game.lightLamp(env, playerId, {
     refill: parseLampId(body.refill),
     seen: parseBoolean(body.seen, "seen"),
@@ -54,10 +58,10 @@ export async function handleApi(request, env, ctx) {
 }
 
 function describeRules() {
-  const { RULES_VERSION, TIMING, SYNC, LAMP, BLOW_OUT, PROGRESSION, RANKS, BELTS, ACTIVITIES } = rules;
+  const { RULES_VERSION, TIMING, SYNC, LAMP, LIST, BLOW_OUT, PROGRESSION, RANKS, BELTS, ACTIVITIES } = rules;
   return {
     rulesVersion: RULES_VERSION, serverTime: Date.now(), activities: ACTIVITIES, ranks: RANKS, belts: BELTS,
-    lamp: LAMP, blowOut: BLOW_OUT, progression: PROGRESSION, timing: TIMING, sync: SYNC,
+    lamp: LAMP, list: LIST, blowOut: BLOW_OUT, progression: PROGRESSION, timing: TIMING, sync: SYNC,
   };
 }
 

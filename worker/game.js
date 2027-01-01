@@ -19,13 +19,13 @@ export async function getState(env, playerId) {
 }
 
 /**
- * Saves training up to now, and applies any activity switches the page made while offline.
+ * Saves training up to now, and applies any changes the page made to the list while offline.
  * @param options.reported what the page thinks it earned. Checked, never used.
  * @param options.seen true if the player is looking at the result, which clears their recap
  */
-export async function sync(env, playerId, { switches = [], reported = null, seen = false } = {}) {
+export async function sync(env, playerId, { changes = [], reported = null, seen = false } = {}) {
   const result = await update(env, playerId, (player, now) => ({
-    state: rules.replaySwitches(player.state, switches, now), seen,
+    state: rules.replayChanges(player.state, changes, now), seen,
   }));
   const actual = result.state.progress;
   const corrected = Object.entries(reported ?? {})
@@ -33,9 +33,20 @@ export async function sync(env, playerId, { switches = [], reported = null, seen
   return { ...result, corrected };
 }
 
+/** Starts this activity now, and keeps the rest of the list after it. */
 export async function switchActivity(env, playerId, activityId, { seen = false } = {}) {
   return update(env, playerId, (player, now) => {
     const result = rules.setActivity(player.state, activityId, now);
+    if (!result.ok) throw refusal(result.code, now);
+    return { state: result.state, seen };
+  });
+}
+
+/** @param change works out the new list from the current one, such as (list) => [...list, "tea_ceremony"] */
+export async function changeList(env, playerId, change, { seen = false } = {}) {
+  return update(env, playerId, (player, now) => {
+    const current = rules.settle(player.state, now).list;
+    const result = rules.setList(player.state, change(current), now);
     if (!result.ok) throw refusal(result.code, now);
     return { state: result.state, seen };
   });
@@ -70,7 +81,7 @@ export async function blowOut(env, ctx, playerId, targetId, { message = "", seen
       targetId,
       targetName: target.row.name,
       forfeitedMs: outcome.forfeitedMs,
-      activityId: target.state.activityId,
+      activityId: outcome.target.list[0],
       message,
     };
     return {
@@ -104,7 +115,8 @@ export async function listPlayers(env, viewerId) {
         name: row.name,
         level: rules.levelOf(s),
         rank: rules.rankOf(s).name,
-        activityId: s.activityId,
+        activityId: s.list[0],
+        asleep: rules.isAsleep(s),
         // The two parts of state that rules.shieldOf() reads, so the page can keep it current.
         lamp: s.lamp,
         today: { day: s.today.day, blowOutsReceived: s.today.blowOutsReceived },
@@ -151,7 +163,7 @@ function snapshot(env, player, state, now) {
   return {
     version: env.VERSION.id, // an open page reloads itself when this changes
     serverTime: now,
-    player: { id: row.id, name: row.name },
+    player: { id: row.id, name: row.name, isNew: !row.has_lit }, // new until the first lamp is lit
     state, // in the shape shared/rules.js works on
     summary: rules.describe(state, now), // the same, worked out for display
     recap: {

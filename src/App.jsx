@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { duration } from "../shared/format.js";
-import { describe, seasonAt, styleProgress } from "../shared/rules.js";
+import { describe, seasonAt } from "../shared/rules.js";
 import { Gate } from "./components/Gate.jsx";
+import { List } from "./components/List.jsx";
 import { Log } from "./components/Log.jsx";
 import { ConfirmRefill, Recap, Welcome } from "./components/Notes.jsx";
 import { Notice } from "./components/Notice.jsx";
@@ -63,12 +64,11 @@ function Dojo({ playerKey, onKey }) {
     }
   }
 
-  const isNew = styleProgress(view.state) === 0 && !summary.lamp && view.online;
   return (
     <main className="dojo">
       <PixelScene
         activityId={summary.activityId} lamp={summary.lamp} season={seasonAt(view.now)} now={view.now}
-        belt={summary.belt}
+        asleep={summary.asleep} belt={summary.belt}
       />
       <div className="panel">
         <Standing name={view.player.name} summary={summary} />
@@ -76,7 +76,8 @@ function Dojo({ playerKey, onKey }) {
           summary={summary} now={view.now} busy={busy}
           onLight={() => (summary.lamp ? setRefilling(true) : whileBusy(dojo.lightLamp()))}
         />
-        <Scrolls summary={summary} onChoose={dojo.switchActivity} />
+        <Scrolls summary={summary} onChoose={(id) => dojo.switchActivity(id)} />
+        <List summary={summary} now={view.now} onChange={(list) => dojo.setList(list)} />
         <Plates
           me={{ id: view.player.id, name: view.player.name, level: summary.level, rank: summary.rank.name, lamp: summary.lamp }}
           players={view.players} blowOutsLeft={summary.blowOutsLeft} now={view.now} busy={busy}
@@ -87,7 +88,7 @@ function Dojo({ playerKey, onKey }) {
       </div>
 
       {view.recap && <Recap recap={view.recap} onClose={dojo.dismissRecap} />}
-      {isNew && !welcomed && !view.recap && <Welcome name={view.player.name} onClose={() => setWelcomed(true)} />}
+      {view.player.isNew && !summary.lamp && view.online && !welcomed && !view.recap && <Welcome name={view.player.name} onClose={() => setWelcomed(true)} />}
       {refilling && summary.lamp && (
         <ConfirmRefill
           lamp={summary.lamp} flasksLeft={summary.flasksLeft} now={view.now} onClose={() => setRefilling(false)}

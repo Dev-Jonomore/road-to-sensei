@@ -12,7 +12,7 @@
 //
 // STATE: functions never mutate. They return new state, or { ok, code?, state } for actions.
 
-export const RULES_VERSION = "1.2.0"; // bump when a rule, number or activity changes
+export const RULES_VERSION = "2.0.0"; // bump when a rule, number or activity changes
 
 export const MINUTE = 60_000;
 export const HOUR = 60 * MINUTE;
@@ -28,6 +28,7 @@ export const DAY = 24 * HOUR;
 // Ground rule for all game text and art: cultural, never religious. See docs/DESIGN.md.
 //
 //   yieldMultiplier  scales training speed. Keep the average near 1, or the pacing shifts.
+//   limitMs          how long it goes on before the next thing on the list starts
 //   doing            completes "Kaito is ..."
 //   blownOut         what its player reads when someone blows out their lamp
 //   color            accent for the page and the Discord embed
@@ -40,8 +41,9 @@ export const ACTIVITIES = Object.freeze({
     color: "#8db4e8",
     art: "/art/meditation.jpg",
     doing: "sitting quietly and clearing their head",
-    blownOut: "The room goes dark and your focus breaks. The calm you had already found stays with you.",
+    blownOut: "The room goes dark and your focus slips. You keep going, but only half as fast.",
     yieldMultiplier: 1,
+    limitMs: 3 * DAY,
   },
   martial_arts: {
     name: "Martial Arts",
@@ -50,8 +52,9 @@ export const ACTIVITIES = Object.freeze({
     color: "#f08a6c",
     art: "/art/martial_arts.jpg",
     doing: "drilling sword forms",
-    blownOut: "You can't swing a sword in the dark, so you stop. The skill you had already built stays with you.",
+    blownOut: "Swinging a sword in the dark takes care. You keep going, but only half as fast.",
     yieldMultiplier: 1,
+    limitMs: 1 * DAY,
   },
   tea_ceremony: {
     name: "Tea Ceremony",
@@ -60,8 +63,9 @@ export const ACTIVITIES = Object.freeze({
     color: "#a3c585",
     art: "/art/tea_ceremony.jpg",
     doing: "filling water jars for tea",
-    blownOut: "In the dark, the empty jars get knocked over. The ones you had already filled are safe.",
+    blownOut: "Filling jars in the dark takes care. You keep going, but only half as fast.",
     yieldMultiplier: 1,
+    limitMs: 1 * DAY, // until there are dishes to run out of
   },
 });
 export const DEFAULT_ACTIVITY = "meditation";
@@ -81,15 +85,23 @@ export const TIMING = Object.freeze({
   DAY_RESET_UTC_HOUR: 9,
 });
 
+// The to-do list. Activities run one after the other, each until its own limit, and a visit starts
+// every limit over. So how long someone can stay away is the sum of the limits on their list.
+export const LIST = Object.freeze({
+  FITS_AT_FIRST: 2, // things on a white belt's list
+  PER_BELT: 1,      // and how many more fit with each belt after that
+});
+
 export const SYNC = Object.freeze({
-  MAX_SWITCHES: 50, // offline activity switches accepted in one sync
+  MAX_CHANGES: 50, // offline changes to the list accepted in one sync
   // How far the page's own numbers may be from the server's before the sync says "corrected".
   // Covers network delay. The server's numbers win either way.
   TOLERANCE: 5,
 });
 
-// You train only while your lamp is lit. It holds one flask of midnight oil.
+// The lamp decides how fast you train. It holds one flask of midnight oil.
 export const LAMP = Object.freeze({
+  DARK_SPEED: 0.5, // training speed with the lamp out. At 1 there'd be no reason to ever come by
   FLASKS_PER_DAY: 3,
   // Three 8h flasks already cover 24h, so longer-burning oil can't raise the ceiling. It buys
   // convenience: fewer check-ins for the same coverage. That helps normal players most.
@@ -168,8 +180,10 @@ export const STUDENTS = Object.freeze({
 
 export function createState(now) {
   return {
-    activityId: DEFAULT_ACTIVITY,
-    activitySince: now,         // when that activity was chosen; the latest choice wins
+    list: [DEFAULT_ACTIVITY],   // what to do, in order. The first is going on now
+    listSince: now,             // when the player last changed it; the latest change wins
+    startedAt: now,             // when the limit of the first one began to count
+    finished: 0,                // how many have reached their limit since the last visit
     progress: {},               // { [activity id]: progress earned by training it }, fractional
     lamp: null,                 // { oilId, multiplier, litAt, burnsUntil }, or null when it's out
     today: freshDay(now),
@@ -286,35 +300,40 @@ export function burnTimeLeft(state, now) {
   return state.lamp ? Math.max(0, state.lamp.burnsUntil - now) : 0;
 }
 
+/** True once everything on the list has reached its limit. Any visit wakes the student up. */
+export function isAsleep(state) {
+  return state.finished >= state.list.length;
+}
+
 /** Progress per hour from each source, if that source is running. */
 export function hourlyRates(state) {
-  const activity = ACTIVITIES[state.activityId] ?? ACTIVITIES[DEFAULT_ACTIVITY];
+  const speed = state.lamp ? state.lamp.multiplier : LAMP.DARK_SPEED;
   return {
-    training: state.lamp
-      ? PROGRESSION.BASE_PER_HOUR * activity.yieldMultiplier * state.lamp.multiplier
-      : 0,
+    training: isAsleep(state) ? 0 : PROGRESSION.BASE_PER_HOUR * ACTIVITIES[state.list[0]].yieldMultiplier * speed,
     students: PROGRESSION.BASE_PER_HOUR * STUDENTS.YIELD_SHARE * studentCount(state),
   };
 }
 
 /**
- * The core loop. Credits all progress from settledAt to now, to whichever activity is selected.
+ * The core loop. Credits all progress from settledAt to now, to whichever activity was going on.
  * The only function that turns time into progress.
- * Jumps between rate changes (the oil runs out, students stop, a student joins), so a month away costs
- * a handful of steps, and one long settle equals many short ones.
+ * Jumps from one change to the next (the oil runs out, an activity reaches its limit, students stop,
+ * a student joins), so a month away costs a handful of steps, and one long settle equals many short
+ * ones.
  */
 export function settle(state, now) {
   if (now <= state.settledAt) return state; // a clock step backwards credits nothing
   let s = state;
   while (s.settledAt < now) {
     const from = s.settledAt;
-    const rates = hourlyRates(s);
+    if (s.lamp && s.lamp.burnsUntil <= from) s = { ...s, lamp: null };
+    const activityId = s.list[0];
+    const { training, students } = hourlyRates(s);
+    const limitAt = isAsleep(s) ? Infinity : Math.max(from, s.startedAt + ACTIVITIES[activityId].limitMs);
     const studentsStopAt = s.lastSeenAt + STUDENTS.UNATTENDED_MS;
-    const training = burnTimeLeft(s, from) > 0 ? rates.training : 0;
-    const teaching = from < studentsStopAt ? rates.students : 0;
+    const teaching = from < studentsStopAt ? students : 0;
 
-    let until = now;
-    if (training > 0) until = Math.min(until, s.lamp.burnsUntil);
+    let until = Math.min(now, limitAt, s.lamp?.burnsUntil ?? Infinity);
     if (teaching > 0) until = Math.min(until, studentsStopAt);
     const untilRecruit = nextRecruitProgress(s) - styleProgress(s);
     if (training + teaching > 0 && untilRecruit < Infinity) {
@@ -324,13 +343,17 @@ export function settle(state, now) {
     }
 
     const hours = (until - from) / HOUR;
-    const trained = (s.progress[s.activityId] ?? 0) + training * hours;
+    const trained = (s.progress[activityId] ?? 0) + training * hours;
     s = {
       ...s,
       settledAt: until,
-      progress: training > 0 ? { ...s.progress, [s.activityId]: trained } : s.progress,
+      progress: training > 0 ? { ...s.progress, [activityId]: trained } : s.progress,
       studentProgress: s.studentProgress + teaching * hours,
     };
+    // Its limit is reached, so it goes to the back of the list and the next one starts.
+    if (until === limitAt) {
+      s = { ...s, list: [...s.list.slice(1), activityId], startedAt: until, finished: s.finished + 1 };
+    }
   }
   return s.lamp && s.lamp.burnsUntil <= now ? { ...s, lamp: null } : s;
 }
@@ -343,43 +366,80 @@ function nextRecruitProgress(state) {
   return level > PROGRESSION.MAX_LEVEL ? Infinity : progressForLevel(level, state.stylesMastered);
 }
 
-/** Call whenever the player opens the game or acts. Banks progress and keeps students going. */
+/** Call whenever the player opens the game or acts. Banks progress and starts every limit over. */
 export function checkIn(state, now) {
   const s = settle(state, now);
-  return { ...s, lastSeenAt: Math.max(s.lastSeenAt, now) };
+  const visit = Math.max(s.lastSeenAt, now);
+  return { ...s, lastSeenAt: visit, startedAt: visit, finished: 0 };
 }
 
 // ---------------------------------------------------------------------------
-// Switching activity, online and offline
+// The list, online and offline
 // ---------------------------------------------------------------------------
 
-/** Switches activity now. Time already passed is credited to the old activity first. */
+/** How many things fit on this player's list. */
+export function listFits(state) {
+  const belt = BELTS.findIndex(({ id }) => id === beltOf(state));
+  return LIST.FITS_AT_FIRST + LIST.PER_BELT * belt;
+}
+
+// The list with one activity moved or added to the front. The last one falls off if it doesn't fit.
+const startWith = (state, activityId) =>
+  [activityId, ...state.list.filter((id) => id !== activityId)].slice(0, listFits(state));
+
+/** Does this now, and the rest of the list after it. */
 export function setActivity(state, activityId, now) {
   const s = checkIn(state, now);
   if (!isActivity(activityId)) return { ok: false, code: "UNKNOWN_ACTIVITY", state: s };
-  return { ok: true, state: { ...s, activityId, activitySince: now } };
+  return { ok: true, state: { ...s, list: startWith(s, activityId), listSince: now } };
+}
+
+/** Replaces the whole list. Time already passed is credited to the old one first. */
+export function setList(state, list, now) {
+  const s = checkIn(state, now);
+  if (!list.every(isActivity)) return { ok: false, code: "UNKNOWN_ACTIVITY", state: s };
+  if (list.length === 0) return { ok: false, code: "LIST_EMPTY", state: s };
+  if (new Set(list).size < list.length) return { ok: false, code: "LIST_REPEATS", state: s };
+  if (list.length > listFits(s)) return { ok: false, code: "LIST_TOO_LONG", state: s };
+  return { ok: true, state: { ...s, list: [...list], listSince: now } };
 }
 
 /**
- * Replays switches a page made while offline, then settles to now.
- * @param switches [{ activityId, agoMs }]. "How long ago" survives a wrong device clock; a
- *   timestamp would not.
+ * Replays changes a page made to the list while offline, then settles to now.
+ * @param changes [{ list, agoMs }]. "How long ago" survives a wrong device clock; a timestamp would
+ *   not.
  *
- * The page can't gain time here. Each switch lands between settledAt (already credited) and now,
- * so it only decides which activity the server's own elapsed time is credited to. Switches older
- * than the current choice are skipped, so the latest choice wins across devices and a repeated
- * request changes nothing.
+ * Each change lands between settledAt (already credited) and now, so it only decides what the
+ * server's own elapsed time is spent on. Changes older than the current list are skipped, so the
+ * latest one wins across devices and a repeated request changes nothing.
+ * A change counts as a visit, so it also starts the limits over. That's the one thing taken on
+ * trust, and it's worth no more than opening the page would have been.
  */
-export function replaySwitches(state, switches, now) {
-  const timeline = switches
-    .map(({ activityId, agoMs }) => ({ activityId, at: Math.min(now, now - agoMs) }))
+export function replayChanges(state, changes, now) {
+  const timeline = changes
+    .map(({ list, agoMs }) => ({ list, at: Math.min(now, now - agoMs) }))
     .sort((a, b) => a.at - b.at);
   let s = state;
-  for (const { activityId, at } of timeline) {
-    if (at <= s.activitySince || !isActivity(activityId)) continue;
-    s = { ...settle(s, at), activityId, activitySince: at };
+  for (const { list, at } of timeline) {
+    if (at <= s.listSince) continue;
+    const result = setList(settle(s, at), list, at);
+    if (result.ok) s = result.state;
   }
   return checkIn(s, now);
+}
+
+/**
+ * What's on the list and when, if nobody comes by.
+ * @returns [{ id, startsAt, endsAt }] for what's still to do, then [{ id, finished: true }]
+ */
+export function planOf(state) {
+  let startsAt = state.startedAt;
+  return state.list.map((id, i) => {
+    if (i >= state.list.length - state.finished) return { id, finished: true };
+    const item = { id, startsAt, endsAt: startsAt + ACTIVITIES[id].limitMs };
+    startsAt = item.endsAt;
+    return item;
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -502,7 +562,10 @@ export function describe(state, now) {
     rank: rankOf(s),
     belt: beltOf(s),
     atFork: canPrestige(s),
-    activityId: s.activityId,
+    activityId: s.list[0],
+    list: planOf(s),
+    listFits: listFits(s),
+    asleep: isAsleep(s),
     activities: Object.keys(ACTIVITIES).map((id) => ({
       id,
       progress: s.progress[id] ?? 0,

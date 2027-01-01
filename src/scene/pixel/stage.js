@@ -52,8 +52,9 @@ function load(url) {
 /**
  * @param canvas the visible canvas; its parent decides the size
  * @param still  true draws single pictures instead of moving ones
- * @returns { set(state), stop() }. state: { activityId, word, season, belt, oil, blownOut }, where word
- *   is what the scroll says and oil is the share left in the lamp from 1 to 0, or null when it is out
+ * @returns { set(state), stop() }. state: { activityId, word, season, belt, oil, asleep, blownOut }, where
+ *   word is what the scroll says and oil is the share left in the lamp from 1 to 0, or null when it is
+ *   out. Without oil he goes on in the dark; he only falls asleep once his list is done
  */
 export function createStage(canvas, { still = false } = {}) {
   const g = canvas.getContext("2d");
@@ -216,7 +217,7 @@ export function createStage(canvas, { still = false } = {}) {
   const breath = (seconds, every) => (wrap(seconds, every) > every * 0.55 ? 1 : 0);
 
   function heroPose(seconds) {
-    if (state.oil === null && !puff) return { ...ASLEEP, sink: breath(seconds, 6), x: 92 };
+    if (state.asleep && !puff) return { ...ASLEEP, sink: breath(seconds, 6), x: 92 };
     if (state.activityId === "martial_arts") {
       const t = wrap(seconds, 6.2);
       if (t < 2.4) return { ...RAISED, sink: breath(t, 2.4), x: 80 };

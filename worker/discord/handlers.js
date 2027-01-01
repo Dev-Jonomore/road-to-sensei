@@ -14,11 +14,14 @@ const REPLY = 4, DEFERRED_REPLY = 5, UPDATE = 7, CHOICES = 8, OPEN_FORM = 9; // 
 const EPHEMERAL = 64;                                                 // only the caller sees it
 
 const COMMANDS = {
-  play, newkey, status, log: showLog, botkey, blowout, alerts,
+  play, newkey, status, log: showLog, botkey, blowout, alerts, list: (c) => showList(c),
   train: (c, { activity }) => train(c, activity),
   light: (c) => light(c),
 };
-const COMPONENTS = { status, train, light, log: showLog, targets: showTargets, aim: openNoteForm };
+const COMPONENTS = {
+  status, train, light, log: showLog, targets: showTargets, aim: openNoteForm,
+  list: showList, "list-now": startNow, "list-add": addToList, "list-drop": takeOffList,
+};
 const WORKS_WITHOUT_ACCOUNT = ["play", "botkey"];
 
 /** @returns {Promise<object>} the interaction response to send back */
@@ -98,6 +101,23 @@ async function status(c) {
 async function train(c, activityId) {
   const snapshot = await game.switchActivity(c.env, c.userId, activityId, { seen: true });
   return card(c, snapshot, `Now ${ACTIVITIES[activityId].doing}.`);
+}
+
+async function showList(c) {
+  return show(c, render.listCard(await game.sync(c.env, c.userId)));
+}
+
+async function startNow(c, activityId) {
+  return show(c, render.listCard(await game.switchActivity(c.env, c.userId, activityId)));
+}
+
+async function addToList(c, activityId) {
+  return show(c, render.listCard(await game.changeList(c.env, c.userId, (list) => [...list, activityId])));
+}
+
+async function takeOffList(c, activityId) {
+  const without = (list) => list.filter((id) => id !== activityId);
+  return show(c, render.listCard(await game.changeList(c.env, c.userId, without)));
 }
 
 /** @param lampId litAt of the lamp to refill while it's burning, from the confirm button */

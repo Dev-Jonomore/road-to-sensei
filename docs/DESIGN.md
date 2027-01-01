@@ -46,16 +46,18 @@ Student, then Samurai at level 25. At level 50 you choose Sensei or Ronin for go
 | What builds up | Students | Allies: mostly characters, plus other players |
 | Your own training | Starts over in a new style | Never stops. You keep your level and keep going |
 
-**For 1.0: 200 levels, maybe more.** More levels, not slower ones. At today's pace, someone who checks in three times a day
-needs about 100 days for 200. The first level still takes 3 hours, they still gain about 2 a day later on, and a new belt
-comes every two weeks. A long path also suits a long list: 4 days away is a sixth of 25 days, and next to nothing of 100.
+**For 1.0: 200 levels, maybe more.** More levels, not slower ones. At today's pace, someone who checks in three times a
+day needs about 100 days for 200. The first level still takes 3 hours, they still gain about 2 a day later on, and a new
+belt comes every two weeks. A long path also suits a long list: 4 days away is a sixth of 25 days, and next to nothing
+of 100.
 
 Until then level 50 is the top, and the path isn't in the game yet. The fastest anyone can get there is about 22 days, and
 progress past it still counts.
 
 ## Next: a to-do list, and what each activity gives you
 
-This is the direction, not the final word: the story may still change it. None of it is in the game yet. Everything
+This is the direction, not the final word: the story may still change it. **The list and half speed in the dark are in the
+game now**, with a day of tea until there are dishes to run out of. The rest isn't. Everything
 marked **Draft** is a number or an idea from a simulation, there to be argued with.
 
 ### The list
@@ -85,7 +87,7 @@ The first three count the same toward your level. Washing up and shopping bring 
 
 ### The lamp decides how fast
 
-Until now, no oil means no training. With a list, training goes on in the dark at half speed, and oil is what makes
+Before the list, no oil meant no training. Now training goes on in the dark at half speed, and oil is what makes
 coming by worth it. Tea keeps its pace in the dark, but guests pay half. If it only slowed down, blowing out the lamp
 would cost a tea drinker nothing: the same dishes, the same coins, just later.
 
@@ -93,7 +95,7 @@ would cost a tea drinker nothing: the same dishes, the same coins, just later.
 
 | | Once a day, 5 days in 7 | Three times a day | Never misses a minute |
 |---|---|---|---|
-| Today: no oil, no training | 60 | 25 | 22 |
+| Before the list: no oil, no training | 60 | 25 | 22 |
 | A list of 4 days, half speed in the dark | 36 | 24 | 22 |
 | The same, with one pane blown out every day | 37 | 25 | 23 |
 | The same, with three panes | 40 | 27 | 26 |
@@ -243,8 +245,8 @@ For whoever builds it: a list is a row of activity switches with their times set
 
 These come from the owner. How they play is above, or still open.
 
-**In both:** everything between players happens on the server, in one database transaction, by the server's clock. It works
-the same on the page, in DMs and for bots over the API. What happened while you were away is in the recap.
+**In both:** everything between players happens on the server, in one database transaction, by the server's clock. It
+works the same on the page, in DMs and for bots over the API. What happened while you were away is in the recap.
 
 **Phase 2, trading:** make an offer, accept it, decline it, or take it back.
 

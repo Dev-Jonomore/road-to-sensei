@@ -16,6 +16,9 @@ export const badRequest = (message) => new GameError(400, "BAD_REQUEST", message
 
 const REFUSALS = {
   UNKNOWN_ACTIVITY: "There's no activity by that name.",
+  LIST_EMPTY: "Leave at least one thing on your list.",
+  LIST_REPEATS: "Each thing can be on your list once.",
+  LIST_TOO_LONG: "Your belt doesn't fit that many things yet.",
   UNKNOWN_OIL: "There's no oil by that name.",
   OIL_LOCKED: "You haven't unlocked that oil yet.",
   ALREADY_BURNING: "Your lamp is still burning.",

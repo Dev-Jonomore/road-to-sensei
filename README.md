@@ -2,8 +2,8 @@
 
 ![The neon sign of Road to Sensei at night](docs/brand/bot-banner.png)
 
-A cozy, lofi idle game for a Discord server. Everyone trains in the same dojo, above a neon city. Light your lamp, pick
-something to train, and come back before the midnight oil runs out. Or before a friend blows it out.
+A cozy, lofi idle game for a Discord server. Everyone trains in the same dojo, above a neon city. Line up what to do, light
+your lamp, and come back before the midnight oil runs out. Or before a friend blows it out.
 
 ![The dojo on a computer](docs/screenshot.jpg)
 

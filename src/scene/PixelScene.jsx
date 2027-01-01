@@ -7,9 +7,10 @@ import { createStage } from "./pixel/stage.js";
 
 /**
  * @param lamp from rules.describe(), or null when it's out
+ * @param asleep true once everything on the list is done
  * @param belt an id from BELTS in shared/rules.js
  */
-export function PixelScene({ activityId, lamp = null, season, now = 0, belt = "white" }) {
+export function PixelScene({ activityId, lamp = null, asleep = false, season, now = 0, belt = "white" }) {
   const canvasRef = useRef(null);
   const stageRef = useRef(null);
   const endsRef = useRef(0);
@@ -27,8 +28,8 @@ export function PixelScene({ activityId, lamp = null, season, now = 0, belt = "w
     // Gone before its time: somebody blew it out.
     const blownOut = oil === null && endsRef.current > now;
     endsRef.current = ends;
-    stageRef.current.set({ activityId, word: ACTIVITIES[activityId].kanji, season, belt, oil, blownOut });
-  }, [activityId, season, belt, oil, ends, now]);
+    stageRef.current.set({ activityId, word: ACTIVITIES[activityId].kanji, season, belt, oil, asleep, blownOut });
+  }, [activityId, season, belt, oil, asleep, ends, now]);
 
   return (
     <div className="scene" data-lit={oil !== null}>

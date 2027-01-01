@@ -41,7 +41,7 @@ export function Lamp({ summary: s, now, busy, onLight }) {
       ) : (
         <>
           <p className="timer out">Your lamp is out</p>
-          <p className="detail">You only train while it&apos;s lit.</p>
+          <p className="detail">In the dark you train at half speed, +{amount(s.perHour)} an hour.</p>
         </>
       )}
       <div className="light">

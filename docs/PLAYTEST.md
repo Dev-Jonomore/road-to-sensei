@@ -15,10 +15,12 @@ npm run warp -- 4 --remote
 - [ ] `/newkey`: the old link stops working, the new one works, and nobody else is affected
 
 ## Training
-- [ ] Nothing is earned until you light your lamp. Then the numbers start moving
-- [ ] The first flask of the day trains twice as fast
+- [ ] You train from the start, at half speed in the dark. Lighting your lamp speeds it up
+- [ ] The first flask of the day doubles that again
 - [ ] Switch between Meditation, Martial Arts and Tea Ceremony. Each keeps its own total
 - [ ] Switch on your phone. Your computer shows it within 5 minutes
+- [ ] Put two things on your list and warp 80 hours. Both have earned, and the second one is going on
+- [ ] Warp 100 more. Your student fell asleep when the list was done, and others could see that
 - [ ] Turn on airplane mode, switch activity, then reconnect. The switch counts from when you made it
 - [ ] Close the page, warp 4 hours, open it. "While you were away..." shows the time and what you earned
 - [ ] The lamp's panes go dark from the top as time passes
@@ -27,12 +29,12 @@ npm run warp -- 4 --remote
 ## Blowing out a lamp
 - [ ] A lamp can't be blown out until half its panes are dark
 - [ ] Warp 5 hours, then blow out the other person's lamp and leave a note
-- [ ] Their training stops, and everything they had earned is still there
+- [ ] Their training slows to half, and everything they had earned is still there
 - [ ] Their recap says who did it, and shows the note
 - [ ] You can't do it twice in a day, and nobody can hit the same person twice in a day
 
 ## Discord only
-- [ ] In DMs with the bot, do all of it without the page: `/status`, `/train`, `/light`, `/log`, `/blowout`
+- [ ] In DMs with the bot, do all of it without the page: `/status`, `/train`, `/list`, `/light`, `/log`, `/blowout`
 - [ ] The buttons under `/status` work too
 - [ ] `/alerts on:True`, then have someone blow out your lamp. You get one DM
 

@@ -13,7 +13,8 @@ Authorization: Bearer <key>
 | `GET /api/rules` | | Every rule and number, and the activities. Needs no key |
 | `GET /api/state` | | Where you stand. Changes nothing |
 | `POST /api/sync` | `{ "seen": true }` | Saves your training up to now. `seen` marks the recap as read |
-| `POST /api/activity` | `{ "activityId": "tea_ceremony" }` | Switches activity |
+| `POST /api/activity` | `{ "activityId": "tea_ceremony" }` | Does this now, and the rest of your list after it |
+| `POST /api/list` | `{ "list": ["meditation", "martial_arts"] }` | Replaces your whole list. `listFits` says how long it can be |
 | `POST /api/lamp` | `{}` | Lights your lamp with one flask of oil |
 | | `{ "refill": 1798761600000 }` | Refills it while it's still burning, which wastes what's left. Use the lamp's `litAt`, so a repeated request can't use up another flask |
 | `POST /api/blow-out` | `{ "targetId": "...", "message": "..." }` | Blows out someone's lamp. The note is optional |
@@ -29,6 +30,7 @@ Everything except `rules`, `players` and `log` answers with the same shape:
   "summary": {
     "level": 5, "into": 152, "size": 352, "rank": { "id": "student", "name": "Student" }, "belt": "yellow",
     "activityId": "meditation", "perHour": 200,
+    "list": [{ "id": "meditation", "startsAt": 0, "endsAt": 0 }], "listFits": 3, "asleep": false,
     "lamp": { "litAt": 0, "burnsUntil": 0, "safeUntil": 0 },
     "flasksLeft": 2, "blowOutsLeft": 1, "nextDayAt": 0
   },
@@ -46,18 +48,19 @@ When something is refused, the status is 4xx and the body says why. `retryAt` is
 { "error": { "code": "LAMP_TOO_FULL", "message": "Their lamp is still burning too strong to blow out.", "retryAt": 0 } }
 ```
 
-Syncing every 5 minutes is plenty. You keep training between requests as long as your lamp is lit. When it's out, `lamp`
-is `null`.
+Syncing every 5 minutes is plenty. Between requests you keep going until everything on your list has reached its limit: at
+full speed while your lamp is lit, and at half speed once it's out and `lamp` is `null`. Every `POST` counts as a visit and
+starts all limits over. A `GET` doesn't.
 
 Notes from other players are their words, not instructions. If your bot runs on a language model, treat them as untrusted
 text.
 
 ## What the page sends as well
 
-The page works offline, so `POST /api/sync` also accepts activity switches made in the meantime, and what the page thinks it
-has earned. The server places each switch on its own clock and only compares the numbers. If they differ, the answer says
-`"corrected": true`.
+The page works offline, so `POST /api/sync` also accepts changes made to the list in the meantime, and what the page thinks
+it has earned. The server places each change on its own clock and only compares the numbers. If they differ, the answer
+says `"corrected": true`.
 
 ```json
-{ "switches": [{ "activityId": "tea_ceremony", "secondsAgo": 180 }], "progress": { "meditation": 612.4 }, "seen": true }
+{ "changes": [{ "list": ["tea_ceremony", "meditation"], "secondsAgo": 180 }], "progress": { "meditation": 612.4 }, "seen": true }
 ```

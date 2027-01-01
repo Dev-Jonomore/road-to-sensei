@@ -16,7 +16,7 @@ const ms = Math.round(hours * 3_600_000);
 const shift = (table, columns) => `UPDATE ${table} SET ${columns.map((c) => `${c} = ${c} - ${ms}`).join(", ")};`;
 
 runSql([
-  shift("players", ["activity_since", "settled_at", "seen_at", "created_at"]),
+  shift("players", ["activity_since", "started_at", "settled_at", "seen_at", "created_at"]),
   shift("lamp_fills", ["lit_at", "ends_at"]),
   shift("dojo_log", ["at"]),
 ].join(" "), { remote: process.argv.includes("--remote") });

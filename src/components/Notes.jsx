@@ -12,7 +12,7 @@ export function Recap({ recap, onClose }) {
         <ul className="earned">
           {earned.map(([id, n]) => <li key={id}><span>{activityName(id)}</span><b>+{amount(n)}</b></li>)}
         </ul>
-      ) : <p>Your lamp was out, so no training happened.</p>}
+      ) : <p>No training happened.</p>}
       {recap.blowOuts.map((hit) => <Hit key={hit.at} hit={hit} />)}
       {recap.blowOuts.length === 0 && earned.length > 0 && <p>Nobody touched your lamp.</p>}
       <div className="choices"><button type="button" className="primary" onClick={onClose}>Back to training</button></div>
@@ -36,10 +36,13 @@ export function Welcome({ name, onClose }) {
   return (
     <Dialog title={`Welcome to the dojo, ${name}`} onClose={onClose}>
       <ol className="steps">
-        <li><b>Choose what to train.</b> You can switch whenever you like.</li>
         <li>
-          <b>Light your lamp.</b> You train only while it burns, even with the page closed. A flask of midnight oil
-          lasts {duration(oil.burnMs)}, and you get {LAMP.FLASKS_PER_DAY} a day.
+          <b>Choose what to do.</b> Line up more than one thing and you can be away for days. It all happens with the page
+          closed, too.
+        </li>
+        <li>
+          <b>Light your lamp.</b> You train twice as fast while it burns. A flask of midnight oil lasts{" "}
+          {duration(oil.burnMs)}, and you get {LAMP.FLASKS_PER_DAY} a day.
         </li>
         <li>
           <b>Watch its panes.</b> A full lamp burns too strong to blow out. Once half the panes are dark, someone can.
