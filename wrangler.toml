@@ -23,10 +23,10 @@ migrations_dir = "migrations"
 
 # Not secret: these IDs are visible to anyone in your Discord server.
 [vars]
-DISCORD_APPLICATION_ID = "" # Developer Portal > General Information > Application ID
-DISCORD_PUBLIC_KEY = ""     # Developer Portal > General Information > Public Key
-DISCORD_GUILD_ID = ""       # your server: right-click it > Copy Server ID
-OWNER_DISCORD_ID = ""       # you: right-click your name > Copy User ID
+DISCORD_APPLICATION_ID = "1588453805937131602" # Developer Portal > General Information > Application ID
+DISCORD_PUBLIC_KEY = "9d50b24cab5dd8edbfadc462bc4b14ed69c0e52e541144c17c7a30081b513c36" # Developer Portal > General Information > Public Key
+DISCORD_GUILD_ID = "730644445900570705" # your server: right-click it > Copy Server ID
+OWNER_DISCORD_ID = "1309607814230048778" # you: right-click your name > Copy User ID
 DISCORD_API_URL = "https://discord.com/api/v10"
 
 # Secret: set with `npx wrangler secret put NAME`. Deploying fails if one is missing.
