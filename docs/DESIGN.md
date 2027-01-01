@@ -79,24 +79,26 @@ There are three loops so far, one for each activity: **Midnight Oil** for medita
 
 Every belt brings a new name. From foot soldier up, that's the order people really had back then.
 
-| Belt | Level | They call you | That means |
+| Belt | Level | At home | On the road |
 |---|---|---|---|
-| White | 1 | Minarai | apprentice |
-| Yellow | 4 | Deshi | pupil |
-| Orange | 9 | Kenshi | sword fighter |
-| Green | 15 | Ashigaru | foot soldier |
-| Blue | 22 | Samurai | one who serves |
-| Purple | 30 | Hatamoto | guard of the shogun |
-| Brown | 40 | Daimyo | lord |
-| Black | 50 | Shogun | ruler of the land |
-| | You come home | Sensei | teacher |
+| White | 1 | Minarai, apprentice | |
+| Yellow | 4 | Deshi, pupil | |
+| Orange | 9 | Kenshi, sword fighter | |
+| Green | 15 | Ashigaru, foot soldier | |
+| Blue | 22 | Samurai, one who serves | Ronin |
+| Purple | 30 | Hatamoto, guard of the shogun | Shugyosha, on a journey to get better |
+| Brown | 40 | Daimyo, lord | Yojinbo, bodyguard for hire |
+| Black | 50 | Shogun, ruler of the land | Kengo, the sword fighter everyone has heard of |
+| | | Sensei, teacher | |
 
-- **From Samurai on the road is open.** You can take the last train whenever you like, and go after the old sensei. Out there
-  you're a Ronin, for as long as you want. People really did that: they left their school and wandered the country alone to
-  get better. It's called *musha shugyo*.
+- **From Samurai on the road is open.** You can take the last train whenever you like and go after the old sensei. People
+  really did that: they left their school and wandered the country alone to get better. It's called *musha shugyo*.
+- **You can come home whenever you like, too.** There's only one level, and it goes on wherever you are. Where you are just
+  decides what you're called. So nobody can pick wrong, and nobody gets stuck.
 - **Out there** some things earn more and the story goes on. The price is being alone: nobody can help you, and nobody can
   get at your oil either.
 - **Sensei** is the one name no belt brings. You train students, and you leave the lamp on for whoever comes next.
+  **Draft:** you need the black belt, and you have to have been out there once.
 
 More about both is [further down](#sensei-and-ronin).
 
@@ -379,7 +381,7 @@ For later, in no particular order.
 
 | | Sensei | Ronin |
 |---|---|---|
-| Since | You came home | Samurai, whenever you take the last train |
+| Since | You came home with the black belt | Samurai, whenever you take the last train |
 | Until | | You come home. You can leave again |
 | Always running | Training students | Small bounties |
 | You pick | A lesson for one particular student | One particular bounty |
@@ -445,7 +447,7 @@ More questions are waiting on the map: [WORLD.md](WORLD.md#still-blank).
 
 **Before anyone reaches level 50**
 
-- With 200 levels, when does each belt come? And does someone who never takes the train become a Sensei, too?
+- With 200 levels, when does each belt come?
 - Who are the characters, and what are the bounties? Guarding a night market, walking someone home, finding a lost cat?
 - The second style takes about as long as the first and feels the same. Should it bring new activities?
 
