@@ -13,7 +13,10 @@ export async function brush(word) {
   const size = letters.length > 2 ? 14 : 15;
   const gap = letters.length > 2 ? 2 : 3;
   const font = `${size * DETAIL}px ${FONT}`;
-  await document.fonts.load(font, word).catch(() => {}); // without it, the next font in the list does
+  // The brush font arrives a moment after the page. Painting before it's here would leave the word in
+  // whatever font the device has, or in empty boxes. If it never comes, that still beats a blank scroll.
+  await import("../../lettering.js").catch(() => {});
+  await document.fonts.load(font, word).catch(() => {});
 
   const scroll = Object.assign(document.createElement("canvas"), { width: PAPER.width, height: PAPER.height });
   const g = scroll.getContext("2d");
