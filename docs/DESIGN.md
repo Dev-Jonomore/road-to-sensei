@@ -20,6 +20,12 @@ and low-stress: something you check in on, not something you have to keep up wit
   fine in any pose. No incense: sticks of it in a Japanese room look like an offering, so the game runs on midnight oil.
   The same goes for sound: no temple bells, singing bowls or chanting.
 
+## The world
+
+The game takes place in a whole land, not in one room. You look down on it like an agent town and see everyone walking
+around, and its regions are as different from each other as the ones in Ocarina of Time. Today there's only the dojo. The
+map, its places and its blank spots have a page of their own: [WORLD.md](WORLD.md).
+
 ## The look
 
 Pixel art. A quiet dojo above a neon city: warm lamplight inside, cold neon outside. The weather through the round window
@@ -202,6 +208,8 @@ For whoever builds it: a list is a row of activity switches with their times set
 - Whose dojo was this, and where are they now?
 - Why would someone leave and become a Ronin?
 - Whose cat is that, and why does it get the blame?
+
+More questions are waiting on the map: [WORLD.md](WORLD.md#still-blank).
 
 **After some playtesting**
 
