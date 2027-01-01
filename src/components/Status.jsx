@@ -1,5 +1,5 @@
 // src/components/Status.jsx: who you are, how far along, and your lamp.
-import { amount, duration } from "../../shared/format.js";
+import { amount, duration, nextBeltText } from "../../shared/format.js";
 import { LAMP, nextDayAt } from "../../shared/rules.js";
 import { clockTime } from "../time.js";
 
@@ -8,9 +8,10 @@ export function Standing({ name, summary: s }) {
     <section className="standing">
       <h1>{name}</h1>
       <p className="level">Level <b>{s.level}</b></p>
-      <p className="rank">{s.rank.name}</p>
+      <p className="rank">{s.rank.name}, {s.belt} belt</p>
       <p className="count">{s.atFork ? `${amount(s.into)} banked` : `${amount(s.into)} / ${amount(s.size)}`}</p>
       <progress value={s.atFork ? 1 : s.into / s.size} aria-label={`Progress to level ${s.level + 1}`} />
+      {s.nextBelt && <p className="next-belt">{nextBeltText(s)}</p>}
       {s.atFork && (
         <p className="fork">
           You&apos;ve reached the fork in the path: Sensei or Ronin. That choice comes in a later update, and

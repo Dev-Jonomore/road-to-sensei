@@ -52,11 +52,13 @@ export async function respond(interaction, env, ctx, origin) {
 async function play(c) {
   return replyLater(c, async () => {
     const now = Date.now();
-    if (c.isHome) await savePlayer(c.env.DB, { id: c.userId, kind: "human", name: c.name }, now);
+    let isNew = false;
+    if (c.isHome) isNew = await savePlayer(c.env.DB, { id: c.userId, kind: "human", name: c.name }, now);
     else if (!(await findPlayer(c.env.DB, c.userId))) {
       throw new GameError(403, "JOIN_IN_SERVER", "Run /play in the dojo's server first. After that, everything works here too.");
     }
-    return deliverLink(c, await getKey(c.env, c.userId, c.userId, now), "**Your way into the dojo:**");
+    const intro = isNew ? render.welcomeText(c.name) : "**Your way into the dojo:**";
+    return deliverLink(c, await getKey(c.env, c.userId, c.userId, now), intro);
   });
 }
 

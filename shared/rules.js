@@ -153,7 +153,7 @@ export const RANKS = Object.freeze([
   { id: "grandmaster", name: "Grandmaster", unlock: { styles: 2, level: 1 } },
 ]);
 
-// Belts, by level within a style. So far they only show in the picture. The black belt comes with
+// Belts, by level within a style. They're the next thing to work toward. The black belt comes with
 // finishing a style, and stays. The colors are in src/scene/pixel/belts.js.
 export const BELTS = Object.freeze([
   { id: "white", level: 1 },
@@ -277,6 +277,12 @@ export function rankOf(state) {
 export function beltOf(state) {
   if (state.stylesMastered > 0) return "black";
   return BELTS.filter((belt) => levelOf(state) >= belt.level).at(-1).id;
+}
+
+/** The belt after this one, or null when it's black. */
+export function nextBeltOf(state) {
+  if (state.stylesMastered > 0) return null;
+  return BELTS.find((belt) => belt.level > levelOf(state)) ?? null;
 }
 
 /** Derived from progress, so it needs no storage. Never drops: a finished style's recruits stay. */
@@ -561,6 +567,7 @@ export function describe(state, now) {
     ...levelProgress(styleProgress(s), s.stylesMastered),
     rank: rankOf(s),
     belt: beltOf(s),
+    nextBelt: nextBeltOf(s),
     atFork: canPrestige(s),
     activityId: s.list[0],
     list: planOf(s),

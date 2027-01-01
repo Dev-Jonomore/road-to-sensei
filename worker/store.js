@@ -187,10 +187,10 @@ export async function readLog(db, { before, limit }) {
   }));
 }
 
-/** Creates the player if they're new, and keeps their display name current. */
+/** Creates the player if they're new, and keeps their display name current. Returns whether they're new. */
 export async function savePlayer(db, { id, kind, name }, now) {
   const fresh = rules.createState(now);
-  await db.batch([
+  const [added] = await db.batch([
     db.prepare(
       `INSERT INTO players
          (id, kind, name, activity_id, list, activity_since, started_at, settled_at, seen_at, created_at)
@@ -201,6 +201,7 @@ export async function savePlayer(db, { id, kind, name }, now) {
       .bind(id, now),
     db.prepare("UPDATE players SET name = ?2 WHERE id = ?1 AND name <> ?2").bind(id, name),
   ]);
+  return added.meta.changes > 0;
 }
 
 export async function findPlayer(db, id) {

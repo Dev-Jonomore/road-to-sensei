@@ -16,6 +16,13 @@ export const amount = (n) => Math.floor(n).toLocaleString("en-US");
 
 export const activityName = (id) => ACTIVITIES[id]?.name ?? id;
 
+/** What all of it is for. The welcome on the page and the first DM both start with this. */
+export const GOAL = "You start as a student with a white belt. Train your way to the black one, then choose your path: "
+  + "Sensei or Ronin.";
+
+/** "The yellow belt comes at level 4." Empty once it's black. */
+export const nextBeltText = ({ nextBelt }) => (nextBelt ? `The ${nextBelt.id} belt comes at level ${nextBelt.level}.` : "");
+
 /** What using another flask of oil costs, to finish a sentence with. */
 export const flaskCost = (flasksLeft) =>
   (flasksLeft === 1 ? "uses your last one for today" : `uses one of the ${flasksLeft} you have left today`);

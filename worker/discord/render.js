@@ -1,6 +1,6 @@
 // worker/discord/render.js: turns game data into Discord messages.
 import * as rules from "../../shared/rules.js";
-import { activityName, amount, duration, logSentence, flaskCost } from "../../shared/format.js";
+import { GOAL, activityName, amount, duration, logSentence, flaskCost, nextBeltText } from "../../shared/format.js";
 import { GameError } from "../errors.js";
 
 const ROW = 1, BUTTON = 2, SELECT = 3, TEXT_INPUT = 4, LABEL = 18; // component types
@@ -89,7 +89,8 @@ function levelText(s) {
     return "**You've reached the fork in the path: Sensei or Ronin.** That choice comes in a later "
       + "update. Everything you earn until then still counts.";
   }
-  return `${bar(s.into / s.size)}  ${amount(s.into)} / ${amount(s.size)} to level ${s.level + 1}`;
+  return `${bar(s.into / s.size)}  ${amount(s.into)} / ${amount(s.size)} to level ${s.level + 1}\n`
+    + `Your belt is ${s.belt}. ${nextBeltText(s)}`;
 }
 
 function lampText(s, now) {
@@ -263,6 +264,16 @@ export function logCard({ entries, nextBefore }) {
       button("status", "My training"),
     )],
   });
+}
+
+/** The first thing a new player reads in Discord. On the page that's Welcome in src/components/Notes.jsx. */
+export function welcomeText(name) {
+  const { OILS, FLASKS_PER_DAY } = rules.LAMP;
+  return `**Welcome to the dojo, ${plain(name)}.** ${GOAL}\n\n`
+    + `🏮 **Light your lamp.** While it burns you train by yourself, even when you're not here. It lasts ${duration(OILS[0].burnMs)}, `
+    + `and you have oil for ${FLASKS_PER_DAY} a day.\n`
+    + "💨 **Blow out someone else's**, once a day, when half its oil is gone. They lose the oil that's left, never what "
+    + "they've earned. They can do the same to you.\n\n**Your way in:**";
 }
 
 export const linkMessage = (link, intro) => message({

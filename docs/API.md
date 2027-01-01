@@ -28,7 +28,8 @@ Everything except `rules`, `players` and `log` answers with the same shape:
   "serverTime": 1798761600000,
   "player": { "id": "...", "name": "Void" },
   "summary": {
-    "level": 5, "into": 152, "size": 352, "rank": { "id": "student", "name": "Student" }, "belt": "yellow",
+    "level": 5, "into": 152, "size": 352, "rank": { "id": "student", "name": "Student" },
+    "belt": "yellow", "nextBelt": { "id": "orange", "level": 9 },
     "activityId": "meditation", "perHour": 200,
     "list": [{ "id": "meditation", "startsAt": 0, "endsAt": 0 }], "listFits": 3, "asleep": false,
     "lamp": { "litAt": 0, "burnsUntil": 0, "safeUntil": 0 },
