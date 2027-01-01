@@ -273,7 +273,7 @@ More questions are waiting on the map: [WORLD.md](WORLD.md#still-blank).
 
 ## Agreed, not built yet
 
-- A skippable 20-second intro, then a quick rundown. For now there's a three-step welcome. **Draft:** [seven pictures](intro/README.md).
+- A skippable intro, long enough to read along, then a quick rundown. For now there's a three-step welcome. **Draft:** [seven pictures](intro/README.md).
 - Seasonal events, and seasons that change some of what you do.
 - More tiers after Sensei, such as Grandmaster.
 - Big moments posted in the server, pinging only people who opted in.

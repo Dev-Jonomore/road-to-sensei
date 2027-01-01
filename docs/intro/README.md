@@ -10,16 +10,18 @@ shot can be swapped without touching the others.
 
 | Shot | Pictures | The line under it | Seconds |
 |---|---|---|---|
-| 1 | `1-0.png` to `1-6.png` | Every valley used to have a light at night. Then one night, they all went out. | 4.8 |
-| 2 | `2.png`, `2-dry.png` | The old sensei took the last train to find out why. | 3.2 |
-| 3 | `3.png` | He left his lamp on for whoever comes next. That's you. | 3.2 |
-| 4 | `4.png` | Light the lamp and you train, even when you're gone. | 3.2 |
-| 5 | `5.png` | Train long enough, and your belt changes color. | 2.4 |
-| 6 | `6.png` | Your friends can blow it out. The cat gets the blame. | 3.2 |
-| 7 | `7.png` | At black belt you choose. Sensei: stay and teach. Ronin: go after him. | 4.0 |
-| Sign | `sign.png` | | 1.6 |
+| 1 | `1-0.png` to `1-6.png` | Every valley used to have a light at night. Then one night, they all went out. | 8.0 |
+| 2 | `2.png`, `2-dry.png` | The old sensei took the last train to find out why. | 4.8 |
+| 3 | `3.png` | He left his lamp on for whoever comes next. That's you. | 6.4 |
+| 4 | `4.png` | Light the lamp and you train, even when you're gone. | 6.4 |
+| 5 | `5.png` | Train long enough, and your belt changes color. | 6.4 |
+| 6 | `6.png` | Your friends can blow it out. The cat gets the blame. | 6.4 |
+| 7 | `7.png` | At black belt you choose. Sensei: stay and teach. Ronin: go after him. | 9.6 |
+| Sign | `sign.png` | | 3.2 |
 
-That's 25.6 seconds, the first eight bars of Midnight Oil. At 75 BPM a beat is 0.8 seconds, so every cut lands on one.
+That's 51.2 seconds, the first sixteen bars of Midnight Oil. At 75 BPM a beat is 0.8 seconds, so every cut lands on one, and
+the drums come in with the belts. It was half as long at first, and that was too fast to read along. A tap should go to the
+next shot, so nobody who reads faster has to wait.
 
 ## What moves
 
@@ -27,15 +29,16 @@ In a DM nothing has to. Each picture tells its line by itself. For shot 1, use `
 
 On the page:
 
-- **1:** `1-0.png` has every light on. From 1.6 seconds, go to the next picture every 0.4 seconds. The dark comes from far
+- **1:** `1-0.png` has every light on. From 4 seconds, go to the next picture every 0.4 seconds. The dark comes from far
   away, and the village right in front of him goes last. The second half of the line comes in with the first light that goes.
 - **2:** The rain. `2-dry.png` is the same picture without it, so the page can let its own rain fall over it.
-- **3:** The cat looks at the lamp, and after 0.8 seconds it looks at you. "That's you." comes in at 1.6.
-- **4:** He sits for 0.8 seconds, takes three poses with the sword for 1.6, and has tea for the last 0.8.
-- **5:** One student instead of four, and his belt goes through all eight colors, three to a beat.
-- **6:** Lamp on for 0.8 seconds, the cat blows for 0.8, then it's dark. In the last 0.8 the cat looks at you as if nothing
-  happened.
-- **7:** "Sensei" comes in at 0.8 seconds and the kids jump. "Ronin" comes in at 1.6 and the light far out on the water starts
+- **3:** The cat looks at the lamp. At 3.2 seconds it looks at you, and "That's you." comes in.
+- **4:** He sits for 1.6 seconds, takes three poses with the sword for 2.4, and has tea for the last 2.4. "Even when you're gone."
+  comes in at 2.4.
+- **5:** One student instead of four, and his belt goes through all eight colors, one on every beat.
+- **6:** Lamp on for 2 seconds, the cat blows for 1.2, then it's dark and the second half of the line comes in. In the last 2
+  seconds the cat looks at you as if nothing happened.
+- **7:** "Sensei" comes in at 2.4 seconds and the kids jump. "Ronin" comes in at 5.6 and the light far out on the water starts
   to pulse.
 - **Sign:** It flickers, then it stays on.
 
