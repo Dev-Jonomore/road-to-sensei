@@ -1,0 +1,25 @@
+# The pixel scene
+
+`stage.js` draws it, `belts.js` has the belt colors, and the PNGs are the art. One pixel in a PNG is one pixel of the
+picture, and the browser enlarges the finished picture by a whole number, so everything stays sharp at any size.
+See it in every state with `npm run art`.
+
+| File | What's in it |
+|---|---|
+| `room.png` | 364 x 274. The room with the lamp out. The room itself is the 194 x 194 at x 85, the rest is spare wall and mat for wide and tall screens |
+| `glass.png` | The same size. White where weather shows: the glass of the round window |
+| `lamp.png` | Two frames of 22 x 38: lit, out |
+| `hero.png` | Seven frames of 132 x 136, see below. The belt is in three shades of pure magenta, which `stage.js` turns into the real belt |
+| `cat.png` | Four frames of 36 x 44: watches the lamp, watches you, blows, asleep |
+
+Frames of `hero.png`: holds his tea, drinks, sits still, has dozed off (the lamp is out), sword raised, cut, sword low.
+Feet and cushion stand on the bottom row. Column 46 is the middle when he sits.
+
+**A new activity:** add its frames to `hero.png`, then a case in `heroPose()` in `stage.js`. Until then it shows him
+sitting still.
+
+**The lamp is the timer.** Six panes, a sixth of the time each, going dark from the top. With three of them dark, half
+the time is gone. Its light shrinks with it. When it goes out early, somebody blew it out, and the cat is seen doing it.
+
+The art was made with an image generator, then put on one pixel grid and cleaned up. The neon signs are lettered in
+[Misaki](https://littlelimit.net/misaki.htm), a free 8 pixel font.

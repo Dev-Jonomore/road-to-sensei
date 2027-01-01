@@ -10,7 +10,8 @@ import { Scrolls } from "./components/Scrolls.jsx";
 import { Incense, Standing } from "./components/Status.jsx";
 import { readKey, storeKey, takeKeyFromUrl } from "./game/storage.js";
 import { useDojo } from "./game/useDojo.js";
-import { Scene } from "./scene/Scene.jsx";
+import { beltFor } from "./scene/pixel/belts.js";
+import { PixelScene } from "./scene/PixelScene.jsx";
 
 export function App() {
   const [key, setKey] = useState(readKey);
@@ -66,7 +67,10 @@ function Dojo({ playerKey, onKey }) {
   const isNew = styleProgress(view.state) === 0 && !summary.stick && view.online;
   return (
     <main className="dojo">
-      <Scene activityId={summary.activityId} stick={summary.stick} season={seasonAt(view.now)} now={view.now} />
+      <PixelScene
+        activityId={summary.activityId} stick={summary.stick} season={seasonAt(view.now)} now={view.now}
+        belt={beltFor(summary.level, view.state.stylesMastered)}
+      />
       <div className="panel">
         <Standing name={view.player.name} summary={summary} />
         <Incense

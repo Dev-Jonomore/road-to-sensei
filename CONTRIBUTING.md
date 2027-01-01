@@ -16,6 +16,8 @@ changes as soon as you save a file.
 
 | To change | Edit |
 |---|---|
+| The pixel scene in the game | `src/scene/pixel/`: the PNGs are the art, one pixel per pixel, and `stage.js` moves it |
+| The earlier drawn scene, still in the art desk | the four rows below |
 | The people training | `src/scene/figures.jsx`, one drawing per activity |
 | The room | `src/scene/Room.jsx` |
 | The city outside | `src/scene/City.jsx` |

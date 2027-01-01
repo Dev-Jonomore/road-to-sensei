@@ -1,0 +1,349 @@
+// src/scene/pixel/stage.js: draws the dojo in pixels. No React in here.
+//
+// Everything is drawn on a small canvas where one unit is one pixel of the art, and the browser
+// enlarges that canvas by a whole number. So nothing in here may be drawn at half a pixel.
+// World coordinates: x 0 to 193 is the room itself (the lamp ends at 188), y 0 is the top of the
+// wall, the mat starts at 145. Left, right and below there is spare wall and mat for other shapes
+// of screen.
+import catUrl from "./cat.png";
+import glassUrl from "./glass.png";
+import heroUrl from "./hero.png";
+import lampUrl from "./lamp.png";
+import roomUrl from "./room.png";
+import { BELTS } from "./belts.js";
+
+const FRAME_MS = 100; // ten pictures a second are plenty for pixel art, and kind to a page left open all night
+const ROOM = { x: -85, width: 364, height: 274, ceiling: "#1d0f22" };
+const WINDOW = { x: 44, y: 14, size: 105 };
+const BEACON = { x: 125, y: 40, width: 2, height: 3, off: "#15143f" };
+const HERO = { width: 132, height: 136, middle: 46, floor: 178 };
+const CAT = { width: 36, height: 44, floor: 173 };
+const LAMP = { width: 22, height: 38, floor: 166 };
+const PANES = [[3, 3, 7, 9], [12, 3, 7, 9], [3, 14, 7, 8], [12, 14, 7, 8], [3, 24, 7, 9], [12, 24, 7, 9]]; // in the order they go dark
+
+// Frames of hero.png. `waist` is the row where the body bends when it breathes.
+const TEA = { at: 0, waist: 107 };
+const SIP = { at: 1, waist: 107 };
+const CALM = { at: 2, waist: 105 };
+const ASLEEP = { at: 3, waist: 101 };
+const RAISED = { at: 4, waist: 82 };
+const CUT = { at: 5 };
+const LOW = { at: 6, waist: 97 };
+// Frames of cat.png.
+const [WATCHES_LAMP, WATCHES_YOU, BLOWS, CURLED_UP] = [0, 1, 2, 3];
+
+const SEASONS = {
+  winter: { rain: 0, drift: 42, color: "#eef3ff", fall: 6, sway: 3 },
+  spring: { rain: 9, drift: 14, color: "#ffc2d6", fall: 7, sway: 5 },
+  summer: { rain: 34, drift: 0 },
+  autumn: { rain: 14, drift: 11, color: "#ff9a5c", fall: 8, sway: 6 },
+};
+
+const wrap = (value, size) => ((value % size) + size) % size;
+const layer = (width, height) => Object.assign(document.createElement("canvas"), { width, height });
+
+function load(url) {
+  const image = new Image();
+  image.src = url;
+  return image.decode().then(() => image);
+}
+
+/**
+ * @param canvas the visible canvas; its parent decides the size
+ * @param still  true draws single pictures instead of moving ones
+ * @returns { set(state), stop() }. state: { activityId, season, belt, oil, blownOut }, where oil is
+ *   the share left in the lamp from 1 to 0, or null when it is out
+ */
+export function createStage(canvas, { still = false } = {}) {
+  const g = canvas.getContext("2d");
+  const weather = layer(WINDOW.size, WINDOW.size);
+  let art = null;
+  let state = { activityId: "", season: "winter", belt: "white", oil: null };
+  let view = { left: 0, top: 0, width: 1, height: 1 };
+  let puff = null; // { from, oil } while the cat is blowing the lamp out
+  let hero = null; // { belt, lit, dark }
+  let stopped = false;
+  let frame = 0;
+  let drawnAt = 0;
+
+  // ---- size ----------------------------------------------------------------
+
+  function fit() {
+    const ratio = window.devicePixelRatio || 1;
+    const width = canvas.parentElement.clientWidth * ratio;
+    const height = canvas.parentElement.clientHeight * ratio;
+    if (!width || !height) return;
+    // The whole number that shows closest to the full height of the room, without losing the
+    // student or the lamp on a narrow screen.
+    let zoom = Math.max(1, Math.floor(Math.min(height / 145, width / 126)));
+    while (zoom > 1 && Math.abs(height / (zoom - 1) - 197) < Math.abs(height / zoom - 197)) zoom -= 1;
+    const columns = Math.ceil(width / zoom);
+    const rows = Math.ceil(height / zoom);
+    Object.assign(canvas, { width: columns, height: rows });
+    Object.assign(canvas.style, { width: `${(columns * zoom) / ratio}px`, height: `${(rows * zoom) / ratio}px` });
+    const left = Math.round(97 - columns / 2);
+    view = {
+      left: left + Math.min(16, Math.max(0, 192 - left - columns)),
+      top: rows > 194 ? -Math.min(14, Math.round((rows - 194) * 0.3)) : 186 - rows,
+      width: columns,
+      height: rows,
+    };
+    draw(performance.now());
+  }
+
+  // ---- colours -------------------------------------------------------------
+
+  /** The same sprites without the lamp: cooler, darker, and without its warm edge. Cats' eyes stay. */
+  function unlit(image, eyes = false) {
+    const copy = layer(image.width, image.height);
+    const c = copy.getContext("2d", { willReadFrequently: true });
+    c.drawImage(image, 0, 0);
+    const pixels = c.getImageData(0, 0, copy.width, copy.height);
+    const d = pixels.data;
+    const solid = Array.from({ length: d.length / 4 }, (_, k) => d[k * 4 + 3] > 0);
+    const row = copy.width;
+    for (let i = 0; i < d.length; i += 4) {
+      const k = i / 4;
+      const warm = d[i] > 195 && d[i + 1] > d[i] * 0.6 && d[i + 2] < 92;
+      const atEdge = [1, -1, 2, row, -row].some((step) => !solid[k + step]);
+      if (warm && eyes && !atEdge) continue;
+      const [red, green, blue] = warm && atEdge ? [34, 28, 52] : [d[i] * 0.56 + 4, d[i + 1] * 0.6 + 6, d[i + 2] * 0.76 + 14];
+      d[i] = red;
+      d[i + 1] = green;
+      d[i + 2] = blue;
+    }
+    c.putImageData(pixels, 0, 0);
+    return copy;
+  }
+
+  /** hero.png has its belt in three shades of pure magenta. Here they become the real belt. */
+  function dress(belt) {
+    const shades = (BELTS[belt] ?? BELTS.white).map((hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16)));
+    const lit = layer(art.hero.width, art.hero.height);
+    const c = lit.getContext("2d", { willReadFrequently: true });
+    c.drawImage(art.hero, 0, 0);
+    const pixels = c.getImageData(0, 0, lit.width, lit.height);
+    const d = pixels.data;
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i + 1] > 12 || d[i] < 100 || Math.abs(d[i] - d[i + 2]) > 12) continue;
+      const shade = shades[d[i] > 224 ? 0 : d[i] > 160 ? 1 : 2];
+      d.set(shade, i);
+    }
+    c.putImageData(pixels, 0, 0);
+    hero = { belt, lit, dark: unlit(lit) };
+  }
+
+  const glows = new Map();
+  /** The lamp's light on wall and mat, in steps, as it is drawn in pixel art. */
+  function glow(strength) {
+    const key = Math.round(strength * 12);
+    if (!glows.has(key)) {
+      const reach = 30 + (key / 12) * 21;
+      const power = 0.5 + (key / 12) * 0.5;
+      const image = layer(107, 107);
+      const c = image.getContext("2d");
+      const pixels = c.createImageData(107, 107);
+      for (let y = 0; y < 107; y += 1) {
+        for (let x = 0; x < 107; x += 1) {
+          const far = Math.hypot(x - 53, y - 53) / reach;
+          const step = [[0.42, 1], [0.58, 0.8], [0.73, 0.54], [0.86, 0.3], [1, 0.15]].find(([edge]) => far < edge)?.[1] ?? 0;
+          const [red, green] = y < 49 ? [142, 78] : [112, 54]; // wall above, mat below
+          pixels.data.set([red * step * power, green * step * power, y < 49 ? 2 : 0, step ? 255 : 0], (y * 107 + x) * 4);
+        }
+      }
+      c.putImageData(pixels, 0, 0);
+      glows.set(key, image);
+    }
+    return glows.get(key);
+  }
+
+  // ---- parts of the picture --------------------------------------------------
+
+  const grains = Array.from({ length: 48 }, () => ({
+    x: Math.random() * WINDOW.size, y: Math.random() * WINDOW.size, phase: Math.random() * 6.3, speed: 0.7 + Math.random() * 0.7,
+  }));
+
+  function drawWeather(seconds) {
+    const { rain, drift, color, fall, sway } = SEASONS[state.season] ?? SEASONS.winter;
+    const c = weather.getContext("2d");
+    c.globalCompositeOperation = "source-over";
+    c.clearRect(0, 0, WINDOW.size, WINDOW.size);
+    c.fillStyle = "rgba(170, 200, 255, 0.55)";
+    for (const { x, y, speed } of grains.slice(0, rain)) {
+      c.fillRect(Math.floor(wrap(x - seconds * 9 * speed, WINDOW.size)), Math.floor(wrap(y + seconds * 75 * speed, WINDOW.size)), 1, 4);
+    }
+    c.fillStyle = color;
+    grains.slice(0, drift).forEach(({ x, y, phase, speed }, i) => {
+      const size = i % 5 === 0 ? 2 : 1;
+      c.fillRect(
+        Math.floor(wrap(x + Math.sin(seconds * speed * 0.8 + phase) * sway, WINDOW.size)),
+        Math.floor(wrap(y + seconds * fall * speed, WINDOW.size)), size, size,
+      );
+    });
+    c.globalCompositeOperation = "destination-in";
+    c.drawImage(art.glass, ROOM.x - WINDOW.x, -WINDOW.y);
+    g.drawImage(weather, WINDOW.x, WINDOW.y);
+  }
+
+  function drawLamp(x, oil, warmth) {
+    const y = LAMP.floor - LAMP.height;
+    g.drawImage(art.lamp, LAMP.width, 0, LAMP.width, LAMP.height, x, y, LAMP.width, LAMP.height);
+    if (oil === null) return;
+    g.globalAlpha = warmth;
+    g.drawImage(art.lamp, 0, 0, LAMP.width, LAMP.height, x, y, LAMP.width, LAMP.height);
+    PANES.forEach(([px, py, width, height], i) => {
+      // Each pane is a sixth of the oil. The upper ones go dark first.
+      const full = Math.min(1, Math.max(0, oil * PANES.length - (PANES.length - 1 - i)));
+      g.globalAlpha = 1 - Math.ceil(full * 4) / 4;
+      g.drawImage(art.lamp, LAMP.width + px, py, width, height, x + px, y + py, width, height);
+    });
+    g.globalAlpha = 1;
+  }
+
+  /** Draws a sprite from its two sheets, as warm as the lamp is. `waist` splits it for breathing. */
+  function drawSprite(sheets, at, size, x, y, warmth, waist = 0, sink = 0) {
+    for (const [sheet, alpha] of [[sheets.dark, 1], [sheets.lit, warmth]]) {
+      g.globalAlpha = alpha;
+      const from = at * size.width;
+      g.drawImage(sheet, from, waist, size.width, size.height - waist, x, y + waist, size.width, size.height - waist);
+      if (waist) g.drawImage(sheet, from, 0, size.width, waist, x, y + sink, size.width, waist);
+    }
+    g.globalAlpha = 1;
+  }
+
+  const breath = (seconds, every) => (wrap(seconds, every) > every * 0.55 ? 1 : 0);
+
+  function heroPose(seconds) {
+    if (state.oil === null && !puff) return { ...ASLEEP, sink: breath(seconds, 6), x: 92 };
+    if (state.activityId === "martial_arts") {
+      const t = wrap(seconds, 6.2);
+      if (t < 2.4) return { ...RAISED, sink: breath(t, 2.4), x: 80 };
+      if (t < 3.1) return { ...CUT, x: 80, swoosh: t < 2.6 };
+      if (t < 5.4) return { ...LOW, sink: breath(t - 3.1, 2.3), x: 80 };
+      return { ...RAISED, x: 80 };
+    }
+    if (state.activityId === "tea_ceremony") {
+      const sipping = wrap(seconds, 13) > 10.4;
+      return { ...(sipping ? SIP : TEA), sink: breath(seconds, 4), x: 92, steam: !sipping };
+    }
+    return { ...CALM, sink: breath(seconds, 5.4), x: 92 };
+  }
+
+  function drawHero(seconds, warmth) {
+    const pose = heroPose(seconds);
+    const x = pose.x - HERO.middle;
+    const y = HERO.floor - HERO.height;
+    drawSprite(hero, pose.at, HERO, x, y, warmth, pose.waist, pose.sink);
+    if (pose.swoosh) {
+      // The way the sword just came: from behind his head, over it, down to the front.
+      for (let dy = -74; dy < -12; dy += 1) {
+        for (let dx = -40; dx < 74; dx += 1) {
+          const far = Math.hypot(dx, dy);
+          const share = (Math.atan2(dy, dx) + 2) / 1.66;
+          if (share < 0 || share > 1 || far > 72 || far < 71 - share * 8) continue;
+          g.fillStyle = `rgba(235, 248, 255, ${[0.16, 0.32, 0.5, 0.68][Math.min(3, Math.floor(share * 4))]})`;
+          g.fillRect(x + 52 + dx, y + 76 + dy, 1, 1);
+        }
+      }
+    }
+    if (pose.steam) {
+      for (let i = 0; i < 4; i += 1) {
+        const t = wrap(seconds / 3.2 + i / 4, 1);
+        g.fillStyle = `rgba(236, 240, 244, ${(0.85 * (1 - t)).toFixed(2)})`;
+        g.fillRect(x + 56 + Math.round(Math.sin(t * 7 + i * 2) * 1.6 + t * 5), y + 79 - Math.round(t * 18), 2 - Math.round(t), 2);
+      }
+    }
+    if (pose.at === ASLEEP.at) {
+      for (let i = 0; i < 2; i += 1) {
+        const t = wrap(seconds / 4.5 + i / 2, 1);
+        const size = 3 + Math.round(t * 2);
+        const zx = x + 72 + Math.round(t * 10 + Math.sin(t * 9) * 1.5);
+        const zy = y + 52 - Math.round(t * 20);
+        g.fillStyle = `rgba(190, 205, 245, ${(t < 0.1 ? t * 8 : 0.9 * (1 - t)).toFixed(2)})`;
+        g.fillRect(zx, zy, size, 1);
+        g.fillRect(zx, zy + size - 1, size, 1);
+        for (let k = 1; k < size - 1; k += 1) g.fillRect(zx + size - 1 - k, zy + k, 1, 1);
+      }
+    }
+  }
+
+  function catFrame(seconds) {
+    if (puff) return BLOWS;
+    if (state.oil === null) return WATCHES_YOU; // it has no idea what happened to your lamp
+    if (wrap(seconds + 50, 150) > 110) return CURLED_UP;
+    return wrap(seconds, 23) > 19.5 ? WATCHES_YOU : WATCHES_LAMP;
+  }
+
+  // ---- one picture -----------------------------------------------------------
+
+  function draw(ms) {
+    if (!art) return;
+    if (hero?.belt !== state.belt) dress(state.belt);
+    if (puff && ms - puff.from > 1500) puff = null;
+    const seconds = still ? 1 : ms / 1000;
+    const oil = puff ? puff.oil : state.oil;
+    const flicker = oil === null || still ? 0 : [0, 0.03, 0, 0.05, 0.02][Math.floor(seconds * 5) % 5];
+    const warmth = oil === null ? 0 : Math.min(1, 0.45 + oil * 0.7) - flicker;
+    const lampX = Math.min(166, view.left + view.width - LAMP.width - 4);
+
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.imageSmoothingEnabled = false;
+    g.fillStyle = ROOM.ceiling;
+    g.fillRect(0, 0, view.width, view.height);
+    g.translate(-view.left, -view.top);
+    // On very wide or very tall screens the last column or row of the room simply goes on.
+    const right = ROOM.x + ROOM.width;
+    if (view.left < ROOM.x) g.drawImage(art.room, 0, 0, 1, ROOM.height, view.left, 0, ROOM.x - view.left, ROOM.height);
+    if (view.left + view.width > right) g.drawImage(art.room, ROOM.width - 1, 0, 1, ROOM.height, right, 0, view.left + view.width - right, ROOM.height);
+    if (view.top + view.height > ROOM.height) g.drawImage(art.room, 0, ROOM.height - 20, ROOM.width, 20, ROOM.x, ROOM.height, ROOM.width, view.top + view.height - ROOM.height);
+    g.drawImage(art.room, ROOM.x, 0);
+    if (wrap(seconds, 3) > 1.5) {
+      g.fillStyle = BEACON.off;
+      g.fillRect(BEACON.x, BEACON.y, BEACON.width, BEACON.height);
+    }
+    drawWeather(seconds);
+    if (oil !== null) {
+      g.globalCompositeOperation = "lighter";
+      g.globalAlpha = 1 - flicker * 2;
+      g.drawImage(glow(Math.min(1, 0.15 + oil)), lampX + LAMP.width / 2 - 53, LAMP.floor - 17 - 53);
+      g.globalAlpha = 1;
+      g.globalCompositeOperation = "source-over";
+    }
+    drawLamp(lampX, oil, warmth);
+    drawSprite(art.cats, catFrame(seconds), CAT, lampX - CAT.width + 3, CAT.floor - CAT.height, warmth, 24, breath(seconds + 1, 4.4));
+    drawHero(seconds, warmth);
+  }
+
+  function loop(ms) {
+    if (stopped) return;
+    if (ms - drawnAt >= FRAME_MS) {
+      drawnAt = ms;
+      draw(ms);
+    }
+    frame = requestAnimationFrame(loop);
+  }
+
+  const observer = new ResizeObserver(fit);
+  Promise.all([roomUrl, glassUrl, lampUrl, heroUrl, catUrl].map(load)).then(([room, glass, lamp, heroSheet, cat]) => {
+    if (stopped) return;
+    art = { room, glass, lamp, hero: heroSheet, cats: { lit: cat, dark: unlit(cat, true) } };
+    observer.observe(canvas.parentElement);
+    fit();
+    if (!still) frame = requestAnimationFrame(loop);
+  });
+
+  return {
+    set(next) {
+      // Somebody blew the lamp out while the page was open. In the picture there is only one suspect.
+      if (!still && art && next.blownOut && state.oil !== null) puff = { from: performance.now(), oil: state.oil };
+      if (next.oil !== null) puff = null;
+      state = next;
+      if (still) draw(performance.now());
+    },
+    stop() {
+      stopped = true;
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+    },
+  };
+}
