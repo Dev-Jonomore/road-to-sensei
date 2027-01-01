@@ -76,13 +76,22 @@ function show() {
   baths.forEach((made, i) => { made.disabled = i * 3 > shop.coins; });
 }
 
-const music = new Audio(new URL("../../src/music/tea-money.mp3", import.meta.url).href);
-Object.assign(music, { loop: true, preload: "none" });
-find("music").addEventListener("click", ({ currentTarget }) => {
-  const on = music.paused;
-  if (on) music.play();
-  else music.pause();
-  currentTarget.setAttribute("aria-pressed", on);
+let music = null; // Web Audio, because <audio loop> leaves a gap
+find("music").addEventListener("click", async ({ currentTarget }) => {
+  if (music) {
+    const on = music.state !== "running";
+    currentTarget.setAttribute("aria-pressed", on);
+    await (on ? music.resume() : music.suspend());
+    return;
+  }
+  music = new AudioContext();
+  currentTarget.setAttribute("aria-pressed", true);
+  const file = await fetch(new URL("../../src/music/tea-money.mp3", import.meta.url).href);
+  const source = music.createBufferSource();
+  source.buffer = await music.decodeAudioData(await file.arrayBuffer());
+  source.loop = true;
+  source.connect(music.destination);
+  source.start();
 });
 
 for (const image of document.querySelectorAll("[data-icon]")) {
