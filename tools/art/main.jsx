@@ -4,6 +4,8 @@ import { useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { ACTIVITIES, HOUR, INCENSE, safeUntil } from "../../shared/rules.js";
 import { VIEW, viewBox } from "../../src/scene/canvas.js";
+import { BELTS } from "../../src/scene/pixel/belts.js";
+import { PixelScene } from "../../src/scene/PixelScene.jsx";
 import { Scene } from "../../src/scene/Scene.jsx";
 import "@fontsource/zen-maru-gothic/latin-400.css";
 import "@fontsource/zen-maru-gothic/latin-700.css";
@@ -22,12 +24,16 @@ function ArtDesk() {
   const [activityId, setActivityId] = useState(Object.keys(ACTIVITIES)[0]);
   const [season, setSeason] = useState("winter");
   const [left, setLeft] = useState(60); // percent of the stick still to burn; 0 is unlit
+  const [belt, setBelt] = useState("white");
+  const [drawn, setDrawn] = useState(false); // the earlier scene, drawn as SVG; guides and Save as SVG are for that one
   const [guides, setGuides] = useState(false);
   const first = useRef(null);
 
   const stick = { litAt: 0, burnsUntil: INCENSE.TIERS[0].burnMs };
+  const View = drawn ? Scene : PixelScene;
   const scene = {
     season,
+    belt,
     stick: left > 0 ? { ...stick, safeUntil: safeUntil(stick) } : null,
     now: stick.burnsUntil * (1 - left / 100),
   };
@@ -44,19 +50,24 @@ function ArtDesk() {
           {left > 0 ? `Incense: ${((left / 100) * (stick.burnsUntil / HOUR)).toFixed(1)}h left` : "Incense: not lit"}
           <input type="range" min="0" max="100" value={left} onChange={(event) => setLeft(Number(event.target.value))} />
         </label>
+        <Choice label="Belt" value={belt} onChange={setBelt} options={Object.keys(BELTS)} />
+        <label className="check">
+          <input type="checkbox" checked={drawn} onChange={(event) => setDrawn(event.target.checked)} />
+          Drawn version
+        </label>
         <label className="check">
           <input type="checkbox" checked={guides} onChange={(event) => setGuides(event.target.checked)} />
           Show guides
         </label>
-        <button type="button" className="primary" onClick={() => saveAsSvg(first.current, activityId)}>Save as SVG</button>
+        <button type="button" className="primary" disabled={!drawn} onClick={() => saveAsSvg(first.current, activityId)}>Save as SVG</button>
       </form>
 
       <div className="screens">
         {SCREENS.map(({ name, width, height, zoom }, i) => (
           <figure key={name}>
             <div ref={i === 0 ? first : undefined} className="frame" style={{ width, height, zoom }}>
-              <Scene activityId={activityId} {...scene} />
-              {guides && <Guides />}
+              <View activityId={activityId} {...scene} />
+              {drawn && guides && <Guides />}
             </div>
             <figcaption>{name}, {width} × {height}</figcaption>
           </figure>
@@ -67,7 +78,7 @@ function ArtDesk() {
       <div className="screens">
         {Object.entries(ACTIVITIES).map(([id, { name }]) => (
           <figure key={id}>
-            <div className="frame" style={{ width: 390, height: 300 }}><Scene activityId={id} {...scene} /></div>
+            <div className="frame" style={{ width: 390, height: 300 }}><View activityId={id} {...scene} /></div>
             <figcaption>{name}</figcaption>
           </figure>
         ))}

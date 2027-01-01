@@ -76,6 +76,8 @@ progress::-moz-progress-bar { background: var(--accent); }
 
 .scene { position: relative; overflow: hidden; background: var(--wall); }
 .layer { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* One pixel of the art is a whole number of screen pixels, see pixel/stage.js. */
+.pixels { position: absolute; inset: 0 auto auto 0; image-rendering: pixelated; }
 .sign text { font-family: "DotGothic16", sans-serif; }
 .hanging text { font-family: var(--brush); }
 
