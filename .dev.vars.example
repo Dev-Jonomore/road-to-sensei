@@ -1,0 +1,10 @@
+# Secrets for running on your own computer, and for `npm run register`.
+# Copy this file to .dev.vars and fill it in. .dev.vars is ignored by git: never commit it.
+# The live Worker does not read this file. Its secrets are set with `npx wrangler secret put`.
+
+# Discord Developer Portal > your app > Bot > Reset Token
+DISCORD_BOT_TOKEN=""
+
+# Any long random string. Make one with:
+#   node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
+KEY_SECRET=""

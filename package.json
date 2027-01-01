@@ -1,0 +1,40 @@
+{
+  "name": "sensei",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "build": "vite build && node scripts/check-bundle.js",
+    "deploy": "wrangler deploy",
+    "db:local": "wrangler d1 migrations apply sensei --local",
+    "db:remote": "wrangler d1 migrations apply sensei --remote",
+    "register": "node scripts/register-commands.js",
+    "local-player": "node scripts/local-player.js",
+    "warp": "node scripts/time-warp.js",
+    "simulate": "node scripts/simulate.js",
+    "lint": "eslint ."
+  },
+  "dependencies": {
+    "@fontsource/dotgothic16": "^6.0.1",
+    "@fontsource/yuji-boku": "^6.0.1",
+    "@fontsource/zen-maru-gothic": "^6.0.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@vitejs/plugin-react": "^6.4.0",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.1",
+    "vite": "^8.4.6",
+    "wrangler": "^4.177.0"
+  },
+  "overrides": {
+    "ws": "^8.23.4"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

@@ -1,0 +1,57 @@
+// worker/discord/commands.js: slash command definitions. After changing this file, or the list of
+// activities, run `npm run register`.
+import { ACTIVITIES, BLOW_OUT } from "../../shared/rules.js";
+
+const SUBCOMMAND = 1, STRING = 3, BOOLEAN = 5, USER = 6; // Discord option types
+const SERVER_AND_DMS = { integration_types: [0], contexts: [0, 1] };
+
+const PLAYER_COMMANDS = [
+  { name: "play", description: "Get your personal link to the dojo by DM" },
+  { name: "newkey", description: "Replace your link. The old one stops working right away" },
+  { name: "status", description: "See your training, your incense and what happened while you were away" },
+  {
+    name: "train",
+    description: "Switch to another activity",
+    options: [{
+      type: STRING, name: "activity", description: "What to train", required: true,
+      choices: Object.entries(ACTIVITIES).map(([value, { name }]) => ({ name, value })),
+    }],
+  },
+  { name: "light", description: "Light a stick of incense. You only train while one is burning" },
+  {
+    name: "blowout",
+    description: "Blow out someone's incense. They lose time, never progress",
+    options: [
+      { type: STRING, name: "player", description: "Whose incense", required: true, autocomplete: true },
+      {
+        type: STRING, name: "message", description: "Leave them a note",
+        max_length: BLOW_OUT.MESSAGE_MAX_LENGTH,
+      },
+    ],
+  },
+  { name: "log", description: "Read the dojo log" },
+  {
+    name: "alerts",
+    description: "Choose whether you get a DM when someone blows out your incense",
+    options: [{ type: BOOLEAN, name: "on", description: "True for DMs, False for none", required: true }],
+  },
+];
+
+/** Usable in the server and in DMs with the bot. */
+export const GLOBAL_COMMANDS = PLAYER_COMMANDS.map((command) => ({ ...command, ...SERVER_AND_DMS }));
+
+const botOption = { type: USER, name: "bot", description: "The bot player, such as Void", required: true };
+
+/**
+ * Registered only in your own server, and hidden from everyone but admins. Hiding is a courtesy:
+ * the real check is in handlers.js, which compares the caller with OWNER_DISCORD_ID.
+ */
+export const OWNER_COMMANDS = [{
+  name: "botkey",
+  description: "Manage keys for bot players",
+  default_member_permissions: "0",
+  options: [
+    { type: SUBCOMMAND, name: "issue", description: "Make a key for a bot. Replaces any it has", options: [botOption] },
+    { type: SUBCOMMAND, name: "revoke", description: "Stop a bot's key from working", options: [botOption] },
+  ],
+}];

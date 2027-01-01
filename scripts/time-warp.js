@@ -1,0 +1,23 @@
+// scripts/time-warp.js: makes time seem to pass, so a playtest doesn't have to wait 8 hours.
+//
+//   npm run warp -- 4              pretend 4 hours went by, on your own computer
+//   npm run warp -- 4 --remote     the same in the live database, for EVERY player
+//
+// The game never stores "time left", only when things happened. So moving every saved time into the
+// past is exactly the same as waiting, and the server's clock stays the real one.
+import { runSql } from "./wrangler.js";
+
+const hours = Number(process.argv[2]);
+if (!Number.isFinite(hours) || hours <= 0) {
+  console.error("Usage: npm run warp -- <hours> [--remote]");
+  process.exit(1);
+}
+const ms = Math.round(hours * 3_600_000);
+const shift = (table, columns) => `UPDATE ${table} SET ${columns.map((c) => `${c} = ${c} - ${ms}`).join(", ")};`;
+
+runSql([
+  shift("players", ["activity_since", "settled_at", "seen_at", "created_at"]),
+  shift("incense_sticks", ["lit_at", "ends_at"]),
+  shift("dojo_log", ["at"]),
+].join(" "), { remote: process.argv.includes("--remote") });
+console.log(`${hours}h have passed. Reload the page or run /status.`);

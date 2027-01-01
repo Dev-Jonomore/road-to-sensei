@@ -1,0 +1,241 @@
+// worker/discord/render.js: turns game data into Discord messages.
+import * as rules from "../../shared/rules.js";
+import { activityName, amount, duration, logSentence, stickCost } from "../../shared/format.js";
+import { GameError } from "../errors.js";
+
+const ROW = 1, BUTTON = 2, SELECT = 3, TEXT_INPUT = 4, LABEL = 18; // component types
+const PRIMARY = 1, SECONDARY = 2, DANGER = 4;                      // button styles
+const MAX_OPTIONS = 25, MAX_ROW_BUTTONS = 5, MAX_ACTIVITY_ROWS = 3;
+
+// Every part is always set, because updating a message keeps any part that's left out.
+const message = ({ content = "", embeds = [], components = [] }) =>
+  ({ content, embeds, components, allowed_mentions: { parse: [] } });
+
+/** Escapes names and notes, so they can't format a message or mention anyone. */
+export const plain = (text) => text.replace(/[!-/:-@[-`{-~]/g, "\\$&"); // all ASCII punctuation
+const clip = (text, max) => (text.length > max ? `${text.slice(0, max - 1)}…` : text);
+const quote = (note) => (note ? `\n> ${plain(note)}` : "");
+
+/** A time Discord shows in each reader's own time zone. "R" is relative, "t" a clock time. */
+export const at = (ms, style = "R") => `<t:${Math.floor(ms / 1000)}:${style}>`;
+
+const colorOf = (activityId) => parseInt(rules.ACTIVITIES[activityId].color.slice(1), 16);
+
+function bar(share, width = 12) {
+  const full = Math.max(0, Math.min(width, Math.round(share * width)));
+  return "▰".repeat(full) + "▱".repeat(width - full);
+}
+
+const button = (custom_id, label, { style = SECONDARY, emoji, disabled = false } = {}) =>
+  ({ type: BUTTON, style, custom_id, label, disabled, ...(emoji && { emoji: { name: emoji } }) });
+const row = (...components) => ({ type: ROW, components });
+
+// ---------------------------------------------------------------------------
+// The status card: everything the web page shows, with a button for everything it does
+// ---------------------------------------------------------------------------
+
+export function statusCard(snapshot, origin, headline = "") {
+  const { player, summary: s, serverTime: now } = snapshot;
+  const activity = rules.ACTIVITIES[s.activityId];
+  const ids = Object.keys(rules.ACTIVITIES);
+  return message({
+    embeds: [{
+      title: `${plain(player.name)} · ${s.rank.name}, level ${s.level}`,
+      color: colorOf(s.activityId),
+      description: [headline, recapText(snapshot), levelText(s)].filter(Boolean).join("\n\n"),
+      fields: [
+        {
+          name: "Training",
+          value: `${activity.emoji} **${activity.name}**, ${activity.doing}\n`
+            + (s.perHour > 0 ? `+${amount(s.perHour)} an hour` : "Paused. You only train while incense burns."),
+        },
+        { name: "Incense", value: incenseText(s, now) },
+        {
+          name: "Progress",
+          value: s.activities.map((a) =>
+            `${rules.ACTIVITIES[a.id].emoji} ${activityName(a.id)}: level ${a.level}, ${amount(a.progress)} earned`).join("\n"),
+        },
+      ],
+      ...(activity.art && { image: { url: origin + activity.art } }),
+    }],
+    components: [
+      ...chunk(ids, MAX_ROW_BUTTONS).slice(0, MAX_ACTIVITY_ROWS).map((group) => row(...group.map((id) =>
+        button(`train:${id}`, activityName(id), {
+          emoji: rules.ACTIVITIES[id].emoji,
+          style: id === s.activityId ? PRIMARY : SECONDARY,
+          disabled: id === s.activityId,
+        })))),
+      row(
+        button("light", s.stick ? "Light a fresh stick" : "Light incense", {
+          emoji: "🕯️", style: s.stick ? SECONDARY : PRIMARY, disabled: s.sticksLeft === 0,
+        }),
+        button("targets", "Blow out a stick", { emoji: "💨", disabled: s.blowOutsLeft === 0 }),
+        button("log", "Dojo log", { emoji: "📜" }),
+        button("status", "Refresh", { emoji: "🔄" }),
+      ),
+    ],
+  });
+}
+
+function levelText(s) {
+  if (s.atFork) {
+    return "**You've reached the fork in the path: Sensei or Ronin.** That choice comes in a later "
+      + "update. Everything you earn until then still counts.";
+  }
+  return `${bar(s.into / s.size)}  ${amount(s.into)} / ${amount(s.size)} to level ${s.level + 1}`;
+}
+
+function incenseText(s, now) {
+  const left = `${s.sticksLeft} of ${rules.INCENSE.STICKS_PER_DAY} sticks left today. New day ${at(s.nextDayAt)}.`;
+  if (!s.stick) return `Not lit.\n${left}`;
+  const { litAt, burnsUntil, safeUntil, multiplier, doubled } = s.stick;
+  return [
+    `${bar((burnsUntil - now) / (burnsUntil - litAt))}  ${duration(burnsUntil - now)} left, until ${at(burnsUntil, "t")}`,
+    now < safeUntil ? `Nobody can blow it out before ${at(safeUntil, "t")}.` : "It can be blown out now.",
+    doubled && `First stick of the day: training counts ×${multiplier}.`,
+    left,
+  ].filter(Boolean).join("\n");
+}
+
+function recapText({ state, recap, serverTime }) {
+  if (!rules.isRecapDue(state, recap, serverTime)) return "";
+  const earned = Object.entries(recap.progress);
+  return [
+    `**While you were away** (${duration(serverTime - recap.since)})`,
+    ...earned.map(([id, n]) => `${rules.ACTIVITIES[id]?.emoji ?? "•"} ${activityName(id)} +${amount(n)}`),
+    earned.length === 0 && "No incense was burning, so no training happened.",
+    ...recap.blowOuts.map((hit) =>
+      `💨 **${plain(hit.by.name)}** blew out your incense with ${duration(hit.forfeitedMs)} left.${quote(hit.message)}`),
+  ].filter(Boolean).join("\n");
+}
+
+/** Asks before putting out a stick that still has time on it. */
+export function confirmReplace({ summary: s, serverTime: now }) {
+  return message({
+    content: `Your stick still has ${duration(s.stick.burnsUntil - now)} left. Lighting a new one puts it out `
+      + `and ${stickCost(s.sticksLeft)}.`,
+    components: [row(
+      button(`light:${s.stick.litAt}`, "Light a new one", { emoji: "🕯️", style: DANGER }),
+      button("status", "Keep it burning"),
+    )],
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Blowing out someone's stick
+// ---------------------------------------------------------------------------
+
+/** Who can be blown out, and why the rest can't. @param when formats a timestamp */
+function targetStatus(player, when) {
+  switch (player.shield) {
+    case null: return "can be blown out";
+    case "STICK_TOO_FRESH": return `safe ${when(player.safeUntil)}`;
+    case "TARGET_ALREADY_HIT": return "already blown out today";
+    default: return "no incense lit";
+  }
+}
+
+export function targetsCard({ players }) {
+  const open = players.filter((p) => p.shield === null).slice(0, MAX_OPTIONS);
+  const list = players.slice(0, 40)
+    .map((p) => `**${plain(p.name)}**, level ${p.level}: ${targetStatus(p, (ms) => `until ${at(ms, "t")}`)}`);
+  return message({
+    embeds: [{
+      title: "Whose incense?",
+      description: list.join("\n") || "You're the only one here so far.",
+      footer: { text: "They lose the time left on the stick. Nothing they've earned is touched." },
+    }],
+    components: [
+      ...(open.length > 0 ? [row({
+        type: SELECT,
+        custom_id: "aim",
+        placeholder: "Choose someone",
+        options: open.map((p) => ({ label: clip(p.name, 100), value: p.id, description: `Level ${p.level}` })),
+      })] : []),
+      row(button("status", "Back")),
+    ],
+  });
+}
+
+/** A last step before the deed, with room for a note. */
+export const noteModal = (target) => ({
+  custom_id: `blowout:${target.id}`,
+  title: clip(`Blow out ${target.name}'s incense`, 45),
+  components: [{
+    type: LABEL,
+    label: "Leave a note (optional)",
+    component: {
+      type: TEXT_INPUT, custom_id: "message", style: 1, required: false,
+      max_length: rules.BLOW_OUT.MESSAGE_MAX_LENGTH,
+    },
+  }],
+});
+
+export const playerChoices = ({ players, serverTime }, typed) => players
+  .filter((p) => p.name.toLowerCase().includes(typed.toLowerCase()))
+  .sort((a, b) => (a.shield !== null) - (b.shield !== null))
+  .slice(0, MAX_OPTIONS)
+  .map((p) => ({
+    name: clip(`${p.name} (${targetStatus(p, (ms) => `for ${duration(ms - serverTime)}`)})`, 100),
+    value: p.id,
+  }));
+
+const hitText = (blowerName, hit) =>
+  `💨 **${plain(blowerName)}** blew out **${plain(hit.targetName)}**'s incense with ${duration(hit.forfeitedMs)} left.`
+  + quote(hit.message);
+
+/** For the channel it happened in. */
+export const blowOutNews = (snapshot) => message({ content: hitText(snapshot.player.name, snapshot.hit) });
+export const blowOutHeadline = (snapshot) => hitText(snapshot.player.name, snapshot.hit);
+
+/** DM to the player whose stick it was. */
+export const blownOutAlert = (blowerName, hit) => message({
+  embeds: [{
+    title: "Your incense was blown out",
+    color: colorOf(hit.activityId),
+    description: `**${plain(blowerName)}** did it, with ${duration(hit.forfeitedMs)} left.${quote(hit.message)}\n\n`
+      + rules.ACTIVITIES[hit.activityId].blownOut,
+  }],
+  components: [row(
+    button("light", "Light incense", { emoji: "🕯️", style: PRIMARY }),
+    button("status", "See my training"),
+  )],
+});
+
+// ---------------------------------------------------------------------------
+// Everything else
+// ---------------------------------------------------------------------------
+
+export function logCard({ entries, nextBefore }) {
+  const lines = entries.map((entry) => `${at(entry.at)} ${logSentence(entry, plain)}${quote(entry.message)}`);
+  return message({
+    embeds: [{ title: "Dojo log", description: lines.join("\n") || "Nothing has happened yet." }],
+    components: [row(
+      ...(nextBefore ? [button(`log:${nextBefore}`, "Older")] : []),
+      button("status", "My training"),
+    )],
+  });
+}
+
+export const linkMessage = (link, intro) => message({
+  content: `${intro}\n<${link}>\n\nThis link is your key, so anyone who has it can play as you. It works on your phone `
+    + "and your computer. If it ever gets out, run `/newkey`.\n\nRather stay in Discord? `/status` does everything "
+    + "the page does, and `/alerts` DMs you when someone blows out your incense.",
+});
+
+export const botKeyMessage = (name, key, link, origin) => message({
+  content: `**Key for ${plain(name)}.** Only you can see this. Running the command again replaces it.\n`
+    + `\`\`\`\n${key}\n\`\`\`API: \`${origin}/api\`, with the header \`Authorization: Bearer <key>\`\nWeb page: <${link}>`,
+});
+
+export const textMessage = (content) => message({ content });
+
+export function errorMessage(error) {
+  if (!(error instanceof GameError)) return textMessage("Something went wrong in the dojo. Try again in a moment.");
+  const { retryAt } = error.details;
+  return textMessage(error.message + (retryAt ? ` Try again ${at(retryAt)}.` : ""));
+}
+
+function chunk(items, size) {
+  return Array.from({ length: Math.ceil(items.length / size) }, (_, i) => items.slice(i * size, (i + 1) * size));
+}

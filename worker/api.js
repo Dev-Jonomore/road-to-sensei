@@ -1,0 +1,87 @@
+// worker/api.js: the web API, used by the page and by bot players alike. Reference: docs/API.md.
+import * as rules from "../shared/rules.js";
+import { GameError, badRequest } from "./errors.js";
+import * as game from "./game.js";
+import { authenticate } from "./keys.js";
+import {
+  parseBoolean, parseMessage, parsePlayerId, parseReportedProgress, parseStickId, parseSwitches,
+} from "./validate.js";
+
+const MAX_BODY_LENGTH = 16_384;
+
+// Each handler gets { env, ctx, playerId, body, query } and returns the JSON to send.
+const ROUTES = {
+  "GET /api/state": ({ env, playerId }) => game.getState(env, playerId),
+  "POST /api/sync": ({ env, playerId, body }) => game.sync(env, playerId, {
+    switches: parseSwitches(body.switches),
+    reported: parseReportedProgress(body.progress),
+    seen: parseBoolean(body.seen, "seen"),
+  }),
+  "POST /api/activity": ({ env, playerId, body }) => game.switchActivity(env, playerId, body.activityId, {
+    seen: parseBoolean(body.seen, "seen"),
+  }),
+  "POST /api/incense": ({ env, playerId, body }) => game.lightIncense(env, playerId, {
+    replace: parseStickId(body.replace),
+    seen: parseBoolean(body.seen, "seen"),
+  }),
+  "POST /api/blow-out": ({ env, ctx, playerId, body }) =>
+    game.blowOut(env, ctx, playerId, parsePlayerId(body.targetId), {
+      message: parseMessage(body.message),
+      seen: parseBoolean(body.seen, "seen"),
+    }),
+  "GET /api/players": ({ env, playerId }) => game.listPlayers(env, playerId),
+  "GET /api/log": ({ env, query }) => game.getLog(env, { before: parseCursor(query.get("before")) }),
+};
+
+export async function handleApi(request, env, ctx) {
+  const url = new URL(request.url);
+  try {
+    // Public, so bot players can read the rules before they have a key.
+    if (request.method === "GET" && url.pathname === "/api/rules") return json(200, describeRules());
+
+    const handler = ROUTES[`${request.method} ${url.pathname}`];
+    if (!handler) throw new GameError(404, "NOT_FOUND", "There's no such endpoint.");
+    const playerId = await authenticate(request, env);
+    const body = request.method === "POST" ? await readBody(request) : {};
+    return json(200, await handler({ env, ctx, playerId, body, query: url.searchParams }));
+  } catch (error) {
+    if (error instanceof GameError) {
+      return json(error.status, { error: { code: error.code, message: error.message, ...error.details } });
+    }
+    console.error(`${request.method} ${url.pathname} failed`, error);
+    return json(500, { error: { code: "INTERNAL", message: "Something went wrong in the dojo. Try again in a moment." } });
+  }
+}
+
+function describeRules() {
+  const { RULES_VERSION, TIMING, SYNC, INCENSE, BLOW_OUT, PROGRESSION, RANKS, ACTIVITIES } = rules;
+  return {
+    rulesVersion: RULES_VERSION, serverTime: Date.now(), activities: ACTIVITIES, ranks: RANKS,
+    incense: INCENSE, blowOut: BLOW_OUT, progression: PROGRESSION, timing: TIMING, sync: SYNC,
+  };
+}
+
+async function readBody(request) {
+  const text = await request.text();
+  if (text.length > MAX_BODY_LENGTH) throw new GameError(413, "TOO_LARGE", "That request is too large.");
+  if (text === "") return {};
+  let body;
+  try {
+    body = JSON.parse(text);
+  } catch {
+    throw badRequest("The body must be valid JSON.");
+  }
+  if (typeof body !== "object" || body === null || Array.isArray(body)) throw badRequest("The body must be a JSON object.");
+  return body;
+}
+
+function parseCursor(value) {
+  if (value === null) return undefined;
+  const before = Number(value);
+  if (!Number.isSafeInteger(before) || before < 1) throw badRequest("before must be a log entry id.");
+  return before;
+}
+
+function json(status, body) {
+  return Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
+}

@@ -1,0 +1,535 @@
+// shared/rules.js: the ONLY home of game rules, formulas, balance numbers and activity content.
+// The Worker, the Discord bot, the web page and the simulation all import this exact file.
+//
+// Pure ES module: no imports, clock, randomness, I/O, Node or browser APIs.
+// Only + - * / and Math.sqrt/floor/ceil/min/max are used. Those give identical results in every
+// JS engine; Math.pow and Math.exp may not, so avoid them here.
+//
+// TIME: every `now` is server epoch milliseconds.
+//   Worker: reads Date.now() once per attempt and passes that value everywhere.
+//   Page:   estimates server time from the last response, for display only. The server recomputes
+//           everything, so a wrong device clock can only make the page look wrong until it syncs.
+//
+// STATE: functions never mutate. They return new state, or { ok, code?, state } for actions.
+
+export const RULES_VERSION = "1.0.0"; // bump on any change to this file
+
+export const MINUTE = 60_000;
+export const HOUR = 60 * MINUTE;
+export const DAY = 24 * HOUR;
+
+// ---------------------------------------------------------------------------
+// Activities: one entry each. Everything else reads this table.
+// ---------------------------------------------------------------------------
+
+// To add an activity, add an entry. The core loop, database, API and page need no changes.
+// Then run `npm run register` so Discord's /train menu lists it.
+//
+// Ground rule for all game text and art: cultural, never religious. Temples can be scenery, but no
+// prayer, offerings, deities or spirits. Meditation is quiet focus, and incense is only a clock.
+//
+//   yieldMultiplier  scales training speed. Keep the average near 1, or the pacing shifts.
+//   doing            completes "Kaito is ..."
+//   blownOut         what its player reads when someone blows out their incense
+//   color            accent for the page and the Discord embed
+//   art              optional picture for the Discord card, served from public/
+export const ACTIVITIES = Object.freeze({
+  meditation: {
+    name: "Meditation",
+    kanji: "瞑想",
+    emoji: "🧘",
+    color: "#8db4e8",
+    art: "/art/meditation.jpg",
+    doing: "sitting quietly and clearing their head",
+    blownOut: "Your focus breaks. The calm you had already found stays with you.",
+    yieldMultiplier: 1,
+  },
+  martial_arts: {
+    name: "Martial Arts",
+    kanji: "武道",
+    emoji: "🥋",
+    color: "#f08a6c",
+    art: "/art/martial_arts.jpg",
+    doing: "drilling sword forms",
+    blownOut: "You lose the rhythm of the form. The skill you had already built stays with you.",
+    yieldMultiplier: 1,
+  },
+  tea_ceremony: {
+    name: "Tea Ceremony",
+    kanji: "茶道",
+    emoji: "🍵",
+    color: "#a3c585",
+    art: "/art/tea_ceremony.jpg",
+    doing: "filling water jars for tea",
+    blownOut: "The empty jars shatter. The ones you had already filled are safe.",
+    yieldMultiplier: 1,
+  },
+});
+export const DEFAULT_ACTIVITY = "meditation";
+
+// ---------------------------------------------------------------------------
+// Constants
+// ---------------------------------------------------------------------------
+
+export const TIMING = Object.freeze({
+  LOCAL_SAVE_MS: 1 * MINUTE,
+  SYNC_MS: 5 * MINUTE,
+  // Away at least this long before "While you were away..." opens by itself. A blown-out stick
+  // always opens it.
+  RECAP_AFTER_MS: 10 * MINUTE,
+  // A "day" is a fixed 24h block starting at this UTC hour. 09:00 UTC is the middle of the
+  // night in North America, so the reset never lands mid-session. No daylight-saving shifts.
+  DAY_RESET_UTC_HOUR: 9,
+});
+
+export const SYNC = Object.freeze({
+  MAX_SWITCHES: 50, // offline activity switches accepted in one sync
+  // How far the page's own numbers may be from the server's before the sync says "corrected".
+  // Covers network delay. The server's numbers win either way.
+  TOLERANCE: 5,
+});
+
+export const INCENSE = Object.freeze({
+  STICKS_PER_DAY: 3,
+  // Three 8h sticks already cover 24h, so longer sticks can't raise the ceiling. They buy
+  // convenience: fewer check-ins for the same coverage. That helps normal players most.
+  // `unlock` is the point of progression where the tier opens; it never closes again.
+  TIERS: Object.freeze([
+    { id: "standard", name: "Standard stick", burnMs: 8 * HOUR, unlock: { styles: 0, level: 1 } },
+    { id: "fine", name: "Fine stick", burnMs: 9 * HOUR, unlock: { styles: 0, level: 25 } },
+    { id: "superior", name: "Superior stick", burnMs: 10 * HOUR, unlock: { styles: 1, level: 1 } },
+    { id: "master", name: "Master stick", burnMs: 12 * HOUR, unlock: { styles: 2, level: 1 } },
+  ]),
+  // Yield multiplier on the first stick lit each day. Everyone can get it, so it narrows the
+  // gap between playing once a day and playing all day. 1 = off.
+  FIRST_STICK_MULTIPLIER: 2,
+});
+
+export const BLOW_OUT = Object.freeze({
+  USES_PER_DAY: 1,
+  // Protection 1: a whole group can't dogpile one person.
+  RECEIVED_PER_DAY: 1,
+  // Protection 2: a stick can't be blown out until this share of it has burned, so a hit costs
+  // at most the rest. At 0, someone who plays once a day can be held at zero progress forever.
+  PROTECTED_SHARE: 0.5,
+  MESSAGE_MAX_LENGTH: 200,
+});
+
+export const PROGRESSION = Object.freeze({
+  BASE_PER_HOUR: 100,   // progress per burning hour; the unit everything else is relative to
+  MAX_LEVEL: 50,        // completes a style. The first time, this is the Sensei / Ronin fork
+  // Total progress to reach level L in the first style, with n = L - 1:
+  //   LINEAR * n + QUADRATIC * n * n
+  // LINEAR sets how quick the first levels feel. QUADRATIC sets how long a style takes.
+  LINEAR: 100,
+  QUADRATIC: 28,
+  // Each mastered style makes the next one this much longer (added, not compounded).
+  // Students also grow linearly, so runs neither collapse nor stall.
+  STYLE_COST_STEP: 0.375,
+});
+
+// Lowest first. Ranks are never lost.
+// NOT FINAL: the agreed shape is student -> samurai -> [sensei | ronin]. Ronin is missing until
+// its perk is decided, and nothing past samurai is reachable yet (see "After the fork").
+export const RANKS = Object.freeze([
+  { id: "student", name: "Student", unlock: { styles: 0, level: 1 } },
+  { id: "samurai", name: "Samurai", unlock: { styles: 0, level: 25 } },
+  { id: "sensei", name: "Sensei", unlock: { styles: 1, level: 1 } },
+  { id: "grandmaster", name: "Grandmaster", unlock: { styles: 2, level: 1 } },
+]);
+
+export const STUDENTS = Object.freeze({
+  FIRST_RECRUITS: 3,          // granted on first becoming Sensei
+  LEVELS_PER_RECRUIT: 10,     // +1 per this many levels in later styles
+  YIELD_SHARE: 0.05,          // each trains at this share of BASE_PER_HOUR
+  // Students need no incense and can't be blown out, but stop this long after the last visit.
+  UNATTENDED_MS: 48 * HOUR,
+});
+
+// ---------------------------------------------------------------------------
+// State
+// ---------------------------------------------------------------------------
+
+export function createState(now) {
+  return {
+    activityId: DEFAULT_ACTIVITY,
+    activitySince: now,         // when that activity was chosen; the latest choice wins
+    progress: {},               // { [activity id]: progress earned by training it }, fractional
+    stick: null,                // { tierId, multiplier, litAt, burnsUntil }; callers may add an id
+    today: freshDay(now),
+    settledAt: now,             // progress is credited up to here
+
+    // After the fork. Nothing in Phase 1 changes these.
+    stylesMastered: 0,          // prestige count
+    spentProgress: 0,           // used up by finished styles
+    studentProgress: 0,         // earned by students rather than by training
+    lastSeenAt: now,            // last time the player acted; students stop a while after it
+  };
+}
+
+// Counters carry their day, so they reset by themselves and need no scheduled job.
+function freshDay(now) {
+  return { day: dayIndex(now), sticksLit: 0, blowOutsUsed: 0, blowOutsReceived: 0 };
+}
+const todayOf = (state, now) => (state.today.day === dayIndex(now) ? state.today : freshDay(now));
+
+// ---------------------------------------------------------------------------
+// Days and seasons
+// ---------------------------------------------------------------------------
+
+const RESET_OFFSET = TIMING.DAY_RESET_UTC_HOUR * HOUR;
+
+export function dayIndex(now) {
+  return Math.floor((now - RESET_OFFSET) / DAY);
+}
+
+/** Server timestamp of the latest daily reset. */
+export function dayStart(now) {
+  return dayIndex(now) * DAY + RESET_OFFSET;
+}
+
+/** Server timestamp of the next daily reset. */
+export function nextDayAt(now) {
+  return dayStart(now) + DAY;
+}
+
+/** Japan's season. Only the scenery uses it for now. Japan is UTC+9 all year. */
+export function seasonAt(now) {
+  const month = new Date(now + 9 * HOUR).getUTCMonth(); // 0 = January
+  if (month < 2 || month === 11) return "winter";
+  if (month < 5) return "spring";
+  return month < 8 ? "summer" : "autumn";
+}
+
+// ---------------------------------------------------------------------------
+// Levels, ranks and students
+// ---------------------------------------------------------------------------
+
+const styleCost = (stylesMastered) => 1 + PROGRESSION.STYLE_COST_STEP * stylesMastered;
+
+/** Total progress needed to reach `level` in the style after `stylesMastered` completed ones. */
+export function progressForLevel(level, stylesMastered = 0) {
+  const n = level - 1;
+  return (PROGRESSION.LINEAR * n + PROGRESSION.QUADRATIC * n * n) * styleCost(stylesMastered);
+}
+
+/** Inverse of progressForLevel, capped at MAX_LEVEL. */
+export function levelFromProgress(progress, stylesMastered = 0) {
+  const { LINEAR: a, QUADRATIC: b, MAX_LEVEL } = PROGRESSION;
+  const p = progress / styleCost(stylesMastered);
+  let level = 1 + Math.floor((Math.sqrt(a * a + 4 * b * p) - a) / (2 * b));
+  // Correct for rounding right at a threshold.
+  if (progress >= progressForLevel(level + 1, stylesMastered)) level += 1;
+  else if (progress < progressForLevel(level, stylesMastered)) level -= 1;
+  return Math.max(1, Math.min(MAX_LEVEL, level));
+}
+
+/** Progress in the current style. Every activity counts toward the same level. */
+export function styleProgress(state) {
+  const trained = Object.values(state.progress).reduce((sum, n) => sum + n, 0);
+  return trained + state.studentProgress - state.spentProgress;
+}
+
+export function levelOf(state) {
+  return levelFromProgress(styleProgress(state), state.stylesMastered);
+}
+
+/** True once the player has ever been at least this far. Stays true after prestige. */
+export function hasReached(state, { styles, level }) {
+  return state.stylesMastered > styles
+    || (state.stylesMastered === styles && levelOf(state) >= level);
+}
+
+export function rankOf(state) {
+  return RANKS.filter((rank) => hasReached(state, rank.unlock)).at(-1);
+}
+
+/** Derived from progress, so it needs no storage. Never drops: a finished style's recruits stay. */
+export function studentCount(state) {
+  if (state.stylesMastered === 0) return 0;
+  const perStyle = Math.floor(PROGRESSION.MAX_LEVEL / STUDENTS.LEVELS_PER_RECRUIT);
+  return STUDENTS.FIRST_RECRUITS
+    + (state.stylesMastered - 1) * perStyle
+    + Math.floor(levelOf(state) / STUDENTS.LEVELS_PER_RECRUIT);
+}
+
+// ---------------------------------------------------------------------------
+// Passing time
+// ---------------------------------------------------------------------------
+
+export function isActivity(id) {
+  return typeof id === "string" && Object.hasOwn(ACTIVITIES, id);
+}
+
+export function burnTimeLeft(state, now) {
+  return state.stick ? Math.max(0, state.stick.burnsUntil - now) : 0;
+}
+
+/** Progress per hour from each source, if that source is running. */
+export function hourlyRates(state) {
+  const activity = ACTIVITIES[state.activityId] ?? ACTIVITIES[DEFAULT_ACTIVITY];
+  return {
+    training: state.stick
+      ? PROGRESSION.BASE_PER_HOUR * activity.yieldMultiplier * state.stick.multiplier
+      : 0,
+    students: PROGRESSION.BASE_PER_HOUR * STUDENTS.YIELD_SHARE * studentCount(state),
+  };
+}
+
+/**
+ * The core loop. Credits all progress from settledAt to now, to whichever activity is selected.
+ * The only function that turns time into progress.
+ * Jumps between rate changes (stick ends, students stop, a student joins), so a month away costs
+ * a handful of steps, and one long settle equals many short ones.
+ */
+export function settle(state, now) {
+  if (now <= state.settledAt) return state; // a clock step backwards credits nothing
+  let s = state;
+  while (s.settledAt < now) {
+    const from = s.settledAt;
+    const rates = hourlyRates(s);
+    const studentsStopAt = s.lastSeenAt + STUDENTS.UNATTENDED_MS;
+    const training = burnTimeLeft(s, from) > 0 ? rates.training : 0;
+    const teaching = from < studentsStopAt ? rates.students : 0;
+
+    let until = now;
+    if (training > 0) until = Math.min(until, s.stick.burnsUntil);
+    if (teaching > 0) until = Math.min(until, studentsStopAt);
+    const untilRecruit = nextRecruitProgress(s) - styleProgress(s);
+    if (training + teaching > 0 && untilRecruit < Infinity) {
+      // Stop on the first whole millisecond at or past the recruit, then continue at the new rate.
+      const wait = Math.ceil((untilRecruit * HOUR) / (training + teaching));
+      until = Math.min(until, from + Math.max(1, wait));
+    }
+
+    const hours = (until - from) / HOUR;
+    const trained = (s.progress[s.activityId] ?? 0) + training * hours;
+    s = {
+      ...s,
+      settledAt: until,
+      progress: training > 0 ? { ...s.progress, [s.activityId]: trained } : s.progress,
+      studentProgress: s.studentProgress + teaching * hours,
+    };
+  }
+  return s.stick && s.stick.burnsUntil <= now ? { ...s, stick: null } : s;
+}
+
+// Progress at which the next student joins in this style, or Infinity.
+function nextRecruitProgress(state) {
+  if (state.stylesMastered === 0) return Infinity;
+  const step = STUDENTS.LEVELS_PER_RECRUIT;
+  const level = (Math.floor(levelOf(state) / step) + 1) * step;
+  return level > PROGRESSION.MAX_LEVEL ? Infinity : progressForLevel(level, state.stylesMastered);
+}
+
+/** Call whenever the player opens the game or acts. Banks progress and keeps students going. */
+export function checkIn(state, now) {
+  const s = settle(state, now);
+  return { ...s, lastSeenAt: Math.max(s.lastSeenAt, now) };
+}
+
+// ---------------------------------------------------------------------------
+// Switching activity, online and offline
+// ---------------------------------------------------------------------------
+
+/** Switches activity now. Time already passed is credited to the old activity first. */
+export function setActivity(state, activityId, now) {
+  const s = checkIn(state, now);
+  if (!isActivity(activityId)) return { ok: false, code: "UNKNOWN_ACTIVITY", state: s };
+  return { ok: true, state: { ...s, activityId, activitySince: now } };
+}
+
+/**
+ * Replays switches a page made while offline, then settles to now.
+ * @param switches [{ activityId, agoMs }]. "How long ago" survives a wrong device clock; a
+ *   timestamp would not.
+ *
+ * The page can't gain time here. Each switch lands between settledAt (already credited) and now,
+ * so it only decides which activity the server's own elapsed time is credited to. Switches older
+ * than the current choice are skipped, so the latest choice wins across devices and a repeated
+ * request changes nothing.
+ */
+export function replaySwitches(state, switches, now) {
+  const timeline = switches
+    .map(({ activityId, agoMs }) => ({ activityId, at: Math.min(now, now - agoMs) }))
+    .sort((a, b) => a.at - b.at);
+  let s = state;
+  for (const { activityId, at } of timeline) {
+    if (at <= s.activitySince || !isActivity(activityId)) continue;
+    s = { ...settle(s, at), activityId, activitySince: at };
+  }
+  return checkIn(s, now);
+}
+
+// ---------------------------------------------------------------------------
+// Incense
+// ---------------------------------------------------------------------------
+
+/** Sticks left today. A stick counts on the day it is lit. Unused sticks do not carry over. */
+export function sticksLeft(state, now) {
+  return Math.max(0, INCENSE.STICKS_PER_DAY - todayOf(state, now).sticksLit);
+}
+
+export function unlockedTiers(state) {
+  return INCENSE.TIERS.filter((tier) => hasReached(state, tier.unlock));
+}
+
+/**
+ * Lights a stick. Sticks never queue, or one visit could cover the whole day.
+ * While one is burning, pass { replace: true } to swap it: the old stick's remaining time is
+ * lost and the new one costs a use. Without this, a half-burned stick at bedtime would block
+ * the overnight one, and having it blown out could actually help.
+ * A stick lit before the daily reset keeps burning through it.
+ */
+export function lightStick(state, tierId, now, { replace = false } = {}) {
+  const s = checkIn(state, now);
+  const tier = INCENSE.TIERS.find((t) => t.id === tierId);
+  if (!tier) return { ok: false, code: "UNKNOWN_TIER", state: s };
+  if (!hasReached(s, tier.unlock)) return { ok: false, code: "TIER_LOCKED", state: s };
+  if (burnTimeLeft(s, now) > 0 && !replace) return { ok: false, code: "ALREADY_BURNING", state: s };
+  if (sticksLeft(s, now) === 0) return { ok: false, code: "NO_STICKS_LEFT", state: s };
+
+  const today = todayOf(s, now);
+  const multiplier = today.sticksLit === 0 ? INCENSE.FIRST_STICK_MULTIPLIER : 1;
+  return {
+    ok: true,
+    state: {
+      ...s,
+      stick: { tierId, multiplier, litAt: now, burnsUntil: now + tier.burnMs },
+      today: { ...today, sticksLit: today.sticksLit + 1 },
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Blowing out someone's stick: costs time, never earned progress
+// ---------------------------------------------------------------------------
+
+/** Server timestamp from which a burning stick can be blown out. */
+export function safeUntil(stick) {
+  return stick.litAt + (stick.burnsUntil - stick.litAt) * BLOW_OUT.PROTECTED_SHARE;
+}
+
+export function blowOutsLeft(state, now) {
+  return Math.max(0, BLOW_OUT.USES_PER_DAY - todayOf(state, now).blowOutsUsed);
+}
+
+/** Why this player's stick can't be blown out right now, or null if it can. */
+export function shieldOf(target, now) {
+  if (burnTimeLeft(target, now) === 0) return "NOTHING_BURNING";
+  if (todayOf(target, now).blowOutsReceived >= BLOW_OUT.RECEIVED_PER_DAY) return "TARGET_ALREADY_HIT";
+  if (now < safeUntil(target.stick)) return "STICK_TOO_FRESH";
+  return null;
+}
+
+/**
+ * Attacker blows out the target's stick.
+ *  - The target keeps everything earned up to `now`, and only the remaining burn is lost.
+ *  - The stick stays spent, but the target may light another right away if any are left.
+ *  - A refused attempt does not use up the attacker's daily use.
+ * The caller must pass two different players, each with all earlier events applied.
+ */
+export function blowOut(attacker, target, now) {
+  const a = checkIn(attacker, now);
+  const t = settle(target, now); // not a visit by the target, so lastSeenAt stays
+  const code = blowOutsLeft(a, now) === 0 ? "NO_USES_LEFT" : shieldOf(t, now);
+  if (code) return { ok: false, code, attacker: a, target: t, forfeitedMs: 0 };
+
+  const mine = todayOf(a, now);
+  const theirs = todayOf(t, now);
+  return {
+    ok: true,
+    attacker: { ...a, today: { ...mine, blowOutsUsed: mine.blowOutsUsed + 1 } },
+    target: { ...t, stick: null, today: { ...theirs, blowOutsReceived: theirs.blowOutsReceived + 1 } },
+    forfeitedMs: burnTimeLeft(t, now),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Everything a player may want to see, in one place
+// ---------------------------------------------------------------------------
+
+/**
+ * Whether "While you were away..." should open by itself.
+ * @param recap { since, blowOuts } from the server
+ */
+export function isRecapDue(state, recap, now) {
+  if (recap.blowOuts.length > 0) return true;
+  const started = styleProgress(state) > 0; // someone who has never trained has missed nothing
+  return started && now - recap.since >= TIMING.RECAP_AFTER_MS;
+}
+
+// Where `progress` stands between two levels.
+function levelProgress(progress, stylesMastered = 0) {
+  const level = levelFromProgress(progress, stylesMastered);
+  const start = progressForLevel(level, stylesMastered);
+  const size = progressForLevel(level + 1, stylesMastered) - start;
+  return { level, into: progress - start, size, maxed: level === PROGRESSION.MAX_LEVEL };
+}
+
+/**
+ * Display values, derived from state. The page, the Discord cards and the API all show these,
+ * so they can't disagree.
+ */
+export function describe(state, now) {
+  const s = settle(state, now);
+  const tier = unlockedTiers(s).at(-1);
+  const today = todayOf(s, now);
+  return {
+    ...levelProgress(styleProgress(s), s.stylesMastered),
+    rank: rankOf(s),
+    atFork: canPrestige(s),
+    activityId: s.activityId,
+    activities: Object.keys(ACTIVITIES).map((id) => ({
+      id,
+      progress: s.progress[id] ?? 0,
+      ...levelProgress(s.progress[id] ?? 0),
+    })),
+    perHour: hourlyRates(s).training,
+    stick: s.stick && {
+      ...s.stick,
+      name: INCENSE.TIERS.find((t) => t.id === s.stick.tierId)?.name ?? "Stick",
+      safeUntil: safeUntil(s.stick),
+      doubled: s.stick.multiplier > 1,
+    },
+    sticksLeft: sticksLeft(s, now),
+    nextStick: {
+      tierId: tier.id,
+      name: tier.name,
+      burnMs: tier.burnMs,
+      doubled: today.sticksLit === 0 && INCENSE.FIRST_STICK_MULTIPLIER > 1,
+    },
+    blowOutsLeft: blowOutsLeft(s, now),
+    nextDayAt: nextDayAt(now),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// After the fork
+// ---------------------------------------------------------------------------
+// The tuned math for what follows level 50: only scripts/simulate.js calls it. The Worker won't
+// until Sensei versus Ronin is designed. Players who get there early keep earning, and prestige()
+// carries everything past the threshold forward, so nobody loses anything by waiting.
+
+export function canPrestige(state) {
+  return styleProgress(state) >= progressForLevel(PROGRESSION.MAX_LEVEL, state.stylesMastered);
+}
+
+/**
+ * Completes the style and starts the next one.
+ *  Resets:   level within the style.
+ *  Persists: rank, students, incense tiers, each activity's own progress, the burning stick,
+ *            daily counters, and any progress past the threshold.
+ */
+export function prestige(state, now) {
+  const s = checkIn(state, now);
+  if (!canPrestige(s)) return { ok: false, code: "REQUIREMENT_NOT_MET", state: s };
+  return {
+    ok: true,
+    state: {
+      ...s,
+      spentProgress: s.spentProgress + progressForLevel(PROGRESSION.MAX_LEVEL, s.stylesMastered),
+      stylesMastered: s.stylesMastered + 1,
+    },
+  };
+}

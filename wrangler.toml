@@ -1,0 +1,41 @@
+name = "sensei"
+main = "worker/index.js"
+compatibility_date = "2026-12-15"
+upload_source_maps = true
+
+# The React page. Built by Vite before every `wrangler dev` and `wrangler deploy`.
+[build]
+command = "npm run build"
+watch_dir = ["src", "shared", "public", "worker"]
+
+# The Worker serves the built page from the same address as the API. Only the paths listed here run
+# the Worker; page files are served directly, which is free and unlimited.
+[assets]
+directory = "dist"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*", "/discord/*"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "sensei"
+database_id = "00000000-0000-0000-0000-000000000000" # from `npx wrangler d1 create sensei`
+migrations_dir = "migrations"
+
+# Not secret: these IDs are visible to anyone in your Discord server.
+[vars]
+DISCORD_APPLICATION_ID = "" # Developer Portal > General Information > Application ID
+DISCORD_PUBLIC_KEY = ""     # Developer Portal > General Information > Public Key
+DISCORD_GUILD_ID = ""       # your server: right-click it > Copy Server ID
+OWNER_DISCORD_ID = ""       # you: right-click your name > Copy User ID
+DISCORD_API_URL = "https://discord.com/api/v10"
+
+# Secret: set with `npx wrangler secret put NAME`. Deploying fails if one is missing.
+[secrets]
+required = ["DISCORD_BOT_TOKEN", "KEY_SECRET"]
+
+# Changes on every deploy, which is how an open page knows to reload itself.
+[version_metadata]
+binding = "VERSION"
+
+[observability]
+enabled = true

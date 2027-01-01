@@ -1,0 +1,113 @@
+import { useEffect, useState } from "react";
+import { duration } from "../shared/format.js";
+import { describe, seasonAt, styleProgress } from "../shared/rules.js";
+import { Gate } from "./components/Gate.jsx";
+import { Log } from "./components/Log.jsx";
+import { ConfirmReplace, Recap, Welcome } from "./components/Notes.jsx";
+import { Notice } from "./components/Notice.jsx";
+import { Plates } from "./components/Plates.jsx";
+import { Scrolls } from "./components/Scrolls.jsx";
+import { Incense, Standing } from "./components/Status.jsx";
+import { readKey, storeKey, takeKeyFromUrl } from "./game/storage.js";
+import { useDojo } from "./game/useDojo.js";
+import { Scene } from "./scene/Scene.jsx";
+
+export function App() {
+  const [key, setKey] = useState(readKey);
+
+  // Opening a new link while the page is already open only changes the part after #.
+  useEffect(() => {
+    const onHashChange = () => {
+      takeKeyFromUrl();
+      setKey(readKey());
+    };
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
+  }, []);
+
+  function enter(newKey) {
+    storeKey(newKey);
+    setKey(newKey);
+  }
+  return key ? <Dojo key={key} playerKey={key} onKey={enter} /> : <Gate onKey={enter} />;
+}
+
+function Dojo({ playerKey, onKey }) {
+  const { view, dojo } = useDojo(playerKey);
+  const [welcomed, setWelcomed] = useState(false);
+  const [replacing, setReplacing] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  const summary = view.state && describe(view.state, view.now);
+  const timeLeft = summary?.stick ? duration(summary.stick.burnsUntil - view.now) : null;
+  useEffect(() => { document.title = timeLeft ? `${timeLeft} · Sensei` : "Sensei"; }, [timeLeft]);
+
+  if (view.locked) return <Gate reason={view.locked} onKey={onKey} />;
+  if (!summary) {
+    return (
+      <main className="waiting">
+        {view.online === false ? (
+          <><p>The dojo can&apos;t be reached right now.</p><button type="button" className="primary" onClick={dojo.retry}>Try again</button></>
+        ) : <p>Opening the door...</p>}
+      </main>
+    );
+  }
+
+  /** One server action at a time, so a double tap can't spend two sticks. */
+  async function whileBusy(action) {
+    setBusy(true);
+    try {
+      await action;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const isNew = styleProgress(view.state) === 0 && !summary.stick && view.online;
+  return (
+    <main className="dojo">
+      <Scene activityId={summary.activityId} stick={summary.stick} season={seasonAt(view.now)} now={view.now} />
+      <div className="panel">
+        <Standing name={view.player.name} summary={summary} />
+        <Incense
+          summary={summary} now={view.now} busy={busy}
+          onLight={() => (summary.stick ? setReplacing(true) : whileBusy(dojo.lightIncense()))}
+        />
+        <Scrolls summary={summary} onChoose={dojo.switchActivity} />
+        <Plates
+          me={{ id: view.player.id, name: view.player.name, level: summary.level, rank: summary.rank.name, stick: summary.stick }}
+          players={view.players} blowOutsLeft={summary.blowOutsLeft} now={view.now} busy={busy}
+          onBlowOut={(targetId, message) => whileBusy(dojo.blowOut(targetId, message))}
+        />
+        <Log log={view.log} now={view.now} onOlder={dojo.loadOlderLog} />
+        <Connection view={view} onRetry={dojo.retry} />
+      </div>
+
+      {view.recap && <Recap recap={view.recap} onClose={dojo.dismissRecap} />}
+      {isNew && !welcomed && !view.recap && <Welcome name={view.player.name} onClose={() => setWelcomed(true)} />}
+      {replacing && summary.stick && (
+        <ConfirmReplace
+          stick={summary.stick} sticksLeft={summary.sticksLeft} now={view.now} onClose={() => setReplacing(false)}
+          onConfirm={() => { setReplacing(false); whileBusy(dojo.lightIncense(summary.stick.litAt)); }}
+        />
+      )}
+      {view.notice && <Notice notice={view.notice} onClose={dojo.dismissNotice} />}
+    </main>
+  );
+}
+
+function Connection({ view, onRetry }) {
+  if (view.online === false) {
+    return (
+      <footer className="connection" data-online="false">
+        <p>Offline. You keep training here, and the dojo catches up when you&apos;re back. Lighting incense has to wait.</p>
+        <button type="button" className="quiet" onClick={onRetry}>Try now</button>
+      </footer>
+    );
+  }
+  return (
+    <footer className="connection">
+      <p>{view.syncedAt ? `Saved to the dojo ${duration(Math.max(0, view.now - view.syncedAt))} ago.` : "Connecting..."}</p>
+    </footer>
+  );
+}
