@@ -27,7 +27,7 @@ Student, then Samurai at level 25. At level 50 you choose Sensei or Ronin for go
 | | Sensei | Ronin |
 |---|---|---|
 | What you get | Students, who train for you even while you're away | Bounties, which you take on alone |
-| What builds up | More students as you level | Allies you gain along the way |
+| What builds up | More students as you level | Allies. Mostly characters you meet, plus other players |
 | Your own training | Starts over in a new style | Never stops. You keep your level and keep going |
 | Suits someone who | Checks in once a day | Checks in often |
 | Numbers | Tuned, in `shared/rules.js` | Rough draft, below |
@@ -40,18 +40,25 @@ Something to argue with, not a decision:
 
 - Up to three bounties a day, one at a time, about 4 hours each. They run alongside your training and pay out when you
   come back.
-- After every 12 bounties, someone you helped becomes an ally. Each ally makes bounties pay 25% more.
+- After every 12 bounties, someone you helped becomes an ally. These characters are what adds up over the months.
+- Another player can be your ally too, if you both agree. You can have two at a time.
+- Each ally of either kind makes bounties pay 25% more. That's all they do: you still go on every bounty alone.
 
 With a bounty worth 140 progress to start, a rough 180-day simulation kept a regular Ronin within about a day of a
 regular Sensei the whole way. Someone who plays once a day fell about 20 days behind by the second big milestone, because
 bounties need you to come back.
 
+Two player allies put a Ronin about 3 days ahead after five months, which is fine. Seven would make it about 12, so
+without a limit, whoever has the most friends here would win.
+
 To decide:
 
-1. **Are allies characters you meet, or the other players?** This changes the most.
-2. What are the bounties? Guarding a night market, walking someone home, finding a lost cat?
-3. Can a bounty go wrong?
-4. Should there be long bounties for people who check in once a day?
+1. What are the bounties? Guarding a night market, walking someone home, finding a lost cat?
+2. Who are the characters? Each could have a name, a face and a reason to be grateful.
+3. Should a player ally do something a character can't? One idea is relighting your incense after someone blows it out,
+   which would also be a first kind of helping.
+4. Can a bounty go wrong?
+5. Should there be long bounties for people who check in once a day?
 
 ## Still open
 
