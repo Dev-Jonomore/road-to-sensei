@@ -2,12 +2,13 @@
 import { useState } from "react";
 import { DEFAULT_ACTIVITY, seasonAt } from "../../shared/rules.js";
 import { keyFrom } from "../game/storage.js";
-import { Scene } from "../scene/Scene.jsx";
+import { PixelScene } from "../scene/PixelScene.jsx";
 
 /** @param reason why the last key stopped working, if there was one */
 export function Gate({ reason, onKey }) {
   const [text, setText] = useState("");
   const [problem, setProblem] = useState("");
+  const [season] = useState(() => seasonAt(Date.now()));
 
   function submit(event) {
     event.preventDefault();
@@ -18,7 +19,7 @@ export function Gate({ reason, onKey }) {
 
   return (
     <main className="gate">
-      <Scene activityId={DEFAULT_ACTIVITY} season={seasonAt(Date.now())} />
+      <PixelScene activityId={DEFAULT_ACTIVITY} season={season} />
       <div className="note-body">
         <p className="brand">Road to Sensei</p>
         <h1>The door is closed</h1>

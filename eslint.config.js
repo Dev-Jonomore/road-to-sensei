@@ -7,15 +7,16 @@ export default [
   js.configs.recommended,
   { languageOptions: { ecmaVersion: "latest", sourceType: "module" } },
   {
-    files: ["src/**", "tools/**"],
+    // The extensions matter: without them, ESLint quietly skips every .jsx file.
+    files: ["src/**/*.{js,jsx}", "tools/**/*.{js,jsx}"],
     ...reactHooks.configs.flat.recommended,
     languageOptions: { globals: globals.browser, parserOptions: { ecmaFeatures: { jsx: true } } },
   },
-  { files: ["worker/**"], languageOptions: { globals: globals.serviceworker } },
-  { files: ["scripts/**", "*.config.js"], languageOptions: { globals: globals.node } },
+  { files: ["worker/**/*.js"], languageOptions: { globals: globals.serviceworker } },
+  { files: ["scripts/**/*.js", "*.config.js"], languageOptions: { globals: globals.node } },
   {
     // The rules stay pure, and nothing the browser downloads can reach server code or secrets.
-    files: ["shared/**", "src/**"],
+    files: ["shared/**/*.js", "src/**/*.{js,jsx}"],
     rules: { "no-restricted-imports": ["error", { patterns: ["**/worker/**", "node:*"] }] },
   },
   {
