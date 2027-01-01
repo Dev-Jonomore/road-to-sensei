@@ -31,7 +31,8 @@ room.go("1", "pot-1"); // what a button in a chat would call
 
 - **`set`** changes only what you give it. Whoever is new in `people` comes in from the street (unless he has `at`),
   whoever is missing walks out. A guest leaves by himself after his tea: take him off the list when you hear `left`.
-- **Jobs:** `hands` is steered by you, `serve`, `wash` and `help` (both) work by themselves, `guest` drinks and leaves
+- **Jobs:** `hands` is steered by you. After 20 seconds without a tap he serves and washes by himself, and the next tap
+  takes him back. `serve`, `wash` and `help` (both) always work by themselves, `guest` drinks and leaves
   (`stays: true` keeps him), `soak` goes into the tub.
 - **Looks:** `student`, `grandma`, `kid`, `teal`, `beard`. Only students can carry, soak and doze off.
 - **Spots for `go`:** `pot-1` to `pot-3`, `table-1` to `table-3`, `sink`, `tub`, `street`, and `seat-1-left` and so on
