@@ -10,6 +10,7 @@ import glassUrl from "./glass.png";
 import heroUrl from "./hero.png";
 import lampUrl from "./lamp.png";
 import roomUrl from "./room.png";
+import tuxUrl from "./tux.png";
 import { BELTS } from "./belts.js";
 import { PAPER, brush } from "./scroll.js";
 
@@ -19,6 +20,7 @@ const WINDOW = { x: 44, y: 14, size: 105 };
 const BEACON = { x: 125, y: 40, width: 2, height: 3, off: "#15143f" };
 const HERO = { width: 132, height: 136, middle: 46, floor: 178 };
 const CAT = { width: 36, height: 44, floor: 173 };
+const TUX = { width: 47, height: 25, x: 162, floor: 196 }; // in front of the lamp, and low enough to leave its panes free
 const LAMP = { width: 22, height: 38, floor: 166 };
 const PANES = [[3, 3, 7, 9], [12, 3, 7, 9], [3, 14, 7, 8], [12, 14, 7, 8], [3, 24, 7, 9], [12, 24, 7, 9]]; // in the order they go dark
 
@@ -32,6 +34,9 @@ const CUT = { at: 5 };
 const LOW = { at: 6, waist: 97 };
 // Frames of cat.png.
 const [WATCHES_LAMP, WATCHES_YOU, BLOWS, CURLED_UP] = [0, 1, 2, 3];
+// Frames of tux.png.
+const [JUDGES, SIDE_EYE, SLEEPS, SHOCKED] = [0, 1, 2, 3];
+const GRUDGE_MS = 60000; // how long Tux judges everybody after the lamp was blown out, longer than it takes to read the note about it
 
 const SEASONS = {
   winter: { rain: 0, drift: 42, color: "#eef3ff", fall: 6, sway: 3 },
@@ -63,6 +68,7 @@ export function createStage(canvas, { still = false } = {}) {
   let state = { activityId: "", season: "winter", belt: "white", oil: null };
   let view = { left: 0, top: 0, width: 1, height: 1 };
   let puff = null; // { from, oil } while the cat is blowing the lamp out
+  let grudgeUntil = 0;
   let hero = null; // { belt, lit, dark }
   let scroll = { word: "", ink: null }; // the old word stays up until the new one is brushed
   let stopped = false;
@@ -277,6 +283,21 @@ export function createStage(canvas, { still = false } = {}) {
     return wrap(seconds, 23) > 19.5 ? WATCHES_YOU : WATCHES_LAMP;
   }
 
+  function tuxFrame(seconds, ms) {
+    if (puff) return SHOCKED;
+    if (still || ms < grudgeUntil) return JUDGES;
+    const t = wrap(seconds, 41);
+    if (t < 29) return SLEEPS;
+    return t > 34 && t < 37.5 ? SIDE_EYE : JUDGES;
+  }
+
+  function drawTux(seconds, ms, warmth) {
+    // On a narrow screen he moves over with the lamp, on a low one he moves up.
+    const x = Math.min(TUX.x, view.left + view.width - TUX.width);
+    const y = Math.min(TUX.floor, view.top + view.height - 1) - TUX.height;
+    drawSprite(art.tux, tuxFrame(seconds, ms), TUX, x, y, warmth, 17, breath(seconds + 2, 5));
+  }
+
   // ---- one picture -----------------------------------------------------------
 
   function draw(ms) {
@@ -316,6 +337,7 @@ export function createStage(canvas, { still = false } = {}) {
     drawLamp(lampX, oil, warmth);
     drawSprite(art.cats, catFrame(seconds), CAT, lampX - CAT.width + 3, CAT.floor - CAT.height, warmth, 24, breath(seconds + 1, 4.4));
     drawHero(seconds, warmth);
+    drawTux(seconds, ms, warmth);
   }
 
   function write(word) {
@@ -337,9 +359,9 @@ export function createStage(canvas, { still = false } = {}) {
   }
 
   const observer = new ResizeObserver(fit);
-  Promise.all([roomUrl, glassUrl, lampUrl, heroUrl, catUrl].map(load)).then(([room, glass, lamp, heroSheet, cat]) => {
+  Promise.all([roomUrl, glassUrl, lampUrl, heroUrl, catUrl, tuxUrl].map(load)).then(([room, glass, lamp, heroSheet, cat, tux]) => {
     if (stopped) return;
-    art = { room, glass, lamp, hero: heroSheet, cats: { lit: cat, dark: unlit(cat, true) } };
+    art = { room, glass, lamp, hero: heroSheet, cats: { lit: cat, dark: unlit(cat, true) }, tux: { lit: tux, dark: unlit(tux, true) } };
     observer.observe(canvas.parentElement);
     fit();
     if (!still) frame = requestAnimationFrame(loop);
@@ -348,7 +370,10 @@ export function createStage(canvas, { still = false } = {}) {
   return {
     set(next) {
       // Somebody blew the lamp out while the page was open. In the picture there is only one suspect.
-      if (!still && art && next.blownOut && state.oil !== null) puff = { from: performance.now(), oil: state.oil };
+      if (!still && art && next.blownOut && state.oil !== null) {
+        puff = { from: performance.now(), oil: state.oil };
+        grudgeUntil = puff.from + GRUDGE_MS;
+      }
       if (next.oil !== null) puff = null;
       state = next;
       if (next.word && next.word !== scroll.word) write(next.word);

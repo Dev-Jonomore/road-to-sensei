@@ -78,6 +78,7 @@ Pages that are already open reload themselves within 5 minutes of a deploy.
 ## Joining in
 
 - [docs/DESIGN.md](docs/DESIGN.md): what's decided, what's still open, and the ground rules for text and art
+- [docs/WORLD.md](docs/WORLD.md): the map of the world. It's a sketch, and everyone can change it
 - [CONTRIBUTING.md](CONTRIBUTING.md): how to change the art or the gameplay, with or without writing code
 
 ## Not built yet
