@@ -109,12 +109,13 @@ something happens the whole time. Coming back starts every limit over.
 |---|---|---|
 | Meditation | its time is up | Inner peace and wisdom |
 | Martial Arts | its time is up | Strength and skill, with room for more stats |
-| Tea Ceremony | the clean dishes run out | Coins, and dirty dishes |
-| Washing up | every dish is clean | A few more coins |
+| Your tea shop | your lamp goes out, that's closing time | Coins and a good name |
+| Drinking tea at someone's shop | they close, or you've had enough | Inner peace |
+| The hot tub | the coins you set aside are gone | Inner peace |
 | Shopping | the money you set aside is spent | Random things |
 | Bounties for a Ronin, teaching for a Sensei | never | See "After level 50" |
 
-The first three count the same toward your level. Washing up and shopping bring things instead of progress.
+The first three count the same toward your level. The others bring things instead of progress.
 
 **Draft:**
 
@@ -127,8 +128,8 @@ The first three count the same toward your level. Washing up and shopping bring 
 ### The lamp decides how fast
 
 Before the list, no oil meant no training. Now training goes on in the dark at half speed, and oil is what makes
-coming by worth it. Tea keeps its pace in the dark, but guests pay half. If it only slowed down, blowing out the lamp
-would cost a tea drinker nothing: the same dishes, the same coins, just later.
+coming by worth it. Only the tea shop will be closed without light. If it just slowed down, blowing out the lamp would cost
+a shopkeeper nothing: the same guests, the same coins, just later.
 
 **Draft:** days to level 50, simulated with the play styles and numbers in this repository.
 
@@ -161,13 +162,70 @@ everyone the same number of points, split at random between that activity's two 
 **Draft:** luck alone evens out. After 90 lamps everyone is within a point of 50/50, so nobody turns out different. Giving
 each student a natural lean, anywhere from 30/70 to 70/30, fixes that. You'd find out what yours is by playing.
 
-### Tea, dishes and coins
+### The tea shop
 
-Tea is how you earn a living, and your dishes are the limit. Guests pay, and leave a dirty dish. When every dish is dirty
-nobody else comes, until washing up comes around on your list.
+Everyone has a tea shop of their own, and the others can walk in: to help, to drink, or to make trouble. With the page open
+you can take over your character and pour the tea yourself. In DMs the same is a button for every table, the sink and the
+tub.
 
-**Draft:** a guest every 20 minutes, 2 coins each, and 1 more per dish washed. Washing takes 5 minutes a dish. You start
-with 12 dishes, which is 4 hours of guests. The shop sells more, so you can be away for longer.
+- **Serving and washing** earn coins and a good name with the guests. Every guest needs a clean cup, so somebody has to
+  wash. A friend who comes over does one while you do the other.
+- **You start with one cup.** More cups, better tea and a bigger room are what you save up for.
+- **Three tables, three teas.** Everyone secretly likes some teas more than others. The more you like what you drink, the
+  more inner peace it brings. You only find out by trying, and most people want something else after a while.
+- **Drinking is free.** It's a ceremony, and sometimes it's nice to just sit there.
+- **The hot tub** brings inner peace too. It's free for a while, then it costs coins.
+- **Making trouble:** take a cup, take the water, or put something in the tea that guests won't like.
+- **Close friends can merge their shops.**
+
+**Your lamp is your opening hours.** Lit means open. So there's one timer instead of two, and whoever blows out your lamp
+closes your shop early.
+
+**Draft: what a shop can do.** It's as fast as its slowest part, and you can see which one that is. Guests waiting outside
+need more cups, guests in front of an empty cup need a bigger kettle, and a pile of dirty cups needs a bigger sink.
+
+| | At first | | | Full house |
+|---|---|---|---|---|
+| Tables | 1 | 1 | 2, for 400 coins | 3, for 1,600 more |
+| Cups, each good for 2.5 guests an hour | 1 | 4 | 8 | 12 |
+| Kettle and sink, guests an hour | 5 | 10 | 20 | 30 |
+| Coins a day, with one lamp | 40 | 160 | 400 | 560 |
+
+A guest pays 2 coins, and 3 at the right table. Your student seats them by chance. If you do it yourself everyone sits
+right, which makes up to 29% more. That's worth doing without being a duty.
+
+**Draft: how long it takes,** simulated with one lamp a day for the shop:
+
+| | 4 cups | 8 cups | Full house | Coins a day after that |
+|---|---|---|---|---|
+| Alone | day 3 | day 12 | day 25 | 560 |
+| You seat every guest yourself | day 3 | day 12 | day 22 | 720 |
+| Someone takes a cup every single day | day 3 | day 14 | day 29 | 560 |
+| First you help out in a full house for three days | day 1 | day 8 | day 21 | 560 |
+| Two friends with a merged shop | day 2 | day 4 | day 9 | 840 each |
+| Alone, but open day and night | day 1 | day 4 | day 9 | 1,680 |
+
+**Draft: friends.**
+
+- **Helping out.** Nobody has to run back and forth between the tables and the sink, so there are half again as many
+  guests. That extra half goes to the helper. Having someone over costs you nothing, and someone new earns seven times as
+  much in a full house as in their own shop.
+- **Merging.** One room, one till, and everything you both own goes in. Every lamp counts: if they burn one after the other
+  you're open longer, if they burn at once there's twice as much going on. Together you're half as fast again, and you
+  split it by lamps. So everybody gets 50% more, whoever they're with.
+- Why not just one lamp after the other? A day has only 24 hours. Two people who play a lot would then make half of what
+  they make alone.
+
+**Draft: trouble.** A stolen cup stands in the thief's shop, in your color. You can go and get it, and after a day it comes
+home by itself. It only works on shops with four cups or more, or someone new would lose everything they have.
+
+**Draft: inner peace.** Of the three teas you love one, like one and don't care for one: half again as much, the normal
+amount, or half. So nobody is born lucky. In the tub the first half hour is free. The next hour costs 10 coins, and every
+one after that twice as much, so it ends even for the rich: 30 coins are 2.5 hours, 150 are 4.5. You put the coins on the
+edge when you get in. When they're gone he climbs out, and nobody wakes up broke.
+
+**Open:** does every shop have a tub, or is there one bath house for everyone? And how many can merge? Three would be one
+table each.
 
 ### Shopping
 
@@ -229,8 +287,8 @@ at a time, having more friends doesn't make you stronger.
 
 ### Order
 
-The list and half speed first, since everything else hangs on them. Then panes and the bell. Then shopping, rooms and
-swaps together. Then coming over.
+The list and half speed first, since everything else hangs on them. Then panes and the bell. Then the tea shops, because
+that's where the coins come from. Then shopping, rooms and swaps together.
 
 For whoever builds it: a list is a row of activity switches with their times set ahead. `replaySwitches()` in
 `shared/rules.js` already settles switches at given moments.
