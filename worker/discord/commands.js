@@ -8,7 +8,7 @@ const SERVER_AND_DMS = { integration_types: [0], contexts: [0, 1] };
 const PLAYER_COMMANDS = [
   { name: "play", description: "Get your personal link to the dojo by DM" },
   { name: "newkey", description: "Replace your link. The old one stops working right away" },
-  { name: "status", description: "See your training, your incense and what happened while you were away" },
+  { name: "status", description: "See your training, your lamp and what happened while you were away" },
   {
     name: "train",
     description: "Switch to another activity",
@@ -17,12 +17,12 @@ const PLAYER_COMMANDS = [
       choices: Object.entries(ACTIVITIES).map(([value, { name }]) => ({ name, value })),
     }],
   },
-  { name: "light", description: "Light a stick of incense. You only train while one is burning" },
+  { name: "light", description: "Light your lamp. You only train while it burns" },
   {
     name: "blowout",
-    description: "Blow out someone's incense. They lose time, never progress",
+    description: "Blow out someone's lamp. They lose time, never progress",
     options: [
-      { type: STRING, name: "player", description: "Whose incense", required: true, autocomplete: true },
+      { type: STRING, name: "player", description: "Whose lamp", required: true, autocomplete: true },
       {
         type: STRING, name: "message", description: "Leave them a note",
         max_length: BLOW_OUT.MESSAGE_MAX_LENGTH,
@@ -32,7 +32,7 @@ const PLAYER_COMMANDS = [
   { name: "log", description: "Read the dojo log" },
   {
     name: "alerts",
-    description: "Choose whether you get a DM when someone blows out your incense",
+    description: "Choose whether you get a DM when someone blows out your lamp",
     options: [{ type: BOOLEAN, name: "on", description: "True for DMs, False for none", required: true }],
   },
 ];

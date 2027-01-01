@@ -1,6 +1,6 @@
-// src/components/Status.jsx: who you are, how far along, and the incense.
+// src/components/Status.jsx: who you are, how far along, and your lamp.
 import { amount, duration } from "../../shared/format.js";
-import { INCENSE, nextDayAt } from "../../shared/rules.js";
+import { LAMP, nextDayAt } from "../../shared/rules.js";
 import { clockTime } from "../time.js";
 
 export function Standing({ name, summary: s }) {
@@ -21,43 +21,54 @@ export function Standing({ name, summary: s }) {
   );
 }
 
-export function Incense({ summary: s, now, busy, onLight }) {
-  const { stick, nextStick, sticksLeft } = s;
+export function Lamp({ summary: s, now, busy, onLight }) {
+  const { lamp, nextFlask, flasksLeft } = s;
   return (
-    <section className="incense" aria-label="Incense">
-      {stick ? (
+    <section className="lamp-status" aria-label="Your lamp">
+      {lamp ? (
         <>
-          <p className="timer">{duration(stick.burnsUntil - now)}</p>
+          <p className="timer">{duration(lamp.burnsUntil - now)}</p>
           <p className="detail">
-            left on your incense, until {clockTime(stick.burnsUntil)}. Training at +{amount(s.perHour)} an hour
-            {stick.doubled && ` (×${stick.multiplier}, first stick of the day)`}.
+            of oil left, until {clockTime(lamp.burnsUntil)}. Training at +{amount(s.perHour)} an hour
+            {lamp.doubled && ` (×${lamp.multiplier}, first flask of the day)`}.
           </p>
           <p className="detail">
-            {now < stick.safeUntil
-              ? `Nobody can blow it out before ${clockTime(stick.safeUntil)}.`
-              : "It has burned past the paper band, so it can be blown out."}
+            {now < lamp.safeUntil
+              ? `It burns too strong to blow out until ${clockTime(lamp.safeUntil)}.`
+              : "It's burning low, so someone can blow it out."}
           </p>
         </>
       ) : (
         <>
-          <p className="timer out">No incense is burning</p>
-          <p className="detail">You only train while a stick is burning.</p>
+          <p className="timer out">Your lamp is out</p>
+          <p className="detail">You only train while it&apos;s lit.</p>
         </>
       )}
       <div className="light">
-        <button type="button" className={stick ? "quiet" : "primary"} disabled={busy || sticksLeft === 0} onClick={onLight}>
-          {stick ? "Light a fresh stick" : "Light incense"}
+        <button type="button" className={lamp ? "quiet" : "primary"} disabled={busy || flasksLeft === 0} onClick={onLight}>
+          {lamp ? "Refill your lamp" : "Light your lamp"}
           <small>
-            {sticksLeft === 0
-              ? `New sticks in ${duration(nextDayAt(now) - now)}`
-              : `${nextStick.name}, ${duration(nextStick.burnMs)}${nextStick.doubled ? `, trains ×${INCENSE.FIRST_STICK_MULTIPLIER}` : ""}`}
+            {flasksLeft === 0
+              ? `More oil in ${duration(nextDayAt(now) - now)}`
+              : `${nextFlask.name}, ${duration(nextFlask.burnMs)}${nextFlask.doubled ? `, trains ×${LAMP.FIRST_FLASK_MULTIPLIER}` : ""}`}
           </small>
         </button>
-        <p className="sticks" aria-label={`${sticksLeft} of ${INCENSE.STICKS_PER_DAY} sticks left today`}>
-          {Array.from({ length: INCENSE.STICKS_PER_DAY }, (_, i) => <i key={i} data-used={i >= sticksLeft} />)}
-          <span>{sticksLeft} left today</span>
+        <p className="flasks" aria-label={`${flasksLeft} of ${LAMP.FLASKS_PER_DAY} flasks of oil left today`}>
+          {Array.from({ length: LAMP.FLASKS_PER_DAY }, (_, i) => <Flask key={i} full={i < flasksLeft} />)}
+          <span>{flasksLeft} left today</span>
         </p>
       </div>
     </section>
+  );
+}
+
+/** Drawn on a 9 x 14 grid, to sit with the pixel scene. */
+function Flask({ full }) {
+  return (
+    <svg viewBox="0 0 9 14" width="18" height="28" shapeRendering="crispEdges" aria-hidden="true">
+      <path className="flask-glass" d="M3 1h3v3h1v1h1v8h-7v-8h1v-1h1z" />
+      {full && <path className="flask-oil" d="M2 6h5v6h-5z" />}
+      <path className="flask-cork" d="M3 0h3v2h-3z" />
+    </svg>
   );
 }

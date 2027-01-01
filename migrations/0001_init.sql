@@ -1,5 +1,5 @@
 -- Phase 1 schema. Times are server epoch milliseconds. Discord IDs are TEXT because they are too
--- big for a JavaScript number. Activity, tier and rank ids come from shared/rules.js, so adding
+-- big for a JavaScript number. Activity, oil and rank ids come from shared/rules.js, so adding
 -- one there needs no migration.
 
 CREATE TABLE players (
@@ -35,21 +35,22 @@ CREATE TABLE activity_progress (
   PRIMARY KEY (player_id, activity_id)
 ) STRICT, WITHOUT ROWID;
 
-CREATE TABLE incense_sticks (
+-- One row for each time a player filled and lit their lamp.
+CREATE TABLE lamp_fills (
   player_id    TEXT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
-  lit_at       INTEGER NOT NULL,                  -- with player_id, identifies the stick
-  ends_at      INTEGER NOT NULL,                  -- moves earlier if it is replaced or blown out
-  tier_id      TEXT NOT NULL,
+  lit_at       INTEGER NOT NULL,                  -- with player_id, identifies the fill
+  ends_at      INTEGER NOT NULL,                  -- moves earlier if it is refilled or blown out
+  oil_id       TEXT NOT NULL,
   multiplier   REAL NOT NULL,                     -- fixed when lit, so tuning never rewrites it
-  cut_short    TEXT CHECK (cut_short IN ('replaced', 'blown_out')),
+  cut_short    TEXT CHECK (cut_short IN ('refilled', 'blown_out')),
   blown_out_by TEXT REFERENCES players(id) ON DELETE SET NULL,
   PRIMARY KEY (player_id, lit_at),
-  -- Blowing out a stick that has changed since it was read sets ends_at to 0, which breaks this
+  -- Blowing out a lamp that has changed since it was read sets ends_at to 0, which breaks this
   -- rule and undoes the whole action.
-  CONSTRAINT stale_stick CHECK (ends_at >= lit_at)
+  CONSTRAINT stale_lamp CHECK (ends_at >= lit_at)
 ) STRICT, WITHOUT ROWID;
-CREATE INDEX sticks_by_end ON incense_sticks(player_id, ends_at);
-CREATE INDEX sticks_by_blower ON incense_sticks(blown_out_by, ends_at) WHERE blown_out_by IS NOT NULL;
+CREATE INDEX fills_by_end ON lamp_fills(player_id, ends_at);
+CREATE INDEX fills_by_blower ON lamp_fills(blown_out_by, ends_at) WHERE blown_out_by IS NOT NULL;
 
 CREATE TABLE dojo_log (
   id        INTEGER PRIMARY KEY AUTOINCREMENT,

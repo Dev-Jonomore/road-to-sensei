@@ -2,7 +2,7 @@
 
 You need two people. One can be a second account or a bot player.
 
-Sticks last 8 hours, so skip the waiting. This moves the whole live game 4 hours forward, **for everyone**:
+A flask of oil lasts 8 hours, so skip the waiting. This moves the whole live game 4 hours forward, **for everyone**:
 
 ```bash
 npm run warp -- 4 --remote
@@ -15,17 +15,18 @@ npm run warp -- 4 --remote
 - [ ] `/newkey`: the old link stops working, the new one works, and nobody else is affected
 
 ## Training
-- [ ] Nothing is earned until you light incense. Then the numbers start moving
-- [ ] The first stick of the day trains twice as fast
+- [ ] Nothing is earned until you light your lamp. Then the numbers start moving
+- [ ] The first flask of the day trains twice as fast
 - [ ] Switch between Meditation, Martial Arts and Tea Ceremony. Each keeps its own total
 - [ ] Switch on your phone. Your computer shows it within 5 minutes
 - [ ] Turn on airplane mode, switch activity, then reconnect. The switch counts from when you made it
 - [ ] Close the page, warp 4 hours, open it. "While you were away..." shows the time and what you earned
-- [ ] A fourth stick in one day is refused
+- [ ] The lamp's panes go dark from the top as time passes
+- [ ] A fourth flask in one day is refused
 
-## Blowing out a stick
-- [ ] A fresh stick can't be blown out until the ember passes the paper band
-- [ ] Warp 5 hours, then blow out the other person's stick and leave a note
+## Blowing out a lamp
+- [ ] A lamp can't be blown out until half its panes are dark
+- [ ] Warp 5 hours, then blow out the other person's lamp and leave a note
 - [ ] Their training stops, and everything they had earned is still there
 - [ ] Their recap says who did it, and shows the note
 - [ ] You can't do it twice in a day, and nobody can hit the same person twice in a day
@@ -33,7 +34,7 @@ npm run warp -- 4 --remote
 ## Discord only
 - [ ] In DMs with the bot, do all of it without the page: `/status`, `/train`, `/light`, `/log`, `/blowout`
 - [ ] The buttons under `/status` work too
-- [ ] `/alerts on:True`, then have someone blow out your stick. You get one DM
+- [ ] `/alerts on:True`, then have someone blow out your lamp. You get one DM
 
 ## Bots
 - [ ] `/botkey issue` makes a key that works. Someone who isn't the owner is refused

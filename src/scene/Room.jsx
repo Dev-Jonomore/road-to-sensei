@@ -6,7 +6,7 @@ import { Figure } from "./figures.jsx";
 const WINDOW = { x: 400, y: 226, r: 176 };
 const WALL = `M-200 0H1000V470H-200Z M${WINDOW.x - WINDOW.r} ${WINDOW.y}a${WINDOW.r} ${WINDOW.r} 0 1 0 ${WINDOW.r * 2} 0a${WINDOW.r} ${WINDOW.r} 0 1 0 -${WINDOW.r * 2} 0Z`;
 
-/** @param done share of the current stick that has burned */
+/** @param done share of the lamp's oil that has burned */
 export function Room({ activityId, done }) {
   return (
     <svg className="layer" viewBox={viewBox} preserveAspectRatio="xMidYMax slice" aria-hidden="true">

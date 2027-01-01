@@ -7,10 +7,10 @@ import { Dialog } from "./Dialog.jsx";
 
 function standing(player, shield, now) {
   switch (shield) {
-    case null: return `${duration(player.stick.burnsUntil - now)} left`;
-    case "STICK_TOO_FRESH": return `Safe for ${duration(safeUntil(player.stick) - now)}`;
+    case null: return `${duration(player.lamp.burnsUntil - now)} left`;
+    case "LAMP_TOO_FULL": return `Safe for ${duration(safeUntil(player.lamp) - now)}`;
     case "TARGET_ALREADY_HIT": return "Already hit today";
-    default: return "No incense lit";
+    default: return "Lamp is out";
   }
 }
 
@@ -24,7 +24,7 @@ export function Plates({ me, players, blowOutsLeft, now, busy, onBlowOut }) {
         {everyone.map((player) => {
           const shield = player.isMe ? "ME" : shieldOf(player, now); // rechecked here as time passes
           return (
-            <li key={player.id} className="plate" data-lit={Boolean(player.stick && player.stick.burnsUntil > now)}>
+            <li key={player.id} className="plate" data-lit={Boolean(player.lamp && player.lamp.burnsUntil > now)}>
               <b>{player.name}</b>
               <span>{player.rank}, level {player.level}</span>
               <span className="plate-state">{player.isMe ? "You" : standing(player, shield, now)}</span>
@@ -37,7 +37,7 @@ export function Plates({ me, players, blowOutsLeft, now, busy, onBlowOut }) {
       </ul>
       {players.length === 0 && <p className="hint">Nobody else is here yet. Get your friends to run /play.</p>}
       {blowOutsLeft === 0 && (
-        <p className="hint">You can blow out another stick in {duration(nextDayAt(now) - now)}.</p>
+        <p className="hint">You can blow out another lamp in {duration(nextDayAt(now) - now)}.</p>
       )}
       {target && (
         <BlowOutForm
@@ -52,9 +52,9 @@ export function Plates({ me, players, blowOutsLeft, now, busy, onBlowOut }) {
 function BlowOutForm({ target, now, onClose, onConfirm }) {
   const [message, setMessage] = useState("");
   return (
-    <Dialog title={`Blow out ${target.name}'s incense?`} onClose={onClose}>
+    <Dialog title={`Blow out ${target.name}'s lamp?`} onClose={onClose}>
       <p>
-        They lose the {duration(Math.max(0, target.stick.burnsUntil - now))} left on the stick. Nothing they&apos;ve
+        They lose the {duration(Math.max(0, target.lamp.burnsUntil - now))} of oil left in it. Nothing they&apos;ve
         earned is touched.
       </p>
       <form onSubmit={(event) => { event.preventDefault(); onConfirm(message); }}>

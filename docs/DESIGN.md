@@ -8,17 +8,22 @@ and low-stress: something you check in on, not something you have to keep up wit
 
 ## Ground rules
 
-- **Earned progress is never taken away.** Blowing out someone's incense costs them time, nothing else.
+- **Earned progress is never taken away.** Blowing out someone's lamp costs them time, nothing else.
 - **Everyone plays by the same rules**, bots included.
 - **Anything you can do on the page, you can do in DMs.**
 - **Cultural, never religious.** Temples are fine as scenery. No worship, offerings, deities or spirits. Meditating is
-  fine, cross-legged or kneeling, and incense is only a clock.
+  fine in any pose. No incense: sticks of it in a Japanese room look like an offering, so the game runs on midnight oil.
 
 ## The look
 
-A quiet dojo above a neon city: warm lantern light inside, cold neon outside. The weather through the round window follows
-Japan's seasons. Things on the page are things in the room. Activities are hanging scrolls, players are the wooden name
-plates a dojo hangs on its wall, and the timer is a real stick of incense burning down.
+Pixel art. A quiet dojo above a neon city: warm lamplight inside, cold neon outside. The weather through the round window
+follows Japan's seasons. Things on the page are things in the room: activities are hanging scrolls, and players are the
+wooden name plates a dojo hangs on its wall.
+
+**The lamp is the timer.** Its six panes go dark one by one as the midnight oil runs down, and its light shrinks with them.
+Once half are dark it's burning low enough to blow out. When someone does, the picture blames the cat.
+
+The student's belt changes color with their level, from white to black.
 
 ## The path
 
@@ -55,7 +60,7 @@ To decide:
 
 1. What are the bounties? Guarding a night market, walking someone home, finding a lost cat?
 2. Who are the characters? Each could have a name, a face and a reason to be grateful.
-3. Should a player ally do something a character can't? One idea is relighting your incense after someone blows it out,
+3. Should a player ally do something a character can't? One idea is relighting your lamp after someone blows it out,
    which would also be a first kind of helping.
 4. Can a bounty go wrong?
 5. Should there be long bounties for people who check in once a day?
@@ -66,7 +71,8 @@ To decide:
 
 - What changes after becoming a Sensei? The second style takes about as long as the first and feels the same. New
   activities, or choosing what each student trains, would help.
-- Any ranks between Samurai and the split? It's about three weeks with nothing new.
+- Should the belts be official? They already mark eight steps on the way to level 50, but only in the picture. Showing them
+  by name would fill the three weeks between Samurai and the split.
 
 **Before trading**
 

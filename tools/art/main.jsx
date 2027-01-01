@@ -2,7 +2,7 @@
 // Open it with `npm run art`. It's only for working on the art: the build leaves it out.
 import { useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { ACTIVITIES, HOUR, INCENSE, safeUntil } from "../../shared/rules.js";
+import { ACTIVITIES, HOUR, LAMP } from "../../shared/rules.js";
 import { VIEW, viewBox } from "../../src/scene/canvas.js";
 import { BELTS } from "../../src/scene/pixel/belts.js";
 import { PixelScene } from "../../src/scene/PixelScene.jsx";
@@ -23,19 +23,19 @@ const SCREENS = [
 function ArtDesk() {
   const [activityId, setActivityId] = useState(Object.keys(ACTIVITIES)[0]);
   const [season, setSeason] = useState("winter");
-  const [left, setLeft] = useState(60); // percent of the stick still to burn; 0 is unlit
+  const [left, setLeft] = useState(60); // percent of the oil that's left; 0 is out
   const [belt, setBelt] = useState("white");
   const [drawn, setDrawn] = useState(false); // the earlier scene, drawn as SVG; guides and Save as SVG are for that one
   const [guides, setGuides] = useState(false);
   const first = useRef(null);
 
-  const stick = { litAt: 0, burnsUntil: INCENSE.TIERS[0].burnMs };
+  const lamp = { litAt: 0, burnsUntil: LAMP.OILS[0].burnMs };
   const View = drawn ? Scene : PixelScene;
   const scene = {
     season,
     belt,
-    stick: left > 0 ? { ...stick, safeUntil: safeUntil(stick) } : null,
-    now: stick.burnsUntil * (1 - left / 100),
+    lamp: left > 0 ? lamp : null,
+    now: lamp.burnsUntil * (1 - left / 100),
   };
 
   return (
@@ -47,7 +47,7 @@ function ArtDesk() {
         <Choice label="Activity" value={activityId} onChange={setActivityId} options={Object.keys(ACTIVITIES)} />
         <Choice label="Season" value={season} onChange={setSeason} options={SEASONS} />
         <label>
-          {left > 0 ? `Incense: ${((left / 100) * (stick.burnsUntil / HOUR)).toFixed(1)}h left` : "Incense: not lit"}
+          {left > 0 ? `Lamp: ${((left / 100) * (lamp.burnsUntil / HOUR)).toFixed(1)}h of oil left` : "Lamp: out"}
           <input type="range" min="0" max="100" value={left} onChange={(event) => setLeft(Number(event.target.value))} />
         </label>
         <Choice label="Belt" value={belt} onChange={setBelt} options={Object.keys(BELTS)} />

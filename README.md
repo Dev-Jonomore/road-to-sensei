@@ -1,7 +1,7 @@
 # Road to Sensei
 
-A cozy, lofi idle game for a Discord server. Everyone trains in the same dojo, above a neon city. Light a stick of
-incense, pick something to train, and come back before it goes out. Or before a friend blows it out.
+A cozy, lofi idle game for a Discord server. Everyone trains in the same dojo, above a neon city. Light your lamp, pick
+something to train, and come back before the midnight oil runs out. Or before a friend blows it out.
 
 ![The dojo on a computer](docs/screenshot.jpg)
 
@@ -59,7 +59,7 @@ Three ideas hold it together:
 - **The server's clock is the only real one.** The page trains by itself, offline too, but it only tells the server
   "I switched to tea 3 minutes ago". The server works out what was earned from its own times.
 - **Anything that touches another player happens only on the server**, in one database transaction. If two people blow
-  out the same stick at once, exactly one of them did it.
+  out the same lamp at once, exactly one of them did it.
 - **The page and the bot call the same functions** in `worker/game.js`, so they can't behave differently.
 
 ## Changing the game

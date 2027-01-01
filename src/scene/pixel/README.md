@@ -1,7 +1,8 @@
 # The pixel scene
 
-`stage.js` draws it, `belts.js` has the belt colors, and the PNGs are the art. One pixel in a PNG is one pixel of the
-picture, and the browser enlarges the finished picture by a whole number, so everything stays sharp at any size.
+`stage.js` draws it, `belts.js` has the belt colors (who wears which is in `shared/rules.js`), and the PNGs are the art.
+One pixel in a PNG is one pixel of the picture, and the browser enlarges the finished picture by a whole number, so
+everything stays sharp at any size.
 See it in every state with `npm run art`.
 
 | File | What's in it |

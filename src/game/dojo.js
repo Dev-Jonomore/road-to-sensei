@@ -229,8 +229,8 @@ export function createDojo(key) {
       persist();
       sync({ seen: !view.recap });
     },
-    /** @param replace litAt of the stick to put out first, if one is burning */
-    lightIncense: (replace = null) => act("/api/incense", { replace }),
+    /** @param refill litAt of the lamp as it is now, to refill it while it's still burning */
+    lightLamp: (refill = null) => act("/api/lamp", { refill }),
     blowOut: (targetId, message) => act("/api/blow-out", { targetId, message }),
     async loadOlderLog() {
       const older = await attempt(() => request(key, "GET", `/api/log?before=${view.log.nextBefore}`));
@@ -251,13 +251,14 @@ export function createDojo(key) {
 function restore(key, clock) {
   try {
     const save = readSave(key);
-    if (!save) return null;
+    if (!Number.isFinite(save.clock.serverTime) || !Number.isFinite(save.clock.deviceTime)) return null;
     clock.resume(save.clock);
+    const switches = save.switches.filter(({ activityId, at }) => rules.isActivity(activityId) && Number.isFinite(at));
     // Numbers saved under older rules may not fit the new ones. The server has the real ones.
-    if (save.rulesVersion !== rules.RULES_VERSION) return { ...save, state: null };
+    if (save.rulesVersion !== rules.RULES_VERSION) return { ...save, switches, state: null };
     rules.describe(save.state, clock.now());
-    return save;
+    return { ...save, switches };
   } catch {
-    return null; // damaged, or edited by hand
+    return null; // no save yet, or one that's damaged or edited by hand
   }
 }

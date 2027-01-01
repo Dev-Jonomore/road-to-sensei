@@ -5,15 +5,15 @@ import { prefersStillness } from "./canvas.js";
 import { createStage } from "./pixel/stage.js";
 
 /**
- * @param stick from rules.describe(), or null when nothing is burning
- * @param belt  a name from pixel/belts.js
+ * @param lamp from rules.describe(), or null when it's out
+ * @param belt an id from BELTS in shared/rules.js
  */
-export function PixelScene({ activityId, stick = null, season, now = 0, belt = "white" }) {
+export function PixelScene({ activityId, lamp = null, season, now = 0, belt = "white" }) {
   const canvasRef = useRef(null);
   const stageRef = useRef(null);
   const endsRef = useRef(0);
-  const ends = stick?.burnsUntil ?? 0;
-  const left = stick ? (ends - now) / (ends - stick.litAt) : 0;
+  const ends = lamp?.burnsUntil ?? 0;
+  const left = lamp ? (ends - now) / (ends - lamp.litAt) : 0;
   const oil = left > 0 ? Math.min(1, left) : null;
 
   useEffect(() => {

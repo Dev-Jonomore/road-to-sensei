@@ -40,14 +40,14 @@ export function parsePlayerId(value) {
   return value;
 }
 
-/** litAt of the stick the player means to replace, or null. */
-export function parseStickId(value) {
+/** litAt of the lit lamp the player means to refill, or null. */
+export function parseLampId(value) {
   if (value === undefined || value === null) return null;
-  if (!Number.isSafeInteger(value)) throw badRequest("replace must be the litAt of your current stick.");
+  if (!Number.isSafeInteger(value)) throw badRequest("refill must be the litAt of your lamp as it is now.");
   return value;
 }
 
-/** A one-line note left with a blown-out stick. */
+/** A one-line note left with a blown-out lamp. */
 export function parseMessage(value) {
   if (value === undefined || value === null) return "";
   if (typeof value !== "string") throw badRequest("message must be text.");

@@ -15,7 +15,7 @@ export async function sendLink(env, userId, link, intro) {
 }
 
 /**
- * Tells a player their incense was blown out, if they asked for that with /alerts.
+ * Tells a player their lamp was blown out, if they asked for that with /alerts.
  * @param target their row from the players table
  */
 export async function alertBlownOut(env, target, blowerName, hit) {

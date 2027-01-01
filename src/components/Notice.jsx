@@ -4,7 +4,7 @@ import { Hit } from "./Notes.jsx";
 
 const SHOW_MS = 9000;
 
-/** A short message at the bottom of the page. A blown-out stick stays until it's dismissed. */
+/** A short message at the bottom of the page. A blown-out lamp stays until it's dismissed. */
 export function Notice({ notice, onClose }) {
   const stays = Boolean(notice.hit);
   useEffect(() => {

@@ -4,7 +4,7 @@ import { GameError, badRequest } from "./errors.js";
 import * as game from "./game.js";
 import { authenticate } from "./keys.js";
 import {
-  parseBoolean, parseMessage, parsePlayerId, parseReportedProgress, parseStickId, parseSwitches,
+  parseBoolean, parseLampId, parseMessage, parsePlayerId, parseReportedProgress, parseSwitches,
 } from "./validate.js";
 
 const MAX_BODY_LENGTH = 16_384;
@@ -20,8 +20,8 @@ const ROUTES = {
   "POST /api/activity": ({ env, playerId, body }) => game.switchActivity(env, playerId, body.activityId, {
     seen: parseBoolean(body.seen, "seen"),
   }),
-  "POST /api/incense": ({ env, playerId, body }) => game.lightIncense(env, playerId, {
-    replace: parseStickId(body.replace),
+  "POST /api/lamp": ({ env, playerId, body }) => game.lightLamp(env, playerId, {
+    refill: parseLampId(body.refill),
     seen: parseBoolean(body.seen, "seen"),
   }),
   "POST /api/blow-out": ({ env, ctx, playerId, body }) =>
@@ -54,10 +54,10 @@ export async function handleApi(request, env, ctx) {
 }
 
 function describeRules() {
-  const { RULES_VERSION, TIMING, SYNC, INCENSE, BLOW_OUT, PROGRESSION, RANKS, ACTIVITIES } = rules;
+  const { RULES_VERSION, TIMING, SYNC, LAMP, BLOW_OUT, PROGRESSION, RANKS, BELTS, ACTIVITIES } = rules;
   return {
-    rulesVersion: RULES_VERSION, serverTime: Date.now(), activities: ACTIVITIES, ranks: RANKS,
-    incense: INCENSE, blowOut: BLOW_OUT, progression: PROGRESSION, timing: TIMING, sync: SYNC,
+    rulesVersion: RULES_VERSION, serverTime: Date.now(), activities: ACTIVITIES, ranks: RANKS, belts: BELTS,
+    lamp: LAMP, blowOut: BLOW_OUT, progression: PROGRESSION, timing: TIMING, sync: SYNC,
   };
 }
 

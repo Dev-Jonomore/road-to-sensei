@@ -42,30 +42,30 @@ export async function switchActivity(env, playerId, activityId, { seen = false }
 }
 
 /**
- * Lights the best stick the player has unlocked.
- * @param options.replace litAt of the stick to swap out. Naming it means a repeated request can't
- *   burn through a second stick.
+ * Fills the lamp with the best oil the player has unlocked, and lights it.
+ * @param options.refill litAt of the lamp as it is now, to refill it while it's still burning.
+ *   Naming it means a repeated request can't use up a second flask.
  */
-export async function lightIncense(env, playerId, { replace = null, seen = false } = {}) {
+export async function lightLamp(env, playerId, { refill = null, seen = false } = {}) {
   return update(env, playerId, (player, now) => {
     const current = rules.settle(player.state, now);
-    if (replace !== null && current.stick?.litAt !== replace) throw refusal("STICK_CHANGED", now);
-    const tierId = rules.unlockedTiers(current).at(-1).id;
-    const result = rules.lightStick(current, tierId, now, { replace: replace !== null });
-    if (!result.ok) throw refusal(result.code, now, current.stick);
+    if (refill !== null && current.lamp?.litAt !== refill) throw refusal("LAMP_CHANGED", now);
+    const oilId = rules.unlockedOils(current).at(-1).id;
+    const result = rules.lightLamp(current, oilId, now, { refill: refill !== null });
+    if (!result.ok) throw refusal(result.code, now, current.lamp);
     return { state: result.state, seen };
   });
 }
 
-/** Blows out someone's stick. Both players are checked and saved in one transaction. */
+/** Blows out someone's lamp. Both players are checked and saved in one transaction. */
 export async function blowOut(env, ctx, playerId, targetId, { message = "", seen = false } = {}) {
-  if (targetId === playerId) throw badRequest("That's your own incense.");
+  if (targetId === playerId) throw badRequest("That's your own lamp.");
   let target;
   const result = await update(env, playerId, async (player, now) => {
     target = await loadPlayer(env.DB, targetId, now);
     if (!target) throw unknownPlayer();
     const outcome = rules.blowOut(player.state, target.state, now);
-    if (!outcome.ok) throw refusal(outcome.code, now, outcome.target.stick);
+    if (!outcome.ok) throw refusal(outcome.code, now, outcome.target.lamp);
     const hit = {
       targetId,
       targetName: target.row.name,
@@ -77,7 +77,7 @@ export async function blowOut(env, ctx, playerId, targetId, { message = "", seen
       state: outcome.attacker,
       seen,
       also: [
-        blowOutStatement(env.DB, { targetId, stick: target.state.stick, blowerId: playerId, now }),
+        blowOutStatement(env.DB, { targetId, lamp: target.state.lamp, blowerId: playerId, now }),
         logStatement(env.DB, {
           at: now, kind: "blew_out", actorId: playerId, targetId,
           detail: { forfeitedMs: hit.forfeitedMs, activityId: hit.activityId, message },
@@ -106,10 +106,10 @@ export async function listPlayers(env, viewerId) {
         rank: rules.rankOf(s).name,
         activityId: s.activityId,
         // The two parts of state that rules.shieldOf() reads, so the page can keep it current.
-        stick: s.stick,
+        lamp: s.lamp,
         today: { day: s.today.day, blowOutsReceived: s.today.blowOutsReceived },
         shield: rules.shieldOf(s, now),
-        safeUntil: s.stick && rules.safeUntil(s.stick),
+        safeUntil: s.lamp && rules.safeUntil(s.lamp),
       };
     }).sort((a, b) => b.level - a.level),
   };

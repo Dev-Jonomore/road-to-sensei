@@ -100,17 +100,17 @@ async function train(c, activityId) {
   return card(c, snapshot, `Now ${ACTIVITIES[activityId].doing}.`);
 }
 
-/** @param stickId which burning stick to replace, from the confirm button */
-async function light(c, stickId) {
+/** @param lampId litAt of the lamp to refill while it's burning, from the confirm button */
+async function light(c, lampId) {
   try {
-    const snapshot = await game.lightIncense(c.env, c.userId, { replace: stickId ? Number(stickId) : null, seen: true });
-    const { name, burnsUntil } = snapshot.summary.stick;
-    return card(c, snapshot, `🕯️ ${name} lit. It burns until ${render.at(burnsUntil, "t")}.`);
+    const snapshot = await game.lightLamp(c.env, c.userId, { refill: lampId ? Number(lampId) : null, seen: true });
+    const { name, burnsUntil } = snapshot.summary.lamp;
+    return card(c, snapshot, `🏮 Your lamp is lit. This flask of ${name.toLowerCase()} lasts until ${render.at(burnsUntil, "t")}.`);
   } catch (error) {
     if (error.code !== "ALREADY_BURNING") throw error;
     const snapshot = await game.getState(c.env, c.userId);
-    if (snapshot.summary.sticksLeft === 0) throw error;
-    return show(c, render.confirmReplace(snapshot));
+    if (snapshot.summary.flasksLeft === 0) throw error;
+    return show(c, render.confirmRefill(snapshot));
   }
 }
 
@@ -145,7 +145,7 @@ async function blowout(c, { player, message }) {
 async function resolvePlayer(c, value) {
   const { players } = await game.listPlayers(c.env, c.userId);
   const matches = players.filter((p) => p.id === value || p.name.toLowerCase() === value.trim().toLowerCase());
-  if (value === c.userId) throw badRequest("That's your own incense.");
+  if (value === c.userId) throw badRequest("That's your own lamp.");
   if (matches.length === 0) throw badRequest("Nobody by that name is in the dojo. Pick someone from the list.");
   if (matches.length > 1) throw badRequest("More than one person has that name. Pick one from the list.");
   return matches[0];
@@ -159,8 +159,8 @@ async function suggestPlayers(c, options) {
 async function alerts(c, { on }) {
   await setAlerts(c.env.DB, c.userId, on);
   return show(c, render.textMessage(on
-    ? "I'll DM you when someone blows out your incense."
-    : "No more DMs about your incense. You'll still see it when you come back."));
+    ? "I'll DM you when someone blows out your lamp."
+    : "No more DMs about your lamp. You'll still see it when you come back."));
 }
 
 // ---------- Replies ----------

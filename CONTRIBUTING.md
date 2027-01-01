@@ -11,7 +11,7 @@ What the game is, what's decided and what's still open is in [docs/DESIGN.md](do
 npm run art
 ```
 
-That opens the art desk: every scene at phone, computer and wide sizes, with any season and any amount of incense left. It
+That opens the art desk: every scene at phone, computer and wide sizes, with any season, belt and amount of oil left. It
 changes as soon as you save a file.
 
 | To change | Edit |
@@ -26,8 +26,8 @@ changes as soon as you save a file.
 | Pictures on the Discord cards | `public/art/`, JPG, 1200 × 672 |
 | The app icon | `public/icon.svg`, plus `icon-180.png` and `icon-512.png` |
 
-**Rather use your own program?** Press **Save as SVG** in the art desk. You get the whole scene as one file that Figma,
-Illustrator or Inkscape can edit. Turn on **Show guides** first to see the part phones show, where the floor starts and
+**Rather use your own program?** For pixels, open the PNGs in `src/scene/pixel/`. For vector art, tick **Drawn version** in
+the art desk and press **Save as SVG**. You get that whole scene as one file that Figma, Illustrator or Inkscape can edit. Turn on **Show guides** first to see the part phones show, where the floor starts and
 where people stand. Send back an SVG or a PNG, and it gets wired in for you. You don't have to write code.
 
 Moving parts need their own shape or layer, such as a sword arm or a ladle.

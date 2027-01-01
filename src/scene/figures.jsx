@@ -79,7 +79,7 @@ function Swordsman() {
 
 const JARS = [462, 503, 544, 585];
 
-/** @param done share of the stick burned. Jars fill as it burns. */
+/** @param done share of the lamp's oil that has burned. Jars fill as it burns. */
 function TeaMaker({ done }) {
   const filled = Math.floor(done * (JARS.length + 0.999));
   return (
@@ -125,7 +125,7 @@ function Jar({ x, full }) {
 
 const FIGURES = { meditation: Kneeling, martial_arts: Swordsman, tea_ceremony: TeaMaker };
 
-/** @param done share of the current stick that has burned */
+/** @param done share of the lamp's oil that has burned */
 export function Figure({ activityId, done }) {
   const Chosen = FIGURES[activityId] ?? Kneeling;
   return <Chosen done={done} />;

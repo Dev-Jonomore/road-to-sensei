@@ -1,6 +1,6 @@
 // worker/discord/render.js: turns game data into Discord messages.
 import * as rules from "../../shared/rules.js";
-import { activityName, amount, duration, logSentence, stickCost } from "../../shared/format.js";
+import { activityName, amount, duration, logSentence, flaskCost } from "../../shared/format.js";
 import { GameError } from "../errors.js";
 
 const ROW = 1, BUTTON = 2, SELECT = 3, TEXT_INPUT = 4, LABEL = 18; // component types
@@ -26,6 +26,12 @@ function bar(share, width = 12) {
   return "▰".repeat(full) + "▱".repeat(width - full);
 }
 
+/** The oil that's left, as the six panes of the lamp in the picture. */
+function panes(share) {
+  const lit = Math.max(0, Math.min(6, Math.ceil(share * 6)));
+  return "🟧".repeat(lit) + "⬛".repeat(6 - lit);
+}
+
 const button = (custom_id, label, { style = SECONDARY, emoji, disabled = false } = {}) =>
   ({ type: BUTTON, style, custom_id, label, disabled, ...(emoji && { emoji: { name: emoji } }) });
 const row = (...components) => ({ type: ROW, components });
@@ -47,9 +53,9 @@ export function statusCard(snapshot, origin, headline = "") {
         {
           name: "Training",
           value: `${activity.emoji} **${activity.name}**, ${activity.doing}\n`
-            + (s.perHour > 0 ? `+${amount(s.perHour)} an hour` : "Paused. You only train while incense burns."),
+            + (s.perHour > 0 ? `+${amount(s.perHour)} an hour` : "Paused. You only train while your lamp is lit."),
         },
-        { name: "Incense", value: incenseText(s, now) },
+        { name: "Lamp", value: lampText(s, now) },
         {
           name: "Progress",
           value: s.activities.map((a) =>
@@ -66,10 +72,10 @@ export function statusCard(snapshot, origin, headline = "") {
           disabled: id === s.activityId,
         })))),
       row(
-        button("light", s.stick ? "Light a fresh stick" : "Light incense", {
-          emoji: "🕯️", style: s.stick ? SECONDARY : PRIMARY, disabled: s.sticksLeft === 0,
+        button("light", s.lamp ? "Refill your lamp" : "Light your lamp", {
+          emoji: "🏮", style: s.lamp ? SECONDARY : PRIMARY, disabled: s.flasksLeft === 0,
         }),
-        button("targets", "Blow out a stick", { emoji: "💨", disabled: s.blowOutsLeft === 0 }),
+        button("targets", "Blow out a lamp", { emoji: "💨", disabled: s.blowOutsLeft === 0 }),
         button("log", "Dojo log", { emoji: "📜" }),
         button("status", "Refresh", { emoji: "🔄" }),
       ),
@@ -85,14 +91,14 @@ function levelText(s) {
   return `${bar(s.into / s.size)}  ${amount(s.into)} / ${amount(s.size)} to level ${s.level + 1}`;
 }
 
-function incenseText(s, now) {
-  const left = `${s.sticksLeft} of ${rules.INCENSE.STICKS_PER_DAY} sticks left today. New day ${at(s.nextDayAt)}.`;
-  if (!s.stick) return `Not lit.\n${left}`;
-  const { litAt, burnsUntil, safeUntil, multiplier, doubled } = s.stick;
+function lampText(s, now) {
+  const left = `${s.flasksLeft} of ${rules.LAMP.FLASKS_PER_DAY} flasks of oil left today. More ${at(s.nextDayAt)}.`;
+  if (!s.lamp) return `Out.\n${left}`;
+  const { litAt, burnsUntil, safeUntil, multiplier, doubled } = s.lamp;
   return [
-    `${bar((burnsUntil - now) / (burnsUntil - litAt))}  ${duration(burnsUntil - now)} left, until ${at(burnsUntil, "t")}`,
-    now < safeUntil ? `Nobody can blow it out before ${at(safeUntil, "t")}.` : "It can be blown out now.",
-    doubled && `First stick of the day: training counts ×${multiplier}.`,
+    `${panes((burnsUntil - now) / (burnsUntil - litAt))}  ${duration(burnsUntil - now)} of oil left, until ${at(burnsUntil, "t")}`,
+    now < safeUntil ? `It burns too strong to blow out until ${at(safeUntil, "t")}.` : "It's burning low, so it can be blown out.",
+    doubled && `First flask of the day: training counts ×${multiplier}.`,
     left,
   ].filter(Boolean).join("\n");
 }
@@ -103,35 +109,35 @@ function recapText({ state, recap, serverTime }) {
   return [
     `**While you were away** (${duration(serverTime - recap.since)})`,
     ...earned.map(([id, n]) => `${rules.ACTIVITIES[id]?.emoji ?? "•"} ${activityName(id)} +${amount(n)}`),
-    earned.length === 0 && "No incense was burning, so no training happened.",
+    earned.length === 0 && "Your lamp was out, so no training happened.",
     ...recap.blowOuts.map((hit) =>
-      `💨 **${plain(hit.by.name)}** blew out your incense with ${duration(hit.forfeitedMs)} left.${quote(hit.message)}`),
+      `💨 **${plain(hit.by.name)}** blew out your lamp with ${duration(hit.forfeitedMs)} of oil left.${quote(hit.message)}`),
   ].filter(Boolean).join("\n");
 }
 
-/** Asks before putting out a stick that still has time on it. */
-export function confirmReplace({ summary: s, serverTime: now }) {
+/** Asks before refilling a lamp that still has oil in it. */
+export function confirmRefill({ summary: s, serverTime: now }) {
   return message({
-    content: `Your stick still has ${duration(s.stick.burnsUntil - now)} left. Lighting a new one puts it out `
-      + `and ${stickCost(s.sticksLeft)}.`,
+    content: `Your lamp still has ${duration(s.lamp.burnsUntil - now)} of oil, and it only holds one flask. Refilling `
+      + `now wastes what's left and ${flaskCost(s.flasksLeft)}.`,
     components: [row(
-      button(`light:${s.stick.litAt}`, "Light a new one", { emoji: "🕯️", style: DANGER }),
+      button(`light:${s.lamp.litAt}`, "Refill it", { emoji: "🏮", style: DANGER }),
       button("status", "Keep it burning"),
     )],
   });
 }
 
 // ---------------------------------------------------------------------------
-// Blowing out someone's stick
+// Blowing out someone's lamp
 // ---------------------------------------------------------------------------
 
 /** Who can be blown out, and why the rest can't. @param when formats a timestamp */
 function targetStatus(player, when) {
   switch (player.shield) {
     case null: return "can be blown out";
-    case "STICK_TOO_FRESH": return `safe ${when(player.safeUntil)}`;
+    case "LAMP_TOO_FULL": return `safe ${when(player.safeUntil)}`;
     case "TARGET_ALREADY_HIT": return "already blown out today";
-    default: return "no incense lit";
+    default: return "lamp is out";
   }
 }
 
@@ -141,9 +147,9 @@ export function targetsCard({ players }) {
     .map((p) => `**${plain(p.name)}**, level ${p.level}: ${targetStatus(p, (ms) => `until ${at(ms, "t")}`)}`);
   return message({
     embeds: [{
-      title: "Whose incense?",
+      title: "Whose lamp?",
       description: list.join("\n") || "You're the only one here so far.",
-      footer: { text: "They lose the time left on the stick. Nothing they've earned is touched." },
+      footer: { text: "They lose the oil that's left in it. Nothing they've earned is touched." },
     }],
     components: [
       ...(open.length > 0 ? [row({
@@ -160,7 +166,7 @@ export function targetsCard({ players }) {
 /** A last step before the deed, with room for a note. */
 export const noteModal = (target) => ({
   custom_id: `blowout:${target.id}`,
-  title: clip(`Blow out ${target.name}'s incense`, 45),
+  title: clip(`Blow out ${target.name}'s lamp`, 45),
   components: [{
     type: LABEL,
     label: "Leave a note (optional)",
@@ -181,23 +187,23 @@ export const playerChoices = ({ players, serverTime }, typed) => players
   }));
 
 const hitText = (blowerName, hit) =>
-  `💨 **${plain(blowerName)}** blew out **${plain(hit.targetName)}**'s incense with ${duration(hit.forfeitedMs)} left.`
+  `💨 **${plain(blowerName)}** blew out **${plain(hit.targetName)}**'s lamp with ${duration(hit.forfeitedMs)} of oil left.`
   + quote(hit.message);
 
 /** For the channel it happened in. */
 export const blowOutNews = (snapshot) => message({ content: hitText(snapshot.player.name, snapshot.hit) });
 export const blowOutHeadline = (snapshot) => hitText(snapshot.player.name, snapshot.hit);
 
-/** DM to the player whose stick it was. */
+/** DM to the player whose lamp it was. */
 export const blownOutAlert = (blowerName, hit) => message({
   embeds: [{
-    title: "Your incense was blown out",
+    title: "Your lamp was blown out",
     color: colorOf(hit.activityId),
-    description: `**${plain(blowerName)}** did it, with ${duration(hit.forfeitedMs)} left.${quote(hit.message)}\n\n`
+    description: `**${plain(blowerName)}** did it, with ${duration(hit.forfeitedMs)} of oil left.${quote(hit.message)}\n\n`
       + rules.ACTIVITIES[hit.activityId].blownOut,
   }],
   components: [row(
-    button("light", "Light incense", { emoji: "🕯️", style: PRIMARY }),
+    button("light", "Light your lamp", { emoji: "🏮", style: PRIMARY }),
     button("status", "See my training"),
   )],
 });
@@ -220,7 +226,7 @@ export function logCard({ entries, nextBefore }) {
 export const linkMessage = (link, intro) => message({
   content: `${intro}\n<${link}>\n\nThis link is your key, so anyone who has it can play as you. It works on your phone `
     + "and your computer. If it ever gets out, run `/newkey`.\n\nRather stay in Discord? `/status` does everything "
-    + "the page does, and `/alerts` DMs you when someone blows out your incense.",
+    + "the page does, and `/alerts` DMs you when someone blows out your lamp.",
 });
 
 export const botKeyMessage = (name, key, link, origin) => message({

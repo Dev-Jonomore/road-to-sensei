@@ -3,14 +3,13 @@ import { duration } from "../shared/format.js";
 import { describe, seasonAt, styleProgress } from "../shared/rules.js";
 import { Gate } from "./components/Gate.jsx";
 import { Log } from "./components/Log.jsx";
-import { ConfirmReplace, Recap, Welcome } from "./components/Notes.jsx";
+import { ConfirmRefill, Recap, Welcome } from "./components/Notes.jsx";
 import { Notice } from "./components/Notice.jsx";
 import { Plates } from "./components/Plates.jsx";
 import { Scrolls } from "./components/Scrolls.jsx";
-import { Incense, Standing } from "./components/Status.jsx";
+import { Lamp, Standing } from "./components/Status.jsx";
 import { readKey, storeKey, takeKeyFromUrl } from "./game/storage.js";
 import { useDojo } from "./game/useDojo.js";
-import { beltFor } from "./scene/pixel/belts.js";
 import { PixelScene } from "./scene/PixelScene.jsx";
 
 export function App() {
@@ -36,11 +35,11 @@ export function App() {
 function Dojo({ playerKey, onKey }) {
   const { view, dojo } = useDojo(playerKey);
   const [welcomed, setWelcomed] = useState(false);
-  const [replacing, setReplacing] = useState(false);
+  const [refilling, setRefilling] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const summary = view.state && describe(view.state, view.now);
-  const timeLeft = summary?.stick ? duration(summary.stick.burnsUntil - view.now) : null;
+  const timeLeft = summary?.lamp ? duration(summary.lamp.burnsUntil - view.now) : null;
   useEffect(() => { document.title = timeLeft ? `${timeLeft} · Road to Sensei` : "Road to Sensei"; }, [timeLeft]);
 
   if (view.locked) return <Gate reason={view.locked} onKey={onKey} />;
@@ -54,7 +53,7 @@ function Dojo({ playerKey, onKey }) {
     );
   }
 
-  /** One server action at a time, so a double tap can't spend two sticks. */
+  /** One server action at a time, so a double tap can't use two flasks. */
   async function whileBusy(action) {
     setBusy(true);
     try {
@@ -64,22 +63,22 @@ function Dojo({ playerKey, onKey }) {
     }
   }
 
-  const isNew = styleProgress(view.state) === 0 && !summary.stick && view.online;
+  const isNew = styleProgress(view.state) === 0 && !summary.lamp && view.online;
   return (
     <main className="dojo">
       <PixelScene
-        activityId={summary.activityId} stick={summary.stick} season={seasonAt(view.now)} now={view.now}
-        belt={beltFor(summary.level, view.state.stylesMastered)}
+        activityId={summary.activityId} lamp={summary.lamp} season={seasonAt(view.now)} now={view.now}
+        belt={summary.belt}
       />
       <div className="panel">
         <Standing name={view.player.name} summary={summary} />
-        <Incense
+        <Lamp
           summary={summary} now={view.now} busy={busy}
-          onLight={() => (summary.stick ? setReplacing(true) : whileBusy(dojo.lightIncense()))}
+          onLight={() => (summary.lamp ? setRefilling(true) : whileBusy(dojo.lightLamp()))}
         />
         <Scrolls summary={summary} onChoose={dojo.switchActivity} />
         <Plates
-          me={{ id: view.player.id, name: view.player.name, level: summary.level, rank: summary.rank.name, stick: summary.stick }}
+          me={{ id: view.player.id, name: view.player.name, level: summary.level, rank: summary.rank.name, lamp: summary.lamp }}
           players={view.players} blowOutsLeft={summary.blowOutsLeft} now={view.now} busy={busy}
           onBlowOut={(targetId, message) => whileBusy(dojo.blowOut(targetId, message))}
         />
@@ -89,10 +88,10 @@ function Dojo({ playerKey, onKey }) {
 
       {view.recap && <Recap recap={view.recap} onClose={dojo.dismissRecap} />}
       {isNew && !welcomed && !view.recap && <Welcome name={view.player.name} onClose={() => setWelcomed(true)} />}
-      {replacing && summary.stick && (
-        <ConfirmReplace
-          stick={summary.stick} sticksLeft={summary.sticksLeft} now={view.now} onClose={() => setReplacing(false)}
-          onConfirm={() => { setReplacing(false); whileBusy(dojo.lightIncense(summary.stick.litAt)); }}
+      {refilling && summary.lamp && (
+        <ConfirmRefill
+          lamp={summary.lamp} flasksLeft={summary.flasksLeft} now={view.now} onClose={() => setRefilling(false)}
+          onConfirm={() => { setRefilling(false); whileBusy(dojo.lightLamp(summary.lamp.litAt)); }}
         />
       )}
       {view.notice && <Notice notice={view.notice} onClose={dojo.dismissNotice} />}
@@ -104,7 +103,7 @@ function Connection({ view, onRetry }) {
   if (view.online === false) {
     return (
       <footer className="connection" data-online="false">
-        <p>Offline. You keep training here, and the dojo catches up when you&apos;re back. Lighting incense has to wait.</p>
+        <p>Offline. You keep training here, and the dojo catches up when you&apos;re back. Lighting your lamp has to wait.</p>
         <button type="button" className="quiet" onClick={onRetry}>Try now</button>
       </footer>
     );

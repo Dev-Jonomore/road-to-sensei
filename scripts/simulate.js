@@ -19,7 +19,7 @@ const FASTEST_ACTIVITY = ACTIVITY_IDS.reduce((best, id) =>
 const PROFILES = {
   // Opens the game about 5 days in 7, once, at no fixed time.
   Lazy: { visits: [{ from: 4, to: 17, chance: 0.7 }] },
-  // Morning, after work, before bed, lighting a fresh stick and changing activity each time.
+  // Morning, after work, before bed, refilling the lamp and changing activity each time.
   // Misses 1 visit in 10.
   Normal: {
     visits: [
@@ -28,10 +28,10 @@ const PROFILES = {
       { from: 17, to: 18, chance: 0.9 },
     ],
   },
-  // Relights the instant a stick ends, all day and night, and blows someone out daily.
+  // Refills the instant the oil runs out, all day and night, and blows someone out daily.
   Nolife: { perfect: true },
 };
-const FALLBACK_HOUR = 12;              // after this, Nolife hits anyone whose stick is exposed
+const FALLBACK_HOUR = 12;              // after this, Nolife hits anyone whose lamp is low
 
 // Who Nolife goes after on a given day. null = nobody.
 const SCENARIOS = {
@@ -62,7 +62,7 @@ function simulate(pickVictim, seed) {
 
   for (const [i, name] of Object.keys(PROFILES).entries()) {
     players[name] = {
-      name, state: rules.createState(START), litMs: 0, sticks: 0, hits: 0, forfeitedMs: 0,
+      name, state: rules.createState(START), litMs: 0, flasks: 0, hits: 0, forfeitedMs: 0,
       masteredOn: [], rankOn: {}, daily: [], lastStepAt: START, lastStep: "0:1", longestGap: 0,
     };
     const rng = createRng(seed * 1000 + i);
@@ -76,7 +76,7 @@ function simulate(pickVictim, seed) {
     }
   }
 
-  // Nolife strikes at the first exposed moment, which costs the victim the most.
+  // Nolife strikes at the first possible moment, which costs the victim the most.
   function strike(victim, now) {
     const day = Math.floor(dayOf(now));
     const wanted = pickVictim(day);
@@ -98,22 +98,22 @@ function simulate(pickVictim, seed) {
       p.masteredOn.push(dayOf(now));
     }
     const remaining = rules.burnTimeLeft(p.state, now);
-    const tier = rules.unlockedTiers(p.state).at(-1).id;
-    const lit = rules.lightStick(p.state, tier, now, { replace: true });
+    const oilId = rules.unlockedOils(p.state).at(-1).id;
+    const lit = rules.lightLamp(p.state, oilId, now, { refill: true });
     p.state = lit.state;
     if (lit.ok) {
-      p.sticks += 1;
+      p.flasks += 1;
       p.litMs += rules.burnTimeLeft(p.state, now) - remaining;
-      const { stick } = p.state;
+      const { lamp } = p.state;
       if (PROFILES[p.name].perfect) {
-        schedule(stick.burnsUntil, (t) => visitGame(p, activityId, t));
+        schedule(lamp.burnsUntil, (t) => visitGame(p, activityId, t));
       } else {
-        schedule(rules.safeUntil(stick), (t) => {
-          if (p.state.stick?.litAt === stick.litAt) strike(p, t); // skip if since replaced
+        schedule(rules.safeUntil(lamp), (t) => {
+          if (p.state.lamp?.litAt === lamp.litAt) strike(p, t); // skip if since refilled
         });
       }
     } else if (PROFILES[p.name].perfect) {
-      schedule(rules.nextDayAt(now), (t) => visitGame(p, activityId, t)); // out of sticks: wait for the reset
+      schedule(rules.nextDayAt(now), (t) => visitGame(p, activityId, t)); // out of oil: wait for the reset
     }
     // Progress feel: longest wait between visits that showed a new level or style.
     const step = `${p.state.stylesMastered}:${rules.levelOf(p.state)}`;
@@ -184,7 +184,7 @@ console.table(Object.entries(SCENARIOS).flatMap(([scenario, pick]) => {
     return {
       targets: scenario, player: n,
       "styles finished on day": p.masteredOn.map(fmt).join(", ") || "-",
-      "lit h/day": fmt(p.litMs / HOUR / DAYS), "sticks/day": fmt(p.sticks / DAYS),
+      "lit h/day": fmt(p.litMs / HOUR / DAYS), "flasks/day": fmt(p.flasks / DAYS),
       hits: p.hits, "h lost": Math.round(p.forfeitedMs / HOUR),
       "longest gap (days)": fmt(p.longestGap),
     };

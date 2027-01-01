@@ -4,7 +4,7 @@
 .controls label { display: grid; gap: 0.3rem; font-size: 0.9rem; }
 .controls .check { display: flex; align-items: center; gap: 0.5rem; padding-bottom: 0.6rem; }
 .controls select { padding: 0.55rem 0.7rem; border: 1.5px solid var(--line); border-radius: 6px; background: var(--wall-raised); color: var(--text); font: inherit; }
-.controls input[type="range"] { width: 15rem; accent-color: var(--ember); }
+.controls input[type="range"] { width: 15rem; accent-color: var(--flame); }
 .screens { display: flex; flex-wrap: wrap; align-items: start; gap: 1.5rem; }
 .screens figcaption { margin-top: 0.4rem; font-size: 0.85rem; color: var(--muted); }
 .screens img { display: block; max-width: 100%; }

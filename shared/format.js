@@ -16,9 +16,9 @@ export const amount = (n) => Math.floor(n).toLocaleString("en-US");
 
 export const activityName = (id) => ACTIVITIES[id]?.name ?? id;
 
-/** What lighting another stick costs, to finish a sentence with. */
-export const stickCost = (sticksLeft) =>
-  (sticksLeft === 1 ? "uses your last one for today" : `uses one of the ${sticksLeft} you have left today`);
+/** What using another flask of oil costs, to finish a sentence with. */
+export const flaskCost = (flasksLeft) =>
+  (flasksLeft === 1 ? "uses your last one for today" : `uses one of the ${flasksLeft} you have left today`);
 
 /** One dojo log entry as a sentence. @param clean escapes names for wherever they'll be shown */
 export function logSentence(entry, clean = (text) => text) {
@@ -29,7 +29,7 @@ export function logSentence(entry, clean = (text) => text) {
     case "ranked_up":
       return `${actor} became a ${RANKS.find((rank) => rank.id === entry.rankId)?.name ?? entry.rankId}.`;
     case "blew_out":
-      return `${actor} blew out ${clean(entry.target.name)}'s incense with ${duration(entry.forfeitedMs)} left.`;
+      return `${actor} blew out ${clean(entry.target.name)}'s lamp with ${duration(entry.forfeitedMs)} of oil left.`;
     default:
       return `${actor} did something new.`; // written by a newer version than this page
   }

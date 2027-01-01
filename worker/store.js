@@ -9,15 +9,15 @@ import * as rules from "../shared/rules.js";
  */
 export async function loadPlayer(db, id, now) {
   const today = rules.dayStart(now);
-  const [players, progress, sticks, used, blowOuts] = await db.batch([
+  const [players, progress, fills, used, blowOuts] = await db.batch([
     db.prepare("SELECT * FROM players WHERE id = ?1").bind(id),
     db.prepare("SELECT * FROM activity_progress WHERE player_id = ?1").bind(id),
-    // Today's sticks, plus any that ended since the last save and still has training to credit.
+    // Today's flasks, plus any that ended since the last save and still has training to credit.
     db.prepare(
-      `SELECT s.* FROM incense_sticks s JOIN players p ON p.id = s.player_id
-       WHERE s.player_id = ?1 AND s.ends_at >= MIN(?2, p.settled_at)`,
+      `SELECT f.* FROM lamp_fills f JOIN players p ON p.id = f.player_id
+       WHERE f.player_id = ?1 AND f.ends_at >= MIN(?2, p.settled_at)`,
     ).bind(id, today),
-    db.prepare("SELECT COUNT(*) AS n FROM incense_sticks WHERE blown_out_by = ?1 AND ends_at >= ?2")
+    db.prepare("SELECT COUNT(*) AS n FROM lamp_fills WHERE blown_out_by = ?1 AND ends_at >= ?2")
       .bind(id, today),
     // Not yet seen by this player, for the recap.
     db.prepare(
@@ -31,7 +31,7 @@ export async function loadPlayer(db, id, now) {
   if (!row) return null;
   return {
     row,
-    state: toState(row, progress.results, sticks.results, used.results[0].n, now),
+    state: toState(row, progress.results, fills.results, used.results[0].n, now),
     seenProgress: Object.fromEntries(progress.results.map((p) => [p.activity_id, p.seen_progress])),
     blowOuts: blowOuts.results.map(({ at, detail, actor_id, actor_name }) => ({
       at, by: { id: actor_id, name: actor_name }, ...JSON.parse(detail),
@@ -42,38 +42,38 @@ export async function loadPlayer(db, id, now) {
 /** Everyone, for the list of who can be blown out. @returns {{ row, state }[]} */
 export async function loadPlayers(db, now) {
   const today = rules.dayStart(now);
-  const [players, progress, sticks] = await db.batch([
+  const [players, progress, fills] = await db.batch([
     db.prepare("SELECT * FROM players ORDER BY name COLLATE NOCASE, id"),
     db.prepare("SELECT * FROM activity_progress"),
-    // CROSS JOIN makes SQLite go player by player. Left to choose, it reads every stick ever lit,
+    // CROSS JOIN makes SQLite go player by player. Left to choose, it reads every flask ever used,
     // which would use up D1's free daily reads within months.
     db.prepare(
-      `SELECT s.* FROM players p
-       CROSS JOIN incense_sticks s ON s.player_id = p.id AND s.ends_at >= MIN(?1, p.settled_at)`,
+      `SELECT f.* FROM players p
+       CROSS JOIN lamp_fills f ON f.player_id = p.id AND f.ends_at >= MIN(?1, p.settled_at)`,
     ).bind(today),
   ]);
   const progressOf = Map.groupBy(progress.results, (p) => p.player_id);
-  const sticksOf = Map.groupBy(sticks.results, (s) => s.player_id);
+  const fillsOf = Map.groupBy(fills.results, (f) => f.player_id);
   return players.results.map((row) => ({
     row,
-    state: toState(row, progressOf.get(row.id) ?? [], sticksOf.get(row.id) ?? [], 0, now),
+    state: toState(row, progressOf.get(row.id) ?? [], fillsOf.get(row.id) ?? [], 0, now),
   }));
 }
 
-function toState(row, progress, sticks, blowOutsUsed, now) {
+function toState(row, progress, fills, blowOutsUsed, now) {
   const today = rules.dayStart(now);
-  // At most one: lighting a stick settles everything before it. If someone blew it out, ends_at is
+  // At most one: lighting the lamp settles everything before it. If someone blew it out, ends_at is
   // that moment, so settle() credits exactly up to there.
-  const unsettled = sticks.find((s) => s.ends_at > row.settled_at);
+  const unsettled = fills.find((f) => f.ends_at > row.settled_at);
   return {
     ...rules.createState(row.settled_at),
     // Falls back if an activity was removed from the rules while someone was training it.
     activityId: rules.isActivity(row.activity_id) ? row.activity_id : rules.DEFAULT_ACTIVITY,
     activitySince: row.activity_since,
     progress: Object.fromEntries(progress.map((p) => [p.activity_id, p.progress])),
-    stick: unsettled
+    lamp: unsettled
       ? {
-        tierId: unsettled.tier_id,
+        oilId: unsettled.oil_id,
         multiplier: unsettled.multiplier,
         litAt: unsettled.lit_at,
         burnsUntil: unsettled.ends_at,
@@ -81,9 +81,9 @@ function toState(row, progress, sticks, blowOutsUsed, now) {
       : null,
     today: {
       day: rules.dayIndex(now),
-      sticksLit: sticks.filter((s) => s.lit_at >= today).length,
+      flasksUsed: fills.filter((f) => f.lit_at >= today).length,
       blowOutsUsed,
-      blowOutsReceived: sticks.filter((s) => s.cut_short === "blown_out" && s.ends_at >= today).length,
+      blowOutsReceived: fills.filter((f) => f.cut_short === "blown_out" && f.ends_at >= today).length,
     },
   };
 }
@@ -114,19 +114,19 @@ export function saveStatements(db, player, after, { now, seen = false }) {
     ).bind(row.id, activityId, progress, seenNow));
   }
 
-  if (after.stick && after.stick.litAt !== before.stick?.litAt) {
-    if (before.stick) {
-      // Does nothing if it had already burned out.
+  if (after.lamp && after.lamp.litAt !== before.lamp?.litAt) {
+    if (before.lamp) {
+      // Does nothing if it had already run dry.
       statements.push(db.prepare(
-        `UPDATE incense_sticks SET ends_at = ?3, cut_short = 'replaced'
+        `UPDATE lamp_fills SET ends_at = ?3, cut_short = 'refilled'
          WHERE player_id = ?1 AND lit_at = ?2 AND ends_at > ?3`,
-      ).bind(row.id, before.stick.litAt, now));
+      ).bind(row.id, before.lamp.litAt, now));
     }
-    const { litAt, burnsUntil, tierId, multiplier } = after.stick;
+    const { litAt, burnsUntil, oilId, multiplier } = after.lamp;
     statements.push(db.prepare(
-      `INSERT INTO incense_sticks (player_id, lit_at, ends_at, tier_id, multiplier)
+      `INSERT INTO lamp_fills (player_id, lit_at, ends_at, oil_id, multiplier)
        VALUES (?1, ?2, ?3, ?4, ?5)`,
-    ).bind(row.id, litAt, burnsUntil, tierId, multiplier));
+    ).bind(row.id, litAt, burnsUntil, oilId, multiplier));
   }
 
   const rank = rules.rankOf(after);
@@ -136,18 +136,18 @@ export function saveStatements(db, player, after, { now, seen = false }) {
   return statements;
 }
 
-/** Ends another player's stick. Undoes the whole batch if the stick changed since it was read. */
-export function blowOutStatement(db, { targetId, stick, blowerId, now }) {
+/** Puts out another player's lamp. Undoes the whole batch if it changed since it was read. */
+export function blowOutStatement(db, { targetId, lamp, blowerId, now }) {
   return db.prepare(
-    `UPDATE incense_sticks SET ends_at = CASE WHEN ends_at = ?3 THEN ?4 ELSE 0 END,
+    `UPDATE lamp_fills SET ends_at = CASE WHEN ends_at = ?3 THEN ?4 ELSE 0 END,
        cut_short = 'blown_out', blown_out_by = ?5
      WHERE player_id = ?1 AND lit_at = ?2`,
-  ).bind(targetId, stick.litAt, stick.burnsUntil, now, blowerId);
+  ).bind(targetId, lamp.litAt, lamp.burnsUntil, now, blowerId);
 }
 
 /** True if a batch was undone because someone else saved first. Reload and try again. */
 export function isStale(error) {
-  return /stale_rev|stale_stick/.test(String(error?.message));
+  return /stale_rev|stale_lamp/.test(String(error?.message));
 }
 
 export function logStatement(db, { at, kind, actorId, targetId = null, detail = {} }) {

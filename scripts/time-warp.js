@@ -17,7 +17,7 @@ const shift = (table, columns) => `UPDATE ${table} SET ${columns.map((c) => `${c
 
 runSql([
   shift("players", ["activity_since", "settled_at", "seen_at", "created_at"]),
-  shift("incense_sticks", ["lit_at", "ends_at"]),
+  shift("lamp_fills", ["lit_at", "ends_at"]),
   shift("dojo_log", ["at"]),
 ].join(" "), { remote: process.argv.includes("--remote") });
 console.log(`${hours}h have passed. Reload the page or run /status.`);

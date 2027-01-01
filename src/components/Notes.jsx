@@ -1,6 +1,6 @@
 // src/components/Notes.jsx: the paper notes that open over the page.
-import { activityName, amount, duration, stickCost } from "../../shared/format.js";
-import { ACTIVITIES, INCENSE } from "../../shared/rules.js";
+import { activityName, amount, duration, flaskCost } from "../../shared/format.js";
+import { ACTIVITIES, LAMP } from "../../shared/rules.js";
 import { Dialog } from "./Dialog.jsx";
 
 export function Recap({ recap, onClose }) {
@@ -12,19 +12,19 @@ export function Recap({ recap, onClose }) {
         <ul className="earned">
           {earned.map(([id, n]) => <li key={id}><span>{activityName(id)}</span><b>+{amount(n)}</b></li>)}
         </ul>
-      ) : <p>No incense was burning, so no training happened.</p>}
+      ) : <p>Your lamp was out, so no training happened.</p>}
       {recap.blowOuts.map((hit) => <Hit key={hit.at} hit={hit} />)}
-      {recap.blowOuts.length === 0 && earned.length > 0 && <p>Nobody touched your incense.</p>}
+      {recap.blowOuts.length === 0 && earned.length > 0 && <p>Nobody touched your lamp.</p>}
       <div className="choices"><button type="button" className="primary" onClick={onClose}>Back to training</button></div>
     </Dialog>
   );
 }
 
-/** Someone blew out your stick: who, what it cost, their note, and what you kept. */
+/** Someone blew out your lamp: who, what it cost, their note, and what you kept. */
 export function Hit({ hit }) {
   return (
     <div className="hit">
-      <p><b>{hit.by.name}</b> blew out your incense with {duration(hit.forfeitedMs)} left.</p>
+      <p><b>{hit.by.name}</b> blew out your lamp with {duration(hit.forfeitedMs)} of oil left.</p>
       {hit.message && <q>{hit.message}</q>}
       <p>{ACTIVITIES[hit.activityId]?.blownOut}</p>
     </div>
@@ -32,18 +32,18 @@ export function Hit({ hit }) {
 }
 
 export function Welcome({ name, onClose }) {
-  const standard = INCENSE.TIERS[0];
+  const oil = LAMP.OILS[0];
   return (
     <Dialog title={`Welcome to the dojo, ${name}`} onClose={onClose}>
       <ol className="steps">
         <li><b>Choose what to train.</b> You can switch whenever you like.</li>
         <li>
-          <b>Light incense.</b> You train only while it burns, even with the page closed. A stick lasts{" "}
-          {duration(standard.burnMs)}, and you get {INCENSE.STICKS_PER_DAY} a day.
+          <b>Light your lamp.</b> You train only while it burns, even with the page closed. A flask of midnight oil
+          lasts {duration(oil.burnMs)}, and you get {LAMP.FLASKS_PER_DAY} a day.
         </li>
         <li>
-          <b>Watch the paper band.</b> Once the ember passes it, someone can blow your stick out. You&apos;d lose the
-          time left on it, never what you&apos;ve earned. You can do the same to them.
+          <b>Watch its panes.</b> A full lamp burns too strong to blow out. Once half the panes are dark, someone can.
+          You&apos;d lose the oil that&apos;s left, never what you&apos;ve earned. You can do the same to them.
         </li>
       </ol>
       <div className="choices"><button type="button" className="primary" onClick={onClose}>Step inside</button></div>
@@ -51,15 +51,15 @@ export function Welcome({ name, onClose }) {
   );
 }
 
-export function ConfirmReplace({ stick, sticksLeft, now, onClose, onConfirm }) {
+export function ConfirmRefill({ lamp, flasksLeft, now, onClose, onConfirm }) {
   return (
-    <Dialog title="Put this stick out?" onClose={onClose}>
+    <Dialog title="Refill it now?" onClose={onClose}>
       <p>
-        It still has {duration(Math.max(0, stick.burnsUntil - now))} left. Lighting a new one puts it out
-        and {stickCost(sticksLeft)}.
+        Your lamp still has {duration(Math.max(0, lamp.burnsUntil - now))} of oil, and it only holds one flask.
+        Refilling now wastes what&apos;s left and {flaskCost(flasksLeft)}.
       </p>
       <div className="choices">
-        <button type="button" className="primary" onClick={onConfirm}>Light a new one</button>
+        <button type="button" className="primary" onClick={onConfirm}>Refill it</button>
         <button type="button" className="quiet" onClick={onClose}>Keep it burning</button>
       </div>
     </Dialog>
