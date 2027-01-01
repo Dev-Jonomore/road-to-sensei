@@ -72,7 +72,7 @@ export function createShop(room, onChange) {
   function hint(look) {
     if (shop.washed > 1 || shop.oil === null || friendJob()) return null;
     const me = look.people.find(({ id }) => id === ME);
-    if (!me || me.sits || me.soaks) return null;
+    if (!me || me.sits || me.soaks || me.away) return null;
     const waiting = look.people.find((p) => p.waiting);
     if (me.pot) return waiting ? `table-${waiting.seat.n + 1}` : null;
     if (me.hands === "used" || look.cups.some(({ at }) => at === "sink")) return "sink";

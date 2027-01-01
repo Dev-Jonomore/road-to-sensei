@@ -734,7 +734,7 @@ export function createTeaRoom(canvas, { onEvent, onTap, keys = true, clock = "sc
     look: () => ({
       time: life.time,
       people: life.people.map((p) => ({
-        id: p.id, job: p.job, x: p.x, y: p.y, hands: life.hands(p), pot: p.pot, seat: life.wantedSeat(p) ?? p.seat, sits: p.sits, waiting: p.waiting, wish: p.wish,
+        id: p.id, job: p.job, away: life.isAway(p), x: p.x, y: p.y, hands: life.hands(p), pot: p.pot, seat: life.wantedSeat(p) ?? p.seat, sits: p.sits, waiting: p.waiting, wish: p.wish,
         drinks: p.drinks, soaks: p.soaks, dozes: p.dozes, busy: p.busy, walks: p.walks, walksSince: p.walksSince, queue: p.queue.map(({ spot }) => spot),
         blocked: !p.sits && !p.busy && p.tub === null && life.ground.isBlocked(p.x, p.y),
       })),

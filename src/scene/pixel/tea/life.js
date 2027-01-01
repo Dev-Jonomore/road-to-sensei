@@ -10,6 +10,7 @@ export const DRINK_SECONDS = 5;
 export const WASH_SECONDS = 1.2;
 export const POTS = ["green", "roasted", "cherry"]; // pot-1, pot-2, pot-3
 const SPEED = 60; // cells a second
+const AFK = 20; // seconds without an order, then your own student goes on by himself until the next one
 const STRIDE = 7.5; // cells a step: with SPEED that is eight steps a second
 const STACK = 3; // used cups one can carry
 const ORDERS = 3; // how many things can be tapped ahead
@@ -396,12 +397,14 @@ export function createLife(emit) {
     p.dozes = false;
   }
 
+  const isAway = (p) => p.job === "hands" && life.time - p.orderedAt > AFK;
+
   /** What somebody with a job does next, or null. */
   function plan(p) {
     if (p.soaks) return p.job === "soak" || p.steered ? null : rise(p);
     if (p.sits || p.job === "guest") return asGuest(p);
     if (p.job === "soak") return soak(p);
-    if (p.job === "hands") {
+    if (p.job === "hands" && !isAway(p)) {
       const nothingToDo = !life.people.some((g) => g.waiting) && life.time - p.idleSince > 5;
       return !life.open && nothingToDo ? doze(p) : null;
     }
@@ -521,7 +524,7 @@ export function createLife(emit) {
   // ---- for the room --------------------------------------------------------------
 
   Object.assign(life, {
-    person, wantedSeat, cupOn, usedOn, heldBy, hands, sitter, waitingAt, cupsAt, ground, jolt,
+    person, isAway, wantedSeat, cupOn, usedOn, heldBy, hands, sitter, waitingAt, cupsAt, ground, jolt,
 
     setPeople(list) {
       const ids = new Set(list.map(({ id }) => id));
@@ -543,7 +546,7 @@ export function createLife(emit) {
         const fresh = {
           id, name, look: kind, jacket, belt, job, stays, steered, x, y, lift: 0, face: "front", flip: false, walked: 0, walks: false, goal: null,
           queue: [], pot: null, seat: null, wants: null, sits: false, waiting: false, drinks: false, dozes: false, tub: null, soaks: false, busy: false,
-          doing: null, task: null, shakes: -9, since: life.time, idleSince: life.time, entering: !wanted.at, leaves: false, shoes: false,
+          doing: null, task: null, shakes: -9, since: life.time, idleSince: life.time, orderedAt: life.time, entering: !wanted.at, leaves: false, shoes: false,
         };
         if (wanted.table !== undefined) fresh.seat = { n: wanted.table, side: wanted.side ?? freeSeat(wanted.table)?.side ?? 0 };
         fresh.act = live(fresh);
@@ -573,6 +576,7 @@ export function createLife(emit) {
     go(id, spot, at) {
       const p = person(id);
       if (!p || p.leaves) return false;
+      p.orderedAt = life.time;
       let task = typeof spot === "string" ? { ...readSpot(spot), ...at } : { spot: "floor", kind: "floor", x: spot[0], y: spot[1] };
       if (["table", "seat", "pot"].includes(task.kind) && !life.tables[task.n]) return false;
       if (task.kind === "table" && p.job === "guest") {
@@ -595,6 +599,7 @@ export function createLife(emit) {
       life.time += seconds;
       const held = steering && person(steering.id);
       for (const p of [...life.people]) {
+        if (p === held) p.orderedAt = life.time;
         if (p === held && !p.busy && !p.leaves) {
           if (p.sits || p.tub !== null || p.dozes) {
             p.queue = [];
