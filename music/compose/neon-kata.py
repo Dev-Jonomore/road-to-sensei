@@ -252,4 +252,49 @@ rain.bed("C4", 12, 20, first=32, last=48)
 rain.knob(11, [(1, 30), (32, 30), (35, 112), (44, 112), (48, 30), (81, 30)])
 riser.hit(46, 1.18, 60, 100, beats=11.8)
 
+# ------------------------------------------------- a real shamisen, on its lowest string
+# Three recordings of the open string, cut into six strokes and tuned down to A (see shamisen.py). It stays low
+# and close to home, which is how a Tsugaru shamisen plays anyway: hammer the open string, hook notes onto it.
+
+shamisen = song.part("shamisen", program=106, late_ms=2, loose_ms=4, uneven=6, hold=0.97)
+roll = song.part("shamisen roll", program=106, loose_ms=4, uneven=6, hold=0.97)
+OPEN_STRING = key("A2")
+
+TURN = "r:2.25 Bb2!:.75 A2:.5 A2?:.25 A2?:.25"
+LOW_ASK = "A2!:.75 E3:.75 D3:.75 F3!:.75 E3:.5 A2?:.25 A2?:.25"    # the ostinato's accents, an octave down: the motif
+LOW_REPLY = "A2!:.75 E3:.75 D3:.75 Bb2!:.75 A2:.5 A2?:.25 A2?:.25"
+
+# stance: it only says that it's there
+shamisen.line(9, "A2!:4 | r:4 | r:4 | r:2.25 Bb2!:.75 A2:1 | A2!:4 | r:4 | r:4 | r:2.25 Bb2!:.75 A2:1", vel=72)
+# first form: answers at first, then walks along with the ostinato
+shamisen.line(25, " | ".join(["A2!:4", TURN, "A2!:4", TURN, LOW_ASK, LOW_REPLY, LOW_ASK, "A2!:.75 E3:.75 D3:.75 F3!:.75 E3:.5 r:.5"]), vel=80)
+
+# door: one string, faster and faster, and then the breath before the drop
+roll.grid(45, {OPEN_STRING: "g... g... g... g... g.g. g.g. g.g. g.g. o.g. o.g. oggg oggg oggo oggo xoxo ...."}, vel=2)
+
+# second form: it takes the lead, in gallops around the open string
+GALLOP = "A2!:.25 A2?:.25 A2:.25 Bb2!:.5 A2:.25 A2?:.25 A2?:.25 "
+shamisen.line(49, " | ".join([
+    GALLOP + "D3!:.25 E3:.25 D3:.25 Bb2!:.5 A2:.25 A2?:.25 A2?:.25",
+    GALLOP + "F3!:.5 E3:.5 r:.5 A2!:.25 A2:.25",
+    GALLOP + "D3!:.25 E3:.25 D3:.25 Bb2!:.5 A2:.25 A2?:.25 A2?:.25",
+    "E3!:.25 E3?:.25 E3:.25 F3!:.5 E3:.25 D3:.25 Bb2:.25 A2!:.5 A2?:.25 A2!:.5 A2:.25 A2?:.25 A2?:.25",
+    GALLOP + "D3!:.25 E3:.25 D3:.25 Bb2!:.5 A2:.25 A2?:.25 A2?:.25",
+    GALLOP + "F3!:.5 E3:.5 r:.5 A2!:.25 A2:.25",
+    GALLOP + "D3!:.25 E3:.25 D3:.25 Bb2!:.5 A2:.25 A2?:.25 A2?:.25",
+    "A2!:.25 A2:.25 Bb2:.25 D3!:.25 D3:.25 E3:.25 F3!:.25 F3:.25 E3!:.5 r:.5 A2!:.25 A2:.25 A2!:.5",
+]), vel=84)
+
+# shadow: the same gallop a fourth up, in the gaps of the ostinato
+UP_GALLOP = "D3!:.25 D3?:.25 D3:.25 Eb3!:.5 D3:.25 D3?:.25 D3?:.25 "
+shamisen.line(57, " | ".join(["D3!:4", UP_GALLOP + "r:2"] * 3 + ["D3!:4", "D3!:.25 D3?:.25 D3:.25 Eb3!:.5 D3:.25 Bb2:.25 A2!:.25 A2:2"]), vel=78)
+
+# drums: it strikes with the big drums
+shamisen.line(66, "r:2.5 A2!:.5 A2!:1", vel=96)
+shamisen.line(68, "r:2 A2!:.5 Bb2!:.5 A2!:1 | A2!:1.5 A2!:1 Bb2!:1.5 | A2!:1.5 A2!:.5 Bb2!:.5 A2!:.5 A2!:1", vel=104)
+roll.grid(72, {OPEN_STRING: "x.gg x.gg xoxo x..."})
+
+# bow
+shamisen.line(73, "A2!:4 | " + TURN + " | A2:4 | r:2.25 Bb2!:.75 A2:1 | A2!:4 | r:4 | A2?:4 | r:4", vel=70)
+
 song.save()
