@@ -12,7 +12,7 @@
 //
 // STATE: functions never mutate. They return new state, or { ok, code?, state } for actions.
 
-export const RULES_VERSION = "1.1.0"; // bump when a rule, number or activity changes
+export const RULES_VERSION = "1.2.0"; // bump when a rule, number or activity changes
 
 export const MINUTE = 60_000;
 export const HOUR = 60 * MINUTE;
@@ -121,9 +121,10 @@ export const PROGRESSION = Object.freeze({
   MAX_LEVEL: 50,        // completes a style. The first time, this is the Sensei / Ronin fork
   // Total progress to reach level L in the first style, with n = L - 1:
   //   LINEAR * n + QUADRATIC * n * n
-  // LINEAR sets how quick the first levels feel. QUADRATIC sets how long a style takes.
-  LINEAR: 100,
-  QUADRATIC: 28,
+  // QUADRATIC sets how much slower levels get. Kept low on purpose: the last level takes about 4
+  // times as long as the first, so there is no rush at the start and no crawl at the end.
+  LINEAR: 590,
+  QUADRATIC: 18,
   // Each mastered style makes the next one this much longer (added, not compounded).
   // Students also grow linearly, so runs neither collapse nor stall.
   STYLE_COST_STEP: 0.375,
