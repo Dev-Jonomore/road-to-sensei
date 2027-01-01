@@ -1,0 +1,128 @@
+# The world
+
+The game takes place in a whole land, not in one room. This is a first map of it, and everyone can change it.
+
+[![A first map of the world](world-map.svg)](world-map.svg)
+
+What the owner has in mind:
+
+- **A full map you look down on, like an agent town.** You see everyone walking around on it, busy with their own things.
+- **A land like Hyrule in Ocarina of Time.** Separate regions, each with a look of its own.
+
+The map was drawn before that, so it doesn't show it yet. [A sketch further down](#draft-the-belts-light-it-up) does. The
+map gives a home to everything that was already planned, and only the dojo has its light on, because that's the only place
+in the game so far.
+
+## Changing it
+
+- **This page:** edit it here on GitHub, or on a branch.
+- **The map:** [world-map.svg](world-map.svg) is plain text. Every place is a group with a name, and to move one you change
+  two numbers. The top of the file explains how. Drawing programs such as Inkscape can open it too.
+- **Or start over.** What counts is which places there are and what they're for. Where they stand is only a guess.
+
+The [ground rules](DESIGN.md#ground-rules) go for the map too. Temples are fine as scenery. No red gates, because those mark
+a shrine.
+
+## The places
+
+| Place | Name in the map | What it's for |
+|---|---|---|
+| The dojo | `dojo` | Meditation and martial arts. Where everyone starts |
+| Tea house | `tea-house` | Tea ceremony: coins, and dirty dishes |
+| Wash-house | `wash-house` | Washing up |
+| Market | `market` | Shopping and trading |
+| Festival square | `festival-square` | Festivals |
+| Tea fields | `tea-fields` | Tea leaves |
+| Oil press | `oil-press` | Oil for the lamps |
+| Mine and forge | `mine-and-forge` | Metal and coal |
+| Paper mill | `paper-mill` | Paper and ink |
+| Sensei's school | `school` | Students |
+| Bounty road | `bounty-road` | Bounties for a Ronin. This is where the road leaves the map |
+
+**Draft: what every place needs.** A picture, one thing to do, someone to meet, and something to bring back. In DMs a place
+is one message with a picture and buttons, so nothing may depend on seeing the map.
+
+## Draft: the regions
+
+Nobody has decided this. It's what the two ideas at the top could look like together: open country in the middle, a road
+from there to every region, and no two regions alike, so you can tell from far away who's off doing what.
+
+| Region | What's there | Looks like |
+|---|---|---|
+| The field | The crossroads, where you see each other walk by | Open grass, tall sky |
+| The hill | The dojo and the school | Warm light, pine trees |
+| The grove | Meditation | Bamboo, green and quiet |
+| The city | Tea house, wash-house, market, festival square, the tower | Neon and crowds |
+| The river | Paper mill | Water wheels, mist |
+| The kilns | Clay, and making your own dishes | Red maples, brick ovens, smoke |
+| The farms | Tea fields and oil press | Green steps up a slope |
+| The mountains | Mine and forge | Snow, rock and smoke |
+| The far side | Bounties. Ronin country | Black rock and lava |
+
+## Draft: the belts light it up
+
+Nobody has decided this one either.
+
+[![The land at night, seen from above. At first only the dojo and the city have light. Then one belt after the other lights the place that goes with it, and small lanterns appear in the trees](world-belts.gif)](world-land.png)
+
+*A sketch, not art for the game. Click it for the big picture with every light on.*
+
+Every place starts dark. The first player to earn a belt lights the place that goes with it, and from then on it's lit
+for everybody: anyone can go there, whatever belt they wear. Everyone who earns that belt later hangs up a lantern of
+their own there. So the map also shows who's been where.
+
+| Belt | Lights up |
+|---|---|
+| White | The hill and the city, except for the tower. They have light from the start |
+| Yellow | The farms |
+| Orange | The kilns |
+| Green | The grove |
+| Blue | The river |
+| Purple | The tower. Then everyone finds out who's at the top |
+| Brown | The mountains |
+| Black | The far side |
+
+- **Nothing anyone needs early can wait for a belt.** Tea stops once every dish is dirty, and the first blue belt comes on
+  day 7 at the earliest. So the wash-house stands behind the tea house in the city, and only the paper mill is at the
+  river. In the sketch the second house there is still the wash-house. It's free now: somewhere to fish, maybe.
+- **The grove needs something of its own.** You can meditate in the dojo from the first day, long before anyone is green.
+- **The far side has to be lit by the time someone can become a Ronin.** Today that's level 50, and so is the black belt.
+  If there are 200 levels and the split stays at 50, an earlier belt has to light it.
+- **How long it stays dark.** With today's numbers the first yellow belt comes on day 1 and the first black one on day 22,
+  at the earliest. With 200 levels it's a new place about every two weeks, and the last one after three months.
+- **The kilns are new.** Clay is on the [list of things](DESIGN.md#what-things-are-for), and no place had it. They aren't
+  in `world-map.svg` yet.
+
+How the sketch is made, and how to change it: [tools/map](../tools/map/README.md).
+
+## Still blank
+
+Write an answer under any of these. Crossing one out is fine too.
+
+### What's past the mountains?
+
+*Left edge of the map.*
+
+### Who's at the top of the tower?
+
+*Top right.*
+
+### Where does the last train go?
+
+*Bottom right, out over the water.*
+
+### Does walking somewhere take time?
+
+*If everyone can be seen walking, it has to. Then it should count as training, or far places would be a waste.*
+
+### What if every place starts dark?
+
+*Whoever gets there first lights its lamp, and it stays lit for everybody. A war could put lamps out for a while, and a
+festival could light them all at once.*
+
+**Draft:** [the belts light it up](#draft-the-belts-light-it-up).
+
+### The story
+
+*Whose dojo was this, and where are they now? That one and the others are in
+[DESIGN.md](DESIGN.md#still-open).*

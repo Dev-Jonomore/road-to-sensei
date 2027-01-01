@@ -1,5 +1,5 @@
 // src/components/Notes.jsx: the paper notes that open over the page.
-import { activityName, amount, duration, flaskCost } from "../../shared/format.js";
+import { GOAL, activityName, amount, duration, flaskCost } from "../../shared/format.js";
 import { ACTIVITIES, LAMP } from "../../shared/rules.js";
 import { Dialog } from "./Dialog.jsx";
 
@@ -35,6 +35,7 @@ export function Welcome({ name, onClose }) {
   const oil = LAMP.OILS[0];
   return (
     <Dialog title={`Welcome to the dojo, ${name}`} onClose={onClose}>
+      <p>{GOAL}</p>
       <ol className="steps">
         <li><b>Choose what to train.</b> You can switch whenever you like.</li>
         <li>

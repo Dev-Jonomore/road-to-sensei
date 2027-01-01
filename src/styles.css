@@ -68,6 +68,7 @@ progress::-moz-progress-bar { background: var(--accent); }
   .dojo { grid-template-columns: minmax(0, 1fr) minmax(24rem, 31rem); }
   .dojo .scene { position: sticky; top: 0; height: 100dvh; } /* .dojo, or the rule for .scene further down wins */
   .panel { padding: 2.25rem 2.25rem 3rem; box-shadow: -1px 0 0 var(--line); }
+  .dojo .notice { left: auto; width: 29rem; } /* over the text, so you can see how the cats take it */
 }
 
 /* ---------- Scene ---------- */
@@ -112,8 +113,10 @@ progress::-moz-progress-bar { background: var(--accent); }
 .level, .count { text-align: right; }
 .level b, .count { font: 400 1.05rem var(--digits); font-variant-numeric: tabular-nums; }
 .level b { font-size: 1.6rem; }
-.rank, .count, .detail, .hint { color: var(--muted); }
-.fork { grid-column: 1 / -1; margin-top: 0.75rem; }
+.rank, .count, .detail, .hint, .next-belt { color: var(--muted); }
+.next-belt, .fork { grid-column: 1 / -1; }
+.next-belt { margin-top: 0.5rem; }
+.fork { margin-top: 0.75rem; }
 
 /* ---------- Your lamp ---------- */
 
