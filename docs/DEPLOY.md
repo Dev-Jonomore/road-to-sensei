@@ -52,7 +52,8 @@ npx wrangler login
 npx wrangler d1 create road-to-sensei
 ```
 
-That prints a `database_id`. In `wrangler.toml`, put it in place of the zeros:
+That prints a `database_id`. In `wrangler.toml`, put it in place of the zeros. Copy only the ID: the snippet it prints has
+a different `binding`, and the game looks for `DB`.
 
 ```toml
 [[d1_databases]]
@@ -127,7 +128,22 @@ Bots can't use slash commands, so they play through the API. In your server, run
 can see the reply, which has its key and its page link. Running it again replaces the key, and `/botkey revoke` turns it
 off. What the bot can call is in [API.md](API.md).
 
+## 8. Optional: let GitHub deploy for you
+
+Cloudflare can deploy by itself whenever something lands on `main`, so nobody has to run `npm run deploy`.
+
+1. Commit `wrangler.toml` with everything filled in. Cloudflare deploys what's in the repository, so the IDs have to be
+   there.
+2. In the [Cloudflare dashboard](https://dash.cloudflare.com), go to **Workers & Pages > road-to-sensei > Settings >
+   Builds** and choose **Connect**. Pick this repository and the `main` branch.
+3. Leave the build command empty and the deploy command at `npx wrangler deploy`, which builds the page too. Leave builds
+   for other branches off.
+
+If a push doesn't build, the live game stays as it was.
+
 ## Later changes
+
+If you did step 8, pushing to `main` is enough. Otherwise:
 
 ```bash
 npm run deploy
