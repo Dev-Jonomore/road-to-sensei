@@ -48,23 +48,69 @@ Student, then Samurai at level 25. At level 50 you choose Sensei or Ronin for go
 
 The path isn't in the game yet. The fastest anyone can reach level 50 is about 22 days, and progress past it still counts.
 
-## Next: what each activity gives you
+## Next: a to-do list, and what each activity gives you
 
 This is the direction, not the final word: the story may still change it. None of it is in the game yet. Everything
-marked **Draft** is a number or an idea from a rough simulation, there to be argued with.
+marked **Draft** is a number or an idea from a simulation, there to be argued with.
 
-| Activity | You gain |
-|---|---|
-| Meditation | Inner peace and wisdom |
-| Martial Arts | Strength and skill, with room for more stats |
-| Tea Ceremony | Coins, and dirty dishes |
+### The list
 
-All three still count the same toward your level, so none is the wrong one to pick.
+You line up things to do, and your student does them one after the other, page open or closed. Every activity has a limit
+of its own. When it's reached, the next thing on the list starts. So the limits add up: you can be away for days, and
+something happens the whole time. Coming back starts every limit over.
+
+| Activity | Stops when | You gain |
+|---|---|---|
+| Meditation | its time is up | Inner peace and wisdom |
+| Martial Arts | its time is up | Strength and skill, with room for more stats |
+| Tea Ceremony | the clean dishes run out | Coins, and dirty dishes |
+| Washing up | every dish is clean | A few more coins |
+| Shopping | the money you set aside is spent | Random things |
+| Bounties for a Ronin, teaching for a Sensei | never | See "After level 50" |
+
+The first three count the same toward your level. Washing up and shopping bring things instead of progress.
+
+**Draft:**
+
+- Each activity can be on the list once. That's what makes more activities worth having, and they don't have to be a
+  samurai's: fishing, cooking, an evening at the arcade.
+- Your belt decides how many things fit: two for a white belt, one more with every belt. Without a limit, ten activities
+  would be a month away. It also gives the belts something to do.
+- The one that never stops always goes last. It's what your student does instead of falling asleep.
+
+### The lamp decides how fast
+
+Until now, no oil means no training. With a list, training goes on in the dark at half speed, and oil is what makes coming
+by worth it. Tea keeps its pace in the dark, but guests pay half. If it only slowed down, blowing out the lamp would cost a
+tea drinker nothing: the same dishes, the same coins, just later.
+
+**Draft:** days to level 50, simulated with the play styles and numbers in this repository.
+
+| | Once a day, 5 days in 7 | Three times a day | Never misses a minute |
+|---|---|---|---|
+| Today: no oil, no training | 60 | 25 | 22 |
+| A list of 4 days, half speed in the dark | 36 | 24 | 22 |
+| The same, with one pane blown out every day | 37 | 25 | 23 |
+| The same, with three panes | 40 | 27 | 26 |
+| A list of 4 days and no lamp at all | 31 | 30 | 30 |
+
+Without the lamp everybody needs the same 30 days, so there would be no reason to ever come by.
+
+### Blowing out a pane
+
+**Draft:** sabotage only reaches the lamp, never the list. You pick one of the panes that are still lit, and that one goes
+dark: 80 minutes at half speed. Today a hit costs up to 4 hours of no training at all, and only one a day is allowed. At
+this price several people can each have a try at you.
+
+**The bell.** When you fill the lamp you hide a bell behind one pane. Whoever picks that one is caught: nothing happens to
+you, the log tells everybody, and the next thing they bring home from shopping is yours. Where people hide their bell is a
+habit, and habits can be read. Nobody has to be awake for it, so a player who never sleeps has no edge. In DMs it's six
+buttons, two by three, like the lamp.
 
 ### Stats
 
-Inner peace, wisdom, strength and skill say what kind of person you're becoming. They never go down. Every lamp gives the
-same number of points, split at random between that activity's two stats.
+Inner peace, wisdom, strength and skill say what kind of person you're becoming. They never go down. The same time gives
+everyone the same number of points, split at random between that activity's two stats.
 
 **Draft:** luck alone evens out. After 90 lamps everyone is within a point of 50/50, so nobody turns out different. Giving
 each student a natural lean, anywhere from 30/70 to 70/30, fixes that. You'd find out what yours is by playing.
@@ -72,21 +118,34 @@ each student a natural lean, anywhere from 30/70 to 70/30, fixes that. You'd fin
 ### Tea, dishes and coins
 
 Tea is how you earn a living, and your dishes are the limit. Guests pay, and leave a dirty dish. When every dish is dirty
-nobody else comes until you wash up, and washing up pays a little too. More dishes means you can be away for longer.
+nobody else comes, until washing up comes around on your list.
 
-**Draft:** a guest every 20 minutes while your lamp is lit, 2 coins each, and 1 more per dish washed. You start with 12
-dishes, which is 4 hours. At 12, someone who checks in three times a day turns away half their guests. At 24, one in ten.
-Running out of dishes stops the coins, never the training.
+**Draft:** a guest every 20 minutes, 2 coins each, and 1 more per dish washed. Washing takes 5 minutes a dish. You start
+with 12 dishes, which is 4 hours of guests. The shop sells more, so you can be away for longer.
 
-### The shop
+### Shopping
 
-Coins buy dishes, and bundles of materials. What's inside is random, but every bundle is worth the same. Materials are
-what people trade, and what later activities use.
+You say how much money may be spent, and your student comes home with things. You don't get to choose which. Going out for
+one thing, such as fishing, brings less, but you know what you get.
 
-**Draft:** 30 coins for 6 materials. Each week your market has plenty of two kinds, and a friend's has plenty of others,
-so everyone ends up with too much of something.
+**Draft:** everybody gets the same number of things for their money, but everybody's shop leans a little toward two of six
+kinds, and always the same two. Then there's always someone to ask. Four people simulated over 60 days, six things a day
+each, where a piece for the room takes two each of three random kinds:
 
-| Material | Could be for |
+| | Pieces on your own | Pieces with swaps | Swaps per person per day |
+|---|---|---|---|
+| The same shop for everyone | 46 | 53 | 0.8 |
+| Leans a little: 57% of your things are your two kinds | 30 | 50 | 1.3 |
+| Leans a lot: 70% are | 20 | 46 | 1.7 |
+
+A lean that changes every week doesn't work. It evens out, and swapping is then worth only 16%.
+
+### What things are for
+
+They're for your room, for trading, and for activities that come later. They go up in the picture, where everyone who
+comes over sees them. They never make training faster, so trading can't decide who's ahead.
+
+| Thing | Could be for |
 |---|---|
 | Tea leaves | Better tea, so guests pay more |
 | Metal and coal | Forging |
@@ -94,35 +153,41 @@ so everyone ends up with too much of something.
 | Clay | Making your own dishes |
 | Oil | A spare flask for your lamp |
 
-**Oil needs a limit** of one bought flask a day. Three flasks already cover 24 hours, so for most people a fourth changes
-nothing. Without the limit, someone who's online all day could keep topping up and train almost twice as long as they can
-now.
+**Oil is the one exception, so it needs a limit** of one bought flask a day. Otherwise whoever is online most could keep
+topping up and train almost twice as long as they can now.
 
-### Trading
+### Trading, and coming over
 
-Material for material, between any two players.
+Thing for thing, between any two players.
 
-**Draft:** in the first two weeks, trading with three friends completes almost twice as many full sets as going alone. By
-the third week that drops to 15%, because hoarding evens everyone out. So materials have to be worth spending as you go.
+**Draft:** "At someone's place" can go on the list too. You train as usual, and they see you sitting in their room. You can
+leave something on the table: a gift, or an offer that waits for an answer.
 
 ### After level 50
 
-Both paths get something that runs by itself and never runs out, plus particular jobs you pick for more.
+Both paths get something that never stops, plus particular jobs you pick for more.
 
 **Draft:**
 
-- **The part that runs by itself pays progress**, with the same math for both: a Ronin meets an ally whenever a Sensei
-  would take on a student. So neither path falls behind. In the first draft, a Ronin who plays once a day ended up 20
-  days behind.
-- **The jobs you pick pay in things**: materials, coins, dishes, sometimes a new ally. One at a time. Your stats decide
+- **The part that never stops pays progress**, with the same math for both: a Ronin meets an ally whenever a Sensei would
+  take on a student. So neither path falls behind. Today students stop 48 hours after your last visit. That goes.
+- **The jobs you pick pay in things**: coins, dishes, materials, sometimes a new ally. One at a time. Your stats decide
   how well it goes, and a bad match pays less instead of failing.
 
 ### Player allies
 
-They trade real materials with you, and take on jobs with you and split the reward.
+They trade with you, and take on jobs with you and split the reward.
 
-**Draft:** a job alone pays 4 materials, and the same job together pays 10, split 5 and 5. Since you can only be on one
-job at a time, having more friends doesn't make you stronger.
+**Draft:** a job alone pays 4 things, and the same job together pays 10, split 5 and 5. Since you can only be on one job at
+a time, having more friends doesn't make you stronger.
+
+### Order
+
+The list and half speed first, since everything else hangs on them. Then panes and the bell. Then shopping, rooms and
+swaps together. Then coming over.
+
+For whoever builds it: a list is a row of activity switches with their times set ahead. `replaySwitches()` in
+`shared/rules.js` already settles switches at given moments.
 
 ## Still open
 
@@ -133,18 +198,23 @@ job at a time, having more friends doesn't make you stronger.
 - Why would someone leave and become a Ronin?
 - Whose cat is that, and why does it get the blame?
 
+**For the list**
+
+- How long do meditation and martial arts last? 8 hours of meditation is realistic. 3 days lets people stay away longer.
+- Does a full lamp stay safe until half the oil is gone? At 80 minutes a hit it may not need to.
+- Should sabotage be able to hit a random thing on the list instead? Then it should take a few hours off it, never the
+  whole thing, or a bad night costs somebody three days.
+
+**For shopping and trading**
+
+- What are the six kinds of things? They should be worth drawing.
+- Do stats do anything before level 50?
+- Can a Sensei take on jobs with other players too, or only a Ronin?
+
 **Before anyone reaches level 50**
 
 - Who are the characters, and what are the bounties? Guarding a night market, walking someone home, finding a lost cat?
 - The second style takes about as long as the first and feels the same. Should it bring new activities?
-- Should the belts be official? They already mark eight steps on the way to level 50, but only in the picture.
-
-**Before trading**
-
-- Do stats do anything before level 50?
-- Can a Sensei take on jobs with other players too, or only a Ronin?
-- How does someone who plays once a day keep up in the shop? They'd buy 2 bundles a week to a regular's 12. Long jobs that
-  pay in materials would help.
 
 **Any time**
 
