@@ -375,7 +375,10 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
     const sinks = breath(5.4);
     const from = (life.time - (p.greets ?? -9) < 2.2 || life.time - (p.wakes ?? -9) < 1 || umbrellas.isNew(p) || blankets.isNew(p) || p.looksUp ? 10 : 9) * FRAME.width;
     g.drawImage(right, from, 0, FRAME.width, FRAME.height, left, top, FRAME.width, FRAME.height);
-    if (sinks) g.drawImage(right, from, 0, FRAME.width, waist, left, top + 1, FRAME.width, waist);
+    if (sinks) {
+      snowed.drawBehind(p, sheet, from / FRAME.width, [left, top]);
+      g.drawImage(right, from, 0, FRAME.width, waist, left, top + 1, FRAME.width, waist);
+    }
     snowed.drawOn(p, sheet, from / FRAME.width, [left, top], sinks);
     const head = (rows) => {
       g.drawImage(right, from, 0, FRAME.width, rows - sinks, left, top + sinks, FRAME.width, rows - sinks);

@@ -224,6 +224,13 @@ export function createSnowed({ g, dot, still }) {
   const closedOf = ({ id }) => Math.round((all.get(id)?.closed ?? 0) * STEPS);
   const isSnowman = (who) => closedOf(who) > STEPS / 2;
 
+  /** While he breathes out, his outline looks out above him by one cell. That one is white, too, or it lights up with every breath. */
+  function drawBehind(who, sheet, frame, [left, top]) {
+    const level = Math.round((all.get(who.id)?.value ?? 0) * LEVELS);
+    const { waist } = sheet.sit;
+    if (level) g.drawImage(whiteOn(sheet, frame, fallen, level), 0, 0, FRAME.width, waist, left, top, FRAME.width, waist);
+  }
+
   /** Over him, and under what lies on his head. @param rows only so many from the top, when a blanket hides the rest */
   function drawOn(who, sheet, frame, [left, top], sinks, rows = FRAME.height) {
     g.save();
@@ -346,7 +353,7 @@ export function createSnowed({ g, dot, still }) {
   }
 
   return {
-    update, press, drawPrints, drawOn, drawOnEars, drawDust, powder, drawClumps, drawBreath, isSnowman,
+    update, press, drawPrints, drawOn, drawBehind, drawOnEars, drawDust, powder, drawClumps, drawBreath, isSnowman,
     /** How far he is to the side while he shakes. */
     shakes({ id }) {
       const t = time - (all.get(id)?.shook ?? -9);
