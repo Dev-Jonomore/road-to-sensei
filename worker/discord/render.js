@@ -207,6 +207,7 @@ export function outsideCard({ summary: s }, { players, serverTime: now }, origin
   const lookOf = ({ outside }) => [rules.isInSpring(outside) ? "in the hot spring" : rules.isDry({ outside }, now) && "under an umbrella", outside.head?.length > 0 && `${headText(outside.head)} on the head`].filter(Boolean).join(", ");
   const inWords = (p) => `**${clip(plain(p.name), 60)}**${lookOf(p) && ` (${lookOf(p)})`}`;
   const ways = Object.values(spots).filter(({ to, inside, hidden }) => (to || inside) && !hidden);
+  const wayOut = ({ name: label, to, inside }) => button(to ? `outside:${to[0]}` : `inside:${inside}`, label);
   const things = Object.entries(spots).filter(([, { to, inside, hidden }]) => !to && !inside && !hidden);
   return message({
     embeds: [{
@@ -232,9 +233,11 @@ export function outsideCard({ summary: s }, { players, serverTime: now }, origin
         type: SELECT, custom_id: "meet", placeholder: "Go over to somebody",
         options: others.slice(0, MAX_OPTIONS).map((p) => ({ label: clip(p.name, 100), value: p.id, ...(lookOf(p) && { description: clip(lookOf(p), 100) }) })),
       }),
+      // Discord takes five buttons in a row, and the street has four ways out.
+      ways.length > 3 && row(...ways.map(wayOut)),
       row(
         ...(place === rules.OUTSIDE.SPRING.place && !isWarm ? [button("fireflies", "Follow the fireflies", { emoji: "✨" })] : []),
-        ...ways.map(({ name: label, to, inside }) => button(to ? `outside:${to[0]}` : `inside:${inside}`, label)),
+        ...(ways.length > 3 ? [] : ways.map(wayOut)),
         button("inside", "Go home", { emoji: "🏮", style: PRIMARY }),
         button("status", "Your training"),
       ),

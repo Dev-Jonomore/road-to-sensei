@@ -202,7 +202,7 @@ export function createAlive(tools) {
         const [x, y] = spring.placeOf(p);
         return { x, y: y - 14 - p.lift };
       });
-      drawLight({ lamps, flies: flies.all(), machine: [machineX, machineY - 32], warm, time: now() });
+      drawLight({ lamps, flies: flies.all(), machine: [machineX, machineY - 32], glows: tools.machine.light, warm, time: now() });
     },
     /** For the tests. */
     get flies() { return flies.count; },

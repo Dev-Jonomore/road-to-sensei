@@ -6,6 +6,7 @@
  * spots: by the same names as in src/scene/pixel/places/, each with
  *   name: on the small sign next to it. says: what you think when you look at it.
  *   card: what it opens, one of "friends", "training", "shop", "lamp". So nothing out here can do more than the menu.
+ *   closeUp: what one sees from up close there, only "machine" so far. In DMs it just has something to say.
  *   hidden: not on the card in DMs, because you have to get there yourself.
  *   to: [place, spot] where the way leads. inside: "dojo" or "tea_house", a door with work behind it.
  */
@@ -37,9 +38,10 @@ export const PLACES = {
       tea_house: { name: "Into your tea house", inside: "tea_house" },
       neighbour_door: { name: "The tea house next door", card: "friends" },
       ramen_stand: { name: "The ramen stand", says: "It smells like the pot has been on since yesterday. All the seats are taken." },
+      drinks_machine: { name: "A drinks machine", closeUp: "machine", says: "Every can has a question mark on it. It hums as if it knew." },
       dojo_steps: { name: "Up to the dojo", to: ["dojo", "steps_down"] },
       market_road: { name: "To the market", to: ["market", "street_road"] },
-      field_path: { name: "To the fields", says: "Too dark to go on. Nobody has lit the way yet." },
+      field_path: { name: "To the fields", to: ["fields", "street_path"] },
       dark_lamp: { name: "A dark lamp", says: "Nobody has lit this one yet." },
       dark_path: { name: "The dark path", says: "There's nothing but dark in there. And frogs." },
     },
@@ -68,6 +70,26 @@ export const PLACES = {
       oil_boat: { name: "Lamp oil and sardines", card: "lamp" },
     },
   },
+  fields: {
+    name: "The fields",
+    rest: [116, 280],
+    spots: {
+      street_path: { name: "Back to the street", to: ["street", "field_path"] },
+      moon_fields: { name: "The flooded fields", says: "One moon up there, and six down here. You count again. Still six." },
+      bed_1: { name: "The first bed", says: "Ten rows of green. Carrots, mostly." },
+      bed_2: { name: "The second bed", says: "Something down there is holding on to something." },
+      bed_3: { name: "The third bed", says: "One of these has broader leaves. It hopes you won't notice." },
+      scarecrow: { name: "The scarecrow", says: "Nice jacket." },
+      stall: { name: "The stall", says: "Nobody's here, only a tin box. Everybody pays. Nobody knows why." },
+      persimmon_tree: { name: "The persimmon tree", says: "The ones at the top are for the crows. That was agreed on long ago." },
+      hut: { name: "The farmer's hut", says: "The light is on, so somebody's home. She's outside, asleep." },
+      stove: { name: "The kettle", says: "It's almost boiling. It has been almost boiling for a while." },
+      wheelbarrow: { name: "The wheelbarrow", says: "It squeaks. That's how she knows where it is." },
+      dog: { name: "The dog", says: "It guards the house. From in here, with its eyes shut." },
+      tea: { name: "The tea", says: "Combed every morning. Better than you." },
+      press_path: { name: "To the oil press", says: "Too dark to go on. It smells of sesame up there." },
+    },
+  },
   // Another maze every week, see src/scene/pixel/places/grove/. Not every one of these is in there every week.
   grove: {
     name: "The bamboo",
@@ -78,7 +100,7 @@ export const PLACES = {
       hot_spring: { name: "The hot spring", hidden: true, says: "They make room for you. Nobody says a word." },
       flat_rock: { name: "The flat rock", hidden: true, says: "Whoever makes it here leaves something for the next one." },
       towels: { name: "The towels", hidden: true, says: "Folded. You'd like to know who does that. So would the monkeys." },
-      drinks_machine: { name: "A drinks machine", says: "In the middle of the bamboo. It's plugged in, and you don't want to know where." },
+      drinks_machine: { name: "A drinks machine", closeUp: "machine", says: "In the middle of the bamboo. It's plugged in, and you don't want to know where." },
       signpost: { name: "A signpost", says: "It points straight into the bamboo. It's very sure about that." },
       sleeping_cat: { name: "A cat", says: "Asleep. It isn't lost, it lives in the moment." },
       frog: { name: "A frog", says: "It was here first. Now it isn't." },

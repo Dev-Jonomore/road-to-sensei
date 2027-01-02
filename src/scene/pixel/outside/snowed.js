@@ -1,17 +1,18 @@
 // src/scene/pixel/outside/snowed.js: what the snow does with people. Whoever sits gets white, whoever walks leaves footprints,
 // and everybody breathes little clouds.
 //
-// snowed goes from 0 to 1: first hat and shoulders, then everything, and at the end a snowman looks out of it with two eyes,
+// snowed goes from 0 to 1: first hat and shoulders, then everything but the face, and above 0.95 a snowman looks out of it with two eyes,
 // with the tower still on his head. Whoever gets up shakes, and it all comes off.
 import { CARRY, CHIN, EYES, FRAME, ON_HEADS, SIT, layer } from "./people.js";
-import { chance } from "./weather.js";
+import { PATTERN, chance } from "./weather.js";
 
 const SNOWMAN = 240; // seconds of sitting there until he is one
-const LEVELS = 24;
-const ROUND = 0.6; // from here on he has the shape of a snowman,
-const LOOKS_OUT = 0.73; // and from here on two black eyes
+const LEVELS = 48;
+const ROUND = 0.95; // from here on it closes over him, and he's a snowman with two black eyes
+const CLOSES = 1.1; // seconds
+const STEPS = 32;
 const MELTS = 4; // seconds, when it stops snowing
-const SLIDES = 0.7; // seconds, when he gets a blanket
+const SLIDES = 1; // seconds, when he gets a blanket
 const SHAKES = 0.55;
 const PULL = 190; // how fast clumps fall faster, in cells a second, a second
 const DUST = 0.45; // seconds
@@ -26,7 +27,7 @@ const numberOf = (id) => [...String(id)].reduce((sum, letter) => (sum * 3 + lett
 const guess = (id) => 0.15 + 0.8 * chance(numberOf(id));
 
 export function createSnowed({ g, dot, still }) {
-  const all = new Map(); // by id: { value, told, goal, sat, shook, step, slides }
+  const all = new Map(); // by id: { value, closed, told, goal, sat, shook, step, slides }
   const made = new Map(); // pictures of the white alone
   let clumps = [];
   let prints = [];
@@ -87,7 +88,10 @@ export function createSnowed({ g, dot, still }) {
     const passed = Math.max(0, life.time - time);
     time = life.time;
     for (const who of life.people) {
-      if (!all.has(who.id)) all.set(who.id, { value: who.sits && tools.snows && !tools.isCovered(who) ? startOf(who) : 0, told: who.snowed, sat: who.sits, shook: -9, step: null });
+      if (!all.has(who.id)) {
+        const value = who.sits && tools.snows && !tools.isCovered(who) ? startOf(who) : 0;
+        all.set(who.id, { value, closed: value > ROUND ? 1 : 0, told: who.snowed, sat: who.sits, shook: -9, step: null });
+      }
       const one = all.get(who.id);
       if (who.snowed !== one.told) {
         one.told = who.snowed;
@@ -99,8 +103,10 @@ export function createSnowed({ g, dot, still }) {
           shed(who, one.value, true);
           one.shook = time;
         }
-        Object.assign(one, { value: 0, goal: undefined, slides: false });
+        Object.assign(one, { value: 0, closed: 0, goal: undefined, slides: false });
       }
+      const wanted = one.value > ROUND ? 1 : 0;
+      one.closed = still ? wanted : one.closed + clamp(wanted - one.closed, -passed / CLOSES, passed / CLOSES);
       one.sat = who.sits;
       walk(who, one, tools.white);
     }
@@ -140,77 +146,115 @@ export function createSnowed({ g, dot, still }) {
 
   // ---- on somebody who sits ----------------------------------------------------------------
 
-  /** The white alone, in the frame of whoever sits. The more, the deeper, and at the end it's two balls. */
-  function whiteOn(sheet, frame, level) {
-    const key = `${sheet.look} ${frame} ${level}`;
-    if (!made.has(key)) made.set(key, paintWhite(sheet, frame, level / LEVELS));
+  /** The white alone, in the frame of whoever sits: what has fallen on him, or the two balls that close over him. */
+  function whiteOn(sheet, frame, paint, step) {
+    const key = `${sheet.look} ${frame} ${paint.name} ${step}`;
+    if (!made.has(key)) made.set(key, paint(sheet, frame, step));
     return made.get(key);
   }
 
-  function paintWhite(sheet, frame, part) {
+  const bodyOf = (sheet, frame) => {
+    const { data } = sheet.right.getContext("2d").getImageData(frame * FRAME.width, 0, FRAME.width, FRAME.height);
+    return (x, y) => data[(y * FRAME.width + x) * 4 + 3] > 0;
+  };
+
+  /** From the hat and the shoulders down. The face stays free. */
+  function fallen(sheet, frame, level) {
+    const part = level / LEVELS;
     const { width, height, foot } = FRAME;
     const image = layer(width, height);
     const c = image.getContext("2d");
-    const { data } = sheet.right.getContext("2d").getImageData(frame * width, 0, width, height);
-    const isBody = (x, y) => data[(y * width + x) * 4 + 3] > 0;
+    const isBody = bodyOf(sheet, frame);
     const { middle } = SIT[sheet.look];
     const chin = CHIN[sheet.look];
-    const [left, right, row] = EYES[sheet.look];
-    const isEye = (x, y) => y >= row && y < row + 2 && ((x >= left && x < left + 2) || (x >= right && x < right + 2));
-    const head = { x: middle, y: chin - 8, wide: 10.4, tall: 9.6 };
-    const belly = { x: middle, y: foot - 3, wide: 17.2, tall: 11.5 };
-    const far = (ball, x, y) => ((x - ball.x) / ball.wide) ** 2 + ((y - ball.y) / ball.tall) ** 2;
-    const isDone = part >= LOOKS_OUT;
+    const row = EYES[sheet.look][2];
     const cells = new Set();
     for (let x = 0; x < width; x += 1) {
       let deep = 0;
       for (let y = 0; y <= foot; y += 1) {
-        const body = isBody(x, y);
-        const near = Math.min(far(head, x, y), far(belly, x, y));
-        deep = body ? deep + 1 : 0;
-        if (!body && near > 1) continue;
-        const grain = chance(x * 7.3 + y * 31.7) * 0.13;
-        const isFace = Math.abs(x - middle) < 6 && y > row - 3 && y < chin;
-        const comes = body ? Math.min(LOOKS_OUT - 0.01, 0.02 + Math.min(deep - 1, 12) * 0.05 + grain + (isFace ? 0.14 : 0)) : ROUND + 0.02 + Math.max(0, near - 0.55) * 0.5 + grain;
-        if (part >= comes && (isDone || !isEye(x, y))) cells.add(y * width + x);
+        deep = isBody(x, y) ? deep + 1 : 0;
+        const isFace = Math.abs(x - middle) < 6 && y > row - 2 && y < chin;
+        if (deep && !isFace && part >= Math.min(ROUND - 0.02, 0.02 + Math.min(deep - 1, 12) * 0.055 + chance(x * 7.3 + y * 31.7) * 0.2)) cells.add(y * width + x);
       }
     }
     const has = (x, y) => cells.has(y * width + x);
     for (const cell of cells) {
       const [x, y] = [cell % width, Math.floor(cell / width)];
-      let tone = has(x, y - 1) ? 3 : 4;
-      if (part > ROUND) {
+      c.fillStyle = WHITE[(!has(x + 1, y) && has(x - 1, y)) || !has(x, y + 1) ? 2 : has(x, y - 1) ? 3 : 4];
+      c.fillRect(x, y, 1, 1);
+    }
+    return image;
+  }
+
+  /** It comes from the ground up and from the hat down, meets at the face, and then there are two eyes. Backwards it opens at the face. */
+  function closing(sheet, frame, step) {
+    const part = step / STEPS;
+    const { width, height, foot } = FRAME;
+    const image = layer(width, height);
+    const c = image.getContext("2d");
+    const isBody = bodyOf(sheet, frame);
+    const { middle, top } = SIT[sheet.look];
+    const chin = CHIN[sheet.look];
+    const [left, right, row] = EYES[sheet.look];
+    const head = { x: middle, y: chin - 8, wide: 10.4, tall: 9.6 };
+    const belly = { x: middle, y: foot - 3, wide: 17.2, tall: 11.5 };
+    const far = (ball, x, y) => ((x - ball.x) / ball.wide) ** 2 + ((y - ball.y) / ball.tall) ** 2;
+    const isWhite = (x, y) => y <= foot && (isBody(x, y) || Math.min(far(head, x, y), far(belly, x, y)) <= 1);
+    for (let y = 0; y <= foot; y += 1) {
+      const way = y > row ? (foot - y) / (foot - row) : clamp((y - top + 4) / (row - top + 4), 0, 1);
+      for (let x = 0; x < width; x += 1) {
+        if (!isWhite(x, y) || part < 0.04 + way * 0.7 + (PATTERN[y & 3][x & 3] / 16) * 0.2) continue;
         // Lit from the left above.
         const ball = far(head, x, y) < 1 && y < chin ? head : belly;
         const light = -((x - ball.x) / ball.wide) * 0.6 - ((y - ball.y) / ball.tall) * 0.8 + chance(x * 3 + y * 17) * 0.16;
-        tone = [-0.58, -0.22, 0.32].filter((edge) => light > edge).length + 1;
+        let tone = [-0.58, -0.22, 0.32].filter((edge) => light > edge).length + 1;
         if (ball === belly && y === chin && Math.abs(x - middle) < 8) tone = 1;
-        if (!has(x + 1, y) || !has(x, y + 1)) tone = Math.min(tone, y > foot - 3 ? 0 : 1);
-      } else if ((!has(x + 1, y) && has(x - 1, y)) || !has(x, y + 1)) tone = 2;
-      c.fillStyle = WHITE[tone];
-      c.fillRect(x, y, 1, 1);
+        if (!isWhite(x + 1, y) || !isWhite(x, y + 1)) tone = Math.min(tone, y > foot - 3 ? 0 : 1);
+        c.fillStyle = WHITE[tone];
+        c.fillRect(x, y, 1, 1);
+      }
     }
-    if (isDone) {
+    if (step === STEPS) {
       c.fillStyle = COAL;
       for (const x of [left, right]) c.fillRect(x, row, 2, 2);
     }
     return image;
   }
 
-  const levelOf = ({ id }) => Math.round((all.get(id)?.value ?? 0) * LEVELS);
-  const isSnowman = (who) => levelOf(who) > LEVELS * ROUND;
+  const closedOf = ({ id }) => Math.round((all.get(id)?.closed ?? 0) * STEPS);
+  const isSnowman = (who) => closedOf(who) > STEPS / 2;
 
-  /** Over him, and under what lies on his head. */
-  function drawOn(who, sheet, frame, [left, top], sinks) {
-    const level = levelOf(who);
-    if (!level) return;
-    const image = whiteOn(sheet, frame, level);
-    const { waist } = sheet.sit;
-    g.drawImage(image, left, top);
-    if (isSnowman(who)) {
-      const [one, other, row] = EYES[sheet.look];
-      if (level >= LEVELS * LOOKS_OUT && !still && (time + who.x) % 4.7 < 0.14) for (const x of [one, other]) dot(left + x, top + row, 2, 1, WHITE[3]);
-    } else if (sinks) g.drawImage(image, 0, 0, FRAME.width, waist, left, top + 1, FRAME.width, waist);
+  /** Over him, and under what lies on his head. @param rows only so many from the top, when a blanket hides the rest */
+  function drawOn(who, sheet, frame, [left, top], sinks, rows = FRAME.height) {
+    g.save();
+    g.beginPath();
+    g.rect(left, top, FRAME.width, rows);
+    g.clip();
+    drawAll(who, sheet, frame, [left, top], sinks);
+    g.restore();
+  }
+
+  function drawAll(who, sheet, frame, [left, top], sinks) {
+    const level = Math.round((all.get(who.id)?.value ?? 0) * LEVELS);
+    const closed = closedOf(who);
+    if (level && closed < STEPS) {
+      const image = whiteOn(sheet, frame, fallen, level);
+      const { waist } = sheet.sit;
+      if (sinks) {
+        g.drawImage(image, 0, waist, FRAME.width, FRAME.height - waist, left, top + waist, FRAME.width, FRAME.height - waist);
+        g.drawImage(image, 0, 0, FRAME.width, waist, left, top + 1, FRAME.width, waist);
+      } else g.drawImage(image, left, top);
+    }
+    if (!closed) return;
+    g.drawImage(whiteOn(sheet, frame, closing, closed), left, top);
+    const [one, other, row] = EYES[sheet.look];
+    if (closed === STEPS && !still && (time + who.x) % 4.7 < 0.14) for (const x of [one, other]) dot(left + x, top + row, 2, 1, WHITE[3]);
+  }
+
+  /** The same once more over ears that are in front of everything. */
+  function drawOnEars(who, sheet, frame, [left, top], rows) {
+    const closed = closedOf(who);
+    if (closed) g.drawImage(whiteOn(sheet, frame, closing, closed), 0, 0, FRAME.width, rows, left, top, FRAME.width, rows);
   }
 
   /** And on top of each thing. Whatever lies highest gets the most. */
@@ -276,7 +320,7 @@ export function createSnowed({ g, dot, still }) {
   }
 
   return {
-    update, press, drawPrints, drawOn, powder, drawClumps, drawBreath, isSnowman,
+    update, press, drawPrints, drawOn, drawOnEars, powder, drawClumps, drawBreath, isSnowman,
     /** How far he is to the side while he shakes. */
     shakes({ id }) {
       const t = time - (all.get(id)?.shook ?? -9);

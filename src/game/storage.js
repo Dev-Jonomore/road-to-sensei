@@ -6,6 +6,7 @@ const MUSIC = "sensei.music";
 const PICKS = "sensei.songs";
 const HEARD = "sensei.heard";
 const INTRO = "sensei.intro";
+const CANS = "sensei.cans";
 
 export const readKey = () => read(KEY);
 
@@ -25,6 +26,11 @@ export const storePicks = (picks) => write(PICKS, JSON.stringify(picks));
 export const readHeard = () => readJson(HEARD, []);
 
 export const storeHeard = (ids) => write(HEARD, JSON.stringify(ids));
+
+/** Which cans are gone from the drinks machine in a place, { day, cans: [slot] }. See machine.js */
+export const readCans = (place) => readJson(`${CANS}.${place}`, {});
+
+export const storeCans = (place, cans) => write(`${CANS}.${place}`, JSON.stringify(cans));
 
 /** Whether the intro was watched or skipped here. */
 export const readIntro = () => read(INTRO) === "seen";

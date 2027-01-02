@@ -7,7 +7,7 @@ import { layer, load } from "./people.js";
 
 const CHANGE = 4; // seconds
 const STEPS = 16;
-const PATTERN = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
+export const PATTERN = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
 const FLAKES = [ // from far to near: how many, how fast they fall, how far they sway, how big, and how bright
   { many: 210, falls: 13, sways: 3, size: 1, light: 0.55 },
   { many: 120, falls: 19, sways: 5, size: 2, light: 0.8 },

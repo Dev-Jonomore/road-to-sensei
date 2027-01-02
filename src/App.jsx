@@ -21,12 +21,14 @@ import { Plates } from "./components/Plates.jsx";
 import { Scrolls } from "./components/Scrolls.jsx";
 import { Shop } from "./components/Shop.jsx";
 import { Lamp, Standing } from "./components/Status.jsx";
+import { standInMachine } from "./game/machine.js";
 import { closedShops, outOf, seenOutside, wornOutside } from "./game/outside.js";
 import { readIntro, readKey, storeIntro, storeKey, takeKeyFromUrl } from "./game/storage.js";
 import { useDojo } from "./game/useDojo.js";
 import { useHotkeys } from "./game/useHotkeys.js";
 import { useIdle } from "./game/useIdle.js";
 import { useMusic } from "./game/useMusic.js";
+import { MachineScene } from "./scene/MachineScene.jsx";
 import { OutsideScene } from "./scene/OutsideScene.jsx";
 import { PixelScene } from "./scene/PixelScene.jsx";
 import { TeaScene } from "./scene/TeaScene.jsx";
@@ -69,6 +71,8 @@ function Dojo({ playerKey, onKey }) {
   const [hostId, setHostId] = useState(null); // whose tea shop you're in, if it isn't yours
   const [door, setDoor] = useState(null); // { place, spot } you're just going out of
   const [card, setCard] = useState(null); // { name, anchor, place, whom } of the small panel that's open
+  const [machine, setMachine] = useState(null); // { isRich, cans } of the drinks machine you're in front of, see game/machine.js
+  const [finds, setFinds] = useState([]); // what came out of it, the last three. You carry them on your head as you walk on
   const closeCard = useCallback(() => setCard(null), []);
   const isIdle = useIdle(QUIET_AFTER_MS);
   const isLeft = useIdle(SITS_AFTER_MS);
@@ -161,6 +165,7 @@ function Dojo({ playerKey, onKey }) {
     onDrain: (targetId, message) => whileBusy(dojo.drain(targetId, message)),
   };
   const met = card?.name === "friend" ? view.players.find(({ id }) => id === card.whom) : null; // whoever you walked up to outside
+  const worn = wornOutside(summary, view.now);
   const parts = {
     you: <Standing name={view.player.name} summary={summary} />,
     lamp: <Lamp summary={summary} now={view.now} busy={busy} onFill={() => whileBusy(dojo.fillLamp())} />,
@@ -205,14 +210,21 @@ function Dojo({ playerKey, onKey }) {
         <TeaScene key={friend.id} host={friend} oil={{ share: friendsOil / friend.holdsMs }} shop={friend.shop} belt={summary.belt} skin={skin} spots={spotsAtFriends}>{hud}</TeaScene>
       ) : outside ? (
         <OutsideScene
-          from={outside} belt={summary.belt} skin={skin} friends={seenOutside(view.players, view.now)} worn={wornOutside(summary, view.now)} week={weekOf(view.now)} closed={closedShops(shop, view.players, view.now)}
+          from={outside} belt={summary.belt} skin={skin} friends={seenOutside(view.players, view.now)} worn={{ ...worn, carries: [...worn.carries, ...finds] }} week={weekOf(view.now)} closed={closedShops(shop, view.players, view.now)}
           quiet={`${headText(summary.outside?.head) && `On your head: ${headText(summary.outside.head)}. `}${outsideText(summary, view.now)}`}
-          isLeft={isLeft && !card && !isMenuOpen}
+          isLeft={isLeft && !card && !isMenuOpen && !machine}
           onPlace={(at) => { dojo.goOutside(at); setDoor(null); }}
-          onInside={(behind) => { setDoor(null); dojo.switchActivity(workBehind(behind, view.state)); }}
+          onInside={(behind) => { setDoor(null); setFinds([]); dojo.switchActivity(workBehind(behind, view.state)); }}
           onCard={(name, anchor, whom) => setCard({ name, anchor, place: "outside", whom })} onStart={closeCard} onFail={goHome}
+          onCloseUp={(name, where) => { closeCard(); setMachine({ isRich: where === "grove", cans: standInMachine(where) }); }}
         >
           {hud}
+          {machine && (
+            <MachineScene
+              machine={machine.cans} isRich={machine.isRich}
+              onFound={(what) => setFinds((before) => [...before, what].slice(-3))} onClose={() => setMachine(null)}
+            />
+          )}
         </OutsideScene>
       ) : place === "tea room" ? (
         <TeaScene key="mine" onLesson={isLesson ? setLessonStep : undefined} oil={oil} shop={shop} belt={summary.belt} skin={skin} spots={spotsInShop}>{hud}</TeaScene>

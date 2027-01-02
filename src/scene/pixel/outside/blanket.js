@@ -8,7 +8,6 @@ import { CARRY, CAT_WALKS, CHIN, FRAME, SIT, UMBRELLA, layer } from "./people.js
 
 const LAID = 1.15; // seconds until it lies on him
 const COLUMN = 0.5; // each column of it sinks for that long
-const TUCKED = 1.5;
 const TAKEN = 0.6; // seconds until it's gone again
 const LUMP = [0.35, 2.1]; // the cat moves under it,
 const OUT = 0.45; // comes out in so many seconds,
@@ -309,7 +308,7 @@ export function createBlankets({ g, dot, still }) {
     const rows = FRAME.foot - neck + 2;
     const image = wrapOf(jacketFor(b.from), rows);
     const [x, y] = [left + middle - MIDDLE, top + neck];
-    if (b.t >= LAID && !b.goes) g.drawImage(image, x, y + (b.t < TUCKED ? 1 : 0));
+    if (b.t >= LAID && !b.goes) g.drawImage(image, x, y);
     else {
       for (let column = 0; column < COLUMNS; column += 1) {
         const away = (b.side > 0 ? COLUMNS - 1 - column : column) / COLUMNS;

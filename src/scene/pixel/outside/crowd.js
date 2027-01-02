@@ -5,7 +5,7 @@
 // The ones with `friend` are real people: a friend of yours takes the place of each. Without one it stays free. Friends
 // who sit somewhere outside aren't in here, they sit where they left off.
 const STREET = {
-  planter: [96, 264, "front"], canal_left: [132, 284, "front"], music: [396, 258, "back"], ramen: [326, 253, "back"], canal: [334, 283, "front"],
+  planter: [128, 264, "front"], drinks: [118, 252, "back"], canal_left: [132, 284, "front"], music: [396, 258, "back"], ramen: [326, 253, "back"], canal: [334, 283, "front"],
   greens: [424, 256, "back"], between: [206, 262, "front"], fork: [226, 378, "front"], field: [243, 462, "back"],
 };
 const MARKET = {
@@ -17,11 +17,14 @@ const DOJO = {
   veranda: [300, 224, "front"], board: [166, 224, "back"], left: [126, 336, "back"], middle: [180, 340, "back"], right: [234, 336, "back"],
   edge: [306, 318, "side"], back: [150, 366, "front"], city: [350, 381, "front"],
 };
+const FIELDS = {
+  bench: [364, 186, "front"], yard: [448, 192, "front"], beds: [276, 262, "side"], water: [150, 274, "back"], tea: [392, 372, "front"],
+};
 
 export const CROWD = {
   street: [
-    { id: "grandma", look: "grandma", speed: 20, waits: [2, 5], stops: ["planter", "canal_left", "between", "canal"] },
-    { id: "kid", look: "kid", speed: 82, waits: [0.4, 2], stops: ["planter", "fork", "field", "canal", "greens"] },
+    { id: "grandma", look: "grandma", speed: 20, waits: [2, 5], stops: ["planter", "drinks", "canal_left", "between", "canal"] },
+    { id: "kid", look: "kid", speed: 82, waits: [0.4, 2], stops: ["planter", "drinks", "fork", "field", "canal", "greens"] },
     { id: "shopper", look: "teal", speed: 34, waits: [4, 8], stops: ["ramen", "music", "greens", "canal"], leavesBy: "market_road" },
     { id: "uncle", look: "beard", speed: 26, waits: [5, 12], stops: ["ramen", "canal_left", "fork", "between"] },
   ],
@@ -38,6 +41,12 @@ export const CROWD = {
     { id: "friend-2", friend: true, speed: 40, waits: [6, 14], stops: ["middle", "edge"] },
     { id: "friend-3", friend: true, speed: 40, waits: [6, 14], stops: ["right", "back"] },
   ],
+  // She sits on her bench and nods off, places/fields/around.js draws her.
+  fields: [
+    { id: "farmer", look: "grandma", speed: 1, waits: [60, 90], stops: ["bench"] },
+    { id: "friend-1", friend: true, speed: 34, waits: [7, 15], stops: ["yard", "beds"] },
+    { id: "friend-2", friend: true, speed: 34, waits: [7, 15], stops: ["water", "tea"] },
+  ],
   grove: [], // in there everybody is alone
 };
 /** In a clear night a few more sit around: who, and where. One of them looks up. */
@@ -52,4 +61,4 @@ export const STARGAZERS = {
 };
 /** They come from there and go back there when the weather turns. */
 export const HOME = { street: "market_road", market: "street_road", dojo: "steps_down" };
-export const STOPS = { street: STREET, market: MARKET, dojo: DOJO, grove: {} };
+export const STOPS = { street: STREET, market: MARKET, dojo: DOJO, fields: FIELDS, grove: {} };

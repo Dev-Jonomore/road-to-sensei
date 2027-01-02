@@ -52,7 +52,8 @@ place is a button. The others out there don't step aside for you, you walk aroun
 
 Three places hang together: **in front of the dojo**, **the street** with the tea houses, and **the market**. You go out through a
 window or a door, or with the O key, and in DMs with `/outside`. The tea merchant, the boat with the lamp oil and the board with
-everyone's names open what the menu opens, too. Everything else out there has something to say, or it's still dark.
+everyone's names open what the menu opens, too. The two drinks machines, on the street and in the bamboo, show themselves from up close: what comes
+out is up to chance and isn't yours yet, that part needs the server. Everything else out there has something to say, or it's still dark.
 
 **Leave him alone out there, or close the page, and he sits down where he is and meditates.** Half as fast as in his room, because
 his lamp is at home. Its oil waits for him, and so does his list. After three days he goes home by himself. So the best place for
@@ -78,6 +79,9 @@ meditate. Real quests and the Ronin's road are something else.
   help. Sit down and wait, and the fireflies show you the way. In the middle there's a hot spring full of monkeys. In the water you're
   as fast as in your room, and you keep the towel on your head until you go back in, so everybody sees you were there. In DMs you
   wait for the fireflies, too.
+
+- **The fields** behind the railway bridge, where the rain stops. There's a moon in every paddy and it walks along with you. You can pull
+  carrots, ten a bed, and carry them home on your head. Sometimes it's a mole. The scarecrow has your jacket on.
 
 **Draft, the ideas so far:**
 

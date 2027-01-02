@@ -1,7 +1,7 @@
 # The places outside
 
 Six pictures for each place, and a `places.js` that says where everything is, by name. There is no code in here, except in
-`grove/`: [`../outside/`](../outside/README.md) draws them all.
+`grove/` and `fields/`: [`../outside/`](../outside/README.md) draws them all.
 
 | File | What's in it |
 |---|---|
@@ -26,6 +26,7 @@ enlarged, and a phone 234 x 507, five times enlarged.
 | `street/` | In front of the tea houses, between the dojo and the market | `tea_house`, `neighbour_door`, `dojo_steps`, `market_road`, `field_path`, `dark_path` |
 | `dojo/` | In front of the dojo, at the top of the street's steps | `dojo_door`, `steps_down`, `grove_path` |
 | `market/` | The night market by the water, at the right end of the street | `street_road`, `arcade_door`, `station_steps` |
+| `fields/` | The fields behind the railway bridge, at the end of the street's `field_path` | `street_path`, `press_path` |
 | `grove/` | The dark bamboo beside the dojo, a maze with a hot spring in its middle | `way_out`, `way_home` |
 
 **A door** that slides open is a line in `doors` in `places.js`, by the name of its spot: see `street/places.js`. `closed` in
@@ -35,7 +36,7 @@ enlarged, and a phone 234 x 507, five times enlarged.
 
 - **The house next door** has its curtain in the code color of the jackets (`curtain_2`; the big one of a closed shop takes its tones from there), so it can take the color of a friend.
   It's teal until then.
-- **`field_path` and `dark_path`** are for places that don't exist yet.
+- **`dark_path`** is for a place that doesn't exist yet.
 
 ## In front of the dojo
 
@@ -67,6 +68,33 @@ the exchange. The quest board, the umbrellas and the hand cart look after themse
 - **The platform is closed.** `station_steps` already fires on the top step.
 - **`square`** stays empty for festivals.
 - **Narrow on purpose:** the steps to the station, and between the two stools at the dumpling cart.
+
+## The fields
+
+Flooded paddies on the left, carrots and a farmer's hut on the right. It doesn't rain here. Try it at
+`/tools/street/?place=fields&from=street_path`, and with `&dark` before the lamps are lit.
+
+| File | What's in it |
+|---|---|
+| `alive.js` | Puts it together: the light, and the last train |
+| `paddies.js` | What the water shows: a moon in each paddy, stars, rings, the lit windows of the train |
+| `pull.js` | The beds, and how something comes out of them |
+| `around.js` | The scarecrow, the farmer, the dog, the kettle and the frogs |
+
+- **It's dark** until somebody has lit it: `lit: ["fields"]` in `createOutside` or `set`. Until then there are only the moons, one's own lamp,
+  the window, the stove and the train.
+- **The moons** wander with whoever walks. `paddies` has the box of each one, and the water is where `ground.png` has one of the
+  `water_colors`, so those may be nowhere else on the ground.
+- **The beds** have ten places each. `beds: { bed_1: 4 }` says how many are left. The ones with broad leaves are the radishes.
+- **`outside.pull("bed_2")`** walks there, pulls, and puts it on his head. About one in nine is a mole. `outside.pull("bed_2", "radish")` decides it
+  from outside: `carrot`, `radish` or `mole`. The event is `pulls`, with `where`, `what` and `left`.
+- **The harvest** stays on his head as `carries` and comes along through all the places. When he sits down it stays up there, and when he
+  gets up it falls off.
+- **The scarecrow** wears the jacket of whoever walks here, and its head turns after him, one step late.
+- **The farmer** sleeps. `locals: { farmer: { wants: "carrot", left: 1 } }` wakes her, and `"heart"` is her thanks.
+- **The train** comes every 52 seconds, and drives through all the paddies upside down.
+- **`press_path`** is for a place that doesn't exist yet.
+- **Narrow on purpose:** the walls between the paddies. People squeeze past each other there.
 
 ## The bamboo
 

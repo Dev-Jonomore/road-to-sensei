@@ -85,7 +85,7 @@ starts.
 
 ### Outside
 
-The places are `dojo`, `street`, `market` and `grove`, each 480 wide and 520 high, and `x` and `y` are whole numbers in there. Names and
+The places are `dojo`, `street`, `market`, `fields` and `grove`, each 480 wide and 520 high, and `x` and `y` are whole numbers in there. Names and
 ways are in `shared/world.js`.
 
 Whoever is outside meditates at half speed. The list waits, the tea shop is closed, and no oil burns at home. `activityId` is

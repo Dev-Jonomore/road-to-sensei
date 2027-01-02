@@ -2,7 +2,7 @@
 //
 // Something new flies in, lands, and the whole pile sways once. When he gets up it tips over, and everything falls in its own
 // way. It lies there for a moment and melts away. Nobody stumbles over it, it's only a picture.
-import { CAT_WALKS, FRAME, ON_HEADS, headOf, pileOf } from "./people.js";
+import { CAT_WALKS, FRAME, ON_HEADS, besideOf, headOf, pileOf } from "./people.js";
 
 const FLIES = 0.35; // seconds through the air,
 const LEAPS = 0.48; // or a bit longer for the cat, who jumps up from the ground
@@ -268,7 +268,7 @@ export function createFalls({ g, dot, steam, still }) {
         const { lands = -9, from } = things[i - carried] ?? {};
         const turns = (time - sways - i * LATER) / SWAYS;
         const sway = !still && turns > 0 && turns < 1 ? Math.round(side * Math.sin(turns * Math.PI * 2) * (1 - turns * 0.4) * Math.min(3, 0.8 + i * 0.5)) : 0;
-        const x = left + middle - Math.floor(wide / 2) + sway;
+        const x = left + middle - Math.floor(wide / 2) + sway + besideOf(name, i);
         if (time < lands && from) {
           const long = name === "cat" ? LEAPS : FLIES;
           const u = (time - lands + long) / long;
