@@ -2,13 +2,14 @@
 // ../game.js, shared with the web API.
 import { oilText } from "../../shared/format.js";
 import { ACTIVITIES, OUTSIDE, hasFireflies, isInSpring } from "../../shared/rules.js";
+import { isSkin } from "../../shared/skins.js";
 import { STORY } from "../../shared/story.js";
 import { FIRST_PLACE, PLACES, restIn } from "../../shared/world.js";
 import { GameError, badRequest } from "../errors.js";
 import * as game from "../game.js";
 import { getKey, linkFor, revokeKey, rotateKey } from "../keys.js";
 import { findPlayer, savePlayer, setAlerts } from "../store.js";
-import { parseHeadThing, parseMessage, parseNoteId, parsePlayerId } from "../validate.js";
+import { parseHeadThing, parseMessage, parseNoteId, parsePlayerId, parseSkin } from "../validate.js";
 import * as render from "./render.js";
 import { editReply, sendLink } from "./rest.js";
 
@@ -17,7 +18,7 @@ const REPLY = 4, DEFERRED_REPLY = 5, UPDATE = 7, CHOICES = 8, OPEN_FORM = 9; // 
 const EPHEMERAL = 64;                                                 // only the caller sees it
 
 const COMMANDS = {
-  play, newkey, status, notes: showNotes, log: showNotes, botkey, alerts,
+  play, newkey, status, who: (c) => showWho(c), notes: showNotes, log: showNotes, botkey, alerts,
   list: (c) => showList(c), shop: (c) => showShop(c), fill: (c) => fill(c),
   train: (c, { activity }) => train(c, activity),
   pour: (c, options) => touchByName(c, "pour", options),
@@ -29,6 +30,7 @@ const COMMANDS = {
 };
 const COMPONENTS = {
   status, train, fill, log: showNotes, read: readNotes, everyone: showEveryones, lamps: showLamps, shop: showShop, chest: fillChest, buy, intro, visit,
+  who: showWho, "that-is-me": arrive,
   pour: (c, targetId) => openNoteForm(c, "pour", targetId), drain: (c, targetId) => openNoteForm(c, "drain", targetId),
   outside, fireflies: followFireflies, inside, look, meet, umbrella: lendUmbrella, head: putOnHead,
   list: showList, "list-now": startNow, "list-add": addToList, "list-drop": takeOffList,
@@ -93,11 +95,22 @@ async function deliverLink(c, key, intro) {
 }
 
 /** The story, card by card. The first one is a message of its own, so the link it was opened from stays. */
-function intro(c, shot) {
+async function intro(c, shot) {
   const number = Math.min(STORY.length - 1, Math.max(0, Math.trunc(Number(shot)) || 0));
-  const card = render.introCard(number, c.origin);
+  const isNobody = number === STORY.length - 1 && !(await game.getState(c.env, c.userId)).summary.skin;
+  const card = render.introCard(number, c.origin, isNobody);
   if (number > 0) return show(c, card);
   return c.inServer ? privately(card) : { type: REPLY, data: card };
+}
+
+/** Who stands in the door. Once he has said who he is, that's who he is. @param skin whoever he's looking at, from the menu */
+async function showWho(c, skin) {
+  return show(c, render.whoCard(await game.getState(c.env, c.userId), c.origin, isSkin(skin) ? skin : undefined));
+}
+
+async function arrive(c, skin) {
+  const snapshot = await game.arriveAs(c.env, c.userId, parseSkin(skin), { seen: true });
+  return card(c, snapshot, `The door slides shut behind you. Your shoes are on the shelf, and the lamp is on. **${render.whoText(skin)}**`);
 }
 
 /** Owner only. Issues or revokes the key a bot player uses on the web API. */

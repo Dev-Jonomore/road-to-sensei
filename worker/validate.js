@@ -1,5 +1,6 @@
 // worker/validate.js: checks on everything a client sends. Anything odd is refused, not repaired.
 import * as rules from "../shared/rules.js";
+import { SKINS, isSkin } from "../shared/skins.js";
 import { ON_HEADS, isOutside } from "../shared/world.js";
 import { badRequest } from "./errors.js";
 
@@ -35,6 +36,12 @@ export function parseChanges(value) {
 export function parseOutside(value) {
   if (!isOutside(value)) throw badRequest("outside needs a place, and x and y inside of its picture.");
   return { place: value.place, x: value.x, y: value.y };
+}
+
+/** One of the eight somebody can be. */
+export function parseSkin(value) {
+  if (!isSkin(value)) throw badRequest(`skin must be one of ${Object.keys(SKINS).join(", ")}.`);
+  return value;
 }
 
 /** Something to put on a friend's head. */
