@@ -1,5 +1,6 @@
 // worker/validate.js: checks on everything a client sends. Anything odd is refused, not repaired.
 import { KATA } from "../shared/kata.js";
+import { MIND } from "../shared/mind.js";
 import * as rules from "../shared/rules.js";
 import { SKINS, isSkin } from "../shared/skins.js";
 import { ON_HEADS, isOutside } from "../shared/world.js";
@@ -49,6 +50,21 @@ export function parseSkin(value) {
 export function parseRound({ answers, misses }) {
   const isRow = (row) => typeof row === "string" && /^[LURD]{0,40}$/.test(row);
   if (!Array.isArray(answers) || answers.length > KATA.ROWS || !answers.every(isRow)) throw badRequest('answers must be rows like "LUR".');
+  if (!Number.isInteger(misses) || misses < 0 || misses > 99) throw badRequest("misses must be a whole number.");
+  return { answers, misses };
+}
+
+/** Something to keep on one's mind. What fits is up to the rules, this only looks at what it is. */
+export function parseThought({ text, isVerse, until }) {
+  if (typeof text !== "string" || text.length > MIND.LONGEST * 2 || /[^\P{C}\n\r\t]/u.test(text)) throw badRequest("text must be a text.");
+  if (until !== undefined && until !== null && (!Number.isSafeInteger(until) || until < 0)) throw badRequest("until must be a moment in milliseconds, or null.");
+  return { text, isVerse: parseBoolean(isVerse, "isVerse"), until: until ?? null };
+}
+
+/** A round of meditation, as it was played. */
+export function parseVerse({ answers, misses }) {
+  const isPass = (pass) => Array.isArray(pass) && pass.length <= MIND.MOST_WORDS && pass.every((choice) => Number.isInteger(choice) && choice >= 0 && choice < MIND.CHOICES);
+  if (!Array.isArray(answers) || answers.length > MIND.PASSES.length || !answers.every(isPass)) throw badRequest("answers must be lists of choices, one for each time it came.");
   if (!Number.isInteger(misses) || misses < 0 || misses > 99) throw badRequest("misses must be a whole number.");
   return { answers, misses };
 }

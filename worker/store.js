@@ -81,6 +81,7 @@ function toState(row, rows, now) {
     outside: more.outside ?? null,
     skin: more.skin ?? null,
     kata: { ...fresh.kata, ...more.kata },
+    mind: { ...fresh.mind, ...more.mind },
     seed: seedOf(row.id),
     movedAt: more.movedAt ?? row.activity_since,
   };
@@ -102,7 +103,7 @@ export function saveStatements(db, player, after, { now, seen = false }) {
   const { earned, guests } = after.shop;
   const more = {
     ...JSON.parse(row.more), lastSeenAt: after.lastSeenAt, shop: after.shop, outside: after.outside, movedAt: after.movedAt, skin: after.skin,
-    cans: after.cans, things: after.things, kata: after.kata,
+    cans: after.cans, things: after.things, kata: after.kata, mind: after.mind,
     umbrellas: after.today.umbrellas, rounds: after.today.rounds, seenShop: seen ? { earned, guests } : seenShop,
   };
   const statements = [
