@@ -3,11 +3,17 @@
 //
 // The songs of an activity share their tempo, their key and their length, and each ends on the chord that
 // leads home. So one can follow the other exactly where it would have started over: at the seam.
+//
+// Outside there's one song for everything, and it never stops: it goes on out there while you're in, so you
+// come out into the middle of it. A new belt brings another mix of it, which takes over at the same spot.
 import { ACTIVITIES } from "../../shared/rules.js";
-import { LOOP_SECONDS, RECORDINGS } from "../music/tracks.js";
+import { THEME } from "../../shared/world.js";
+import { LOOP_SECONDS, RECORDINGS, THEME_RECORDINGS } from "../music/tracks.js";
 import { readHeard, readMusic, readPicks, storeHeard, storeMusic, storePicks } from "./storage.js";
 
 export const SHUFFLE = "shuffle";
+export const OUTSIDE = "outside"; // where the theme plays. In the choices of songs it stands next to the activities
+export const INSIDE = "inside";   // the choice out there for somebody who'd rather keep the songs from inside
 const FILM = { activityId: "meditation", song: "midnight-oil" }; // the intro has this song, whatever the player is doing
 
 // In seconds. `filled` and `empty` are for the drums, when there's oil again and when it runs out.
@@ -22,10 +28,12 @@ const TWICE = 2;       // how often a song may come in a row when it's shuffled
 export function createMusic() {
   // status: quiet, loading, playing or failed. Quiet with `on` means it's waiting for the first click,
   // because browsers don't allow any sound before that.
-  let view = { on: readMusic(), status: "quiet", name: "", song: null, pick: SHUFFLE, heard: readHeard() };
+  let view = { on: readMusic(), status: "quiet", name: "", song: null, pick: SHUFFLE, pickOutside: readPicks()[OUTSIDE] ?? THEME.id, heard: readHeard() };
   let picks = readPicks();
   let activityId = null;
   let songs = [];     // ids of what's unlocked for this activity
+  let band = null;    // outside: the belt of whoever joined the band last
+  let outsideSince = null; // when the theme began. From then on it goes on, whether you're out there or not
   let oil = false;
   let film = null;    // while the intro plays: () => how many seconds in it is
   let ctx = null;
@@ -86,7 +94,11 @@ export function createMusic() {
   }
 
   const hasOil = () => oil || film !== null;
-  const nameOf = (song) => Object.values(ACTIVITIES).flatMap((activity) => activity.songs).find(({ id }) => id === song)?.name ?? "";
+  const hearsTheme = () => band !== null && !film && picks[OUTSIDE] !== INSIDE;
+  const themeBy = (who) => `${THEME.id}:${who}`;
+  const isTheme = (song) => song?.startsWith(`${THEME.id}:`) ?? false;
+  const baseOf = (song) => (isTheme(song) ? THEME_RECORDINGS[song.split(":")[1]] : RECORDINGS[song].base);
+  const nameOf = (song) => (isTheme(song) ? THEME.name : Object.values(ACTIVITIES).flatMap((activity) => activity.songs).find(({ id }) => id === song)?.name ?? "");
   const pickOf = () => (songs.includes(picks[activityId]) ? picks[activityId] : SHUFFLE);
 
   /** Any song that's unlocked. The longer one hasn't played, the more likely it is, and none comes three times in a row. */
@@ -100,12 +112,13 @@ export function createMusic() {
   /** What should be playing now. What already plays goes on if it fits. */
   function wanted() {
     if (film) return FILM.song;
+    if (hearsTheme()) return themeBy(band);
     if (pickOf() !== SHUFFLE) return pickOf();
     return songs.includes(voice?.song) ? voice.song : draw();
   }
 
   function announce(song) {
-    played = [song, ...played].slice(0, 6);
+    if (!isTheme(song)) played = [song, ...played].slice(0, 6);
     if (!view.heard.includes(song)) {
       show({ heard: [...view.heard, song] });
       storeHeard(view.heard);
@@ -129,11 +142,13 @@ export function createMusic() {
     }
     if (!voice) show({ status: "loading", name: nameOf(next) });
     try {
-      const base = await load(RECORDINGS[next].base);
+      const base = await load(baseOf(next));
       if (mine !== turn) return;
       const before = voice;
-      // The film doesn't wait for the download, so its music joins in where the film is by now.
-      voice = createVoice(next, ctx.currentTime + 0.05 - (film?.() ?? 0));
+      // The film doesn't wait for the download, so its music joins in where the film is by now. And the theme where it is.
+      const soon = ctx.currentTime + 0.05;
+      if (isTheme(next)) outsideSince ??= soon;
+      voice = createVoice(next, isTheme(next) ? soon - ((soon - outsideSince) % LOOP_SECONDS) : soon - (film?.() ?? 0));
       voice.out.gain.value = 0;
       addLayer(voice, base, 1);
       hush(leaving, FADE.stop);
@@ -163,7 +178,7 @@ export function createMusic() {
       timer = setTimeout(lookAhead, wait * 1000 + 20);
       return;
     }
-    const song = pickOf() === SHUFFLE ? draw() : pickOf();
+    const song = hearsTheme() ? themeBy(band) : pickOf() === SHUFFLE ? draw() : pickOf();
     if (song === now.song) stay(now);
     else fetchFor(now, song);
   }
@@ -172,15 +187,15 @@ export function createMusic() {
   function stay(now) {
     coming = null;
     now.endsAt += LOOP_SECONDS;
-    played = [now.song, ...played].slice(0, 6);
+    if (!isTheme(now.song)) played = [now.song, ...played].slice(0, 6);
     lookAhead();
   }
 
   async function fetchFor(now, song) {
     const mine = (coming = { song });
     try {
-      mine.base = await load(RECORDINGS[song].base);
-      if (coming === mine && hasOil()) mine.drums = await load(RECORDINGS[song].drums);
+      mine.base = await load(baseOf(song));
+      if (coming === mine && hasOil() && !isTheme(song)) mine.drums = await load(RECORDINGS[song].drums);
     } catch {
       if (coming === mine) stay(now); // the song that's playing just starts over
       return;
@@ -215,10 +230,10 @@ export function createMusic() {
     lookAhead();
   }
 
-  /** The drums play only while there's oil in the lamp. */
+  /** The drums play only while there's oil in the lamp. Outside, the band doesn't know about your lamp. */
   async function matchLamp() {
     const now = voice;
-    if (!now) return;
+    if (!now || isTheme(now.song)) return;
     if (now.drums) {
       ramp(now.drums, hasOil() ? 1 : 0, hasOil() ? FADE.filled : FADE.empty);
     } else if (hasOil() && !now.fetching) {
@@ -275,13 +290,18 @@ export function createMusic() {
       return () => listeners.delete(listener);
     },
 
-    /** What the player is doing, whether there's oil in their lamp, and the ids of the songs they have for it. */
-    follow(nextActivityId, nextOil, nextSongs) {
-      const isNew = nextActivityId !== activityId;
+    /**
+     * What the player is doing, whether there's oil in their lamp, and the ids of the songs they have for it.
+     * @param nextBand who's in the band by now, while they're outside. Otherwise null
+     */
+    follow(nextActivityId, nextOil, nextSongs, nextBand = null) {
+      const before = hearsTheme() ? band : activityId;
       const hasChanged = nextOil !== oil;
       activityId = nextActivityId;
       oil = nextOil;
       songs = nextSongs;
+      band = nextBand;
+      const isNew = before !== (hearsTheme() ? band : activityId);
       show({ pick: pickOf() });
       if (film) return;
       if (isNew && view.status !== "quiet") play();
@@ -293,6 +313,14 @@ export function createMusic() {
       picks = { ...picks, [activityId]: song };
       storePicks(picks);
       show({ pick: pickOf() });
+      turnOn();
+    },
+
+    /** What plays outside. @param song the theme's id, or INSIDE for what would play in there */
+    chooseOutside(song) {
+      picks = { ...picks, [OUTSIDE]: song };
+      storePicks(picks);
+      show({ pickOutside: song });
       turnOn();
     },
 

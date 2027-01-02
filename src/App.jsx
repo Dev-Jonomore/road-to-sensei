@@ -4,7 +4,7 @@ import { SHOP, describe, oilLeft, seasonAt, workBehind } from "../shared/rules.j
 import { skinOf, titleOf } from "../shared/skins.js";
 import { VERSION, shortVersion } from "../shared/versions.js";
 import { weatherAt } from "../shared/weather.js";
-import { weekOf } from "../shared/world.js";
+import { GROWS, weekOf } from "../shared/world.js";
 import { Arrival } from "./components/Arrival.jsx";
 import { Card } from "./components/Card.jsx";
 import { Friend } from "./components/Friend.jsx";
@@ -14,7 +14,7 @@ import { Intro } from "./components/Intro.jsx";
 import { Lesson } from "./components/Lesson.jsx";
 import { List } from "./components/List.jsx";
 import { Menu } from "./components/Menu.jsx";
-import { MusicSign, Songs } from "./components/Music.jsx";
+import { MusicSign, SongOutside, Songs } from "./components/Music.jsx";
 import { Credits, News, Recap, Welcome } from "./components/Notes.jsx";
 import { Notice } from "./components/Notice.jsx";
 import { EveryonesLog, Pile } from "./components/Pile.jsx";
@@ -22,8 +22,10 @@ import { Plates } from "./components/Plates.jsx";
 import { Scrolls } from "./components/Scrolls.jsx";
 import { Shop } from "./components/Shop.jsx";
 import { Lamp, Standing } from "./components/Status.jsx";
+import { askBed, leftInBeds } from "./game/beds.js";
+import { offer, wantedOutside } from "./game/farmer.js";
 import { standInMachine } from "./game/machine.js";
-import { closedShops, outOf, seenOutside, wornOutside } from "./game/outside.js";
+import { LIT, closedShops, outOf, seenOutside, withOneMore, withoutHarvest, wornOutside } from "./game/outside.js";
 import { readIntro, readKey, storeIntro, storeKey, takeKeyFromUrl } from "./game/storage.js";
 import { useDojo } from "./game/useDojo.js";
 import { useHotkeys } from "./game/useHotkeys.js";
@@ -73,13 +75,14 @@ function Dojo({ playerKey, onKey }) {
   const [door, setDoor] = useState(null); // { place, spot } you're just going out of
   const [card, setCard] = useState(null); // { name, anchor, place, whom } of the small panel that's open
   const [machine, setMachine] = useState(null); // { isRich, cans } of the drinks machine you're in front of, see game/machine.js
-  const [finds, setFinds] = useState([]); // what came out of it, the last three. You carry them on your head as you walk on
+  const [finds, setFinds] = useState([]); // what came out of it, the last three, and what you pulled in the fields. You carry it on your head as you walk on
   const closeCard = useCallback(() => setCard(null), []);
   const isIdle = useIdle(QUIET_AFTER_MS);
   const isLeft = useIdle(SITS_AFTER_MS);
   function goHome() {
     setHostId(null);
     setDoor(null);
+    setFinds(withoutHarvest);
     dojo.goHome();
   }
   function goOutside(from) {
@@ -91,9 +94,10 @@ function Dojo({ playerKey, onKey }) {
   const isAtTheDoor = Boolean(summary) && (who === "enters" || (who === "asked" && !summary.skin && view.online !== null && !view.recap && !replaying && (!view.newcomer || sawIntro)));
   const friend = view.players.find(({ id }) => id === hostId);
   const friendsOil = friend && oilLeft(friend, view.now);
-  const music = useMusic(summary, friend && { hasOil: friendsOil > 0 });
   const room = summary?.activityId === SHOP.ACTIVITY && !summary.asleep ? "tea room" : "dojo";
   const outside = door ?? summary?.outside;
+  const isOutside = Boolean(outside) && !friend;
+  const music = useMusic(summary, friend && { hasOil: friendsOil > 0 }, isOutside);
   const toggleOutside = () => (outside ? goHome() : goOutside(outOf(room)));
   useHotkeys({
     KeyM: () => setMenuOpen(!isMenuOpen),
@@ -175,7 +179,7 @@ function Dojo({ playerKey, onKey }) {
     training: <Scrolls summary={summary} onChoose={(id) => dojo.switchActivity(id)} />,
     list: <List summary={summary} now={view.now} onChange={(list) => dojo.setList(list)} onWake={dojo.wakeUp} />,
     shop: <Shop summary={summary} busy={busy} onFill={() => whileBusy(dojo.fillChest())} onBuy={(what, step) => whileBusy(dojo.buy(what, step))} />,
-    music: <Songs music={music} activityId={songsFor} summary={summary} />,
+    music: isOutside ? <SongOutside music={music} activityId={songsFor} summary={summary} /> : <Songs music={music} activityId={songsFor} summary={summary} />,
     friends: (
       <Plates
         me={{ id: view.player.id, name: view.player.name, level: summary.level, rank: titleOf(summary).name }}
@@ -202,7 +206,7 @@ function Dojo({ playerKey, onKey }) {
       isOutside={Boolean(outside)} onOutside={friend ? null : toggleOutside}
       lesson={isLesson && !isMenuOpen && <Lesson id={SHOP.ACTIVITY} done={lessonStep} onClose={() => setLessonStep(null)} />}
     >
-      <MusicSign music={music} activityId={songsFor} summary={summary} isOpen={card?.name === "music"} onOpen={open("music")} />
+      <MusicSign music={music} activityId={songsFor} isOutside={isOutside} summary={summary} isOpen={card?.name === "music"} onOpen={open("music")} />
     </Hud>
   );
 
@@ -214,6 +218,9 @@ function Dojo({ playerKey, onKey }) {
         <OutsideScene
           from={outside} belt={summary.belt} skin={skin} friends={seenOutside(view.players, view.now)} worn={{ ...worn, carries: [...worn.carries, ...finds] }} week={weekOf(view.now)} closed={closedShops(shop, view.players, view.now)} weather={weather} now={view.now}
           quiet={`${headText(summary.outside?.head) && `On your head: ${headText(summary.outside.head)}. `}${outsideText(summary, view.now)}`}
+          lit={LIT} beds={leftInBeds()} locals={wantedOutside()} onPull={askBed} onFall={() => setFinds(withoutHarvest)}
+          onPulled={(what) => setFinds((before) => (GROWS[what] ? withOneMore(before, GROWS[what]) : [...before]))}
+          onOffer={() => { const answer = offer(finds); if (answer.takes) setFinds(withoutHarvest); return answer; }}
           isLeft={isLeft && !card && !isMenuOpen && !machine}
           onPlace={(at) => { dojo.goOutside(at); setDoor(null); }}
           onInside={(behind) => { setDoor(null); setFinds([]); dojo.switchActivity(workBehind(behind, view.state)); }}
@@ -224,7 +231,7 @@ function Dojo({ playerKey, onKey }) {
           {machine && (
             <MachineScene
               machine={machine.cans} isRich={machine.isRich} weather={weather}
-              onFound={(what) => setFinds((before) => [...before, what].slice(-3))} onClose={() => setMachine(null)}
+              onFound={(what) => setFinds((before) => withOneMore(before, what))} onClose={() => setMachine(null)}
             />
           )}
         </OutsideScene>

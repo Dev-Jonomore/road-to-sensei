@@ -87,10 +87,11 @@ function readPlace(name, week) {
  *   weather: "rain", "snow" or "clear", see shared/weather.js. Without it, it rains. In the snow an umbrella is a blanket
  *   snowed: how white somebody is who sits in the snow, 0 to 1, for friends and for himself. since: or when a friend sat down, in milliseconds
  *   lit: the dark places somebody has lit: ["fields"]. beds: how many are left in the carrot beds there, { bed_1: 4 }
+ *   onPull(bed, isBroad) says what comes out there, { what: "carrot", "radish", "mole" or null }, or promises it. Without it chance does
  *   clock: "hand" means time only moves through advance(seconds)
  * @returns { ready, enter, go, goTo, pull, meet, act, sit, set, advance, look, pointOf, boxOf, face, stop }, see README.md
  */
-export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "student", belt = "white", jacket, head, umbrella, carries, locals = {}, friends = [], still = false, closed = [], onEvent, keys = true, clock = "screen", week, gift, lit = [], beds = {}, machines = {}, weather: sky = "rain", snowed: white } = {}) {
+export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "student", belt = "white", jacket, head, umbrella, carries, locals = {}, friends = [], still = false, closed = [], onEvent, keys = true, clock = "screen", week, gift, lit = [], beds = {}, machines = {}, onPull, weather: sky = "rain", snowed: white } = {}) {
   const g = canvas.getContext("2d");
   const holder = canvas.parentElement;
   const listeners = new AbortController();
@@ -247,7 +248,7 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
     doors = Object.entries(place.doors ?? {}).map(([name, { box, line, opening, shadow, curtain: { thing: cloth, rod, loops = [], tones } }]) => {
       const { cut: [cutX, cutY, wide, tall], at: [x, y] } = place.things[cloth];
       const image = layer(wide, tall);
-      const c = image.getContext("2d");
+      const c = image.getContext("2d", { willReadFrequently: true });
       c.drawImage(art.things, cutX, cutY, wide, tall, 0, 0, wide, tall);
       const colors = tones.map((tone) => (Array.isArray(tone) ? `rgb(${c.getImageData(...tone, 1, 1).data.slice(0, 3)})` : tone));
       for (const loop of loops) c.drawImage(image, loop + 1, rod - 1, 1, 1, loop, rod - 1, 1, 1);
@@ -737,7 +738,7 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
     hangDoors();
     weather.enter(place, art, snow);
     machine = place.things.drinks_machine ? createSmallMachine({ g, dot, thing, glow, now, place }, () => machines[name] === "sold") : null;
-    own = place.brings?.({ machine, g, place, art, life, view, people, sheetOf, dot, now, hear, still, weather, gift: () => lies, soil, beds: () => grow, isLit: () => shines.includes(name), wears: () => wears, give }) ?? {};
+    own = place.brings?.({ machine, g, place, art, life, view, people, sheetOf, dot, now, hear, still, weather, gift: () => lies, soil, beds: () => grow, isLit: () => shines.includes(name), wears: () => wears, give, goOn, onPull, asks: (id) => living[id]?.wants, thanks }) ?? {};
     life.add({ id: "me", at: sitsAt ? life.ground.closest(...spot) : place.spots[door].at, mine: true, ...gifts });
     gather();
     if (!sitsAt) {
@@ -766,6 +767,12 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
     Object.assign(life.me(), gifts);
   }
 
+  /** The heart over somebody who lives there. */
+  function thanks(id) {
+    living = { ...living, [id]: { wants: "heart" } };
+    askAll();
+  }
+
   /** What he pulled out of the ground lies loose: once he sits it belongs to the pile that falls when he gets up. */
   function loosen(type) {
     const loose = (gifts.carries ?? []).filter((name) => HARVEST.includes(name));
@@ -788,7 +795,7 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
   // ---- the finger and the keys ---------------------------------------------------------------------
 
   function tap(event) {
-    if (!life || event.button > 0) return;
+    if (!life || event.button > 0 || own.isBusy) return;
     goal = null;
     const box = canvas.getBoundingClientRect();
     const x = (event.clientX - box.left) / view.scale + view.left;
@@ -796,7 +803,7 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
     rings.push({ x: Math.round(x), y: Math.round(y), since: life.time });
     hear({ type: "starts", who: "me" });
     const far = ([x0, y0, x1, y1]) => Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(y0 - y, 0, y - y1));
-    const person = life.people.filter((p) => !p.mine && !p.gone)
+    const person = life.people.filter((p) => !p.mine && !p.gone && !place.spots[p.id])
       .map((p) => ({ id: p.id, away: far([p.x - 9, p.y - (p.name ? 56 : 38), p.x + 9, p.y]) })) // the name counts, too
       .sort((a, b) => a.away - b.away)[0];
     const cat = place.cats.find(({ at }) => far([at[0] - 8, at[1] - 16, at[0] + 8, at[1]]) < 3);
@@ -816,6 +823,7 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
     const isGround = life.ground.isFree(x, y);
     const [near] = Object.entries(place.spots).map(([name, { tap: at }]) => [name, far(at)]).sort(([, a], [, b]) => a - b)
       .filter(([name, away]) => away < (isGround || name === "ramen_stand" ? 0.5 : FINGER / view.scale) && name !== "bridge");
+    if (near && own.uses?.(near[0], x)) return;
     life.go(near ? near[0] : life.ground.closest(x, y));
   }
 
@@ -827,7 +835,9 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
   /** What he stands next to: he goes there, or up to whoever it is. */
   function act() {
     const { where, who } = life?.near() ?? {};
+    if (own.isBusy) return false;
     goal = null;
+    if (own.uses?.(where)) return true;
     return who ? life.meet(who) : Boolean(where) && life.go(where);
   }
 
@@ -866,7 +876,7 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
     }
     if (type === "arrived" && where === "signpost") isTurned = !isTurned;
     const answer = onEvent?.({ ...event, place: place.name });
-    if (type === "comes" || type === "pulls") goOn();
+    if (type === "comes") goOn();
     return answer;
   }
 
@@ -901,6 +911,8 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
       goal = null;
       return own.pull?.(spot, what) ?? false;
     },
+    /** What he has pulled goes over to somebody who lives there, so far only "farmer". False when he has nothing for her, or is at something. */
+    hand: (to) => own.hand?.(to) ?? false,
     meet: (id) => life?.meet(id) ?? false,
     act,
     /** He sits down where he is. Anything he's asked to do gets him up again. False while he can't. */

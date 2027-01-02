@@ -12,7 +12,7 @@
 //
 // STATE: functions never mutate. They return new state, or { ok, code?, state } for actions.
 
-export const RULES_VERSION = "4.4.0"; // bump when a rule, number or activity changes
+export const RULES_VERSION = "4.5.0"; // bump when a rule, number or activity changes
 
 export const MINUTE = 60_000;
 export const HOUR = 60 * MINUTE;
@@ -125,13 +125,12 @@ export const LAMP = Object.freeze({
   // so an hour that's drained is an hour lost, even for someone who never sleeps.
   OIL_PER_DAY_MS: 24 * HOUR,
   // What the lamp holds. A bigger tank makes nobody faster. It saves visits, which helps those who
-  // come by rarely and gives a bot nothing. `unlock` is the point of progression where it opens; it
-  // never closes again. Once there are coins, you'll buy them instead.
+  // come by rarely and gives a bot nothing. Each comes with a belt. Once there are coins, you'll buy them instead.
   TANKS: Object.freeze([
-    { holdsMs: 12 * HOUR, unlock: { styles: 0, level: 1 } },
-    { holdsMs: 16 * HOUR, unlock: { styles: 0, level: 15 } },
-    { holdsMs: 20 * HOUR, unlock: { styles: 0, level: 30 } },
-    { holdsMs: 24 * HOUR, unlock: { styles: 0, level: 50 } },
+    { holdsMs: 12 * HOUR, belt: "white" },
+    { holdsMs: 16 * HOUR, belt: "green" },
+    { holdsMs: 20 * HOUR, belt: "purple" },
+    { holdsMs: 24 * HOUR, belt: "black" },
   ]),
 });
 
@@ -183,32 +182,43 @@ export const SHOP = Object.freeze({
   }),
 });
 
+// There are two roads. For now everyone is on the short one, so that belts come quickly while we try things out. The real one
+// takes half a year and starts with the reset, when all of us begin again at level 1. Until then it would only take
+// belts away from people who have earned them. To start it: ROAD = "real".
+const ROADS = Object.freeze({
+  short: { top: 50, belts: [1, 4, 9, 15, 22, 30, 40, 50] },
+  real: { top: 240, belts: [1, 30, 60, 90, 120, 150, 180, 210] }, // a belt every 30 levels, and at 240 you can be Sensei
+});
+const ROAD = "short"; // scripts/simulate.js looks for this line
+
 export const PROGRESSION = Object.freeze({
   BASE_PER_HOUR: 130,   // progress per hour at full speed; the unit everything else is relative to
-  MAX_LEVEL: 50,        // completes a style
+  MAX_LEVEL: ROADS[ROAD].top, // completes a style
   // Total progress to reach level L in the first style, with n = L - 1:
   //   LINEAR * n + QUADRATIC * n * n
-  // QUADRATIC sets how much slower levels get. Kept low on purpose: the last level takes about 4
-  // times as long as the first, so there is no rush at the start and no crawl at the end.
+  // The first level takes 4 and a half hours, and each one a little longer than the last, until a level takes a whole
+  // day of oil. That's level 71, after about 5 weeks. From there on every level takes exactly that, so it never
+  // turns into a crawl.
   LINEAR: 590,
   QUADRATIC: 18,
+  STEADY: 24 * 130,     // the most a level can take: a day at full speed
   // Each mastered style makes the next one this much longer (added, not compounded).
   // Students also grow linearly, so runs neither collapse nor stall.
   STYLE_COST_STEP: 0.375,
 });
 
-// Belts, by level within a style. They're the next thing to work toward. The black belt comes with
-// finishing a style, and stays. The colors are in src/scene/pixel/belts.js.
-export const BELTS = Object.freeze([
-  { id: "white", level: 1 },
-  { id: "yellow", level: 4 },
-  { id: "orange", level: 9 },
-  { id: "green", level: 15 },
-  { id: "blue", level: 22 },
-  { id: "purple", level: 30 },
-  { id: "brown", level: 40 },
-  { id: "black", level: 50 },
-]);
+// Belts, by level within a style. They're the next thing to work toward. The black belt stays when a
+// style is finished. The colors are in src/scene/pixel/belts.js.
+export const BELTS = Object.freeze(["white", "yellow", "orange", "green", "blue", "purple", "brown", "black"]
+  .map((id, i) => ({ id, level: ROADS[ROAD].belts[i] })));
+
+// Playing yourself: a good round is worth this much training on top, in whatever you played. Every move you know makes
+// it worth more, and there's one with every belt. Not in the game yet, but the real road counts on it.
+export const ROUNDS = Object.freeze({
+  PER_DAY: 3,
+  WORTH_MS: HOUR,
+  PER_MOVE_MS: 5 * MINUTE,
+});
 
 // What people call you: a new word with every belt, and the last one for whoever comes home from the
 // road. From foot soldier up it's the order they really had. Ranks are never lost.
@@ -308,17 +318,21 @@ export function seasonAt(now) {
 
 const styleCost = (stylesMastered) => 1 + PROGRESSION.STYLE_COST_STEP * stylesMastered;
 
+// How many levels take less than STEADY. The nth one takes LINEAR + QUADRATIC * (2n - 1).
+const GROWING = Math.floor((PROGRESSION.STEADY - PROGRESSION.LINEAR + PROGRESSION.QUADRATIC) / (2 * PROGRESSION.QUADRATIC));
+const growingUpTo = (n) => PROGRESSION.LINEAR * n + PROGRESSION.QUADRATIC * n * n;
+
 /** Total progress needed to reach `level` in the style after `stylesMastered` completed ones. */
 export function progressForLevel(level, stylesMastered = 0) {
   const n = level - 1;
-  return (PROGRESSION.LINEAR * n + PROGRESSION.QUADRATIC * n * n) * styleCost(stylesMastered);
+  return (growingUpTo(Math.min(n, GROWING)) + PROGRESSION.STEADY * Math.max(0, n - GROWING)) * styleCost(stylesMastered);
 }
 
 /** Inverse of progressForLevel, capped at MAX_LEVEL. */
 export function levelFromProgress(progress, stylesMastered = 0) {
-  const { LINEAR: a, QUADRATIC: b, MAX_LEVEL } = PROGRESSION;
-  const p = progress / styleCost(stylesMastered);
-  let level = 1 + Math.floor((Math.sqrt(a * a + 4 * b * p) - a) / (2 * b));
+  const { LINEAR: a, QUADRATIC: b, STEADY, MAX_LEVEL } = PROGRESSION;
+  const p = progress / styleCost(stylesMastered), steady = p - growingUpTo(GROWING);
+  let level = 1 + (steady >= 0 ? GROWING + Math.floor(steady / STEADY) : Math.floor((Math.sqrt(a * a + 4 * b * p) - a) / (2 * b)));
   // Correct for rounding right at a threshold.
   if (progress >= progressForLevel(level + 1, stylesMastered)) level += 1;
   else if (progress < progressForLevel(level, stylesMastered)) level -= 1;
@@ -335,16 +349,16 @@ export function levelOf(state) {
   return levelFromProgress(styleProgress(state), state.stylesMastered);
 }
 
-/** True once the player has ever been at least this far. Stays true after prestige. */
-export function hasReached(state, { styles, level }) {
-  return state.stylesMastered > styles
-    || (state.stylesMastered === styles && levelOf(state) >= level);
-}
-
 export function beltOf(state) {
   if (state.stylesMastered > 0) return "black";
   return BELTS.filter((belt) => levelOf(state) >= belt.level).at(-1).id;
 }
+
+/** How many belts came after the white one. */
+export const beltsEarned = (state) => BELTS.findIndex(({ id }) => id === beltOf(state));
+
+/** What a good round is worth to this player, in time spent training. */
+export const roundWorthMs = (state) => ROUNDS.WORTH_MS + ROUNDS.PER_MOVE_MS * beltsEarned(state);
 
 export function rankOf(state) {
   return state.stylesMastered > 0 ? RANKS.at(-1) : RANKS.find((rank) => rank.belt === beltOf(state));
@@ -620,7 +634,7 @@ export function planOf(state) {
 
 /** How much oil this player's lamp holds, in hours of burning. */
 export function tankOf(state) {
-  return LAMP.TANKS.filter((tank) => hasReached(state, tank.unlock)).at(-1).holdsMs;
+  return LAMP.TANKS.filter(({ belt }) => BELTS.findIndex(({ id }) => id === belt) <= beltsEarned(state)).at(-1).holdsMs;
 }
 
 const roomIn = (state, now) => Math.max(0, tankOf(state) - oilLeft(state, now));
@@ -822,7 +836,7 @@ export function describe(state, now) {
     skin: s.skin,
     belt: beltOf(s),
     nextBelt: nextBeltOf(s),
-    isDone: canPrestige(s), // level 50, which is the top for now
+    isDone: canPrestige(s), // the top for now
     activityId: activityOf(s),
     outside: s.outside && { ...s.outside, until: s.startedAt + OUTSIDE.LIMIT_MS }, // and when he'd go home by himself
     list: planOf(s),
@@ -870,7 +884,7 @@ function describeShop(s) {
 // ---------------------------------------------------------------------------
 // After the black belt
 // ---------------------------------------------------------------------------
-// The tuned math for what follows level 50: only scripts/simulate.js calls it. The Worker won't
+// The math for what follows the top: only scripts/simulate.js calls it. The Worker won't
 // until there's something for a Sensei to do. Players who get there early keep earning, and prestige()
 // carries everything past the threshold forward, so nobody loses anything by waiting.
 

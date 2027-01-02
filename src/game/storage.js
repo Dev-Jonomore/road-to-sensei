@@ -7,6 +7,8 @@ const PICKS = "sensei.songs";
 const HEARD = "sensei.heard";
 const INTRO = "sensei.intro";
 const CANS = "sensei.cans";
+const BEDS = "sensei.beds";
+const FARMER = "sensei.farmer";
 
 export const readKey = () => read(KEY);
 
@@ -31,6 +33,16 @@ export const storeHeard = (ids) => write(HEARD, JSON.stringify(ids));
 export const readCans = (place) => readJson(`${CANS}.${place}`, {});
 
 export const storeCans = (place, cans) => write(`${CANS}.${place}`, JSON.stringify(cans));
+
+/** What came out of the carrot beds, { day, out: { bed_1: ["carrot", ...] } }. See beds.js */
+export const readBeds = () => readJson(BEDS, {});
+
+export const storeBeds = (beds) => write(BEDS, JSON.stringify(beds));
+
+/** The day the farmer got her carrots, { day }. See farmer.js */
+export const readFarmer = () => readJson(FARMER, {});
+
+export const storeFarmer = (farmer) => write(FARMER, JSON.stringify(farmer));
 
 /** Whether the intro was watched or skipped here. */
 export const readIntro = () => read(INTRO) === "seen";

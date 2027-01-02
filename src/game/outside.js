@@ -1,6 +1,22 @@
 // src/game/outside.js: what the world outside needs to know about the dojo: who is out there, and which door is which.
 import { isDry, oilLeft } from "../../shared/rules.js";
-import { FIRST_PLACE, ON_HEADS, isOutside } from "../../shared/world.js";
+import { FIRST_PLACE, GROWS, ON_HEADS, isOutside } from "../../shared/world.js";
+
+/** The places that are lit. Until there is the rule that a belt lights a place, this one always is. */
+export const LIT = ["fields"];
+
+const FINDS = 3;
+const isGrown = (name) => Object.values(GROWS).includes(name);
+
+/** What you carry on your head without what you pulled: that falls when you sit down. */
+export const withoutHarvest = (carried) => (carried.some(isGrown) ? carried.filter((name) => !isGrown(name)) : carried);
+
+/** One more on your head. Of what came out of a drinks machine only the last three stay, a harvest is as high as it gets. */
+export function withOneMore(carried, name) {
+  const finds = withoutHarvest(carried);
+  const tooMany = !isGrown(name) && finds.length >= FINDS ? carried.indexOf(finds[0]) : -1;
+  return [...carried.filter((_, i) => i !== tooMany), name];
+}
 
 /** What somebody has on them out there, as the picture takes it: whose umbrella, what friends piled up, and the towel from the spring. */
 export const wornOutside = ({ outside }, now) => ({

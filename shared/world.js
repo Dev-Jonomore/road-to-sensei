@@ -1,12 +1,16 @@
 // shared/world.js: the world outside in words. Which places there are, what's in them, and where their ways out lead. The
 // page draws them (src/scene/pixel/outside/), and in DMs each place is a card. No rules live here.
 
+const EMPTY = "Ten holes. It all grows back overnight, and nobody asks how.";
+
 /**
  * name: what a place is called. rest: where somebody sits down who comes here from Discord, in cells of its picture.
  * spots: by the same names as in src/scene/pixel/places/, each with
  *   name: on the small sign next to it. says: what you think when you look at it, or { rain, snow, clear }, see saysAt() in weather.js.
  *   card: what it opens, one of "friends", "training", "shop", "lamp". So nothing out here can do more than the menu.
  *   closeUp: what one sees from up close there, only "machine" so far. In DMs it just has something to say.
+ *   pulls: true for a bed, where something comes out of the ground. `empty` is what one thinks when nothing is left.
+ *   gives: true for somebody one can bring something. What they say to it comes from src/game/farmer.js.
  *   hidden: not on the card in DMs, because you have to get there yourself.
  *   to: [place, spot] where the way leads. inside: "dojo" or "tea_house", a door with work behind it.
  */
@@ -80,13 +84,14 @@ export const PLACES = {
     spots: {
       street_path: { name: "Back to the street", to: ["street", "field_path"] },
       moon_fields: { name: "The flooded fields", says: "One moon up there, and six down here. You count again. Still six." },
-      bed_1: { name: "The first bed", says: "Ten rows of green. Carrots, mostly." },
-      bed_2: { name: "The second bed", says: "Something down there is holding on to something." },
-      bed_3: { name: "The third bed", says: "One of these has broader leaves. It hopes you won't notice." },
+      bed_1: { name: "The first bed", pulls: true, empty: EMPTY, says: "Ten rows of green. Carrots, mostly." },
+      bed_2: { name: "The second bed", pulls: true, empty: EMPTY, says: "Something down there is holding on to something." },
+      bed_3: { name: "The third bed", pulls: true, empty: EMPTY, says: "One of these has broader leaves. It hopes you won't notice." },
       scarecrow: { name: "The scarecrow", says: "Nice jacket." },
       stall: { name: "The stall", says: "Nobody's here, only a tin box. Everybody pays. Nobody knows why." },
       persimmon_tree: { name: "The persimmon tree", says: "The ones at the top are for the crows. That was agreed on long ago." },
       hut: { name: "The farmer's hut", says: "The light is on, so somebody's home. She's outside, asleep." },
+      farmer: { name: "The farmer", gives: true, says: "Asleep. Ten carrots would wake her up." },
       stove: { name: "The kettle", says: "It's almost boiling. It has been almost boiling for a while." },
       wheelbarrow: { name: "The wheelbarrow", says: "It squeaks. That's how she knows where it is." },
       dog: { name: "The dog", says: "It guards the house. From in here, with its eyes shut." },
@@ -120,6 +125,24 @@ export const PLACES = {
   },
 };
 
+/** What grows in the beds, and its picture on his head. */
+export const GROWS = { carrot: "carrot", radish: "big_radish" };
+
+const PULLED = {
+  carrot: [
+    "Orange. It had other plans.", "It let go first. You're the one sitting.", "Up on your head with it. Better not nod.",
+    "Crooked. The row it grew in was straight.", "It held on longer than most.", "You said sorry. It didn't say anything.",
+  ],
+  radish: ["That's no carrot. It's just as surprised.", "White, heavy, and on your head now."],
+  mole: ["Somebody had the other end. It was his first.", "He looked at you. You let him have it."],
+  nothing: ["It didn't feel like it. Ask again later."],
+};
+/** What he thinks of it. what: "carrot", "radish", "mole" or null. left: how many are left in there, so it isn't the same line every time */
+export const saysPulled = (what, left) => {
+  const lines = PULLED[what] ?? PULLED.nothing;
+  return lines[left % lines.length];
+};
+
 /** What friends put on the head of whoever sits out there, by the names of their pictures in src/scene/pixel/outside/people.js. */
 export const ON_HEADS = {
   radish: "a radish", bowl: "a soup bowl", towel: "a towel", tangerine: "a tangerine", leaf: "a leaf", sardine: "a sardine", cat: "the cat",
@@ -138,3 +161,26 @@ export const weekOf = (now) => Math.floor((now - Date.UTC(2026, 11, 28)) / 604_8
 
 /** Where somebody sits who came here without walking. */
 export const restIn = (place) => ({ place, x: PLACES[place].rest[0], y: PLACES[place].rest[1] });
+
+/**
+ * The song that plays out there. Everybody hears the same one, but at first it's only a flute, and every belt brings
+ * somebody who plays along. The recordings are in src/music/, a whole one for every line-up.
+ */
+export const THEME = {
+  id: "leave-the-light-on",
+  name: "Leave the Light On",
+  band: [
+    { belt: "white", who: "a flute, all by itself" },
+    { belt: "yellow", who: "a koto" },
+    { belt: "orange", who: "a bass" },
+    { belt: "green", who: "drums" },
+    { belt: "blue", who: "a shamisen" },
+    { belt: "purple", who: "a synth as warm as lit windows" },
+    { belt: "brown", who: "the big drums up the hill" },
+    { belt: "black", who: "glass bells, and the city itself" },
+    { belt: "sensei", who: "a second flute. Now it's everybody" },
+  ],
+};
+
+/** Who's in the band by now, as the last one that joined. @param summary from rules.describe() */
+export const bandOf = ({ belt, rank, maxed }) => (maxed || rank.id === "sensei" ? "sensei" : belt);

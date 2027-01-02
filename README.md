@@ -85,5 +85,6 @@ Pages that are already open reload themselves within 5 minutes of a deploy.
 
 ## Not built yet
 
-What happens at level 50, where the path splits into Sensei or Ronin. Players who get there early keep what they earn.
+The long road to Sensei is finished but still asleep: it [starts with the reset](docs/DESIGN.md#six-months-to-sensei), once the
+three activities of the white belt are done. What a Sensei or a Ronin does comes after that.
 Trading, wars, truces and festivals are later phases.
