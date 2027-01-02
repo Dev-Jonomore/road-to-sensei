@@ -7,7 +7,8 @@
 // It opens tools/cards/ in a browser without a window, which draws everybody in every scene, and writes cards/<scene>-<skin>.png.
 import { Buffer } from "node:buffer";
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import process from "node:process";
@@ -71,13 +72,14 @@ await server.listen();
 const page = new URL(`/tools/cards/?take=${positionals.join()}`, server.resolvedUrls.local[0]).href;
 const window = spawn(browser, ["--headless", "--no-first-run", "--disable-gpu", `--user-data-dir=${join(temporary, "browser")}`, page], { stdio: "ignore" });
 window.on("error", (error) => finish(error.message));
-window.on("exit", () => finish("The browser closed before it was done."));
+const closed = new Promise((resolve) => { window.on("close", resolve); });
+closed.then(() => finish("The browser closed before it was done."));
 
 const problem = await finished;
-window.kill();
+if (window.kill()) await closed; // it holds on to its folder until then
 await server.close();
 try {
-  rmSync(temporary, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+  await rm(temporary, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
 } catch {
   // Windows holds on to it for a while, and it's in the folder for temporary things
 }
