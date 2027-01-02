@@ -25,6 +25,7 @@ const DRAWER = PLACES.drawer.portions * 2 - 1; // the most one sees in a drawer
 const ORDERS = 3; // how many things can be tapped ahead
 const AHEAD = 28; // cells before the door at which it opens for somebody: half a second
 const ROLLS_UP = 18; // and so many more when the curtain has to go up first
+const BEDS = [[92, 152], [200, 152], [110, 97], [182, 97], [60, 154], [232, 154], [214, 97], [78, 97]]; // where one dozes off
 const { spots, street, hearth, door: DOOR } = PLACES;
 const SIDES = [0, 1]; // left, right
 
@@ -566,11 +567,14 @@ export function createLife(emit) {
 
   function* doze(p) {
     if (hands(p) !== "empty") yield* wash(p);
-    const goal = ground.closest(...[[92, 152], [200, 152], [110, 97], [182, 97]][life.people.filter((other) => other.dozes).length % 4]);
-    yield* walk(p, ...goal);
+    // Not on top of each other: everybody takes the first place nobody has taken.
+    const free = BEDS.find((bed) => !life.people.some((other) => other !== p && other.bed === bed)) ?? BEDS[0];
+    p.bed = free;
+    yield* walk(p, ...ground.closest(...free));
     Object.assign(p, { dozes: true, face: "side", flip: p.x > 145 });
     while (!life.open) yield;
     p.dozes = false;
+    p.bed = null;
   }
 
   const isAway = (p) => p.job === "hands" && life.time - p.orderedAt > AFK;
@@ -619,6 +623,7 @@ export function createLife(emit) {
   /** What somebody with a job does next, or null. */
   function plan(p) {
     if (p.soaks) return p.job === "soak" || p.steered ? null : rise(p);
+    if (p.sits && !p.steered && p.job !== "guest") return rise(p); // he got another job on the way to his seat
     if (p.sits || p.job === "guest") return asGuest(p);
     if (p.job === "visit") return p.arrives ? arrive(p) : null;
     if (p.job === "soak") return soak(p);
@@ -685,7 +690,7 @@ export function createLife(emit) {
 
   /** Drops what he is doing and starts over with what he shall do now. */
   function restart(p) {
-    Object.assign(p, { walks: false, doing: null, task: null, turns: false });
+    Object.assign(p, { walks: false, doing: null, task: null, turns: false, bed: null });
     if (!p.sits) p.seat = null;
     p.act = live(p);
   }
