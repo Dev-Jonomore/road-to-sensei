@@ -9,6 +9,7 @@ import { createLife } from "./life.js";
 import { MAP, WAYS, wayTo } from "./map.js";
 import { FRAME, ON_HEADS, SKINS, layer, loadPeople, loadPlace } from "./people.js";
 import { createUmbrellas } from "./umbrella.js";
+import { createWants } from "./wants.js";
 
 const STEP = 1 / 60;
 const FINGER = 14; // screen points around the finger in which a place still counts
@@ -65,13 +66,15 @@ function readPlace(name) {
  *   and without it they walk around. head: what's piled up on the head of one who sits, by the names in ON_HEADS in people.js.
  *   umbrella: the id of the friend who left one over them
  *   head, umbrella: the same for himself, while he sits
+ *   wants, left: what a friend would like from you, by the names in WANTS, and how much of the time is left, 1 to 0
+ *   locals: { grandma: { wants, left } }, the same for the ones who live there
  *   still: nothing moves but him
  *   onEvent hears { type, who, where, whom, place }, see README.md. When it answers "leaves" with true, the picture
  *   stays dark, because you show the next screen.
  *   clock: "hand" means time only moves through advance(seconds)
  * @returns { ready, enter, go, goTo, meet, act, sit, set, advance, look, pointOf, boxOf, face, stop }, see README.md
  */
-export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "student", belt = "white", jacket, head, umbrella, friends = [], still = false, onEvent, keys = true, clock = "screen" } = {}) {
+export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "student", belt = "white", jacket, head, umbrella, locals = {}, friends = [], still = false, onEvent, keys = true, clock = "screen" } = {}) {
   const g = canvas.getContext("2d");
   const holder = canvas.parentElement;
   const listeners = new AbortController();
@@ -82,6 +85,7 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
   let wears = { look: skin, belt, jacket };
   let gifts = { head, umbrella }; // what friends left with him
   let real = friends;
+  let living = locals;
   let people = null;
   let place = null;
   let art = null;
@@ -141,6 +145,8 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
   };
 
   const umbrellas = createUmbrellas({ g, dot, still });
+  const wishes = createWants({ g, dot, still });
+  const askAll = () => wishes.ask({ ...Object.fromEntries(real.map(({ id, wants, left }) => [id, { wants, left }])), ...living });
 
   function steam([x, y], seed) {
     for (let i = 0; i < 4; i += 1) {
@@ -366,10 +372,17 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
       if (since < life.shrug) {
         const [x, y] = bubble(p);
         for (let i = 0; i < 3; i += 1) if (since > i * 0.16) dot(x + 2 + i * 3, y + 3, 2, 2, INK);
-      } else if (life.time - (p.greets ?? -9) < 2.2) {
+      } else if (life.time - (p.greets ?? -9) < 2.2 && !wishes.has(p)) {
         const [x, y] = bubble(p);
         [[3, 2, 1, 2], [9, 2, 1, 2], [3, 5, 1, 1], [9, 5, 1, 1], [4, 6, 5, 1]].forEach(([dx, dy, wide, tall]) => dot(x + dx, y + dy - 1, wide, tall, INK));
       }
+    }
+  }
+
+  function drawWants() {
+    for (const p of life.people) {
+      const crown = p.sits || p.look === "grandma" ? heightOf(p) : sheetOf(p).tall;
+      if (!p.gone) wishes.draw(p, Math.round(p.y - p.lift), crown, [view.left, view.top, view.left + view.width], people.wants);
     }
   }
 
@@ -394,7 +407,7 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
         holder.append(label);
       }
       if (label.textContent !== p.name) label.textContent = p.name;
-      const [x, y] = [(Math.round(p.x) - view.left) * view.scale, (Math.round(p.y - p.lift) - heightOf(p) - 2 - view.top) * view.scale];
+      const [x, y] = [(Math.round(p.x) - view.left) * view.scale, (Math.round(p.y - p.lift) - heightOf(p) - wishes.heightOf(p) - 2 - view.top) * view.scale];
       label.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
     }
     for (const [id, label] of names) {
@@ -448,6 +461,7 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
     if (place.track?.clip) drawTrain();
     drawWater();
     drawSigns();
+    wishes.update(life);
     umbrellas.update(life, people, sheetOf);
     umbrellas.drawShadows();
 
@@ -483,6 +497,7 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
     drawArrows();
     drawMarks();
     drawBubbles();
+    drawWants();
     drawDark();
     drawNames();
   }
@@ -684,6 +699,7 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
   }
 
   const observer = new ResizeObserver(() => { if (life) fit(); });
+  askAll();
   const ready = enter(startsAt, from);
 
   return {
@@ -706,14 +722,16 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
       goal = null;
       return life?.sit() ?? false;
     },
-    /** { skin, belt, jacket, head, umbrella, friends }, also in the middle of a step. */
-    set({ skin: look, friends: next, ...more }) {
+    /** { skin, belt, jacket, head, umbrella, locals, friends }, also in the middle of a step. */
+    set({ skin: look, friends: next, locals: others = living, ...more }) {
       const { head: onHead = gifts.head, umbrella: over = gifts.umbrella, ...clothes } = more;
       gifts = { head: onHead, umbrella: over };
       if (life) Object.assign(life.me(), gifts);
       wears = { ...wears, ...clothes, ...(look && { look }) };
+      living = others;
+      if (next) real = next;
+      askAll();
       if (!next) return;
-      real = next;
       if (life) gather();
     },
     /** Moves the clock by hand and draws. */

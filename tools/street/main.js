@@ -8,7 +8,7 @@
 // ?clock=hand stops the time: then window.outside.advance(seconds) moves it.
 import { PLACES } from "../../shared/world.js";
 import { MAP, SKINS, createOutside } from "../../src/scene/pixel/outside/outside.js";
-import { ON_HEADS } from "../../src/scene/pixel/outside/people.js";
+import { ON_HEADS, WANTS } from "../../src/scene/pixel/outside/people.js";
 
 const query = new URLSearchParams(window.location.search);
 const find = (id) => document.getElementById(id);
@@ -19,12 +19,14 @@ const FRIENDS = [ // so that somebody is there
   { id: "6", name: "Fumi", belt: "purple", place: "market", at: [300, 420], umbrella: "3", head: ["radish", "bowl", "bowl", "bowl", "cat"] },
 ];
 
+const friends = query.has("sit") ? [] : FRIENDS;
+
 const place = Object.hasOwn(MAP, query.get("place") ?? "") ? query.get("place") : "street";
 const outside = createOutside(find("street"), {
   skin: Object.hasOwn(SKINS, query.get("skin") ?? "") ? query.get("skin") : "student",
   place,
   from: query.has("sit") ? PLACES[place].rest : query.get("from") ?? "tea_house",
-  friends: query.has("sit") ? [] : FRIENDS,
+  friends,
   belt: "yellow",
   still: query.has("still"),
   clock: query.get("clock") === "hand" ? "hand" : "screen",
@@ -76,6 +78,24 @@ function give(kind, most) {
   outside.sit();
 }
 button(() => give("umbrella", 4), find("places"), "an umbrella for you");
+// What everybody out there would like from you: each press the next picture. It burns down in twelve seconds, a second press in time says thanks.
+const wish = { now: -1, left: 1, isOpen: false };
+const ASKS = Object.keys(WANTS).filter((name) => name !== "heart" && name !== "angry");
+function ask(wants) {
+  const one = { wants, left: wish.left };
+  outside.set({ locals: Object.fromEntries(["grandma", "kid", "shopper", "uncle"].map((id) => [id, one])), friends: friends.map((friend) => ({ ...friend, ...one })) });
+}
+button(() => {
+  if (!wish.isOpen) Object.assign(wish, { now: (wish.now + 1) % ASKS.length, left: 1 });
+  wish.isOpen = !wish.isOpen;
+  ask(wish.isOpen ? ASKS[wish.now] : "heart");
+}, find("places"), "what they want, and thanks");
+setInterval(() => {
+  if (!wish.isOpen) return;
+  wish.left = Math.max(0, wish.left - 1 / 120);
+  ask(ASKS[wish.now]);
+  if (!wish.left) wish.isOpen = false;
+}, 100);
 button(() => give("head", THINGS.length), find("places"), "something on your head");
 for (const [to, spot] of Object.entries({ dojo: "yard", street: "ramen_stand", market: "square" })) {
   button(() => outside.goTo(to, spot), find("places"), `walk to the ${to}`);

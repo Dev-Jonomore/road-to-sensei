@@ -5,6 +5,7 @@ import { BELTS } from "../belts.js";
 
 const HEADS = new URL("./people/heads.png", import.meta.url).href;
 const SHADE = new URL("./people/umbrella.png", import.meta.url).href;
+const PICTURES = new URL("./people/wants.png", import.meta.url).href;
 const PEOPLE = {
   student: new URL("./people/student.png", import.meta.url).href,
   duelist: new URL("./people/duelist.png", import.meta.url).href,
@@ -58,6 +59,19 @@ export const ON_HEADS = {
 /** The umbrella a friend leaves, in `umbrella.png`: shut, three pictures of it opening, and open. Its cloth is code cyan: the jacket of the
  *  friend. The top stays where it is while it opens, and the pole is drawn by umbrella.js. */
 export const UMBRELLA = { cuts: [[0, 0, 7, 21], [8, 0, 17, 21], [26, 0, 27, 21], [54, 0, 35, 19], [90, 0, 41, 15]] };
+/** What somebody can want from you, in `wants.png`. `heart` is the thanks, and `angry` comes when it was too late. */
+export const WANTS = {
+  glasses: { cut: [0, 0, 13, 11] },
+  soup: { cut: [14, 0, 13, 11] },
+  coin: { cut: [28, 0, 13, 11] },
+  carrot: { cut: [42, 0, 13, 11] },
+  train: { cut: [56, 0, 13, 11] },
+  fish: { cut: [70, 0, 13, 11] },
+  umbrella: { cut: [84, 0, 13, 11] },
+  heart: { cut: [98, 0, 13, 11] },
+  angry: { cut: [112, 0, 13, 11] },
+  noodle: { cut: [126, 0, 13, 11] },
+};
 export const FRAME = { width: 36, height: 44, middle: 18, foot: 42, count: 11 };
 const NEIGHBOUR = ["#58b8b0", "#2f8f8c", "#1c6068"]; // the curtain next door, until it takes the color of a friend
 const EDGE = { left: "#46e2ff", right: "#ffce28" }; // the neon on one side, the lamp on the other, as in the tea room
@@ -138,15 +152,16 @@ function edgesOf(sheet, [x0, y0, width, height]) {
   return Array.from({ length: width }, (_, x) => [solid(x)[0], solid(x).at(-1)]);
 }
 
-/** @returns { heads, person({ look, jacket, belt, mine }), umbrella(jacket) }: what can lie on a head, somebody's sheets, looking right and
+/** @returns { heads, wants, person({ look, jacket, belt, mine }), umbrella(jacket) }: what can lie on a head, what one can want, somebody's sheets, looking right and
  *  left, and an umbrella with the first and the last row of each column: { sheet, roofs, eaves } */
 export const loadPeople = () => once("people", async () => {
   const names = Object.keys(PEOPLE);
-  const [heads, shade, ...images] = await Promise.all([HEADS, SHADE, ...names.map((name) => PEOPLE[name])].map(load));
+  const [heads, shade, wants, ...images] = await Promise.all([HEADS, SHADE, PICTURES, ...names.map((name) => PEOPLE[name])].map(load));
   const plain = Object.fromEntries(names.map((name, i) => [name, images[i]]));
   const made = new Map();
   return {
     heads,
+    wants,
     umbrella(jacket) {
       const key = `umbrella ${jacket}`;
       if (!made.has(key)) {

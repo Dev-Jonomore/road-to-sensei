@@ -14,6 +14,8 @@ What moves in front of the door: the dojo's yard, the street and the market. The
 | `people/heads.png` | Seven things a friend can put on a sitter's head, they stack (`ON_HEADS` in `people.js`) |
 | `people/umbrella.png` | The umbrella a friend leaves: shut, three pictures of it opening, and open (`UMBRELLA` in `people.js`) |
 | `umbrella.js` | Everything that draws it: the pole, the opening, the drops that run off |
+| `people/wants.png` | What somebody can want from you, ten small pictures (`WANTS` in `people.js`) |
+| `wants.js` | The bubble they are in, with the time that's left along its edge |
 | `crowd.js` | Who is always around in which place, and where they like to stand |
 | `map.js` | Collects the places, and knows the way from any of them to any other |
 | [`shared/world.js`](../../../../shared/world.js) | The same world in words: names, what you think when you look at something, and where each way leads. The Discord cards read it, too |
@@ -49,6 +51,10 @@ outside.set({ skin: "ninja" }); // also in the middle of a step
   when you set it, goes up when something more lies on the head, and shuts with `umbrella: null` or when they get up. For yourself:
   `outside.set({ umbrella: "1", head: ["radish"] })`, or both at the start in `createOutside`. Whoever had one before you came in has it
   open already.
+- **What somebody wants:** `wants: "soup", left: 0.8` on a friend, and for the ones who live there
+  `outside.set({ locals: { grandma: { wants: "soup", left: 0.8 } } })`, always all of them at once. `left` goes from 1 to 0, set it as often
+  as you like, the line has 60 cells. `wants: "heart"` is the thanks, at 0 the scribble comes by itself, and both go after a second.
+  `null` takes it away without either.
 - **Another skin:** a PNG of eleven frames, its line in `PEOPLE`, its jacket in `SKINS` and its line in `SIT` in `people.js`.
 - **To light a dark place one day:** `night.png` is the dark, drawn over everything. Without it the place is simply lit.
 
