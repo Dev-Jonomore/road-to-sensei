@@ -23,6 +23,10 @@ const REFUSALS = {
   THEIR_LAMP_FULL: "Their lamp is full.",
   THEIR_LAMP_EMPTY: "There's no oil left in their lamp.",
   NO_OIL_LEFT: "You've poured all of today's oil.",
+  UNKNOWN_UPGRADE: "There's nothing by that name to buy.",
+  ALREADY_BOUGHT: "You already have that.",
+  NOT_ENOUGH_COINS: "You don't have enough coins for that yet.",
+  NO_ROOM_FOR_CUPS: "There's no room for another cup. You need another table first.",
   CAT_IS_FULL: "Your cat has had three lamps today, and it's full.",
 };
 

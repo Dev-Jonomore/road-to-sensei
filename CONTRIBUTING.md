@@ -48,8 +48,8 @@ Every rule, number and activity is in `shared/rules.js`, with a comment on what 
 npm run simulate
 ```
 
-It plays 90 days as three kinds of player and shows how fast each one gets places, and what it changes when friends drain
-their oil or help out:
+It plays 90 days as three kinds of player and shows how fast each one gets places, how their tea shop grows, and what it
+changes when friends drain their oil or help out:
 
 - **Lazy** opens the game once a day, about 5 days in 7.
 - **Normal** checks in morning, after work and before bed.

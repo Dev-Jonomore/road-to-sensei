@@ -240,6 +240,7 @@ export function createDojo(key) {
       if (activityId !== view.state.list[0]) this.setList(rules.setActivity(view.state, activityId, clock.now()).state.list);
     },
     fillLamp: () => act("/api/fill", {}),
+    buy: (what, step) => act("/api/buy", { what, step }),
     pourFor: (targetId, message) => act("/api/pour", { targetId, message }),
     drain: (targetId, message) => act("/api/drain", { targetId, message }),
     async loadOlderLog() {

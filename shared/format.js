@@ -1,5 +1,5 @@
 // shared/format.js: wording shared by the Discord cards and the web page. No rules live here.
-import { ACTIVITIES, RANKS } from "./rules.js";
+import { ACTIVITIES, RANKS, SHOP } from "./rules.js";
 
 /** 3h 12m, 45m, or "under a minute" */
 export function duration(ms, { inDays = true } = {}) {
@@ -33,6 +33,22 @@ export const rankName = ({ name, means }) => `${name} (${means})`;
 export const nextBeltText = ({ nextBelt }) => (nextBelt
   ? `The ${nextBelt.id} belt comes at level ${nextBelt.level}, and with it a new name: ${rankName(RANKS.find(({ belt }) => belt === nextBelt.id))}.`
   : "");
+
+/** What there is to buy for the tea shop. `brings` says what the next step of it does. */
+export const UPGRADES = {
+  cup: { name: "Another cup", brings: () => `${SHOP.GUESTS_PER_CUP} more guests an hour` },
+  table: { name: "Another table", brings: () => `room for ${SHOP.CUPS_PER_TABLE} more cups` },
+  tea: { name: "Better tea", brings: ({ has }) => `every guest pays ${has} coins` },
+  chest: { name: "A bigger tea chest", brings: ({ has }) => `leaves for ${has} guests` },
+};
+
+/** What the shop is doing right now. @param s from rules.describe() */
+export function shopText({ shop, activityId, oil, asleep }) {
+  const leaves = `Leaves for ${amount(shop.leavesLeft)} more guests.`;
+  if (shop.guestsPerHour > 0) return `Open. ${shop.guestsPerHour} guests an hour bring ${shop.coinsPerHour} coins. ${leaves}`;
+  if (activityId !== SHOP.ACTIVITY || asleep) return "Closed. Guests come while your student is running it.";
+  return oil.leftMs === 0 ? "Closed, because there's no oil in the lamp." : "Closed, because the tea leaves are gone. Coming by fills the chest again.";
+}
 
 /** What somebody did to a lamp, to follow their name. @param whose "your" or "Mira's" */
 export const lampDeed = ({ kind, ms }, whose) => (kind === "drained"

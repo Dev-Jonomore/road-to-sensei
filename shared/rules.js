@@ -12,7 +12,7 @@
 //
 // STATE: functions never mutate. They return new state, or { ok, code?, state } for actions.
 
-export const RULES_VERSION = "3.1.0"; // bump when a rule, number or activity changes
+export const RULES_VERSION = "4.0.0"; // bump when a rule, number or activity changes
 
 export const MINUTE = 60_000;
 export const HOUR = 60 * MINUTE;
@@ -57,15 +57,15 @@ export const ACTIVITIES = Object.freeze({
     limitMs: 1 * DAY,
   },
   tea_ceremony: {
-    name: "Tea Ceremony",
-    kanji: "茶道",
+    name: "Tea Shop",
+    kanji: "茶屋",
     emoji: "🍵",
     color: "#a3c585",
     art: "/art/tea_ceremony.jpg",
-    doing: "filling water jars for tea",
-    distracted: "You were busy with the water jars.",
+    doing: "running their tea shop",
+    distracted: "You were busy with your guests.",
     yieldMultiplier: 1,
-    limitMs: 1 * DAY, // until there are dishes to run out of
+    limitMs: 1 * DAY,
   },
 });
 export const DEFAULT_ACTIVITY = "meditation";
@@ -124,6 +124,22 @@ export const FRIENDS = Object.freeze({
   DRAINS_PER_DAY: 3,
   POUR_MS: 2 * HOUR, // out of the helper's own oil for the day
   MESSAGE_MAX_LENGTH: 200,
+});
+
+// The tea shop. While a student runs it, guests come as long as there's oil in the lamp and leaves in
+// the tea chest. Coming by fills the chest up again, so what it holds is how long the shop can do
+// without you. The coins are on top: tea counts toward the level like everything else.
+export const SHOP = Object.freeze({
+  ACTIVITY: "tea_ceremony",
+  GUESTS_PER_CUP: 5, // an hour, with washing up
+  CUPS_PER_TABLE: 2, // and two seats, so a full house is six guests
+  // What you can buy, step by step. Everyone starts with the first step of each.
+  UPGRADES: Object.freeze({
+    cup: [{ has: 1 }, { has: 2, price: 60 }, { has: 3, price: 200 }, { has: 4, price: 350 }, { has: 5, price: 1800 }, { has: 6, price: 2600 }],
+    table: [{ has: 1 }, { has: 2, price: 700 }, { has: 3, price: 4500 }],
+    tea: [{ has: 2 }, { has: 3, price: 240 }, { has: 4, price: 2400 }], // coins from every guest, after paying for the leaves
+    chest: [{ has: 60 }, { has: 150, price: 150 }, { has: 360, price: 900 }, { has: 720, price: 3000 }], // guests it has leaves for
+  }),
 });
 
 export const PROGRESSION = Object.freeze({
@@ -189,6 +205,7 @@ export function createState(now) {
     oilUntil: now + LAMP.TANKS[0].holdsMs, // when the oil runs out. The old sensei left the lamp full
     today: freshDay(now),
     settledAt: now,             // progress is credited up to here
+    shop: freshShop(),
 
     // After the black belt. Nothing in Phase 1 changes these.
     stylesMastered: 0,          // prestige count
@@ -197,6 +214,14 @@ export function createState(now) {
     lastSeenAt: now,            // last time the player acted; students stop a while after it
   };
 }
+
+// `cup`, `table`, `tea` and `chest` are steps in SHOP.UPGRADES. Guests and coins are fractional.
+const freshShop = () => ({
+  cup: 0, table: 0, tea: 0, chest: 0,
+  guests: 0,                    // ever served
+  earned: 0, spent: 0,          // coins. What's in the till is the difference
+  leavesUsed: 0,                // since the last visit
+});
 
 // Counters carry the time they were last changed. That tells which day they're for, so they reset by
 // themselves and need no scheduled job.
@@ -313,6 +338,29 @@ export function isAsleep(state) {
   return state.finished >= state.list.length;
 }
 
+const stepOf = (shop, what) => SHOP.UPGRADES[what][shop[what]];
+
+export const coinsOf = ({ shop }) => shop.earned - shop.spent;
+
+const leavesLeft = ({ shop }) => Math.max(0, stepOf(shop, "chest").has - shop.leavesUsed);
+
+/** Guests an hour right now. 0 while the shop is closed. */
+function guestsPerHour(state) {
+  const isOpen = state.list[0] === SHOP.ACTIVITY && !isAsleep(state)
+    && oilLeft(state, state.settledAt) > 0 && leavesLeft(state) > 0;
+  return isOpen ? stepOf(state.shop, "cup").has * SHOP.GUESTS_PER_CUP : 0;
+}
+
+/** The shop after this many more guests. */
+function withGuests(shop, guests) {
+  return {
+    ...shop,
+    guests: shop.guests + guests,
+    earned: shop.earned + guests * stepOf(shop, "tea").has,
+    leavesUsed: shop.leavesUsed + guests,
+  };
+}
+
 /** Progress per hour from each source, if that source is running. */
 export function hourlyRates(state) {
   const speed = oilLeft(state, state.settledAt) > 0 ? 1 : LAMP.EMPTY_SPEED;
@@ -325,9 +373,9 @@ export function hourlyRates(state) {
 /**
  * The core loop. Credits all progress from settledAt to now, to whichever activity was going on.
  * The only function that turns time into progress.
- * Jumps from one change to the next (the oil runs out, an activity reaches its limit, students stop,
- * a student joins), so a month away costs a handful of steps, and one long settle equals many short
- * ones.
+ * Jumps from one change to the next (the oil runs out, the tea leaves run out, an activity reaches its
+ * limit, students stop, a student joins), so a month away costs a handful of steps, and one long settle
+ * equals many short ones.
  */
 export function settle(state, now) {
   if (now <= state.settledAt) return state; // a clock step backwards credits nothing
@@ -342,6 +390,8 @@ export function settle(state, now) {
 
     let until = Math.min(now, limitAt);
     if (s.oilUntil > from) until = Math.min(until, s.oilUntil);
+    const guestRate = guestsPerHour(s);
+    if (guestRate > 0) until = Math.min(until, from + Math.max(1, Math.ceil((leavesLeft(s) * HOUR) / guestRate)));
     if (teaching > 0) until = Math.min(until, studentsStopAt);
     const untilRecruit = nextRecruitProgress(s) - styleProgress(s);
     if (training + teaching > 0 && untilRecruit < Infinity) {
@@ -357,6 +407,8 @@ export function settle(state, now) {
       settledAt: until,
       progress: training > 0 ? { ...s.progress, [activityId]: trained } : s.progress,
       studentProgress: s.studentProgress + teaching * hours,
+      // The last millisecond may go past the last leaf, so never more guests than there are leaves.
+      shop: guestRate > 0 ? withGuests(s.shop, Math.min(leavesLeft(s), guestRate * hours)) : s.shop,
     };
     // Its limit is reached, so it goes to the back of the list and the next one starts.
     if (until === limitAt) {
@@ -374,12 +426,20 @@ function nextRecruitProgress(state) {
   return level > PROGRESSION.MAX_LEVEL ? Infinity : progressForLevel(level, state.stylesMastered);
 }
 
-/** Call whenever the player opens the game or acts. Banks progress and starts the list from the top again. */
+/**
+ * Call whenever the player opens the game or acts. Banks progress, starts the list from the top again and
+ * fills the tea chest.
+ */
 export function checkIn(state, now) {
   const s = settle(state, now);
   const visit = Math.max(s.lastSeenAt, now);
   const toDo = s.list.length - s.finished; // what has reached its limit went to the back, so it comes first again
-  return { ...s, list: [...s.list.slice(toDo), ...s.list.slice(0, toDo)], lastSeenAt: visit, startedAt: visit, finished: 0 };
+  return {
+    ...s,
+    list: [...s.list.slice(toDo), ...s.list.slice(0, toDo)], startedAt: visit, finished: 0,
+    lastSeenAt: visit,
+    shop: { ...s.shop, leavesUsed: 0 },
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -526,6 +586,32 @@ export function drain(me, them, now) {
 }
 
 // ---------------------------------------------------------------------------
+// Buying things for the shop
+// ---------------------------------------------------------------------------
+
+/** What the next step of this would be, and why it can't be bought now. Null once there's nothing left to buy. */
+function nextStep({ shop, ...state }, what) {
+  const step = shop[what] + 1, next = SHOP.UPGRADES[what][step];
+  if (!next) return null;
+  let refusal = coinsOf({ ...state, shop }) < next.price ? "NOT_ENOUGH_COINS" : null;
+  if (what === "cup" && next.has > stepOf(shop, "table").has * SHOP.CUPS_PER_TABLE) refusal = "NO_ROOM_FOR_CUPS";
+  return { step, ...next, refusal };
+}
+
+/**
+ * @param what a key of SHOP.UPGRADES
+ * @param step which step of it. Naming it means that a repeated request can't buy two
+ */
+export function buy(state, what, step, now) {
+  const s = checkIn(state, now);
+  if (!Object.hasOwn(SHOP.UPGRADES, what)) return { ok: false, code: "UNKNOWN_UPGRADE", state: s };
+  const next = nextStep(s, what);
+  const code = next === null || step !== next.step ? "ALREADY_BOUGHT" : next.refusal;
+  if (code) return { ok: false, code, state: s };
+  return { ok: true, state: { ...s, shop: { ...s.shop, [what]: step, spent: s.shop.spent + next.price } } };
+}
+
+// ---------------------------------------------------------------------------
 // Everything a player may want to see, in one place
 // ---------------------------------------------------------------------------
 
@@ -583,6 +669,23 @@ export function describe(state, now) {
     },
     drainsLeft: drainsLeft(s, now),
     nextDayAt: nextDayAt(now),
+    coins: coinsOf(s),
+    shop: describeShop(s),
+  };
+}
+
+function describeShop(s) {
+  const perHour = guestsPerHour(s), pays = stepOf(s.shop, "tea").has;
+  return {
+    cups: stepOf(s.shop, "cup").has,
+    tables: stepOf(s.shop, "table").has,
+    pays,                                       // coins from every guest
+    chestHolds: stepOf(s.shop, "chest").has,
+    leavesLeft: leavesLeft(s),
+    guestsPerHour: perHour,                     // 0 while it's closed
+    coinsPerHour: perHour * pays,
+    guests: s.shop.guests,
+    next: Object.fromEntries(Object.keys(SHOP.UPGRADES).map((what) => [what, nextStep(s, what)])),
   };
 }
 

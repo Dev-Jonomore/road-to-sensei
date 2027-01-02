@@ -1,6 +1,6 @@
 // worker/discord/render.js: turns game data into Discord messages.
 import * as rules from "../../shared/rules.js";
-import { GOAL, activityName, amount, duration, lampDeed, logSentence, nextBeltText, oilText, rankName } from "../../shared/format.js";
+import { GOAL, UPGRADES, activityName, amount, duration, lampDeed, logSentence, nextBeltText, oilText, rankName, shopText } from "../../shared/format.js";
 import { STORY } from "../../shared/story.js";
 import { GameError } from "../errors.js";
 
@@ -58,6 +58,7 @@ export function statusCard(snapshot, origin, headline = "") {
             + `+${amount(s.perHour)} an hour${s.oil.leftMs > 0 ? "" : ", half speed without oil"}\n${planLines(s).join("\n")}`,
         },
         { name: "Lamp", value: lampText(s, now) },
+        { name: "Tea shop", value: `🪙 ${amount(s.coins)} coins\n${shopText(s)}` },
         {
           name: "Progress",
           value: s.activities.map((a) =>
@@ -78,7 +79,10 @@ export function statusCard(snapshot, origin, headline = "") {
           emoji: "🏮", style: s.oil.leftMs > 0 ? SECONDARY : PRIMARY, disabled: s.oil.refusal !== null,
         }),
         button("list", "Change the list", { emoji: "📋" }),
+        button("shop", "Tea shop", { emoji: "🍵" }),
         button("lamps", "Friends' lamps", { emoji: "🐈" }),
+      ),
+      row(
         button("log", "Dojo log", { emoji: "📜" }),
         button("status", "Refresh", { emoji: "🔄" }),
       ),
@@ -113,6 +117,7 @@ function recapText({ state, recap, serverTime }) {
     `**While you were away** (${duration(serverTime - recap.since)})`,
     ...earned.map(([id, n]) => `${rules.ACTIVITIES[id]?.emoji ?? "•"} ${activityName(id)} +${amount(n)}`),
     earned.length === 0 && "No training happened.",
+    recap.shop.coins >= 1 && `🪙 ${amount(Math.round(recap.shop.guests))} guests left ${amount(Math.round(recap.shop.coins))} coins`,
     ...recap.lamp.map((news) => `${DEED_EMOJI[news.kind]} **${plain(news.by.name)}** ${lampDeed(news, "your")}${quote(news.message)}`),
   ].filter(Boolean).join("\n");
 }
@@ -156,6 +161,38 @@ export function listCard({ summary: s }) {
       onList.length < s.listFits && menu("list-add", "Add to the end", ids.filter((id) => !onList.includes(id))),
       onList.length > 1 && menu("list-drop", "Take off the list", onList),
       row(button("status", "Back")),
+    ].filter(Boolean),
+  });
+}
+
+// ---------------------------------------------------------------------------
+// The tea shop
+// ---------------------------------------------------------------------------
+
+/** What's there and what can be bought, with a button for each. */
+export function shopCard({ summary: s }) {
+  const { shop } = s;
+  const offers = Object.entries(shop.next).filter(([, next]) => next !== null);
+  const why = (next) => (next.refusal === "NO_ROOM_FOR_CUPS" ? ", once there's another table" : "");
+  return message({
+    embeds: [{
+      title: "Your tea shop",
+      color: colorOf(rules.SHOP.ACTIVITY),
+      description: [
+        `🪙 **${amount(s.coins)} coins**`,
+        `${shopText(s)}\n`,
+        `${shop.tables} ${shop.tables === 1 ? "table" : "tables"}, ${shop.cups} ${shop.cups === 1 ? "cup" : "cups"}, and a tea chest for ${shop.chestHolds} guests. `
+          + `Every guest pays ${shop.pays} coins. ${amount(shop.guests)} served so far.`,
+        ...offers.map(([what, next]) => `• **${UPGRADES[what].name}** for ${amount(next.price)}: ${UPGRADES[what].brings(next)}${why(next)}`),
+        offers.length === 0 && "It can't get any better than this.",
+      ].filter(Boolean).join("\n"),
+    }],
+    components: [
+      offers.length > 0 && row(...offers.map(([what, next]) =>
+        button(`buy:${what}-${next.step}`, `${UPGRADES[what].name}, ${amount(next.price)}`, { disabled: next.refusal !== null }))),
+      s.activityId === rules.SHOP.ACTIVITY
+        ? row(button("status", "Back"))
+        : row(button(`train:${rules.SHOP.ACTIVITY}`, "Run it now", { emoji: "🍵", style: PRIMARY }), button("status", "Back")),
     ].filter(Boolean),
   });
 }

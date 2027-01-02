@@ -59,6 +59,15 @@ export async function fillLamp(env, playerId, { seen = false } = {}) {
   });
 }
 
+/** Buys something for the player's tea shop. @param step which step of it, so a repeated request can't buy two */
+export async function buy(env, playerId, what, step, { seen = false } = {}) {
+  return update(env, playerId, (player, now) => {
+    const result = rules.buy(player.state, what, step, now);
+    if (!result.ok) throw refusal(result.code, now);
+    return { state: result.state, seen };
+  });
+}
+
 /** Drains someone's lamp. @param options { message, seen } */
 export const drain = (env, ctx, playerId, targetId, options) =>
   touchLamp(env, ctx, playerId, targetId, { kind: "drained", act: rules.drain, ...options });
@@ -149,7 +158,7 @@ async function update(env, playerId, change) {
  * They reload themselves when they see a new version, and without these two they'd break before that.
  */
 function snapshot(env, player, state, now) {
-  const { row, seenProgress, lampNews } = player;
+  const { row, seenProgress, seenShop, lampNews } = player;
   const gained = Object.entries(state.progress).map(([id, n]) => [id, n - (seenProgress[id] ?? 0)]);
   return {
     version: env.VERSION.id, // an open page reloads itself when this changes
@@ -160,6 +169,7 @@ function snapshot(env, player, state, now) {
     recap: {
       since: row.seen_at,
       progress: Object.fromEntries(gained.filter(([, n]) => n >= 1)), // less would be listed as +0
+      shop: { coins: state.shop.earned - seenShop.earned, guests: state.shop.guests - seenShop.guests },
       lamp: lampNews,
       blowOuts: [],
     },

@@ -10,6 +10,7 @@ import { Credits, Recap, Welcome } from "./components/Notes.jsx";
 import { Notice } from "./components/Notice.jsx";
 import { Plates } from "./components/Plates.jsx";
 import { Scrolls } from "./components/Scrolls.jsx";
+import { Shop } from "./components/Shop.jsx";
 import { Lamp, Standing } from "./components/Status.jsx";
 import { readIntro, readKey, storeIntro, storeKey, takeKeyFromUrl } from "./game/storage.js";
 import { useDojo } from "./game/useDojo.js";
@@ -82,6 +83,7 @@ function Dojo({ playerKey, onKey }) {
         <Lamp summary={summary} now={view.now} busy={busy} onFill={() => whileBusy(dojo.fillLamp())} />
         <Scrolls summary={summary} onChoose={(id) => dojo.switchActivity(id)} />
         <List summary={summary} now={view.now} onChange={(list) => dojo.setList(list)} />
+        <Shop summary={summary} busy={busy} onBuy={(what, step) => whileBusy(dojo.buy(what, step))} />
         <Plates
           me={{ id: view.player.id, name: view.player.name, level: summary.level, rank: summary.rank.name }}
           summary={summary} players={view.players} now={view.now} busy={busy}
@@ -114,7 +116,7 @@ function Connection({ view, onRetry }) {
   if (view.online === false) {
     return (
       <footer className="connection" data-online="false">
-        <p>Offline. You keep training here, and the dojo catches up when you&apos;re back. Filling your lamp has to wait.</p>
+        <p>Offline. You keep training here, and the dojo catches up when you&apos;re back. Filling your lamp and buying things have to wait.</p>
         <button type="button" className="quiet" onClick={onRetry}>Try now</button>
       </footer>
     );

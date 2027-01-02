@@ -27,6 +27,12 @@ npm run warp -- 4 --remote
 - [ ] Filling up pours in exactly what's missing. What's left to pour today goes down by that much
 - [ ] Every belt brings a new name, and the log tells everyone
 
+## The tea shop
+- [ ] Put the tea shop first on your list and warp 4 hours. 20 guests have left 40 coins
+- [ ] Warp 13 hours more. The oil is gone, and no more guests came after that
+- [ ] Buy a second cup. Twice as many guests come from then on
+- [ ] What's too expensive can't be bought, on the page and with the buttons under `/shop`
+
 ## Friends' lamps
 - [ ] Drain the other person's lamp and leave a note. They have 2 hours less, and everything they had earned is still there
 - [ ] Their recap says who did it, blames the cat, and shows the note
@@ -35,7 +41,7 @@ npm run warp -- 4 --remote
 - [ ] Pour some of your oil into their lamp. They have up to 2 hours more, and you have that much less to pour today
 
 ## Discord only
-- [ ] In DMs with the bot, do all of it without the page: `/status`, `/train`, `/list`, `/fill`, `/pour`, `/drain`, `/log`
+- [ ] In DMs with the bot, do all of it without the page: `/status`, `/train`, `/list`, `/shop`, `/fill`, `/pour`, `/drain`, `/log`
 - [ ] The buttons under `/status` work too
 - [ ] `/alerts on:True`, then have someone drain your lamp. You get one DM
 

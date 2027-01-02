@@ -1,6 +1,7 @@
 // src/components/Notes.jsx: the paper notes that open over the page.
 import { GOAL, activityName, amount, duration, lampDeed } from "../../shared/format.js";
 import { ACTIVITIES, LAMP } from "../../shared/rules.js";
+import { Coins } from "./Coins.jsx";
 import { Dialog } from "./Dialog.jsx";
 
 export function Recap({ recap, onClose }) {
@@ -13,6 +14,7 @@ export function Recap({ recap, onClose }) {
           {earned.map(([id, n]) => <li key={id}><span>{activityName(id)}</span><b>+{amount(n)}</b></li>)}
         </ul>
       ) : <p>No training happened.</p>}
+      {recap.shop.coins >= 1 && <p className="till">{amount(Math.round(recap.shop.guests))} guests left you <Coins amount={Math.round(recap.shop.coins)} /></p>}
       {recap.lamp.map((news) => <LampNews key={`${news.at} ${news.by.id}`} news={news} />)}
       {recap.lamp.length === 0 && earned.length > 0 && <p>Nobody touched your lamp.</p>}
       <div className="choices"><button type="button" className="primary" onClick={onClose}>Back to training</button></div>

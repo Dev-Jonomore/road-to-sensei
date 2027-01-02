@@ -111,8 +111,8 @@ progress past it still counts.
 
 ## Next: a to-do list, and what each activity gives you
 
-This is the direction, not the final word: the story may still change it. **The list, the oil and the nine names are in the
-game now**, with a day of tea until there's a shop to run. The rest isn't. Everything marked **Draft** is a number or an idea
+This is the direction, not the final word: the story may still change it. **The list, the oil, the nine names and the numbers
+of the tea shop are in the game now.** The rest isn't. Everything marked **Draft** is a number or an idea
 from a simulation, there to be argued with.
 
 ### The list
@@ -272,34 +272,32 @@ tub.
 **Your oil is your opening hours.** So there's one timer instead of two, and whoever drains it closes your shop early.
 
 **The room exists already,** and you can walk around in it: [try it](https://road-to-sensei.roadtosensei.workers.dev/tools/tea/).
-The prices in there are made up. How it works is in its [README](../src/scene/pixel/tea/README.md).
+It isn't connected to your real shop yet, so the prices in there are made up. How it works is in its
+[README](../src/scene/pixel/tea/README.md).
 
-**Draft: what a shop can do.** Every table seats two and has room for two cups, so a full house is six guests. A cup is good
-for five guests an hour, and what they pay depends on your tea.
+**What a shop can do.** Every table seats two and has room for two cups, so a full house is six guests. A cup is good for five
+guests an hour. Guests come while your student runs the shop, as long as there's oil in the lamp and leaves in the chest. He
+goes on training either way.
 
-| | At first | | | Full house |
-|---|---|---|---|---|
-| Tables, each with a tea of its own | 1 | 1 | 2, for 900 coins | 3, for 6,000 more |
-| Cups | 1 | 2 | 4 | 6 |
-| Coins from every guest | 2 | 3 | 3 | 4 |
-| Coins a day, with one full lamp | 120 | 360 | 720 | 1,440 |
+| | At first | What you can buy |
+|---|---|---|
+| Cups | 1 | A second one for 60 coins, then 200, 350, 1,800 and 2,600. Each needs room at a table |
+| Tables | 1 | 2 for 700, 3 for 4,500 |
+| Coins from every guest, after paying for the leaves | 2 | 3 for 240, 4 for 2,400 |
+| Tea chest, in guests it has leaves for | 60 | 150 for 150, 360 for 900, 720 for 3,000 |
 
-What a guest pays is what's left after paying for the leaves.
+**Coming by fills the tea chest,** just like it starts your list from the top. So the leaves are how long the shop can do without
+you, and a fuller shop needs a bigger chest. Once there's a market and the tea fields are lit, you'll get the leaves there.
 
-**Draft: the leaves.** You keep them in a tea chest. The first one holds enough for 60 guests, a whole day for a shop with one
-cup. A full house gets through that in two hours, so you need a bigger one: 150, then 360. You buy leaves at the market, pick
-them yourself in the tea fields, or get some from a friend.
+**How long it takes,** from `npm run simulate`, with tea first on the list:
 
-**Draft: how long it takes,** simulated with one full lamp a day for the shop, and enough leaves:
-
-| | 4 cups | Full house | Coins a day after that |
+| | 4 cups | Full house | Full house with 9 cats at your lamp every day |
 |---|---|---|---|
-| Alone | day 6 | day 22 | 1,440 |
-| You play three rounds a day yourself | day 5 | day 18 | 1,800 |
-| Someone takes a cup every single day | day 6 | day 27 | 1,440 |
-| First you help out in a full house for three days | day 3 | day 19 | 1,440 |
-| Two friends with a merged shop | day 2 | day 8 | 2,160 each |
-| Alone, but open day and night | day 3 | day 11 | 2,880 |
+| Once a day, 5 days in 7 | day 9 | day 27 | day 34 |
+| Three times a day | day 4 | day 11 | day 17 |
+| Never away | day 2 | day 8 | day 14 |
+
+After that a full house brings 120 coins an hour.
 
 **Draft: friends.**
 
@@ -413,7 +411,7 @@ at a time, having more friends doesn't make you stronger.
 
 The list, the oil and the nine names are done. Then:
 
-1. The tea shops, in the room that's already there. That's where the coins come from.
+1. The tea shop's room, connected to the real numbers. Then friends who help, and cups that go missing.
 2. Walking around outside.
 3. The skins and the crest.
 4. Shopping and trading.
