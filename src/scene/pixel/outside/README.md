@@ -16,6 +16,8 @@ What moves in front of the door: the dojo's yard, the street and the market. The
 | `people/umbrella.png` | The umbrella a friend leaves: shut, three pictures of it opening, and open (`UMBRELLA` in `people.js`) |
 | `umbrella.js` | Everything that draws it: the pole, the opening, the drops that run off |
 | `people/glasses.png` | Grandma's glasses, in her hair and on her nose (`GLASSES` in `people.js`) |
+| `people/cat_walks.png` | The cat who was on somebody's head: how she looks at him, and three pictures of a step (`CAT_WALKS`) |
+| `falls.js` | How something lands on a head, and how everything falls off when he gets up |
 | `carry.js` | What lies on a head that walks, and the glasses |
 | `people/wants.png` | What somebody can want from you, ten small pictures (`WANTS` in `people.js`) |
 | `wants.js` | The bubble they are in, with the time that's left along its edge |
@@ -53,10 +55,12 @@ outside.set({ skin: "ninja" }); // also in the middle of a step
 - **Nobody steps aside.** You walk around the others, and they walk around you. In a narrow spot people squeeze past each other
   after a moment, so nobody is ever stuck.
 - **Whoever sits** has the eyes shut, and looks up when somebody comes to see them. With `head: ["radish", "bowl", "cat"]` all of
-  that lies on their head. Only the try-out page does that so far.
+  that lies on their head. Something new flies in, from whoever stands next to them. When they get up it all falls down, lies there for
+  four seconds and melts away: that is only a picture, so clear `head` yourself. The same list does not come back before it has changed.
 - **The umbrella:** `umbrella: "<id of the friend who left it>"` next to `head`, and it has the color of that friend's jacket. `umbrella: true`
   works, too: then it's a red one, whoever left it. It opens
-  when you set it, goes up when something more lies on the head, and shuts with `umbrella: null` or when they get up. For yourself:
+  when you set it, goes up when something more lies on the head, and shuts with `umbrella: null`. Whoever gets up takes it along, a
+  smaller one in the hand, and folds it at a door. For yourself:
   `outside.set({ umbrella: "1", head: ["radish"] })`, or both at the start in `createOutside`. Whoever had one before you came in has it
   open already.
 - **On a head that walks:** `carries: ["soup"]` for a friend or in `set` (`CARRY` has the place on each head). It stays on when they sit

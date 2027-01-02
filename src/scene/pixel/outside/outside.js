@@ -7,6 +7,7 @@ import { createDoor } from "../door.js";
 import { jacketOf, JACKETS } from "../jackets.js";
 import { carriedHeight, createCarry } from "./carry.js";
 import { CROWD, STOPS } from "./crowd.js";
+import { createFalls } from "./falls.js";
 import { createLife } from "./life.js";
 import { WAYS, placeIn, wayTo } from "./map.js";
 import { FRAME, ON_HEADS, SKINS, layer, loadPeople, loadPlace, pileOf } from "./people.js";
@@ -68,7 +69,7 @@ function readPlace(name, week) {
  *   friends: [{ id, name, belt, place, at, head, umbrella }], the real people who are out there. With `at`, [x, y], they sit there,
  *   and without it they walk around. head: what's piled up on the head of one who sits, by the names in ON_HEADS in people.js.
  *   umbrella: the id of the friend who left one over them
- *   head, umbrella: the same for himself, while he sits
+ *   head, umbrella: the same for himself. What's on a head falls off when he gets up, the umbrella comes along
  *   wants, left: what a friend would like from you, by the names in WANTS, and how much of the time is left, 1 to 0
  *   locals: { grandma: { wants, left, glasses } }, the same for the ones who live there. glasses: "hair" or "nose", grandma's
  *   carries: what somebody has on the head while walking, for friends and for himself: ["soup"]
@@ -174,6 +175,7 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
   }
 
   const carry = createCarry({ g, dot, steam });
+  const falls = createFalls({ g, dot, steam, still });
 
   const glows = new Map();
   /** Light in steps, as it is drawn in pixel art. */
@@ -248,11 +250,17 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
     }
   }
 
-  /** Whoever is in the shop is seen through the door only. */
-  function drawWho(p) {
+  /** Whoever is in the shop is seen through the door only, and so is what he carries. */
+  function drawWho(p, paint = () => drawPerson(p)) {
     const door = doors.find(({ line, opening: [left, , right] }) => p.y < line && p.y > line - 20 && p.x > left && p.x < right);
-    if (door) door.draws.within(g, () => drawPerson(p));
-    else drawPerson(p);
+    if (door) door.draws.within(g, paint);
+    else paint();
+  }
+
+  /** From 0 to 1 on the last steps to a door, where an umbrella has to be folded. */
+  function doorwayOf(p) {
+    const door = doors.find(({ line, opening: [left, , right] }) => p.y < line + 16 && p.y > line - 20 && p.x > left && p.x < right);
+    return door ? clamp((door.line + 16 - p.y) / 11, 0, 1) : 0;
   }
 
   /** The last train. Far below it is only a row of lit windows, drawn right after the ground. */
@@ -325,20 +333,11 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
   function drawSeated({ right, sit: { top: crown, middle, waist, ears } }, p, left, top) {
     const breath = (seconds) => (wrap(now() + p.x, seconds) > seconds * 0.55 ? 1 : 0);
     const sinks = breath(5.4);
-    const from = (life.time - (p.greets ?? -9) < 2.2 || umbrellas.isNew(p) ? 10 : 9) * FRAME.width;
+    const from = (life.time - (p.greets ?? -9) < 2.2 || life.time - (p.wakes ?? -9) < 1 || umbrellas.isNew(p) ? 10 : 9) * FRAME.width;
     g.drawImage(right, from, 0, FRAME.width, FRAME.height, left, top, FRAME.width, FRAME.height);
     if (sinks) g.drawImage(right, from, 0, FRAME.width, waist, left, top + 1, FRAME.width, waist);
-    let y = top + crown + sinks + 1;
-    const pile = pileOf(p);
-    for (const [i, name] of pile.entries()) {
-      const { cut: [x0, y0, wide, tall], rests, waist: hips, steam: hot } = ON_HEADS[name];
-      const x = left + middle - Math.floor(wide / 2);
-      g.drawImage(people.heads, x0, y0, wide, tall, x, y - tall, wide, tall);
-      if (hips && breath(3.1)) g.drawImage(people.heads, x0, y0, wide, hips, x, y - tall + 1, wide, hips);
-      if (hot && i === pile.length - 1) steam([x + hot[0], y - tall + hot[1]], 3);
-      y -= rests;
-      if (i === 0 && ears) g.drawImage(right, from, 0, FRAME.width, crown, left, top + sinks, FRAME.width, crown);
-    }
+    const inFront = ears && (() => g.drawImage(right, from, 0, FRAME.width, crown, left, top + sinks, FRAME.width, crown));
+    falls.drawOn(p, { left, top, crown, middle, sinks, breath, ears: inFront });
   }
 
   /** Both arms go up by two cells and down again. */
@@ -433,14 +432,14 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
 
   function drawWants() {
     for (const p of life.people) {
-      const crown = p.sits || p.carries?.length || p.look === "grandma" ? heightOf(p) : sheetOf(p).tall;
+      const crown = p.sits || p.carries?.length || p.umbrella || p.look === "grandma" ? heightOf(p) : sheetOf(p).tall;
       if (!p.gone) wishes.draw(p, Math.round(p.y - p.lift), crown, [view.left, view.top, view.left + view.width], people.wants);
     }
   }
 
   /** How far somebody's highest cell is over their feet, with everything that's piled up there. */
   function heightOf(p) {
-    if (!p.sits) return Math.max(FRAME.foot + 1, carriedHeight({ ...p, look: lookOf(p) }));
+    if (!p.sits) return Math.max(FRAME.foot + 1, carriedHeight({ ...p, look: lookOf(p) }), umbrellas.heightOf(p));
     const { top, tall } = sheetOf(p).sit;
     const pile = pileOf(p);
     const height = pile.length ? pile.reduce((sum, name) => sum + ON_HEADS[name].rests, FRAME.foot - top + 4) : tall;
@@ -516,7 +515,8 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
     drawSigns();
     drawDoorways();
     wishes.update(life);
-    umbrellas.update(life, people, sheetOf);
+    falls.update(life, people, sheetOf, place.width);
+    umbrellas.update(life, people, { sheetOf, lookOf, doorwayOf, hides: own.hides });
     umbrellas.drawShadows();
 
     // From the back to the front: everything has a line on the ground where it stands.
@@ -535,7 +535,8 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
         [line + 5, rod],
       ]),
       ...life.people.filter((who) => !who.gone && !own.hides?.(who)).map((who) => [who.y, () => drawWho(who)]),
-      ...umbrellas.parts(),
+      ...umbrellas.parts().map(([foot, paint, who]) => [foot, () => drawWho(who, paint)]),
+      ...falls.parts(),
       ...(own.things?.() ?? []),
     ].sort(([a], [b]) => a - b).forEach(([, paint]) => paint());
 
@@ -551,7 +552,7 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
       // Whoever stands at the top of the steps is closer to us than the train.
       const bottom = place.track.y + place.things.train.cut[3];
       const inFront = life.people.filter((who) => !who.gone && who.y - Math.max(FRAME.foot, umbrellas.heightOf(who)) < bottom);
-      [...umbrellas.parts(bottom), ...inFront.map((who) => [who.y, () => drawPerson(who)])].sort(([a], [b]) => a - b).forEach(([, paint]) => paint());
+      [...umbrellas.parts(bottom), ...falls.parts(bottom), ...inFront.map((who) => [who.y, () => drawPerson(who)])].sort(([a], [b]) => a - b).forEach(([, paint]) => paint());
     }
     if (!still && !own.isDry) drawRain();
     drawArrows();
@@ -613,7 +614,8 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
       ...slots.map((slot, i) => here[i] && { ...slot, ...wearing(here[i]) }),
       ...CROWD[place.name].filter((slot) => !slot.friend && !still),
     ].filter(Boolean);
-    // Whoever got up or sat down since the last time starts anew.
+    // Whoever got up or sat down since the last time starts anew. Who gets up does so where he sat.
+    const sat = new Map(life.people.filter((p) => p.sits && !p.mine).map((p) => [p.id, p]));
     for (const { id, mine, sits } of life.people) if (!mine && !wanted.some((p) => p.id === id && Boolean(p.sits) === Boolean(sits))) life.remove(id);
     for (const one of wanted) {
       const there = life.people.find((p) => p.id === one.id);
@@ -622,7 +624,8 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
       else {
         const stop = free(one.stops);
         const [x, y, face] = STOPS[place.name][stop];
-        life.add({ ...one, at: [x, y], face, stop, ...(still && { stops: undefined }) });
+        const seat = sat.get(one.id);
+        life.add({ ...one, at: seat ? [seat.x, seat.y] : [x, y], face, stop: seat ? null : stop, ...(still && { stops: undefined }) });
       }
     }
   }
