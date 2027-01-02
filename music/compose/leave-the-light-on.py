@@ -1,7 +1,7 @@
 """Leave the Light On: the theme, for everywhere outside. 93.75 BPM, 60 bars, a walking pace.
 
-One song, and nine ways to hear it. With a white belt there's a single flute in the street. Every belt brings
-another player, and whoever becomes Sensei has the whole band. Who joins when is in the mix file ("joins").
+Outside you hear the whole band. In the menu it starts with a single flute, and one after the other they all come back.
+Who joins when is in the mix file ("grows").
 
 D minor. The tune is the motif all our songs share, D A G Bb A: home, fifth, fourth, sixth, fifth. Here it's finally out in the open. It's
 the first thing you hear, then it climbs a third (F C Bb D C), and in the bridge it comes back twice as slow.
@@ -19,22 +19,22 @@ song.section(33, "the last train")
 song.section(41, "home")
 song.section(57, "night")
 
-flute = song.part("shakuhachi", program=77, late_ms=4, loose_ms=11, uneven=2, breath=True)      # white
-koto = song.part("koto", program=107, late_ms=10, loose_ms=7, uneven=4, arch=6)                 # yellow
+flute = song.part("shakuhachi", program=77, late_ms=4, loose_ms=11, uneven=2, breath=True)
+koto = song.part("koto", program=107, late_ms=10, loose_ms=7, uneven=4, arch=6)
 answer = song.part("koto answers", program=107, late_ms=10, loose_ms=8, uneven=4, arch=6)
-bass = song.part("bass", program=38, late_ms=12, loose_ms=5, uneven=3, hold=0.93)               # orange
-kick = song.part("kick", channel=9, late_ms=3, loose_ms=4, uneven=3)                            # green
+bass = song.part("bass", program=38, late_ms=12, loose_ms=5, uneven=3, hold=0.93)
+kick = song.part("kick", channel=9, late_ms=3, loose_ms=4, uneven=3)
 snare = song.part("snare", channel=9, late_ms=14, loose_ms=5, uneven=4)
 hats = song.part("hats", channel=9, late_ms=2, loose_ms=6, uneven=6)
 shaker = song.part("shaker", channel=9, late_ms=5, loose_ms=6, uneven=5)
-shamisen = song.part("shamisen", program=106, late_ms=2, loose_ms=4, uneven=6, hold=0.97)       # blue
-pad = song.part("pad", program=89, loose_ms=12, uneven=2, hold=1.0)                             # purple
-taiko = song.part("taiko", channel=9, late_ms=3, loose_ms=5, uneven=6)                          # brown
+shamisen = song.part("shamisen", program=106, late_ms=2, loose_ms=4, uneven=6, hold=0.97)
+pad = song.part("pad", program=89, loose_ms=12, uneven=2, hold=1.0)
+taiko = song.part("taiko", channel=9, late_ms=3, loose_ms=5, uneven=6)
 dagu = song.part("dagu", channel=9, late_ms=3, loose_ms=5, uneven=5)
-neon = song.part("glass bell", program=98, loose_ms=3, uneven=5, hold=0.6)                      # black
+neon = song.part("glass bell", program=98, loose_ms=3, uneven=5, hold=0.6)
 reese = song.part("reese", program=39, loose_ms=4, uneven=2, hold=1.0)
 riser = song.part("riser", program=97, loose_ms=0, uneven=0)
-second = song.part("bamboo flute", program=73, late_ms=14, loose_ms=10, uneven=3, breath=True)  # sensei
+second = song.part("bamboo flute", program=73, late_ms=14, loose_ms=10, uneven=3, breath=True)
 gayageum = song.part("gayageum", program=107, late_ms=14, loose_ms=9, uneven=4, arch=5)
 sweep = song.part("dan tranh glissando", program=107, loose_ms=0, uneven=0)
 city = song.part("city", program=122)
@@ -75,7 +75,7 @@ def strings(bar, figure, part, vel):
     part.line(bar, " ".join(text), vel=vel)
 
 
-# ------------------------------------------------- white: one flute
+# ------------------------------------------------- one flute
 
 TUNE = """
     D4:1 A4!:1.5 G4:.5 Bb4:1              | A4:3 r:1
@@ -116,7 +116,7 @@ flute.line(49, """
 """, vel=92)
 flute.line(57, "D4:1 r:3 | r:2 G4?:.5 Bb4?:.5 A4?:1 | A4?:2 r:2 | r:4", vel=70)  # somebody far away still has the tune in their head
 
-# ------------------------------------------------- yellow: the koto walks along, and answers whenever the flute breathes
+# ------------------------------------------------- the koto walks along, and answers whenever the flute breathes
 
 STROLL = "0:.5 1?:.5 2:.5 3?:.5 4:.5 3?:.5 2?:.5 1?:.5"
 LILT = "0!:.75 2:.75 3?:.5 4:.75 3?:.75 2?:.5"
@@ -167,7 +167,7 @@ answer.line(42, """
 answer.line(50, "r:3 F5:.5 D5?:.5 | r:4 | r:4 | r:4 | r:4 | r:4 | r:1 A5:.5 G5:.5 F5:.5 D5:.5 C5?:.5 A4?:.5", vel=82)
 answer.line(57, "D5%:3 r:1 | r:4 | r:1 D5?:1 F5??:2 | r:4", vel=66)
 
-# ------------------------------------------------- orange: a bass, so there's ground under your feet
+# ------------------------------------------------- a bass, so there's ground under your feet
 
 ROOTS = {"Dm": ("D2", "A2"), "Bb": ("Bb1", "F2"), "F": ("F1", "C2"), "C": ("C2", "G2"), "Am": ("A1", "E2"), "Gm": ("G1", "D2"),
          "A7": ("A1", "E2"), "As": ("A1", "E2"), "Eb": ("Eb2", "Bb2"), "Cm": ("C2", "G2")}
@@ -197,7 +197,7 @@ for bar in range(41, 57):
 for bar in (57, 58, 59, 60):
     ground(bar, "r:3 .:1", 68)
 
-# ------------------------------------------------- green: drums, sleepy at first
+# ------------------------------------------------- drums, sleepy at first
 
 kick.grid(1, {KICK: "x... .... .... ...."}, bars=8, vel=-8)
 snare.grid(1, {RIM: ".... .... o... ...."}, bars=8)
@@ -220,7 +220,7 @@ shaker.grid(41, {SHAKE_DOWN: "x... x... x... x...", SHAKE_UP: "..o. ..o. ..o. ..
 kick.grid(57, {KICK: "x... .... .... ...."}, bars=3, vel=-10)
 snare.grid(57, {RIM: ".... .... o... ...."}, bars=3)
 
-# ------------------------------------------------- blue: a samurai's belt, and a real shamisen
+# ------------------------------------------------- a samurai's belt, and a real shamisen
 # Recorded on its lowest string, so it stays down there: it hammers the root of every chord and hooks notes onto it.
 
 DRONE = {"Dm": "D3", "Bb": "Bb2", "F": "F3", "C": "C3", "Am": "A2", "Gm": "G2", "A7": "A2", "As": "A2", "Eb": "Eb3", "Cm": "C3"}
@@ -257,7 +257,7 @@ for bar in range(41, 56):
     strum(bar, RIDE if bar % 2 else "d!:.75 h!:.75 d:.5 d!:.25 d?:.25 h:.5 d:.5 d?:.5", 86)
 shamisen.line(56, "D3!:.75 F3!:.75 D3:.5 D3!:2 | D3?:4 | r:4 | r:4 | r:2.25 E3?:.75 A2?:1", vel=78)
 
-# ------------------------------------------------- purple: a warm pad, like all the windows at once
+# ------------------------------------------------- a warm pad, like all the windows at once
 
 for bar in range(1, 61):
     for start, beats, name in halves(bar):
@@ -266,7 +266,7 @@ for bar in range(1, 61):
         for k in keys:
             pad.add((bar - 1) * 4 + start, beats, k, level)
 
-# ------------------------------------------------- brown: big drums, from far up the hill
+# ------------------------------------------------- big drums, from far up the hill
 
 dagu.grid(9, {LOW: "x... .... .... ....  .... .... .... ..o."}, bars=8, vel=-6)
 dagu.grid(17, {LOW: "X... .... ..x. ....  x... .... ..x. ..x."}, bars=16)
@@ -281,7 +281,7 @@ taiko.grid(56, {DRUM: "X... ..X. X... ...."})
 dagu.grid(56, {LOW: "X... ..X. X... ...."}, vel=6)
 dagu.grid(57, {LOW: "o... .... .... ...."}, bars=3, vel=-8)
 
-# ------------------------------------------------- black: the city answers
+# ------------------------------------------------- the city answers
 
 UP = {"Dm": "D5 F5 A5 C6", "Bb": "D5 F5 A5 C6", "F": "C5 F5 A5 C6", "C": "C5 E5 G5 B5", "Am": "C5 E5 G5 C6", "Gm": "D5 F5 G5 Bb5",
       "A7": "C#5 E5 G5 A5", "As": "D5 E5 G5 A5", "Eb": "D5 Eb5 G5 Bb5", "Cm": "C5 Eb5 G5 Bb5"}
@@ -300,7 +300,7 @@ for bar in list(range(25, 33)) + list(range(41, 57)):
 reese.knob(74, [(25, 20), (32, 92), (33, 20), (41, 45), (48, 88), (49, 50), (56, 96), (57, 20)])
 riser.hit(37, 1.9, 60, 96, beats=15)
 
-# ------------------------------------------------- sensei: a second flute, and now it's the whole band
+# ------------------------------------------------- a second flute, and now it's the whole band
 
 second.line(17, """
     r:4                                   | r:4

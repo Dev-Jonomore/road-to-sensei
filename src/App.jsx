@@ -89,7 +89,7 @@ function Dojo({ playerKey, onKey }) {
   const room = summary?.activityId === SHOP.ACTIVITY && !summary.asleep ? "tea room" : "dojo";
   const outside = door ?? summary?.outside;
   const isOutside = Boolean(outside) && !friend;
-  const music = useMusic(summary, friend && { hasOil: friendsOil > 0 }, isOutside);
+  const music = useMusic(summary, friend && { hasOil: friendsOil > 0 }, isOutside ? outside.place : null, isMenuOpen);
   const toggleOutside = () => (outside ? goHome() : goOutside(outOf(room)));
   useHotkeys({
     KeyM: () => setMenuOpen(!isMenuOpen),
@@ -169,7 +169,7 @@ function Dojo({ playerKey, onKey }) {
     training: <Scrolls summary={summary} onChoose={(id) => dojo.switchActivity(id)} />,
     list: <List summary={summary} now={view.now} onChange={(list) => dojo.setList(list)} onWake={dojo.wakeUp} />,
     shop: <Shop summary={summary} busy={busy} onFill={() => whileBusy(dojo.fillChest())} onBuy={(what, step) => whileBusy(dojo.buy(what, step))} />,
-    music: isOutside ? <SongOutside music={music} activityId={songsFor} summary={summary} /> : <Songs music={music} activityId={songsFor} summary={summary} />,
+    music: isOutside ? <SongOutside place={outside.place} music={music} activityId={songsFor} /> : <Songs music={music} activityId={songsFor} summary={summary} />,
     friends: (
       <Plates
         me={{ id: view.player.id, name: view.player.name, level: summary.level, rank: titleOf(summary).name }}

@@ -1,9 +1,8 @@
 // src/components/Music.jsx: the switch for the music, and which song plays.
 import { useId } from "react";
 import { ACTIVITIES, songsAt } from "../../shared/rules.js";
-import { THEME, bandOf } from "../../shared/world.js";
-import { INSIDE, SHUFFLE } from "../game/music.js";
-import { BELTS } from "../scene/pixel/belts.js";
+import { THEME, songOf } from "../../shared/world.js";
+import { INSIDE, SHUFFLE, THERE } from "../game/music.js";
 
 const textOf = ({ on, status, name }) => (!on ? "Music" : { loading: "Loading", failed: "Didn't load, try again" }[status] ?? (name || "Music"));
 
@@ -82,12 +81,11 @@ export function Songs({ music, activityId, summary }) {
   );
 }
 
-/** The song for outside, and who's in the band by now. */
-export function SongOutside({ music, activityId, summary }) {
+/** The song for this place outside, or still the ones from inside. */
+export function SongOutside({ music, place, activityId }) {
   const { view, chooseOutside } = music;
   const group = useId();
-  const joined = THEME.band.findIndex(({ belt }) => belt === bandOf(summary)) + 1;
-  const next = THEME.band[joined];
+  const song = songOf(place);
   const row = (id, name, hint) => (
     <Choice group={group} name={name} hint={hint} isChosen={view.pickOutside === id} onChoose={() => chooseOutside(id)} />
   );
@@ -96,14 +94,9 @@ export function SongOutside({ music, activityId, summary }) {
       <h2 id={`${group}-title`}>Music outside</h2>
       <Switch music={music} />
       <ul>
-        {row(THEME.id, THEME.name, "grows with every belt")}
+        {row(THERE, song.name, song === THEME ? "the song of the street" : "only here")}
         {row(INSIDE, "What plays inside", `your songs for ${ACTIVITIES[activityId].name.toLowerCase()}`)}
       </ul>
-      <h3>In the band</h3>
-      <ol className="band">
-        {THEME.band.slice(0, joined).map(({ belt, who }) => <li key={belt} style={{ "--belt": BELTS[belt]?.[1] ?? "var(--accent)" }}>{who}</li>)}
-        {next && <li className="empty">{next.belt === "sensei" ? "one last chair, for a Sensei" : `an empty chair, until your ${next.belt} belt`}</li>}
-      </ol>
     </section>
   );
 }

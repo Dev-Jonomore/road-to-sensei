@@ -13,16 +13,17 @@
     "street": {"seconds": 0.9, "wait_ms": 14, "bloom_ms": 8, "reflections": 8, "highpass_hz": 240, "lowpass_hz": 5200},
     "night": {"seconds": 3.4, "wait_ms": 36, "bloom_ms": 45, "highpass_hz": 290, "lowpass_hz": 4000}
   },
-  "belts": [
-    {"belt": "white", "joins": ["shakuhachi", "city"], "loudness_lufs": -22, "room_db": {"night": 4.5, "street": 2}},
-    {"belt": "yellow", "joins": ["koto", "koto answers"], "loudness_lufs": -20.5, "room_db": {"night": 3}},
-    {"belt": "orange", "joins": ["bass"], "loudness_lufs": -19.5, "room_db": {"night": 1.5}},
-    {"belt": "green", "joins": ["kick", "snare", "hats", "shaker"], "loudness_lufs": -19},
-    {"belt": "blue", "joins": ["shamisen"], "loudness_lufs": -18.5},
-    {"belt": "purple", "joins": ["pad"]},
-    {"belt": "brown", "joins": ["taiko", "dagu"]},
-    {"belt": "black", "joins": ["glass bell", "reese", "riser"]},
-    {"belt": "sensei", "joins": ["bamboo flute", "gayageum", "dan tranh glissando"]}
+  "one_file": true,
+  "grows": [
+    {"from_bar": 1, "joins": ["shakuhachi", "city"], "loudness_lufs": -22, "room_db": {"night": 4.5, "street": 2}},
+    {"from_bar": 9, "joins": ["koto", "koto answers"], "loudness_lufs": -20.5, "room_db": {"night": 3}},
+    {"from_bar": 13, "joins": ["bass"], "loudness_lufs": -19.5, "room_db": {"night": 1.5}},
+    {"from_bar": 17, "joins": ["kick", "snare", "hats", "shaker"], "loudness_lufs": -19},
+    {"from_bar": 21, "joins": ["shamisen"], "loudness_lufs": -18.5},
+    {"from_bar": 25, "joins": ["pad"]},
+    {"from_bar": 29, "joins": ["taiko", "dagu"]},
+    {"from_bar": 33, "joins": ["glass bell", "reese", "riser"]},
+    {"from_bar": 41, "joins": ["bamboo flute", "gayageum", "dan tranh glissando"]}
   ],
   "tracks": {
     "shakuhachi": {
