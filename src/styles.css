@@ -177,6 +177,8 @@ kbd { padding: 0.05rem 0.4rem; border-radius: 4px; background: var(--wall-raised
 .kata canvas { cursor: default; touch-action: none; user-select: none; -webkit-user-select: none; }
 .aloud { position: absolute; width: 1px; height: 1px; overflow: hidden; } /* only for whoever listens to the page */
 .kata .aloud { inset: 0 auto auto 0; width: 1px; height: 1px; overflow: hidden; }
+/* Behind the words there's a window with the lights of the street in it. */
+.kata p[data-on] { width: fit-content; padding: 0.35rem 0.9rem 0.5rem; border-radius: 10px; background: rgb(18 12 26 / 0.8); }
 .kata .cuts button { min-width: 56px; min-height: 52px; background: rgb(18 12 26 / 0.8); color: var(--text); font-size: 1.4rem; line-height: 1; transition: background 0.15s, color 0.15s; }
 .kata .cuts[data-on="true"] button:not(.quiet) { background: var(--flame); color: #2b1206; }
 .kata .cuts .quiet { font-size: 0.95rem; }
