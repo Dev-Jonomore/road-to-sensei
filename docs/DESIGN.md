@@ -271,9 +271,9 @@ tub.
 
 **Your oil is your opening hours.** So there's one timer instead of two, and whoever drains it closes your shop early.
 
-**The room exists already,** and you can walk around in it: [try it](https://road-to-sensei.roadtosensei.workers.dev/tools/tea/).
-It isn't connected to your real shop yet, so the prices in there are made up. How it works is in its
-[README](../src/scene/pixel/tea/README.md).
+**While your student runs it, you see the room,** with your own tables and cups, and the curtain down when it's closed. He works
+by himself until you tap somewhere. The guests you see are only for the eye: what they pay is worked out the same way whether
+you watch or not. How the room works is in its [README](../src/scene/pixel/tea/README.md).
 
 **What a shop can do.** Every table seats two and has room for two cups, so a full house is six guests. A cup is good for five
 guests an hour. Guests come while your student runs the shop, as long as there's oil in the lamp and leaves in the chest. He
@@ -411,7 +411,7 @@ at a time, having more friends doesn't make you stronger.
 
 The list, the oil and the nine names are done. Then:
 
-1. The tea shop's room, connected to the real numbers. Then friends who help, and cups that go missing.
+1. Making the tea yourself, and a round of serving that counts. Then friends who help, and cups that go missing.
 2. Walking around outside.
 3. The skins and the crest.
 4. Shopping and trading.

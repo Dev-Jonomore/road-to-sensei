@@ -25,7 +25,7 @@ changes as soon as you save a file.
 | Colors, fonts and layout | `src/styles.css`. The colors are listed at the top |
 | Pictures on the Discord cards | `public/art/`, JPG, 1200 × 672 |
 | The app icon | `public/icon.svg`, plus `icon-180.png` and `icon-512.png` |
-| The tea room, not in the game yet | `src/scene/pixel/tea/`, see its [README](src/scene/pixel/tea/README.md). To try it: `npx vite`, then open `/tools/tea/` |
+| The tea room, which shows while somebody runs their shop | `src/scene/pixel/tea/`, see its [README](src/scene/pixel/tea/README.md). To try it with made-up numbers: `npx vite`, then open `/tools/tea/` |
 | The map of the world, still a sketch | `docs/world-map.svg`, together with [docs/WORLD.md](docs/WORLD.md) |
 | The sketch of the land and its lights | `docs/world-land.png` and `docs/world-belts.gif`, made in [tools/map](tools/map/README.md) |
 | The music | `music/`: open the MIDI in any music program, or read [music/README.md](music/README.md) |
