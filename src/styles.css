@@ -181,7 +181,7 @@ kbd { padding: 0.05rem 0.4rem; border-radius: 4px; background: var(--wall-raised
 .kata .cuts[data-on="true"] button:not(.quiet) { background: var(--flame); color: #2b1206; }
 .kata .cuts .quiet { font-size: 0.95rem; }
 .kata section {
-  position: absolute; inset: 50% auto auto 50%; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 0.9rem; width: min(52rem, calc(100vw - 1.5rem)); max-height: calc(100dvh - 2rem);
+  position: absolute; inset: 50% auto auto 50%; display: flex; flex-direction: column; gap: 0.9rem; width: min(52rem, calc(100vw - 1.5rem)); max-height: calc(100dvh - 2rem);
   padding: 1.1rem; border-radius: 12px; background: rgb(18 12 26 / 0.94); transform: translate(-50%, -50%);
 }
 .kata h2 { margin: 0; font-size: 1.15rem; }
@@ -193,8 +193,21 @@ kbd { padding: 0.05rem 0.4rem; border-radius: 4px; background: var(--wall-raised
 .kata li b { font-size: 1.1rem; }
 .kata li kbd { background: none; color: var(--flame); font-size: 1.3rem; }
 .kata li i { color: var(--muted); font-size: 0.8rem; font-style: normal; }
-.kata section > button { justify-self: center; }
+.kata li button[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--flame); }
+.kata li button[data-place]::before { content: attr(data-place); position: absolute; margin: -0.35rem 0 0 -0.2rem; justify-self: start; color: var(--flame); font-weight: 700; }
+.kata section header { display: grid; gap: 0.5rem; justify-items: center; }
+.kata section header p { position: static; max-width: 40rem; margin: 0; opacity: 1; text-shadow: none; }
+.kata section header b { font-size: 1rem; }
+.kata section header label { display: flex; align-items: center; gap: 0.5rem; min-height: 32px; }
+.kata section .nobody { position: static; margin: 0 auto; opacity: 1; }
+.kata section footer { display: flex; justify-content: center; flex-wrap: wrap; gap: 0.5rem 0.75rem; }
 @media (max-height: 480px) { .kata .cuts button { min-height: 44px; } }
+@media (max-height: 640px) {
+  .kata section { overflow: auto; }
+  .kata section ul { flex: none; overflow: visible; }
+  .kata section footer { position: sticky; bottom: -1.1rem; padding: 0.5rem 0; background: rgb(18 12 26 / 0.94); }
+}
+@media (max-width: 360px) { .kata > div { gap: 0.4rem; } .kata > div button { min-height: 44px; padding: 0.4rem 0.7rem; } }
 
 /* Meditating yourself: the room behind it goes dim, and there's a flame, a sheet of paper with words missing, and three to pick from. */
 .mind { background: rgb(12 7 26 / 0.86); }

@@ -6,11 +6,12 @@ import * as mind from "../shared/mind.js";
 import * as rules from "../shared/rules.js";
 import { skinOf, titleOf } from "../shared/skins.js";
 import { GameError, badRequest, refusal } from "./errors.js";
-import { canStillThere, isStale, loadPlayer, loadPlayers, logStatement, logVisit, markNotesRead, readLog, saveStatements } from "./store.js";
+import { canStillThere, isStale, loadPlayer, loadPlayers, logStatement, logVisit, markNotesRead, readBouts, readLog, saveStatements } from "./store.js";
 import { alertAboutLamp } from "./discord/rest.js";
 
 const MAX_ATTEMPTS = 5;
 export const LOG_PAGE_SIZE = 20;
+const BOUTS_KEPT = 7 * rules.DAY; // as long as somebody's kata is known for how it did
 const VISIT_NOTE_EVERY = 20 * rules.HOUR; // not a whole day, or somebody with a habit would slip later and later
 
 /** Current state without saving anything. Leaves the recap unread. */
@@ -100,26 +101,50 @@ export async function fillChest(env, playerId, { seen = false } = {}) {
 /** Chance, from 0 up to, but not, 1. Not Math.random(), because people do look for patterns. */
 const dice = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
 
-/** @param play (state, now) => what those two answer: { ok, state, news, worthMs } or { ok: false, code } */
-const playRound = (env, playerId, play, { seen = false } = {}) => update(env, playerId, (player, now) => {
-  const { ok, code, state, news, worthMs } = play(player.state, now);
+const playRound = (env, playerId, play, { seen = false } = {}) => update(env, playerId, async (player, now) => {
+  const { ok, code, state, news, worthMs, bout } = await play(player.state, now);
   if (!ok) throw refusal(code, now);
-  return { state, seen, extra: { round: { news, worthMs } } };
+  const also = bout?.counts ? [logStatement(env.DB, { at: now, kind: "sparred", actorId: playerId, targetId: bout.with.id, detail: { isWon: bout.isWon, message: "" } })] : [];
+  return { state, seen, also, extra: { round: { news, worthMs, bout } } };
 });
+
+/** One that may be the end of a bout. Then whoever's kata it was may want to know. */
+async function playBout(env, ctx, playerId, play, options) {
+  const result = await playRound(env, playerId, play, options);
+  const { bout } = result.round;
+  if (bout?.counts) ctx.waitUntil(tellAboutBout(env, result.player.name, bout));
+  return result;
+}
+
+async function tellAboutBout(env, name, { with: friend, isWon }) {
+  const { row } = await loadPlayer(env.DB, friend.id, Date.now());
+  await alertAboutLamp(env, row, name, { kind: "sparred", isWon, activityId: kata.KATA.ACTIVITY, message: "" });
+}
 
 /** Starts a round. What to do is in state.kata.round. */
 export const startKata = (env, playerId, options) => playRound(env, playerId, (state, now) => kata.startRound(state, dice, now), options);
 
+/** Sparring: starts a round against a friend's kata. @param options { isSlow, seen } */
+export const startBout = (env, playerId, friendId, { isSlow, ...options } = {}) => playRound(env, playerId, async (state, now) => {
+  if (friendId === playerId) throw badRequest("You can't spar with yourself. The mirror has tried.");
+  const friend = await loadPlayer(env.DB, friendId, now);
+  if (!friend) throw unknownPlayer();
+  return kata.startBout(state, { id: friendId, name: friend.row.name, state: rules.settle(friend.state, now) }, { isSlow }, dice, now);
+}, options);
+
+/** Puts the player's own kata together. @param moves ids, in order. None: the newest ones, whatever they are */
+export const setOwnKata = (env, playerId, moves, options) => playRound(env, playerId, (state, now) => kata.setOwnKata(state, moves, now), options);
+
 /** The page's rounds: played there, checked here. */
-export const finishKata = (env, playerId, id, played, options) =>
-  playRound(env, playerId, (state, now) => kata.finishRound(state, id, played, now), options);
+export const finishKata = (env, ctx, playerId, id, played, options) =>
+  playBout(env, ctx, playerId, (state, now) => kata.finishRound(state, id, played, now), options);
 
 /**
  * The bot's: one button after the other.
  * @param misses how many mistakes there were when the button was made. After a miss on the first cut the step is the same
  *   again, and without this a button that's pressed twice would count two mistakes.
  */
-export const cutKata = (env, playerId, id, { step, misses, cut }, options) => playRound(env, playerId, (state, now) =>
+export const cutKata = (env, ctx, playerId, id, { step, misses, cut }, options) => playBout(env, ctx, playerId, (state, now) =>
   kata.cutOnce(state, id, state.kata.round?.misses === misses ? step : "stale", cut, now), options);
 
 /** Learns one of the moves on offer. */
@@ -211,11 +236,19 @@ async function doTo(env, ctx, playerId, targetId, { kind, act, detail: what = {}
   return result;
 }
 
-/** Everyone else in the dojo, highest level first, with what's needed to see how much oil they have. */
+/**
+ * Everyone else in the dojo, highest level first, with what's needed to see how much oil they have.
+ * With each: how their kata did this week, { moves, held, passed }, but never what's in it. yours: the same about the player's own.
+ * sweeps: who has the broom today, see standings() in shared/kata.js
+ */
 export async function listPlayers(env, viewerId) {
   const now = Date.now();
-  const players = (await loadPlayers(env.DB, now)).filter(({ row }) => row.id !== viewerId);
-  return { serverTime: now, players: players.map((player) => seenByOthers(player, now)).sort((a, b) => b.level - a.level) };
+  const [all, bouts] = await Promise.all([loadPlayers(env.DB, now), readBouts(env.DB, now - BOUTS_KEPT)]);
+  const { held, passed, sweeps } = kata.standings(bouts, now);
+  const howItDid = ({ row: { id }, state }) => ({ moves: kata.ownKataOf(rules.settle(state, now)).length, held: held[id] ?? 0, passed: passed[id] ?? 0 });
+  const you = all.find(({ row }) => row.id === viewerId);
+  const players = all.filter((player) => player !== you).map((player) => ({ ...seenByOthers(player, now), kata: howItDid(player) }));
+  return { serverTime: now, players: players.sort((a, b) => b.level - a.level), yours: you && howItDid(you), sweeps };
 }
 
 /** What everybody may know about a player. */

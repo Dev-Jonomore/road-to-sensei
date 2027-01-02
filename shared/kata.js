@@ -1,6 +1,6 @@
 // shared/kata.js: playing martial arts yourself. Somebody shows you a row of cuts, and you do them back. The page and the bot
 // both play by this file, and the server checks it. The moves are in moves.js, everything else about training is in rules.js.
-import { HOUR, ROUNDS, beltsEarned, checkIn, creditRound, levelOf, roadOf, roundWorthMs, roundsLeft } from "./rules.js";
+import { HOUR, ROUNDS, beltsEarned, checkIn, creditRound, dayIndex, levelOf, roadOf, roundWorthMs, roundsLeft } from "./rules.js";
 import { FAMILIES, MOVES } from "./moves.js";
 
 export const KATA = Object.freeze({
@@ -14,6 +14,14 @@ export const KATA = Object.freeze({
   FIRST_CHOICE: 5, LEVELS_PER_CHOICE: 10,
   CHOICES: 3,              // to choose from
   MOVES_PER_TIER: 4,       // a longer kind of move turns up with every so many you know
+});
+
+// The kata everybody puts together from their own moves, for their friends to get past.
+export const SPAR = Object.freeze({
+  MOVES: 5,                // the most there can be in it
+  CUTS: 8,                 // the most there can be in all of them with a white belt, and one more with every belt
+  PASSES: 3,               // so often it comes at you, and the last time in another order
+  FASTEST_MS: 350,         // between two cuts that come at you. They come with the beat, so nobody is through any sooner
 });
 
 export const CUTS = Object.freeze({
@@ -87,6 +95,35 @@ export function chooseMove(state, id, now) {
 }
 
 // ---------------------------------------------------------------------------
+// Your own kata
+// ---------------------------------------------------------------------------
+
+export const cutsInAll = (ids) => ids.reduce((sum, id) => sum + MOVES[id].cuts.length, 0);
+/** How many cuts fit into it. */
+export const kataHolds = (state) => SPAR.CUTS + beltsEarned(state);
+
+/** The moves in somebody's kata, in order. Whoever hasn't put one together yet has the newest moves in it that fit. */
+export function ownKataOf(state) {
+  const known = movesOf(state);
+  const own = state.kata.own.filter((id) => known.includes(id));
+  if (own.length > 0) return own;
+  const newest = [];
+  for (const id of known.toReversed()) {
+    if (newest.length < SPAR.MOVES && cutsInAll([...newest, id]) <= kataHolds(state)) newest.unshift(id);
+  }
+  return newest;
+}
+
+/** @param ids moves one knows, each once. None at all: back to the newest ones */
+export function setOwnKata(state, ids, now) {
+  const s = checkIn(state, now);
+  const known = movesOf(s);
+  if (!ids.every((id) => known.includes(id)) || new Set(ids).size < ids.length) return { ok: false, code: "UNKNOWN_MOVE", state: s };
+  if (ids.length > SPAR.MOVES || cutsInAll(ids) > kataHolds(s)) return { ok: false, code: "KATA_TOO_LONG", state: s };
+  return { ok: true, state: { ...s, kata: { ...s.kata, own: ids } } };
+}
+
+// ---------------------------------------------------------------------------
 // A round
 // ---------------------------------------------------------------------------
 
@@ -113,6 +150,7 @@ function rollRow(known, length, dice, first = null) {
   return row;
 }
 
+const idOf = (dice) => Math.floor(dice() * 36 ** 6).toString(36).padStart(6, "0");
 const cutsOf = (row) => row.map(([, cuts]) => cuts).join("");
 
 /**
@@ -123,8 +161,35 @@ export function startRound(state, dice, now) {
   const s = checkIn(state, now);
   const known = movesOf(s);
   const rows = lengthsFor(s).map((length, i) => rollRow(known, length, dice, i === 0 ? known.at(-1) : null)); // the newest gets practised
-  const id = Math.floor(dice() * 36 ** 6).toString(36).padStart(6, "0");
-  return { ok: true, state: { ...s, kata: { ...s.kata, round: { id, rows, at: now, row: 0, cuts: 0, misses: 0 } } } };
+  return { ok: true, state: { ...s, kata: { ...s.kata, round: { id: idOf(dice), rows, at: now, row: 0, cuts: 0, misses: 0 } } } };
+}
+
+/** Who one has sparred with today: their id, and whether one got past their kata. Only the first time a day is written down. */
+const boutsOf = ({ kata: { bouts } }, now) => (bouts.day === dayIndex(now) ? bouts.with : {});
+
+function shuffled(list, dice) {
+  const left = [...list];
+  return list.map(() => left.splice(Math.min(left.length - 1, Math.floor(dice() * left.length)), 1)[0]);
+}
+
+/**
+ * Sparring: a round against a friend's kata. It doesn't matter where the friend is meanwhile.
+ * @param friend { id, name, state }
+ * @param isSlow one move after the other to remember, like any other round. Otherwise all of it comes at you with the beat, three times
+ */
+export function startBout(state, friend, { isSlow = false }, dice, now) {
+  const s = checkIn(state, now);
+  const own = ownKataOf(friend.state);
+  if (own.length === 0) return { ok: false, code: "NO_KATA", state: s };
+  const moves = own.map((id) => [id, MOVES[id].cuts]);
+  const rows = isSlow ? moves.map((one) => [one]) : Array.from({ length: SPAR.PASSES }, (_, i) => (i < SPAR.PASSES - 1 ? moves : shuffled(moves, dice)));
+  const today = boutsOf(s, now);
+  const round = {
+    id: idOf(dice), rows, at: now, row: 0, cuts: 0, misses: 0, isSlow,
+    with: { id: friend.id, name: friend.name }, counts: !Object.hasOwn(today, friend.id),
+  };
+  // Lost until it's won, so that nobody starts over when it looks bad.
+  return { ok: true, state: { ...s, kata: { ...s.kata, round, bouts: { day: dayIndex(now), with: { [friend.id]: false, ...today } } } } };
 }
 
 /** The round that's still open, or null. */
@@ -132,24 +197,32 @@ export const openRound = ({ kata: { round } }, now) => (round && now - round.at 
 
 const closed = (s) => ({ ...s, kata: { ...s.kata, round: null } });
 
+/** What others get to know about it, if it was a bout. */
+const boutIn = ({ with: friend, counts }, isWon) => (friend ? { bout: { with: friend, counts, isWon } } : {});
+
 function finished(s, now) {
-  const { state, worthMs } = creditRound(closed(s), KATA.ACTIVITY, now);
-  return { ok: true, state, news: "done", worthMs };
+  const { round } = s.kata;
+  const bouts = round.with && round.counts ? { day: dayIndex(now), with: { ...boutsOf(s, now), [round.with.id]: true } } : s.kata.bouts;
+  const { state, worthMs } = creditRound(closed({ ...s, kata: { ...s.kata, bouts } }), KATA.ACTIVITY, now);
+  return { ok: true, state, news: "done", worthMs, ...boutIn(round, true) };
 }
+
+const lost = (s) => ({ ok: true, state: closed(s), news: "over", worthMs: 0, ...boutIn(s.kata.round, false) });
 
 /**
  * A whole round at once, from the page, where it's played. The order of the cuts is what counts, so that's what's checked.
  * @param answers what was done for each row, like ["LUR", ...]. @param misses how many rows had to be shown again
- * @returns {{ ok, state, worthMs }} worthMs is 0 when today's rounds are used up, or when it didn't work out
+ * @returns {{ ok, state, news, worthMs, bout }} worthMs is 0 when today's rounds are used up, or when it didn't work out.
+ *   bout: { with, counts, isWon } if it was one, and whether it's to be written down
  */
 export function finishRound(state, id, { answers, misses }, now) {
   const s = checkIn(state, now);
   const round = openRound(s, now);
   if (!round || round.id !== id) return { ok: false, code: "ROUND_IS_OVER", state: s };
-  if (misses >= KATA.MISSES) return { ok: true, state: closed(s), news: "over", worthMs: 0 };
+  if (misses >= KATA.MISSES) return lost(s);
   const wanted = round.rows.map(cutsOf);
   const isRight = answers.length === wanted.length && wanted.every((cuts, i) => cuts === answers[i]);
-  const isPossible = now - round.at >= wanted.join("").length * KATA.FASTEST_MS;
+  const isPossible = now - round.at >= wanted.join("").length * (round.with && !round.isSlow ? SPAR.FASTEST_MS : KATA.FASTEST_MS);
   if (!isRight || !isPossible) return { ok: false, code: "NOT_A_ROUND", state: s };
   return finished(s, now);
 }
@@ -167,7 +240,7 @@ export function cutOnce(state, id, step, cut, now) {
   const wanted = cutsOf(round.rows[round.row]);
   const go = (change, news) => ({ ok: true, state: { ...s, kata: { ...s.kata, round: { ...round, ...change } } }, news, worthMs: 0 });
   if (wanted[round.cuts] !== cut) {
-    if (round.misses + 1 >= KATA.MISSES) return { ok: true, state: closed(s), news: "over", worthMs: 0 };
+    if (round.misses + 1 >= KATA.MISSES) return lost(s);
     return go({ cuts: 0, misses: round.misses + 1 }, "miss");
   }
   if (round.cuts + 1 < wanted.length) return go({ cuts: round.cuts + 1 }, "right");
@@ -184,7 +257,26 @@ export function describeKata(state, now) {
     moves: movesOf(state),
     offer: offerFor(state),       // ids to choose from, or null
     nextChoiceAt: nextChoiceAt(state), // the level, or null once there are none left
+    own: ownKataOf(state),        // what friends have to get past
+    isOwnChosen: state.kata.own.length > 0,
+    holds: kataHolds(state),      // cuts
+    bouts: boutsOf(state, now),   // { friend's id: whether one got past their kata today }
   };
+}
+
+/**
+ * How everybody's kata has done, from what was written down about it.
+ * @param bouts [{ at, isWon, actor: { id, name }, target: { id, name } }, ...], the newest first
+ * @returns {{ held: { id: n }, passed: { id: n }, sweeps }} sweeps: whoever lost last today, { loser, winner }, or null. They have the broom
+ */
+export function standings(bouts, now) {
+  const held = {}, passed = {};
+  for (const { isWon, target } of bouts) {
+    const count = isWon ? passed : held;
+    count[target.id] = (count[target.id] ?? 0) + 1;
+  }
+  const last = bouts.find(({ at }) => dayIndex(at) === dayIndex(now));
+  return { held, passed, sweeps: last ? { loser: last.isWon ? last.target : last.actor, winner: last.isWon ? last.actor : last.target } : null };
 }
 
 export { FAMILIES, MOVES };

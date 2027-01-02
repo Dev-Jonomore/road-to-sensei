@@ -32,9 +32,11 @@ Authorization: Bearer <key>
 | `POST /api/mind/done` | `{ "id": "k3x9qa", "answers": [[0], [2, 1], [1, 0, 2]], "misses": 0 }` | Hands in the round you played |
 | `POST /api/mind/add` | `{ "text": "...", "isVerse": true }` | Puts something on your mind. `until` is optional, for a reminder |
 | `POST /api/mind/forget` | `{ "id": "t4m2p0" }` | Lets go of it, and of how far you were with it |
+| `POST /api/kata/own` | `{ "moves": ["palm", "roundhouse"] }` | Puts your own kata together, in this order. `[]` goes back to your newest moves. See [below](#kata) |
+| `POST /api/spar` | `{ "targetId": "...", "isSlow": false }` | Starts a round against a friend's kata. See [below](#sparring) |
 | `POST /api/can` | `{ "place": "street", "slot": 3 }` | A coin into the drinks machine where you sit. See [below](#the-drinks-machines) |
 | `POST /api/kick` | `{ "place": "street" }` | Kicks the machine that took your coin and gave nothing |
-| `GET /api/players` | | Everyone else. `oilUntil` is when their oil runs out, `holdsMs` how much their lamp holds, `shop` their tea shop. It's open while `guestsPerHour` is over 0. `outside` is where they sit, or `null`. `skin` is who they are, and `rank` what people call them. `cans` is what they took from the drinks machines today, `{ "street": [3], "grove": [] }` |
+| `GET /api/players` | | Everyone else. `oilUntil` is when their oil runs out, `holdsMs` how much their lamp holds, `shop` their tea shop. It's open while `guestsPerHour` is over 0. `outside` is where they sit, or `null`. `skin` is who they are, and `rank` what people call them. `cans` is what they took from the drinks machines today, `{ "street": [3], "grove": [] }`. `kata` is how theirs did in the last seven days, `{ "moves": 3, "held": 1, "passed": 0 }`, never what's in it. Next to `players`, `yours` is the same about your own, and `sweeps` is who has the broom today, `{ "loser": { "id", "name" }, "winner": { "id", "name" } }` or `null` |
 | `POST /api/visit` | `{ "targetId": "..." }` | Comes by a friend's tea shop. Answers with `visited`, the same as their entry in `players`. They find one note a day about it, and nothing else changes |
 | `GET /api/log` | | The notes by your lamp, newest first: what the others did to it. For more, add `?before=` with `nextBefore`. What you've read has a `readAt`, and is gone three days later |
 | `POST /api/notes/read` | `{ "upTo": 123 }` | Marks your notes as read, up to the one with this `id`. Answers like `log` |
@@ -141,8 +143,8 @@ they go in.
 Martial arts you play yourself. Three good rounds a day count, whatever you play, each adds `worthMs` worth of training on top, and more are for fun. The rules
 are in `shared/kata.js`, the moves in `shared/moves.js`.
 
-Two fields of `state` belong to it. `kata` is `{ "moves": ["palm"], "round": null }`: the ids of the moves you know, and the round that's
-being played. `seed` is a number that never changes, from which your offers are drawn. What there is to choose is `offerFor(state)` in
+Two fields of `state` belong to it. `kata` is `{ "moves": ["palm"], "own": [], "round": null, "bouts": { "day": 0, "with": {} } }`: the ids
+of the moves you know, those you put into your own kata, the round that's being played, and who you've sparred with on that day. `seed` is a number that never changes, from which your offers are drawn. What there is to choose is `offerFor(state)` in
 `shared/kata.js`: three ids, or `null` while it isn't time. The first choice is at level 5, then one at every tenth.
 
 A bot plays a round like this:
@@ -194,6 +196,23 @@ is `ROUND_IS_OVER`. Wrong answers, or too fast ones, are `NOT_A_ROUND`.
 
 `"isShort": true` on `POST /api/mind` gives one pass with at most 8 gaps, which is what the bot in Discord plays. If more
 than 8 words are missing, a gap is a few words in a row, and so is each choice.
+#### Your own kata
+
+It's what your friends have to get past: up to 5 of your moves, each once. All of them together have at most 8 cuts, and one more with every
+belt. `POST /api/kata/own` saves it. While `own` is empty, it's the newest moves you know that fit. A move you don't know, or one that's there
+twice, is `UNKNOWN_MOVE`, and more than fits is `KATA_TOO_LONG`.
+
+#### Sparring
+
+`POST /api/spar` starts a round against the kata of `targetId`, wherever they are. It's in `state.kata.round` like any other, with `with`
+(`id` and `name`), `counts` and `isSlow`, and it replaces an open one. Send `"isSlow": false`, or leave it out. Then the three rows are the
+whole kata three times, the third in another order, and it can't be handed in faster than 350 ms a cut.
+
+Play it as above: join the cuts of each row, wait, and hand in the three strings with `POST /api/kata/done`. Answers and misses are as in any
+other round, and 3 misses or more hand in a loss. The answer's `round` also has `bout`: `{ "with": { "id": "...", "name": "..." },
+"counts": true, "isWon": true }`. `counts` is true for your first bout with that friend a day. Only that one is written down: they find a
+note, and whoever lost last that day has the broom. A bout you win counts as one of the day's three good rounds either way. A friend who
+knows no moves is `NO_KATA`.
 
 ### Coming by
 

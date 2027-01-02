@@ -120,6 +120,24 @@ export function paintTeacher() {
 const LIGHT = { wall: ["#5b3a4a", "#4a2e40", "#372236"], floor: ["#8a5a3c", "#6f4632", "#4d3029"], mat: ["#6f8a6a", "#587058", "#3f5148"] };
 const pattern = (x, y) => [0.125, 0.625, 0.875, 0.375][(((y % 2) + 2) % 2) * 2 + (((x % 2) + 2) % 2)];
 
+/** A broom of twigs that leans to the right, 16 x 36. */
+export function paintBroom() {
+  const canvas = layer(16, 36);
+  const c = canvas.getContext("2d");
+  const dot = (x, y, wide, color) => { c.fillStyle = color; c.fillRect(Math.round(x), y, wide, 1); };
+  for (let y = 0; y < 22; y += 1) {
+    dot(12 - y * 0.25, y, 4, "#150d1f");
+    dot(13 - y * 0.25, y, 2, y % 7 === 6 ? "#8a5a34" : "#c08a52");
+  }
+  for (let y = 22; y < 36; y += 1) {
+    const half = 2 + (y - 22) * 0.34, middle = 8 - (y - 22) * 0.12;
+    dot(middle - half - 1, y, Math.round(half * 2) + 2, "#150d1f");
+    dot(middle - half, y, Math.round(half * 2), y < 25 ? "#a8432f" : "#b98a4a");
+    for (let n = -half; y > 25 && n < half; n += 2) dot(middle + n, y, 1, "#7f5a30");
+  }
+  return canvas;
+}
+
 /**
  * A wall with paper windows, a wooden floor and a mat. Painted for the size of the screen, since it goes on to both sides.
  * @param left, top where the picture begins, counted from the middle of the edge where the wall meets the floor

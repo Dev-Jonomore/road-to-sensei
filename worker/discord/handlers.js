@@ -2,7 +2,7 @@
 // ../game.js, shared with the web API.
 import { CABINETS } from "../../shared/arcade.js";
 import { oilText } from "../../shared/format.js";
-import { MOVES, openRound } from "../../shared/kata.js";
+import { MOVES, describeKata, openRound } from "../../shared/kata.js";
 import { describeMind, openVerse } from "../../shared/mind.js";
 import { ACTIVITIES, DAY, OUTSIDE, hasFireflies, isInSpring } from "../../shared/rules.js";
 import { isSkin } from "../../shared/skins.js";
@@ -24,6 +24,7 @@ const COMMANDS = {
   play, newkey, status, who: (c) => showWho(c), notes: showNotes, log: showNotes, botkey, alerts,
   kata: (c) => showKata(c), mind: (c) => showMind(c), arcade: (c) => showArcade(c), list: (c) => showList(c), shop: (c) => showShop(c), fill: (c) => fill(c),
   train: (c, { activity }) => train(c, activity),
+  spar: (c, { player }) => (player === undefined ? showSpar(c) : sparByName(c, player)),
   pour: (c, options) => touchByName(c, "pour", options),
   drain: (c, options) => touchByName(c, "drain", options),
   visit: visitByName, news: (c) => show(c, render.newsCard()),
@@ -39,6 +40,7 @@ const COMPONENTS = {
   kata: showKata, "kata-start": startRound, "kata-ready": takeTurn, "kata-cut": cut,
   "kata-choose": showOffer, "kata-learn": learn, "kata-moves": showMoves,
   mind: showMind, "mind-start": meditate, "mind-pick": pickWord, "mind-add": openThoughtForm, "mind-forget": letGo,
+  spar: showSpar, "spar-with": spar, "kata-own": showOwnKata, "kata-own-add": addToKata, "kata-own-clear": clearKata,
   arcade: showArcade, "arcade-file": sendGame,
   can: pressCan, kick: kickIt, found: showFound,
   list: showList, "list-now": startNow, "list-add": addToList, "list-drop": takeOffList,
@@ -237,7 +239,8 @@ async function inside(c, door) {
 
 /** Coming by saves, so that the card counts from now. */
 async function showKata(c, _, snapshot, headline) {
-  return show(c, render.kataCard(snapshot ?? await game.sync(c.env, c.userId), c.origin, headline));
+  const [mine, others] = await Promise.all([snapshot ?? game.sync(c.env, c.userId), game.listPlayers(c.env, c.userId)]);
+  return show(c, render.kataCard(mine, others, c.origin, headline));
 }
 
 async function showOffer(c) {
@@ -270,9 +273,9 @@ async function takeTurn(c, roundId) {
 async function cut(c, value) {
   const [roundId, row, cuts, misses, direction] = String(value).split(".");
   const from = { step: `${row}.${cuts}`, misses: Number(misses), cut: direction };
-  const snapshot = await game.cutKata(c.env, c.userId, roundId, from);
+  const snapshot = await game.cutKata(c.env, c.ctx, c.userId, roundId, from);
   const { news, worthMs } = snapshot.round;
-  if (news === "over" || news === "done") return show(c, render.roundOverCard(news, worthMs));
+  if (news === "over" || news === "done") return show(c, render.roundOverCard(news, worthMs, snapshot.round.bout));
 
   // Told by what changed since the button was made, so the second of two presses says the same as the first.
   const round = snapshot.state.kata.round;
@@ -335,6 +338,38 @@ function endOfDayIn(typed = "") {
 
 async function letGo(c, id) {
   return showMind(c, null, await game.forgetThought(c.env, c.userId, String(id)), "You've let it go.");
+}
+
+// ---------- Sparring, and the player's own kata ----------
+
+async function showSpar(c) {
+  const [mine, others] = await Promise.all([game.getState(c.env, c.userId), game.listPlayers(c.env, c.userId)]);
+  return show(c, render.sparCard(mine, others));
+}
+
+/** In DMs it's one move after the other, like any other round. */
+async function spar(c, friendId) {
+  return show(c, render.lookCard(await game.startBout(c.env, c.userId, parsePlayerId(friendId), { isSlow: true })));
+}
+
+async function sparByName(c, player) {
+  return spar(c, (await resolvePlayer(c, player)).id);
+}
+
+async function showOwnKata(c) {
+  return show(c, render.ownKataCard(await game.getState(c.env, c.userId)));
+}
+
+async function addToKata(c, moveId) {
+  const { state, serverTime } = await game.getState(c.env, c.userId);
+  const { own, isOwnChosen } = describeKata(state, serverTime);
+  const chosen = isOwnChosen ? own : []; // the first one starts a list of one's own
+  if (chosen.includes(moveId)) return showOwnKata(c); // pressed twice
+  return show(c, render.ownKataCard(await game.setOwnKata(c.env, c.userId, [...chosen, String(moveId)])));
+}
+
+async function clearKata(c) {
+  return show(c, render.ownKataCard(await game.setOwnKata(c.env, c.userId, [])));
 }
 
 // ---------- The arcade ----------

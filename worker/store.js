@@ -27,7 +27,7 @@ export async function loadPlayer(db, id, now) {
     db.prepare(
       `SELECT l.at, l.kind, l.detail, a.id AS actor_id, a.name AS actor_name
        FROM dojo_log l JOIN players p ON p.id = l.target_id JOIN players a ON a.id = l.actor_id
-       WHERE l.target_id = ?1 AND l.kind IN ('drained', 'helped', 'visited', 'umbrella', 'head') AND l.at > p.seen_at
+       WHERE l.target_id = ?1 AND l.kind IN ('drained', 'helped', 'visited', 'umbrella', 'head', 'sparred') AND l.at > p.seen_at
        ORDER BY l.at, l.id`,
     ).bind(id),
   ]);
@@ -204,6 +204,16 @@ export async function readLog(db, { before, limit, notesOf: { targetId, now } = 
     target: r.target_id && { id: r.target_id, name: r.target_name },
     ...JSON.parse(r.detail),
   }));
+}
+
+/** Every bout that was written down since then, the newest first. See standings() in shared/kata.js. */
+export async function readBouts(db, since) {
+  const { results } = await db.prepare(
+    `SELECT l.at, json_extract(l.detail, '$.isWon') AS won, a.id AS actor_id, a.name AS actor_name, t.id AS target_id, t.name AS target_name
+     FROM players t JOIN dojo_log l ON l.target_id = t.id AND l.at > ?1 AND l.kind = 'sparred' JOIN players a ON a.id = l.actor_id
+     ORDER BY l.at DESC, l.id DESC`,
+  ).bind(since).all();
+  return results.map((r) => ({ at: r.at, isWon: r.won === 1, actor: { id: r.actor_id, name: r.actor_name }, target: { id: r.target_id, name: r.target_name } }));
 }
 
 /** The notes by a player's lamp have been read, up to this one. */

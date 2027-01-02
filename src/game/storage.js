@@ -7,6 +7,7 @@ const PICKS = "sensei.songs";
 const HEARD = "sensei.heard";
 const INTRO = "sensei.intro";
 const KATA = "sensei.kata";
+const BOUT = "sensei.bout";
 const MIND = "sensei.mind";
 const BEDS = "sensei.beds";
 const FARMER = "sensei.farmer";
@@ -49,6 +50,11 @@ export const storeIntro = () => write(INTRO, "seen");
 export const readFirstSteps = () => read(KATA) === "seen";
 
 export const storeFirstSteps = () => write(KATA, "seen");
+
+/** The same for sparring. */
+export const readFirstBout = () => read(BOUT) === "seen";
+
+export const storeFirstBout = () => write(BOUT, "seen");
 
 /** The same for meditating. */
 export const readFirstBreath = () => read(MIND) === "seen";
