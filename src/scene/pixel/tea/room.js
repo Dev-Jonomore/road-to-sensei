@@ -3,7 +3,7 @@
 // The same manner as stage.js: a small canvas where one unit is one pixel of the art, enlarged by a whole
 // number. World coordinates: x 0 to 288 and y 0 to 206 is the room, below it is the street.
 // What people do is in life.js, the way around the furniture in walk.js, the colours in sprites.js.
-import { DRINK_SECONDS, POTS, createLife, readSpot, tableSpot } from "./life.js";
+import { CUPS_PER_POT, DRINK_SECONDS, STEEP_SECONDS, createLife, readSpot, tableSpot } from "./life.js";
 import { HANDS, PLACES } from "./places.js";
 import { FRAME, TEAS, layer, loadSprites } from "./sprites.js";
 
@@ -13,9 +13,13 @@ const FINGER = 22; // screen points around the finger in which the nearest thing
 const REACH = 30; // cells in which the key for "do it" finds something
 const RING = ["#fff6d8", "#ffd23c"];
 const INK = "#1c1124";
+const KETTLE = { grip: [9, 2], spout: [1, 9] }; // in kettle.png, tipping it turns it around the grip
+const LID = [6, 4, 8, 4]; // in pot.png: left, top, width, height
+const BAND = [0, 11, 18, 5]; // the stripe that fills up while the tea steeps
 const SPOUT = { grip: [10, 3], tip: [19, 12] }; // in pot_hand.png: where the fist is, and where the tea comes out when it is tipped
 const { art: ART, spots: SPOTS, street: STREET } = PLACES;
 const ICON = { coin: 0, star: 1, heart: 2, half: 3, cup: 4, drop: 5, dots: 6, moon: 7 };
+const ICONS = Object.keys(ICON).length;
 // Digits of three by five cells: one number per row, its bits are the cells.
 const DIGITS = {
   0: [7, 5, 5, 5, 7], 1: [2, 6, 2, 2, 7], 2: [7, 1, 7, 4, 7], 3: [7, 1, 7, 1, 7], 4: [5, 5, 7, 1, 1], 5: [7, 4, 7, 1, 7],
@@ -30,7 +34,7 @@ const wrap = (value, size) => ((value % size) + size) % size;
 /**
  * @param canvas  the visible canvas; its parent decides the size
  * @param options { onEvent(event), onTap(spot, side), keys, clock }
- *   onEvent hears { type, who, where, ... }: filled, poured, served, collected, washed, tasted, soaking, left, nothing
+ *   onEvent hears { type, who, where, ... }: brewed, filled, poured, served, collected, washed, tasted, soaking, left, nothing
  *   onTap may return true: then the tap is dealt with and nobody walks
  *   clock: "hand" means time only moves through advance(seconds)
  * @returns { ready, set, go, pop, advance, look, pointOf, stop }, see README.md
@@ -138,7 +142,7 @@ export function createTeaRoom(canvas, { onEvent, onTap, keys = true, clock = "sc
     if (p) at = [p.x, p.y - heightOf(p) - 2];
     else if (!Array.isArray(from)) at = middleOf(from);
     for (let i = 0; i < count; i += 1) {
-      floats.push({ x: at[0] + (i - (count - 1) / 2) * 11, y: at[1], icon: ICON[icon], text, since: life.time + delay + i * 0.12 });
+      floats.push({ x: at[0] + (i - (count - 1) / 2) * 11, y: at[1], icon, text, since: life.time + delay + i * 0.12 });
     }
   }
 
@@ -188,7 +192,7 @@ export function createTeaRoom(canvas, { onEvent, onTap, keys = true, clock = "sc
     if (p.soaks) return student ? 22 + Number(wrap(life.time + p.id.length, 7) > 4.5) : 0;
     if (p.dozes) return student ? 24 : 9;
     if (p.sits) return sipping(p) ? 10 : 9;
-    if (p.doing === "pour" && student) return wrap(life.time, 0.5) > 0.25 ? 21 : 20;
+    if ((p.doing === "pour" || p.doing === "water") && student) return wrap(life.time, 0.5) > 0.25 ? 21 : 20;
     const face = { front: 0, back: 3, side: 6 }[p.face];
     const step = life.isStepping(p) ? [1, 0, 2, 0][life.stride(p)] : 0;
     const busy = life.hands(p) !== "empty" || p.doing === "wash";
@@ -210,14 +214,19 @@ export function createTeaRoom(canvas, { onEvent, onTap, keys = true, clock = "sc
     const handX = x + (hx - FRAME.middle) * side;
     const handY = y - FRAME.foot + hy;
     const held = life.heldBy(p);
+    if (p.doing === "water") {
+      drawWater(p, handX, handY);
+      return;
+    }
     if (!p.pot) {
       held.forEach((cup, i) => sprite(art.withTea("cup", "green"), 2, 3, handX - 4, handY - 6 - i * PLACES.shelf.stackStep));
       return;
     }
     const pouring = p.doing === "pour" && life.time - p.since > 0.25 && life.time - p.since < 1.3;
-    const pot = art.withTea("potHand", p.pot);
+    const { tea } = p.pot;
+    const pot = art.withTea("potHand", tea, !p.pot.cups && p.doing !== "pour");
     const apart = p.face === "side" ? 0 : 5; // the pot in one hand, the cup in the other
-    if (held.length) sprite(art.withTea("cup", p.pot), 0, 3, handX - 4 + (apart ? 7 : -7 * side), handY - 5);
+    if (held.length) sprite(art.withTea("cup", tea), 0, 3, handX - 4 + (apart ? 7 : -7 * side), handY - 5);
     g.save();
     g.translate(Math.round(handX - apart), Math.round(handY));
     g.scale(side, 1);
@@ -226,10 +235,28 @@ export function createTeaRoom(canvas, { onEvent, onTap, keys = true, clock = "sc
     if (pouring) drawStream(p, handX + (SPOUT.tip[0] - SPOUT.grip[0]) * side, handY + SPOUT.tip[1] - SPOUT.grip[1]);
   }
 
+  /** He has the kettle in his hand, and the pot stands on the edge of the hearth (see drawHearth). */
+  function drawWater(p, x, y) {
+    const t = life.time - p.since;
+    const tips = t > 0.15 && t < 0.9;
+    g.save();
+    g.translate(Math.round(x), Math.round(y));
+    if (tips) g.rotate(-Math.PI / 9);
+    g.drawImage(art.kettle, -KETTLE.grip[0], -KETTLE.grip[1]);
+    g.restore();
+    if (!tips) return;
+    const [potX, potY] = PLACES.hearth.rim;
+    const from = [x + KETTLE.spout[0] - KETTLE.grip[0] + 1, y + KETTLE.spout[1] - KETTLE.grip[1] + 3];
+    for (let row = Math.round(from[1]); row < potY - 12; row += 1) {
+      const far = (row - from[1]) / (potY - 12 - from[1]);
+      dot(from[0] + (potX - from[0]) * Math.sqrt(far), row, 2, 1, wrap(row - Math.floor(life.time * 40), 5) < 2 ? "#e6f6ff" : "#8fc8f0");
+    }
+  }
+
   /** From the spout into the cup, and the light and the middle shade run down in it. */
   function drawStream(p, x, y) {
     const [cupX, cupY] = p.pours;
-    const shades = TEAS[p.pot];
+    const shades = TEAS[p.pot.tea] ?? TEAS.green;
     const end = cupY - 5;
     for (let row = Math.round(y); row < end; row += 1) {
       const t = (row - y) / (end - y);
@@ -301,14 +328,75 @@ export function createTeaRoom(canvas, { onEvent, onTap, keys = true, clock = "sc
     drawCups(n, up);
   }
 
+  /**
+   * Empty: open, the lid beside it, no colour. Steeping: the colour comes into the stripe and the lid rattles.
+   * Ready: coloured lid and steam, and the stripe is as long as there are cups left.
+   */
+  function drawPot({ tea, state: is, since, n, cups, rattles }) {
+    const image = art.withTea("pot", tea);
+    const pale = art.withTea("pot", tea, true);
+    const shakes = life.time - rattles < 0.5 ? [-1, 0, 1, 0][Math.floor(life.time * 24) % 4] : 0;
+    const x = SPOTS[`pot-${n + 1}`].at[0] - image.width / 2 + shakes;
+    const y = SPOTS[`pot-${n + 1}`].at[1] - image.height + 1 - hopOf(`pot-${n + 1}`);
+    if (is === "empty") {
+      const open = art.withTea("potEmpty", tea, true);
+      sprite(open, 0, 1, x - (open.width - image.width) / 2, y);
+      return;
+    }
+    const part = (from, [left, top, width, height], up = 0) => g.drawImage(from, left, top, width, height, x + left, y + top - up, width, height);
+    const [bandX, bandY, bandWide, bandTall] = BAND;
+    const ready = is === "ready";
+    const filled = Math.round(bandWide * (ready ? cups / CUPS_PER_POT : Math.min(1, (life.time - since) / STEEP_SECONDS)));
+    sprite(pale, 0, 1, x, y);
+    if (filled) part(image, [bandX, bandY, filled, bandTall]);
+    if (ready) {
+      part(image, LID);
+      if (state.oil !== null) steam(x + 11, y + 2, n + 4, { count: 5, rise: 18, size: 4, seconds: 2.2, strength: 0.85 });
+      return;
+    }
+    if (wrap(life.time, 0.3) < 0.15) part(pale, LID, 1);
+    steam(x + 11, y + 3, n + 4, { count: 2, rise: 8, size: 1, seconds: 1.2, strength: 0.6 });
+  }
+
+  /** The leaves lie in the drawer one portion beside the other, and what is more than five on top of them. */
+  function drawDrawer({ tea, leaves, dry }, n) {
+    const { x: lefts, y, window: [inX, inY], portions } = PLACES.drawer;
+    const left = lefts[n];
+    const inside = leaves - Number(dry && life.isCounted()); // one portion is already in the pot in his hands
+    sprite(art.drawer, inside > 0 ? 0 : 1, 2, left, y + Number(inside > 0 && hopOf(`drawer-${n + 1}`) > 0));
+    const [light, middle, dark] = TEAS[tea] ?? TEAS.green;
+    const heap = (at, row) => {
+      dot(at + 1, row - 2, 1, 1, light);
+      dot(at, row - 1, 2, 1, light);
+      dot(at + 2, row - 1, 1, 1, middle);
+      dot(at, row, 2, 1, middle);
+      dot(at + 2, row, 1, 1, dark);
+    };
+    for (let i = portions; i < Math.min(inside, portions * 2 - 1); i += 1) heap(left + inX + 2 + (i - portions) * 3, y + inY - 2);
+    for (let i = 0; i < Math.min(inside, portions); i += 1) heap(left + inX + i * 3, y + inY);
+  }
+
   function drawSideboard() {
     sprite(art.sideboard, 0, 1, ...PLACES.sideboard.at);
-    life.tables.forEach((_, n) => {
-      const spot = SPOTS[`pot-${n + 1}`];
-      const pot = art.withTea("pot", POTS[n]);
-      sprite(pot, 0, 1, spot.at[0] - pot.width / 2, spot.at[1] - pot.height + 1 - hopOf(`pot-${n + 1}`));
-      if (state.oil !== null) steam(spot.at[0], spot.at[1] - pot.height, n + 4, { count: 2, rise: 9, size: 1, strength: 0.5 });
+    life.pots.forEach((pot, n) => {
+      drawDrawer(pot, n);
+      if (!pot.who) drawPot(pot);
     });
+  }
+
+  function drawHearth() {
+    const { hearth } = PLACES;
+    sprite(art.hearth, Math.floor(life.time * 4) % 3, 3, ...hearth.at);
+    const cook = life.people.find((p) => p.doing === "water");
+    if (!cook) {
+      sprite(art.kettle, 0, 1, ...hearth.kettle);
+      steam(...hearth.steam, 1, { count: 5, rise: 24, size: 3, seconds: 3.4 });
+      return;
+    }
+    const [x, y] = hearth.rim;
+    const pot = art.withTea("potHand", cook.pot.tea, life.time - cook.since < 0.6);
+    sprite(pot, 0, 2, x - 7, y - pot.height + 1);
+    steam(x, y - 12, 2, { count: 6, rise: 22, size: 4, seconds: 1, strength: 0.8 });
   }
 
   function drawSink() {
@@ -413,7 +501,7 @@ export function createTeaRoom(canvas, { onEvent, onTap, keys = true, clock = "sc
     dot(x + 1, y + 1, 16, 15, "#fff4df");
     dot(x + 7, y + 16, 4, 2, INK);
     dot(x + 8, y + 16, 2, 1, "#fff4df");
-    sprite(art.withTea("icons", p.wish), ICON.cup, 8, x + 3, y + 2);
+    sprite(art.withTea("icons", p.wish), ICON.cup, ICONS, x + 3, y + 2);
   }
 
   function drawFloats() {
@@ -425,7 +513,8 @@ export function createTeaRoom(canvas, { onEvent, onTap, keys = true, clock = "sc
       const wide = 12 + (text ? String(text).length * 4 + 1 : 0);
       g.globalAlpha = t > 1 ? 0.5 : 1;
       if (text) number(text, Math.round(x - wide / 2), row - 2);
-      sprite(art.icons, icon, 8, x + wide / 2 - 12, row - 6);
+      if (icon === "leaf") sprite(art.leaf, 0, 1, x + wide / 2 - 12, row - 6);
+      else sprite(art.icons, ICON[icon], ICONS, x + wide / 2 - 12, row - 6);
       g.globalAlpha = 1;
     }
   }
@@ -448,7 +537,9 @@ export function createTeaRoom(canvas, { onEvent, onTap, keys = true, clock = "sc
       const [x, y] = middleOf(spot, side);
       [INK, RING[1]].forEach((color, over) => [5, 3, 1].forEach((wide, i) => dot(x - (wide >> 1), y - 3 - over + i, wide, 1, color)));
     }
-    if (!state.hint || me?.queue.length) return;
+    // While he makes the tea, the arrow already shows the table it is for.
+    const comesNext = me?.queue.length === 1 && me.queue[0].kind === "pot" && state.hint?.startsWith("table");
+    if (!state.hint || (me?.queue.length && !comesNext)) return;
     const [x, y] = middleOf(state.hint);
     const row = y - 7 + (wrap(life.time, 0.9) < 0.45 ? 0 : 2);
     dot(x - 2, row - 5, 5, 5, INK);
@@ -545,10 +636,7 @@ export function createTeaRoom(canvas, { onEvent, onTap, keys = true, clock = "sc
     const things = [
       [SPOTS.sink.foot, drawSink],
       [PLACES.sideboard.foot, drawSideboard],
-      [hearth.foot, () => {
-        sprite(art.hearth, Math.floor(seconds * 4) % 3, 3, ...hearth.at);
-        steam(...hearth.steam, 1, { count: 5, rise: 24, size: 3, seconds: 3.4 });
-      }],
+      [hearth.foot, drawHearth],
       [PLACES.front.foot, () => {
         g.drawImage(art.front, -ART.originX, -ART.originY);
         // The curtain is the sign: taken in means closed.
@@ -715,9 +803,10 @@ export function createTeaRoom(canvas, { onEvent, onTap, keys = true, clock = "sc
 
   return {
     ready,
-    /** Only what is given changes: { people, tables, cups, oil, tub, hint }. */
-    set({ people, tables, cups, ...rest }) {
+    /** Only what is given changes: { people, tables, cups, leaves, oil, tub, hint }. */
+    set({ people, tables, cups, leaves, ...rest }) {
       if (tables) life.setTables(tables);
+      if (leaves !== undefined) life.setLeaves(leaves); // 0 is a number too
       if (cups !== undefined) life.setCups(cups);
       state = { ...state, ...rest };
       life.open = state.oil !== null;
@@ -734,12 +823,14 @@ export function createTeaRoom(canvas, { onEvent, onTap, keys = true, clock = "sc
     look: () => ({
       time: life.time,
       people: life.people.map((p) => ({
-        id: p.id, job: p.job, away: life.isAway(p), x: p.x, y: p.y, hands: life.hands(p), pot: p.pot, seat: life.wantedSeat(p) ?? p.seat, sits: p.sits, waiting: p.waiting, wish: p.wish,
+        id: p.id, job: p.job, away: life.isAway(p), x: p.x, y: p.y, hands: life.hands(p), pot: p.pot?.tea ?? null, seat: life.wantedSeat(p) ?? p.seat, sits: p.sits, waiting: p.waiting, wish: p.wish,
         drinks: p.drinks, soaks: p.soaks, dozes: p.dozes, busy: p.busy, walks: p.walks, walksSince: p.walksSince, queue: p.queue.map(({ spot }) => spot),
         blocked: !p.sits && !p.busy && p.tub === null && life.ground.isBlocked(p.x, p.y),
       })),
       cups: life.cups.map(({ id, at, state: is, table, side, who }) => ({ id, at, state: is, table, side, who })),
       tables: life.tables.map(({ tea }) => tea),
+      // `leaves` is null when nobody counts them. `who` has it in his hands.
+      pots: life.pots.map(({ tea, state: is, cups, leaves, who }) => ({ tea, state: is, cups, leaves: Number.isFinite(leaves) ? leaves : null, who })),
     }),
     /** Where a spot is on the page, for a script that taps. */
     pointOf(spot, side) {
