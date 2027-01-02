@@ -16,16 +16,18 @@ const CATS = [
   { name: "step_cat", at: PLACES.step_cat, eyes: [[3, 5, 3, 2], [7, 5, 3, 2]], lid: "#2c2636", side: 12 },
   { name: "wall_cat", at: PLACES.wall_cat, eyes: [[2, 5, 3, 2], [7, 5, 3, 2]], lid: "#2c2636" },
 ];
-const ARROWS = { tea_house: [0, -1], dojo_steps: [0, -1], market_road: [1, 0], field_path: [0, 1] };
+const ARROWS = {
+  tea_house: [0, -1], neighbour_door: [0, -1], dojo_steps: [0, -1], market_road: [1, 0], field_path: [0, 1], dark_path: [-1, 0],
+};
 const NEON = Object.entries(PLACES.things).filter(([name]) => name.startsWith("sign_"));
 const COVERS = Object.entries(PLACES.things).filter(([, { foot }]) => foot > 0);
 const KEYS = {
   ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], KeyA: [-1, 0], KeyD: [1, 0], KeyW: [0, -1], KeyS: [0, 1],
 };
 const PASSERS = [
-  { id: "grandma", look: "grandma", at: [60, 262], does: "strolls" },
-  { id: "kid", look: "kid", at: [136, 372], does: "runs" },
-  { id: "friend", look: "teal", at: [262, 256], does: "shops" },
+  { id: "grandma", look: "grandma", at: [148, 262], does: "strolls" },
+  { id: "kid", look: "kid", at: [224, 372], does: "runs" },
+  { id: "friend", look: "teal", at: [350, 256], does: "shops" },
 ];
 
 const wrap = (value, size) => ((value % size) + size) % size;
@@ -249,10 +251,12 @@ export function createStreet(canvas, { skin = "student", belt = "yellow", jacket
       if (seen.has(name)) continue;
       const [x0, y0, x1, y1] = PLACES.spots[name].tap;
       const nudge = wrap(life.time, 0.9) < 0.45 ? 0 : 2;
-      const x = name === "market_road" ? x1 - 8 + nudge : Math.round((x0 + x1) / 2);
+      let x = Math.round((x0 + x1) / 2);
       let y = Math.round((y0 + y1) / 2);
+      if (name === "market_road") x = x1 - 8 + nudge;
+      if (name === "dark_path") x = x0 + 8 - nudge;
       if (name === "dojo_steps") y = y1 + 6 - nudge;
-      if (name === "tea_house") y = y1 + 7 - nudge;
+      if (name === "tea_house" || name === "neighbour_door") y = y1 + 7 - nudge;
       if (name === "field_path") y = y1 - 9 + nudge;
       for (const [grow, color] of [[1, INK], [0, GOLD]]) {
         for (let i = 0; i < 4; i += 1) {
