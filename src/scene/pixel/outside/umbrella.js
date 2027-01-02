@@ -3,7 +3,7 @@
 // Everything that draws it is in here. It has the color of that friend's jacket and stands behind whoever sits, leaning
 // a little. Its pole is as long as it has to be: the more lies on the head, the higher the umbrella.
 import { jacketOf, JACKETS } from "../jackets.js";
-import { FRAME, ON_HEADS, UMBRELLA, layer } from "./people.js";
+import { FRAME, ON_HEADS, UMBRELLA, layer, pileOf } from "./people.js";
 
 const RISE = 0.35; // seconds: it comes up closed behind him,
 const SPREAD = 0.3; // opens,
@@ -26,9 +26,9 @@ const between = (from, to, part) => from + (to - from) * part;
 const ease = (t) => 1 - (1 - t) ** 3;
 
 /** How many cells the highest thing on somebody who sits is above his feet. */
-function crownOf({ sit: { top, tall } }, head = []) {
+function crownOf({ sit: { top, tall } }, pile) {
   let lies = FRAME.foot - top;
-  return head.reduce((highest, name) => {
+  return pile.reduce((highest, name) => {
     const { cut, rests } = ON_HEADS[name];
     const here = lies + cut[3] - 1;
     lies += rests;
@@ -84,7 +84,7 @@ export function createUmbrellas({ g, dot, still }) {
         if (wasShut && u.t >= RISE) u.opened = time;
         const { x, y, lift } = u.who;
         const sheet = sheetOf(u.who);
-        const wants = crownOf(sheet, u.who.head) + OVER;
+        const wants = crownOf(sheet, pileOf(u.who)) + OVER;
         Object.assign(u, { x: Math.round(x), y: Math.round(y - lift), foot: y, tall: sheet.sit.tall });
         if (u.up === undefined || still || passed > 1) Object.assign(u, { up: wants, speed: 0 });
         for (let left = Math.min(passed, 1); left > 1e-6; left -= 1 / 60) {

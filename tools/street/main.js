@@ -70,7 +70,8 @@ function show() {
 show();
 button(() => outside.sit(), find("places"), "sit down");
 // What friends leave with you: each press one more thing, and after the last one nothing. The umbrella comes in the colors of four friends.
-const THINGS = Object.keys(ON_HEADS);
+const SOUPS = ["soup", "soup_half", "noodle"];
+const THINGS = Object.keys(ON_HEADS).filter((name) => !SOUPS.includes(name));
 const gifts = { umbrella: 0, head: 0 };
 function give(kind, most) {
   gifts[kind] = (gifts[kind] + 1) % (most + 1);
@@ -79,11 +80,13 @@ function give(kind, most) {
 }
 button(() => give("umbrella", 4), find("places"), "an umbrella for you");
 // What everybody out there would like from you: each press the next picture. It burns down in twelve seconds, a second press in time says thanks.
+let glasses = "hair";
 const wish = { now: -1, left: 1, isOpen: false };
 const ASKS = Object.keys(WANTS).filter((name) => name !== "heart" && name !== "angry");
 function ask(wants) {
   const one = { wants, left: wish.left };
-  outside.set({ locals: Object.fromEntries(["grandma", "kid", "shopper", "uncle"].map((id) => [id, one])), friends: friends.map((friend) => ({ ...friend, ...one })) });
+  wish.wants = wants;
+  outside.set({ locals: { ...Object.fromEntries(["kid", "shopper", "uncle"].map((id) => [id, one])), grandma: { ...one, glasses } }, friends: friends.map((friend) => ({ ...friend, ...one })) });
 }
 button(() => {
   if (!wish.isOpen) Object.assign(wish, { now: (wish.now + 1) % ASKS.length, left: 1 });
@@ -96,6 +99,16 @@ setInterval(() => {
   ask(ASKS[wish.now]);
   if (!wish.left) wish.isOpen = false;
 }, 100);
+button(() => {
+  glasses = glasses === "hair" ? "nose" : "hair";
+  ask(wish.wants);
+}, find("places"), "grandma's glasses");
+ask(null);
+let soup = 0;
+button(() => {
+  soup = (soup + 1) % (SOUPS.length + 1);
+  outside.set({ carries: soup ? [SOUPS[soup - 1]] : [] });
+}, find("places"), "soup on your head");
 button(() => give("head", THINGS.length), find("places"), "something on your head");
 for (const [to, spot] of Object.entries({ dojo: "yard", street: "ramen_stand", market: "square" })) {
   button(() => outside.goTo(to, spot), find("places"), `walk to the ${to}`);

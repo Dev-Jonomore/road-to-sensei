@@ -5,6 +5,7 @@ import { BELTS } from "../belts.js";
 
 const HEADS = new URL("./people/heads.png", import.meta.url).href;
 const SHADE = new URL("./people/umbrella.png", import.meta.url).href;
+const LENSES = new URL("./people/glasses.png", import.meta.url).href;
 const PICTURES = new URL("./people/wants.png", import.meta.url).href;
 const PEOPLE = {
   student: new URL("./people/student.png", import.meta.url).href,
@@ -55,7 +56,31 @@ export const ON_HEADS = {
   leaf: { cut: [50, 0, 11, 9], rests: 5 },
   sardine: { cut: [62, 3, 15, 6], rests: 4 },
   cat: { cut: [78, 1, 13, 8], rests: 6, waist: 6 },
+  soup: { cut: [92, 0, 13, 9], rests: 6, steam: [6, 1] },
+  soup_half: { cut: [106, 0, 13, 9], rests: 6, steam: [6, 2] },
+  noodle: { cut: [120, 0, 13, 9], rests: 6 },
 };
+/** The same place on a head that walks, [row, column], for frames 0 to 8. */
+export const CARRY = {
+  student: [[15, 18], [16, 18], [16, 18], [15, 18], [16, 18], [16, 18], [15, 18], [15, 18], [15, 18]],
+  duelist: [[10, 17], [11, 17], [11, 17], [10, 17], [11, 17], [11, 17], [10, 18], [10, 18], [10, 18]],
+  robot: [[14, 18], [15, 18], [15, 18], [14, 18], [15, 18], [15, 18], [14, 19], [14, 19], [14, 19]],
+  mechanic: [[14, 18], [15, 18], [15, 18], [14, 18], [15, 18], [15, 18], [14, 16], [14, 16], [14, 16]],
+  cook: [[13, 18], [14, 18], [14, 18], [13, 17], [14, 17], [14, 17], [14, 18], [13, 18], [13, 18]],
+  ninja: [[14, 18], [15, 18], [15, 18], [14, 18], [15, 18], [15, 18], [13, 16], [13, 16], [13, 16]],
+  cat: [[19, 20], [20, 20], [20, 20], [19, 20], [20, 20], [20, 20], [19, 20], [18, 20], [18, 20]],
+  knitter: [[15, 18], [16, 18], [16, 18], [15, 18], [16, 18], [16, 18], [15, 17], [15, 17], [15, 17]],
+};
+/** Grandma's glasses in `glasses.png`, [cut, x, y] for frames 0 to 8: pushed up into her hair, where she can't find them, or on her nose. From
+ *  behind one doesn't see them. */
+const UP = [[0, 0, 8, 4], [9, 0, 5, 4]];
+const ON = [[15, 0, 8, 4], [24, 0, 8, 4]];
+export const GLASSES = {
+  hair: [[UP[0], 14, 14], [UP[0], 14, 15], [UP[0], 14, 15], null, null, null, [UP[1], 18, 13], [UP[1], 18, 13], [UP[1], 18, 13]],
+  nose: [[ON[0], 14, 19], [ON[0], 14, 20], [ON[0], 14, 20], null, null, null, [ON[1], 16, 19], [ON[1], 15, 19], [ON[1], 15, 19]],
+};
+/** Everything that lies on the head of somebody who sits: what he came with, and what friends put on it. */
+export const pileOf = ({ carries = [], head }) => [...(carries ?? []), ...(head ?? [])];
 /** The umbrella a friend leaves, in `umbrella.png`: shut, three pictures of it opening, and open. Its cloth is code cyan: the jacket of the
  *  friend. The top stays where it is while it opens, and the pole is drawn by umbrella.js. */
 export const UMBRELLA = { cuts: [[0, 0, 7, 21], [8, 0, 17, 21], [26, 0, 27, 21], [54, 0, 35, 19], [90, 0, 41, 15]] };
@@ -152,16 +177,17 @@ function edgesOf(sheet, [x0, y0, width, height]) {
   return Array.from({ length: width }, (_, x) => [solid(x)[0], solid(x).at(-1)]);
 }
 
-/** @returns { heads, wants, person({ look, jacket, belt, mine }), umbrella(jacket) }: what can lie on a head, what one can want, somebody's sheets, looking right and
+/** @returns { heads, wants, glasses, person({ look, jacket, belt, mine }), umbrella(jacket) }: what can lie on a head, what one can want, somebody's sheets, looking right and
  *  left, and an umbrella with the first and the last row of each column: { sheet, roofs, eaves } */
 export const loadPeople = () => once("people", async () => {
   const names = Object.keys(PEOPLE);
-  const [heads, shade, wants, ...images] = await Promise.all([HEADS, SHADE, PICTURES, ...names.map((name) => PEOPLE[name])].map(load));
+  const [heads, shade, wants, glasses, ...images] = await Promise.all([HEADS, SHADE, PICTURES, LENSES, ...names.map((name) => PEOPLE[name])].map(load));
   const plain = Object.fromEntries(names.map((name, i) => [name, images[i]]));
   const made = new Map();
   return {
     heads,
     wants,
+    glasses,
     umbrella(jacket) {
       const key = `umbrella ${jacket}`;
       if (!made.has(key)) {
