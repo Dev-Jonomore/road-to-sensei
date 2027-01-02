@@ -134,10 +134,9 @@ function recapText({ state, summary, recap, serverTime }) {
 
 const DEED_EMOJI = { drained: "🐈", helped: "🫗", visited: "🍵", umbrella: "☂️", head: "🎩" };
 
-const isDry = (outside, now) => (outside?.umbrella?.until ?? 0) > now;
 /** Why it goes at half speed, if it does. */
 function slowText({ outside, oil }, now) {
-  if (outside) return isDry(outside, now) ? ", dry under an umbrella" : ", half speed in the rain";
+  if (outside) return rules.isDry({ outside }, now) ? ", dry under an umbrella" : ", half speed in the rain";
   return oil.leftMs > 0 ? "" : ", half speed without oil";
 }
 
@@ -199,7 +198,7 @@ export function outsideCard({ summary: s }, { players, serverTime: now }, origin
   const { place, until } = s.outside;
   const { name, spots } = PLACES[place];
   const others = players.filter((p) => p.outside?.place === place);
-  const lookOf = ({ outside }) => [isDry(outside, now) && "under an umbrella", outside.head?.length > 0 && `${headText(outside.head)} on the head`].filter(Boolean).join(", ");
+  const lookOf = ({ outside }) => [rules.isDry({ outside }, now) && "under an umbrella", outside.head?.length > 0 && `${headText(outside.head)} on the head`].filter(Boolean).join(", ");
   const inWords = (p) => `**${clip(plain(p.name), 60)}**${lookOf(p) && ` (${lookOf(p)})`}`;
   const ways = Object.values(spots).filter(({ to, inside }) => to || inside);
   const things = Object.entries(spots).filter(([, { to, inside }]) => !to && !inside);
@@ -245,7 +244,7 @@ export function friendCard({ summary: mine, player }, friend, now, headline) {
       title: name,
       color: colorOf(rules.OUTSIDE.ACTIVITY),
       description: !outside ? `**${name}** has gone inside.` : [
-        isDry(outside, now)
+        rules.isDry(friend, now)
           ? `☂️ Sits under a friend's umbrella, as fast as in a room. It's theirs until ${at(outside.umbrella.until, "t")}.`
           : "🌧️ Sits in the rain and meditates, half as fast as in a room.",
         outside.head?.length > 0 && `On the head, from the bottom up: ${headText(outside.head)}.`,

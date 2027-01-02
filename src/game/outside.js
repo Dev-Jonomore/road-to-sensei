@@ -1,9 +1,15 @@
 // src/game/outside.js: what the world outside needs to know about the dojo: who is out there, and which door is which.
-import { FIRST_PLACE, isOutside } from "../../shared/world.js";
+import { isDry } from "../../shared/rules.js";
+import { FIRST_PLACE, ON_HEADS, isOutside } from "../../shared/world.js";
+
+/** What friends did to somebody who sits out there, as the picture takes it. */
+export const carries = ({ outside }, now) => ({
+  head: (outside?.head ?? []).map(({ what }) => what).filter((what) => Object.hasOwn(ON_HEADS, what)), umbrella: isDry({ outside }, now),
+});
 
 /** Who can be seen outside: whoever sits somewhere, and those who train martial arts, in front of the dojo. Only for the eye. */
-export const seenOutside = (players) => players.flatMap(({ id, name, belt, outside, activityId, asleep }) => {
-  if (isOutside(outside)) return [{ id, name, belt, place: outside.place, at: [outside.x, outside.y] }];
+export const seenOutside = (players, now) => players.flatMap(({ id, name, belt, outside, activityId, asleep }) => {
+  if (isOutside(outside)) return [{ id, name, belt, place: outside.place, at: [outside.x, outside.y], ...carries({ outside }, now) }];
   return activityId === "martial_arts" && !asleep ? [{ id, name, belt, place: FIRST_PLACE }] : [];
 });
 

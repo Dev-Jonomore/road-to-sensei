@@ -427,11 +427,12 @@ function withGuests(shop, guests) {
 
 /** Until when a friend's umbrella keeps him dry. 0 without one. */
 const dryUntil = ({ outside }) => outside?.umbrella?.until ?? 0;
+export const isDry = (state, now) => dryUntil(state) > now;
 
 /** Progress per hour from each source, if that source is running. */
 export function hourlyRates(state) {
   const inside = oilLeft(state, state.settledAt) > 0 ? 1 : LAMP.EMPTY_SPEED;
-  const outside = dryUntil(state) > state.settledAt ? OUTSIDE.DRY_SPEED : OUTSIDE.SPEED;
+  const outside = isDry(state, state.settledAt) ? OUTSIDE.DRY_SPEED : OUTSIDE.SPEED;
   const speed = state.outside ? outside : inside;
   return {
     training: isAsleep(state) ? 0 : PROGRESSION.BASE_PER_HOUR * ACTIVITIES[activityOf(state)].yieldMultiplier * speed,
@@ -542,7 +543,7 @@ export const workBehind = (door, state) => (door === "tea_house" ? SHOP.ACTIVITY
  */
 export function goOutside(state, at, now) {
   const s = checkIn(state, now);
-  return { ...s, outside: dryUntil(s) > now ? { ...at, umbrella: s.outside.umbrella } : at, movedAt: now };
+  return { ...s, outside: isDry(s, now) ? { ...at, umbrella: s.outside.umbrella } : at, movedAt: now };
 }
 
 /** Replaces the whole list. Time already passed is credited to the old one first. */
@@ -685,7 +686,7 @@ export const umbrellasLeft = (state, now) => Math.max(0, FRIENDS.UMBRELLAS_PER_D
 /** Why somebody can't have my umbrella, or null. @param left how many I have */
 function umbrellaRefusal(left, them, now) {
   if (!them.outside) return "THEY_ARE_INSIDE";
-  if (dryUntil(them) > now) return "ALREADY_DRY";
+  if (isDry(them, now)) return "ALREADY_DRY";
   return left === 0 ? "UMBRELLA_IS_OUT" : null;
 }
 /** And why I can't put anything on their head. @param by my id */

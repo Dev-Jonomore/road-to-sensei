@@ -1,5 +1,5 @@
 // shared/format.js: wording shared by the Discord cards and the web page. No rules live here.
-import { ACTIVITIES, DAY, HOUR, NOTES, RANKS, SHOP } from "./rules.js";
+import { ACTIVITIES, DAY, HOUR, NOTES, RANKS, SHOP, isDry } from "./rules.js";
 import { ON_HEADS } from "./world.js";
 
 /** 3h 12m, 45m, or "under a minute" */
@@ -55,8 +55,7 @@ export function shopText({ shop, activityId, oil, asleep }) {
 
 /** What it's worth to be outside. @param s from rules.describe(), while he's out there */
 export function outsideText({ oil, outside }, now) {
-  const dryMs = (outside.umbrella?.until ?? 0) - now;
-  if (dryMs > 0) return `As fast as in your room, because a friend's umbrella keeps you dry. They want it back in ${hours(dryMs)}.`;
+  if (isDry({ outside }, now)) return `As fast as in your room, because a friend's umbrella keeps you dry for another ${hours(outside.umbrella.until - now)}.`;
   return oil.leftMs > 0
     ? "Half as fast as in your room. Your lamp at home waits for you."
     : "As fast as in your room, because your lamp is empty.";
