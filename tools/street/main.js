@@ -8,6 +8,7 @@
 // ?clock=hand stops the time: then window.outside.advance(seconds) moves it.
 import { PLACES } from "../../shared/world.js";
 import { MAP, SKINS, createOutside } from "../../src/scene/pixel/outside/outside.js";
+import { ON_HEADS } from "../../src/scene/pixel/outside/people.js";
 
 const query = new URLSearchParams(window.location.search);
 const find = (id) => document.getElementById(id);
@@ -15,7 +16,7 @@ const FRIENDS = [ // so that somebody is there
   { id: "1", name: "Aki", belt: "green", place: "street" }, { id: "2", name: "Botan", belt: "blue", place: "market" },
   { id: "3", name: "Chie", belt: "yellow", place: "dojo" }, { id: "4", name: "Den", belt: "brown", place: "market" },
   { id: "5", name: "Emi", belt: "orange", place: "street", at: [212, 262] },
-  { id: "6", name: "Fumi", belt: "purple", place: "market", at: [300, 420], head: ["radish", "bowl", "bowl", "bowl", "cat"] },
+  { id: "6", name: "Fumi", belt: "purple", place: "market", at: [300, 420], umbrella: "3", head: ["radish", "bowl", "bowl", "bowl", "cat"] },
 ];
 
 const place = Object.hasOwn(MAP, query.get("place") ?? "") ? query.get("place") : "street";
@@ -66,6 +67,16 @@ function show() {
 }
 show();
 button(() => outside.sit(), find("places"), "sit down");
+// What friends leave with you: each press one more thing, and after the last one nothing. The umbrella comes in the colors of four friends.
+const THINGS = Object.keys(ON_HEADS);
+const gifts = { umbrella: 0, head: 0 };
+function give(kind, most) {
+  gifts[kind] = (gifts[kind] + 1) % (most + 1);
+  outside.set({ umbrella: gifts.umbrella ? String(gifts.umbrella) : null, head: THINGS.slice(0, gifts.head) });
+  outside.sit();
+}
+button(() => give("umbrella", 4), find("places"), "an umbrella for you");
+button(() => give("head", THINGS.length), find("places"), "something on your head");
 for (const [to, spot] of Object.entries({ dojo: "yard", street: "ramen_stand", market: "square" })) {
   button(() => outside.goTo(to, spot), find("places"), `walk to the ${to}`);
 }

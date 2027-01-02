@@ -12,6 +12,8 @@ What moves in front of the door: the dojo's yard, the street and the market. The
 | `people.js` | Loads the people and dyes them. `SKINS` has the eight and their jackets |
 | `people/` | One PNG per person: nine frames of 36 x 44, feet at (18, 42). Front, back, side, each stands, step, other step. The eight have two more: 9 sits with eyes shut, 10 looks up (`SIT` in `people.js`) |
 | `people/heads.png` | Seven things a friend can put on a sitter's head, they stack (`ON_HEADS` in `people.js`) |
+| `people/umbrella.png` | The umbrella a friend leaves: shut, three pictures of it opening, and open (`UMBRELLA` in `people.js`) |
+| `umbrella.js` | Everything that draws it: the pole, the opening, the drops that run off |
 | `crowd.js` | Who is always around in which place, and where they like to stand |
 | `map.js` | Collects the places, and knows the way from any of them to any other |
 | [`shared/world.js`](../../../../shared/world.js) | The same world in words: names, what you think when you look at something, and where each way leads. The Discord cards read it, too |
@@ -43,6 +45,10 @@ outside.set({ skin: "ninja" }); // also in the middle of a step
   after a moment, so nobody is ever stuck.
 - **Whoever sits** has the eyes shut, and looks up when somebody comes to see them. With `head: ["radish", "bowl", "cat"]` all of
   that lies on their head. Only the try-out page does that so far.
+- **The umbrella:** `umbrella: "<id of the friend who left it>"` next to `head`, and it has the color of that friend's jacket. It opens
+  when you set it, goes up when something more lies on the head, and shuts with `umbrella: null` or when they get up. For yourself:
+  `outside.set({ umbrella: "1", head: ["radish"] })`, or both at the start in `createOutside`. Whoever had one before you came in has it
+  open already.
 - **Another skin:** a PNG of eleven frames, its line in `PEOPLE`, its jacket in `SKINS` and its line in `SIT` in `people.js`.
 - **To light a dark place one day:** `night.png` is the dark, drawn over everything. Without it the place is simply lit.
 

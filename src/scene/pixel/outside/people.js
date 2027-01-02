@@ -4,6 +4,7 @@
 import { BELTS } from "../belts.js";
 
 const HEADS = new URL("./people/heads.png", import.meta.url).href;
+const SHADE = new URL("./people/umbrella.png", import.meta.url).href;
 const PEOPLE = {
   student: new URL("./people/student.png", import.meta.url).href,
   duelist: new URL("./people/duelist.png", import.meta.url).href,
@@ -54,6 +55,9 @@ export const ON_HEADS = {
   sardine: { cut: [62, 3, 15, 6], rests: 4 },
   cat: { cut: [78, 1, 13, 8], rests: 6, waist: 6 },
 };
+/** The umbrella a friend leaves, in `umbrella.png`: shut, three pictures of it opening, and open. Its cloth is code cyan: the jacket of the
+ *  friend. The top stays where it is while it opens, and the pole is drawn by umbrella.js. */
+export const UMBRELLA = { cuts: [[0, 0, 7, 21], [8, 0, 17, 21], [26, 0, 27, 21], [54, 0, 35, 19], [90, 0, 41, 15]] };
 export const FRAME = { width: 36, height: 44, middle: 18, foot: 42, count: 11 };
 const NEIGHBOUR = ["#58b8b0", "#2f8f8c", "#1c6068"]; // the curtain next door, until it takes the color of a friend
 const EDGE = { left: "#46e2ff", right: "#ffce28" }; // the neon on one side, the lamp on the other, as in the tea room
@@ -126,14 +130,32 @@ function once(name, make) {
   return loaded.get(name);
 }
 
-/** @returns { heads, person({ look, jacket, belt, mine }) }: what can lie on a head, and somebody's sheets, looking right and left */
+/** For every column of an umbrella its first row and its last one: where the rain ends, and where it drips from. */
+function edgesOf(sheet, [x0, y0, width, height]) {
+  const { data } = pen(sheet).getImageData(x0, y0, width, height);
+  const rows = Array.from({ length: height }, (_, y) => y);
+  const solid = (x) => rows.filter((y) => data[(y * width + x) * 4 + 3] > 0);
+  return Array.from({ length: width }, (_, x) => [solid(x)[0], solid(x).at(-1)]);
+}
+
+/** @returns { heads, person({ look, jacket, belt, mine }), umbrella(jacket) }: what can lie on a head, somebody's sheets, looking right and
+ *  left, and an umbrella with the first and the last row of each column: { sheet, roofs, eaves } */
 export const loadPeople = () => once("people", async () => {
   const names = Object.keys(PEOPLE);
-  const [heads, ...images] = await Promise.all([HEADS, ...names.map((name) => PEOPLE[name])].map(load));
+  const [heads, shade, ...images] = await Promise.all([HEADS, SHADE, ...names.map((name) => PEOPLE[name])].map(load));
   const plain = Object.fromEntries(names.map((name, i) => [name, images[i]]));
   const made = new Map();
   return {
     heads,
+    umbrella(jacket) {
+      const key = `umbrella ${jacket}`;
+      if (!made.has(key)) {
+        const sheet = dye(shade, BELTS.white, jacket);
+        const edges = UMBRELLA.cuts.map((cut) => edgesOf(sheet, cut));
+        made.set(key, { sheet, roofs: edges.map((all) => all.map(([first]) => first)), eaves: edges.map((all) => all.map(([, last]) => last)) });
+      }
+      return made.get(key);
+    },
     person({ look, jacket, belt = "white", mine = false }) {
       const key = `${look} ${jacket} ${belt} ${mine}`;
       if (!made.has(key)) {
