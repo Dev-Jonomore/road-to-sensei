@@ -45,3 +45,17 @@ export const SKINS = Object.freeze({
     names: [...Array(8).fill("grandma"), "great-grandma"],
   },
 });
+
+/** What nobody has to choose: whoever hasn't said yet who they are looks like the student. */
+export const FIRST_SKIN = "student";
+export const isSkin = (id) => typeof id === "string" && Object.hasOwn(SKINS, id);
+export const skinOf = ({ skin }) => (isSkin(skin) ? skin : FIRST_SKIN);
+
+/**
+ * What people call somebody: { name, means }. Only the student's names need to be explained, and the ninja's last one is blank.
+ * @param who { skin, rank }, with a rank from RANKS
+ */
+export function titleOf({ skin, rank }) {
+  const id = skinOf({ skin });
+  return id === FIRST_SKIN ? rank : { name: SKINS[id].names[RANKS.findIndex((one) => one.id === rank.id)] ?? rank.name };
+}

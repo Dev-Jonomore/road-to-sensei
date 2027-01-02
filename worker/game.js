@@ -1,6 +1,7 @@
 // worker/game.js: everything a player can do. The API and the Discord bot both call these, so the
 // two can't behave differently. The server's clock is the only one used.
 import * as rules from "../shared/rules.js";
+import { skinOf, titleOf } from "../shared/skins.js";
 import { GameError, badRequest, refusal } from "./errors.js";
 import { isStale, loadPlayer, loadPlayers, logStatement, logVisit, markNotesRead, readLog, saveStatements } from "./store.js";
 import { alertAboutLamp } from "./discord/rest.js";
@@ -37,6 +38,15 @@ export async function sync(env, playerId, { changes = [{ agoMs: 0 }], reported =
 export async function switchActivity(env, playerId, activityId, { seen = false } = {}) {
   return update(env, playerId, (player, now) => {
     const result = rules.setActivity(player.state, activityId, now);
+    if (!result.ok) throw refusal(result.code, now);
+    return { state: result.state, seen };
+  });
+}
+
+/** Says who the player is, once and for all. @param skin from shared/skins.js */
+export async function arriveAs(env, playerId, skin, { seen = false } = {}) {
+  return update(env, playerId, (player, now) => {
+    const result = rules.arriveAs(player.state, skin, now);
     if (!result.ok) throw refusal(result.code, now);
     return { state: result.state, seen };
   });
@@ -147,7 +157,8 @@ function seenByOthers({ row, state }, now) {
     id: row.id,
     name: row.name,
     level: rules.levelOf(s),
-    rank: rules.rankOf(s).name,
+    rank: titleOf({ skin: s.skin, rank: rules.rankOf(s) }).name, // what people call them
+    skin: skinOf(s), // who they are, by the names in shared/skins.js
     belt,
     activityId: rules.activityOf(s),
     outside: s.outside, // where they sit, with whose umbrella and what's on their head, or null

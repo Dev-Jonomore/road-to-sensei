@@ -48,6 +48,7 @@ const PLAYER_COMMANDS = [
     ],
   },
   { name: "notes", description: "Read the notes by your lamp: who was there, and what they had to say" },
+  { name: "who", description: "Say who you are, or see who you said you are" },
   { name: "news", description: "See what's new in the game" },
   {
     name: "alerts",

@@ -14,9 +14,9 @@ const THINGS = { chest: [107, 76, 186, 90], shelf: [102, 30, 190, 56], lamp: [23
  * @param onLayout hears { name: [x, y, width, height] } in CSS pixels, for what can be tapped, whenever the size changes
  * @param onThing hears the name of one of those when somebody stands next to it and presses E
  * @param onLesson hears how many steps of the tutorial are done, see lesson.js
- * @returns { set(state), stop() }. state: { oil, leaves, belt, cups, tables, isOpen, host, isLesson }, where oil and leaves are
+ * @returns { set(state), stop() }. state: { oil, leaves, belt, skin, cups, tables, isOpen, host, isLesson }, where oil and leaves are
  *   the share left in the lamp and in the tea chest, from 1 to 0, and host is who it belongs to if it isn't yours:
- *   { id, name, belt }
+ *   { id, name, belt, skin }
  */
 export function createTeaScene(canvas, { still = false, onLayout, onThing, onLesson } = {}) {
   let room = null;
@@ -26,7 +26,7 @@ export function createTeaScene(canvas, { still = false, onLayout, onThing, onLes
   let stopped = false;
 
   function apply(before = null) {
-    const { oil, leaves, tables, cups, belt, isOpen, host, isLesson } = state;
+    const { oil, leaves, tables, cups, belt, skin, isOpen, host, isLesson } = state;
     if (isLesson && !lesson) {
       lesson = createLesson(onLesson);
       room.go("me", [196, 142]); // he stops working by himself, and waits for you
@@ -38,8 +38,8 @@ export function createTeaScene(canvas, { still = false, onLayout, onThing, onLes
     // Without oil the room is closed: dim, and the curtain hangs in front of the door.
     room.set({ tables: TEAS.slice(0, tables).map((tea) => ({ tea })), cups, leaves, oil: oil > 0 ? oil : null });
     guests.set({
-      belt, cups, tables, isOpen: isOpen && !still, worksAlone: !still,
-      host: host && { name: host.name, belt: host.belt, jacket: jacketOf(host.id) },
+      belt, skin, cups, tables, isOpen: isOpen && !still, worksAlone: !still,
+      host: host && { name: host.name, belt: host.belt, skin: host.skin, jacket: jacketOf(host.id) },
     });
     if (still) room.advance(0.1);
     else if (before && leaves - before.leaves > 0.05) TEAS.slice(0, tables).forEach((_, n) => room.pop(`pot-${n + 1}`, "leaf"));

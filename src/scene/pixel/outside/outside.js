@@ -67,7 +67,7 @@ function readPlace(name, week) {
  * @param canvas  the visible canvas; its parent decides the size
  * @param options { place, from, skin, belt, jacket, head, umbrella, friends, still, onEvent(event), keys, clock }
  *   place, from: where he starts, and the spot he comes out of there, or the point [x, y] where he sits
- *   friends: [{ id, name, belt, place, at, head, umbrella }], the real people who are out there. With `at`, [x, y], they sit there,
+ *   friends: [{ id, name, belt, skin, place, at, head, umbrella }], the real people who are out there. With `at`, [x, y], they sit there,
  *   and without it they walk around. head: what's piled up on the head of one who sits, by the names in ON_HEADS in people.js.
  *   umbrella: the id of the friend who left one over them
  *   head, umbrella: the same for himself. What's on a head falls off when he gets up, the umbrella comes along
@@ -599,7 +599,7 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
 
   /** The real people first, each in a place somebody keeps free for them, then everybody who is always there. */
   function gather() {
-    const wearing = (friend) => ({ id: friend.id, name: friend.name, look: "student", belt: friend.belt, jacket: JACKETS[jacketOf(friend.id)], head: friend.head, umbrella: friend.umbrella, carries: friend.carries });
+    const wearing = (friend) => ({ id: friend.id, name: friend.name, look: Object.hasOwn(SKINS, friend.skin ?? "") ? friend.skin : "student", belt: friend.belt, jacket: JACKETS[jacketOf(friend.id)], head: friend.head, umbrella: friend.umbrella, carries: friend.carries });
     const inPlace = real.filter((friend) => friend.place === place.name);
     const here = inPlace.filter((friend) => !friend.at);
     const you = life.me();
@@ -629,7 +629,7 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
     for (const { id, mine, sits } of life.people) if (!mine && !wanted.some((p) => p.id === id && Boolean(p.sits) === Boolean(sits))) life.remove(id);
     for (const one of wanted) {
       const there = life.people.find((p) => p.id === one.id);
-      if (there) Object.assign(there, { name: one.name, belt: one.belt, head: one.head, umbrella: one.umbrella, carries: one.carries, ...(one.sits && { x: one.at[0], y: one.at[1], wants: one.wants }) });
+      if (there) Object.assign(there, { name: one.name, look: one.look, belt: one.belt, head: one.head, umbrella: one.umbrella, carries: one.carries, ...(one.sits && { x: one.at[0], y: one.at[1], wants: one.wants }) });
       else if (one.sits) life.add(one);
       else {
         const stop = free(one.stops);

@@ -15,9 +15,9 @@ const between = ([from, to]) => from + Math.random() * (to - from);
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 
 /**
- * @returns { set(state), hear(event) }. state: { isOpen, cups, tables, belt, worksAlone, host }, where worksAlone means
+ * @returns { set(state), hear(event) }. state: { isOpen, cups, tables, belt, skin, worksAlone, host }, where worksAlone means
  *   the student starts by himself, not only once nobody has tapped for a while. With a host it's their shop: they do the
- *   work while it's open, and you're a guest. host: { name, belt, jacket }. Pass every event of the room to hear()
+ *   work while it's open, and you're a guest. host: { name, belt, skin, jacket }. Pass every event of the room to hear()
  */
 export function createGuests(room) {
   let state = { isOpen: false, cups: 1, tables: 1, belt: "white", worksAlone: true };
@@ -27,12 +27,12 @@ export function createGuests(room) {
   let nextAt = 1;
 
   function show() {
-    const { host, belt, isOpen, worksAlone } = state;
-    const me = { id: ME, look: "student", jacket: "night", belt };
+    const { host, belt, skin = "student", isOpen, worksAlone } = state;
+    const me = { id: ME, look: skin, jacket: skin === "student" ? "night" : skin, belt };
     room.set({
       people: [
         ...(host ? [{ ...me, job: "visit", lingers: LINGERS[0] }] : [{ ...me, job: "hands", away: worksAlone, at: [196, 142] }]),
-        ...(host && isOpen ? [{ id: HOST, look: "student", ...host, job: "help", at: [196, 97] }] : []),
+        ...(host && isOpen ? [{ id: HOST, look: host.skin ?? "student", ...host, job: "help", at: [196, 97] }] : []),
         ...guests.map(({ id, looks, table, side, lingers }) => ({ id, ...looks, table, side, lingers, job: "guest" })),
       ],
     });
