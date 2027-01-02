@@ -192,8 +192,8 @@ export function outsideCard({ summary: s }, { players }, origin, thing) {
   const { place, until } = s.outside;
   const { name, spots } = PLACES[place];
   const others = players.filter((p) => p.outside?.place === place).map((p) => `**${clip(plain(p.name), 60)}**`);
-  const ways = Object.values(spots).filter(({ to, inside }) => to || inside);
-  const things = Object.entries(spots).filter(([, { to, inside }]) => !to && !inside);
+  const ways = Object.values(spots).filter(({ to, inside, hidden }) => (to || inside) && !hidden);
+  const things = Object.entries(spots).filter(([, { to, inside, hidden }]) => !to && !inside && !hidden);
   return message({
     embeds: [{
       title: name,

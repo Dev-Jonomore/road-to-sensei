@@ -6,6 +6,7 @@
  * spots: by the same names as in src/scene/pixel/places/, each with
  *   name: on the small sign next to it. says: what you think when you look at it.
  *   card: what it opens, one of "friends", "training", "shop", "lamp". So nothing out here can do more than the menu.
+ *   hidden: not on the card in DMs, because you have to get there yourself.
  *   to: [place, spot] where the way leads. inside: "dojo" or "tea_house", a door with work behind it.
  */
 export const PLACES = {
@@ -73,10 +74,10 @@ export const PLACES = {
     rest: [448, 350],
     spots: {
       way_out: { name: "Back to the yard", to: ["dojo", "grove_path"] },
-      way_home: { name: "A gap in the bamboo", to: ["dojo", "grove_path"] },
-      hot_spring: { name: "The hot spring", says: "They make room for you. Nobody says a word." },
-      flat_rock: { name: "The flat rock", says: "Whoever makes it here leaves something for the next one." },
-      towels: { name: "The towels", says: "Folded. You'd like to know who does that. So would the monkeys." },
+      way_home: { name: "A gap in the bamboo", hidden: true, to: ["dojo", "grove_path"] },
+      hot_spring: { name: "The hot spring", hidden: true, says: "They make room for you. Nobody says a word." },
+      flat_rock: { name: "The flat rock", hidden: true, says: "Whoever makes it here leaves something for the next one." },
+      towels: { name: "The towels", hidden: true, says: "Folded. You'd like to know who does that. So would the monkeys." },
       drinks_machine: { name: "A drinks machine", says: "In the middle of the bamboo. It's plugged in, and you don't want to know where." },
       signpost: { name: "A signpost", says: "It points straight into the bamboo. It's very sure about that." },
       sleeping_cat: { name: "A cat", says: "Asleep. It isn't lost, it lives in the moment." },
