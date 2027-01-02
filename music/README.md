@@ -28,6 +28,8 @@ python render.py --game                # also writes what the game plays into sr
 The results land in `out/`: the MP3, a picture of the track, and a JSON file with everything a game needs. `out/` isn't in the
 repo, because the same files always come out the same.
 
+**Neon Kata needs one thing that isn't here:** a real Tsugaru shamisen. Its owner allows using the recordings in music and games, but not passing them on. `shamisen.py` explains where to get them and prepares them. Everything lands in `samples-private/`, which git ignores. Leave it that way, and don't upload the shamisen on its own.
+
 ## Change a track
 
 **The notes.** Open `tracks/<slug>.mid` in any music program, change it, save it under the same name and render. Keep the track names and the single tempo. Or edit the melodies in `compose/<slug>.py` and run that file, which overwrites the MIDI. They are written as text, explained at the top of `compose/score.py`.

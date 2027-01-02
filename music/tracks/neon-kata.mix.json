@@ -143,6 +143,18 @@
       "play": [{"samples": "riser", "loose_cents": 0, "release_ms": 60}],
       "eq": [["highpass", 350], ["lowpass", 4500]],
       "send_db": {"night": -12}
+    },
+    "shamisen": {
+      "stem": "melody", "level_db": -4.5, "pan": 0.1, "choke": "all",
+      "play": [{"samples": "shamisen/ring", "release_ms": 350, "loose_cents": 4, "soft_lowpass_hz": [2500, 12000]}],
+      "eq": [["highpass", 85], ["bell", 1000, -2.5, 1.0], ["lowpass", 10000]], "saturate_db": -10, "duck_db": 3, "duck_ms": 140,
+      "send_db": {"dojo": -13, "night": -19}
+    },
+    "shamisen roll": {
+      "stem": "melody", "level_db": -0.5, "pan": 0.1, "choke": "all",
+      "play": [{"samples": "shamisen/short", "release_ms": 350, "loose_cents": 4, "soft_lowpass_hz": [2500, 12000]}],
+      "eq": [["highpass", 85], ["bell", 1000, -2.5, 1.0], ["lowpass", 10000]], "saturate_db": -10, "duck_db": 3, "duck_ms": 140,
+      "send_db": {"dojo": -13, "night": -19}
     }
   }
 }

@@ -12,6 +12,7 @@ A room you walk around in. Your student goes where you tap, makes the tea and po
 | `curtain.png` | The curtain by itself, so it can be taken in when the lamp is out |
 | `places.js` | Where everything is, by name. One unit is one pixel of the art |
 | `scene.js` | Puts it into the game: loads the room once somebody runs their shop, and gives it their real tables, cups and oil |
+| `lesson.js` | The tutorial: what you've done so far, and where the arrow goes next |
 | `guests.js` | Who comes in while somebody watches. Only for the eye: how many guests there really are is up to `shared/rules.js` |
 
 ```js

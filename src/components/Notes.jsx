@@ -71,7 +71,9 @@ export function Welcome({ name, onClose }) {
 const BY_4 = ["CC BY 4.0", "https://creativecommons.org/licenses/by/4.0/"];
 const BY_3 = ["CC BY 3.0", "https://creativecommons.org/licenses/by/3.0/"];
 
-// The recordings whose license asks for a credit. What was done to each, and everyone else's: music/CREDITS.md.
+const FREE = ["free to use in games", "https://okubo-shamisen.com/?p=7981"];
+
+// The recordings whose license asks for a credit, and the shamisen, whose player is glad about one. What was done to each, and everyone else's: music/CREDITS.md.
 const RECORDINGS = [
   { what: "Bamboo flute", by: "tarane468", license: BY_4, files: [
     ["K1 Shaku-D4", "https://freesound.org/people/tarane468/sounds/444654/"],
@@ -81,6 +83,7 @@ const RECORDINGS = [
     ["123-Taiko-Open.wav", "https://freesound.org/people/klemmy/sounds/203344/"],
     ["124-Taiko-Rim.wav", "https://freesound.org/people/klemmy/sounds/203343/"],
   ] },
+  { what: "Tsugaru shamisen", by: "澤田勝邦 of 大久保津軽三味線教室", license: FREE, files: [["津軽三味線フリー音源", "https://okubo-shamisen.com/?p=7981"]] },
   { what: "Bamboo knock", by: "morgantj", license: BY_4, files: [["deerchaser.mp3", "https://freesound.org/people/morgantj/sounds/58569/"]] },
   { what: "City hum", by: "gezortenplotz", license: BY_3, files: [["City ambience", "https://freesound.org/people/gezortenplotz/sounds/44796/"]] },
 ];

@@ -12,9 +12,10 @@ const percent = (share) => Math.ceil(share * 100) / 100; // the room doesn't sho
  * @param shop from rules.describe(): its tables, its cups, and the leaves that are left
  * @param spots what can be tapped beside everything he works with, see Spots.jsx: chest, shelf, lamp, door
  * @param host  whose shop it is if it isn't yours: { id, name, belt }. Then oil and shop are theirs, and belt stays yours
+ * @param onLesson turns on the tutorial, and hears how many steps of it are done
  * @param children what lies on top of the picture
  */
-export function TeaScene({ oil, shop, belt, host, spots = {}, children }) {
+export function TeaScene({ oil, shop, belt, host, spots = {}, onLesson, children }) {
   const canvasRef = useRef(null);
   const sceneRef = useRef(null);
   const [boxes, setBoxes] = useState({});
@@ -22,17 +23,20 @@ export function TeaScene({ oil, shop, belt, host, spots = {}, children }) {
   const leaves = percent(shop.leavesLeft / shop.chestHolds);
   const { cups, tables } = shop;
   const isOpen = shop.guestsPerHour > 0 && oil.share > 0;
+  const isLesson = Boolean(onLesson);
+  const lessonRef = useRef(onLesson);
+  useEffect(() => { lessonRef.current = onLesson; }, [onLesson]);
 
   useEffect(() => {
-    const scene = createTeaScene(canvasRef.current, { still: prefersStillness(), onLayout: setBoxes });
+    const scene = createTeaScene(canvasRef.current, { still: prefersStillness(), onLayout: setBoxes, onLesson: (done) => lessonRef.current?.(done) });
     sceneRef.current = scene;
     return () => scene.stop();
   }, []);
 
   const { id: hostId, name: hostName, belt: hostBelt } = host ?? {};
   useEffect(() => sceneRef.current.set({
-    oil: level, leaves, belt, cups, tables, isOpen, host: hostId && { id: hostId, name: hostName, belt: hostBelt },
-  }), [level, leaves, belt, cups, tables, isOpen, hostId, hostName, hostBelt]);
+    oil: level, leaves, belt, cups, tables, isOpen, host: hostId && { id: hostId, name: hostName, belt: hostBelt }, isLesson,
+  }), [level, leaves, belt, cups, tables, isOpen, hostId, hostName, hostBelt, isLesson]);
 
   return (
     <div className="scene tea" data-lit={oil.share > 0}>
