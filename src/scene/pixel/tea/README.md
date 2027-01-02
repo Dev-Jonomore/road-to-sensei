@@ -65,7 +65,7 @@ made one after the other.
 
 **Another tea:** three shades in `TEAS` in `sprites.js`, and its name in `tables`: the pot takes the tea of its table.
 **Slower or faster:** `WATER_SECONDS`, `STEEP_SECONDS` and `CUPS_PER_POT` in `life.js`.
-**Another place for a table:** `places.js`, its `spots` entry and its rectangle in `blocked`.
+**Another place for a table:** `places.js`, its `spots` entry, with `blocked` for where nobody can stand.
 
 Pictures: `room.png` and `front.png` are 450 x 330 with (0, 0) at pixel (80, 50). People are frames of 44 x 60, standing
 on row 58, looking right: 0-2 front, 3-5 back, 6-8 side, 9 sits, 10 drinks; students also 11-19 the same with full hands,

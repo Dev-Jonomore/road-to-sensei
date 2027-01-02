@@ -726,6 +726,7 @@ export function createLife(emit) {
     },
 
     setTables(list) {
+      const isNew = list.length > life.tables.length;
       list.forEach(({ tea: given }, n) => {
         const tea = given ?? POTS[n];
         if (life.tables[n]) life.tables[n].tea = tea;
@@ -734,6 +735,10 @@ export function createLife(emit) {
         life.pots[n] ??= { n, who: null, rattles: -9 };
         if (life.pots[n].tea !== tea) Object.assign(life.pots[n], { tea, state: "empty", cups: 0, dry: false, since: life.time });
       });
+      if (isNew) {
+        ground.furnish(life.tables.map((_, n) => tableSpot(n).blocked)); // only what's there is in the way
+        for (const p of life.people) if (!p.sits && p.tub === null && ground.isBlocked(p.x, p.y)) [p.x, p.y] = ground.closest(p.x, p.y);
+      }
       life.setLeaves(life.leaves);
     },
 
