@@ -840,7 +840,8 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
       [lies, shines, grow] = [left, light, planted];
       if (life) life.closedShops = closed;
       const { head: onHead = gifts.head, umbrella: over = gifts.umbrella, carries: has = gifts.carries, ...clothes } = more;
-      gifts = { head: onHead, umbrella: over, carries: has };
+      const grown = (gifts.head ?? []).filter((name) => HARVEST.includes(name)); // what friends put on top doesn't take the carrots away
+      gifts = { head: onHead && more.head ? [...grown, ...onHead.filter((name) => !HARVEST.includes(name))] : onHead, umbrella: over, carries: has };
       if (life) Object.assign(life.me(), gifts);
       wears = { ...wears, ...clothes, ...(look && { look }) };
       living = others;

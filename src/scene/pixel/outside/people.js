@@ -60,8 +60,8 @@ export const ON_HEADS = {
   soup: { cut: [92, 0, 13, 9], rests: 6, steam: [6, 1] },
   soup_half: { cut: [106, 0, 13, 9], rests: 6, steam: [6, 2] },
   noodle: { cut: [120, 0, 13, 9], rests: 6 },
-  carrot: { cut: [134, 2, 15, 7], rests: 4 },
-  big_radish: { cut: [150, 0, 21, 9], rests: 6 },
+  carrot: { cut: [242, 2, 15, 7], rests: 4 },
+  big_radish: { cut: [258, 0, 21, 9], rests: 6 },
 };
 /** What grows in the fields. He carries it home on his head, but once he has sat down it falls like everything else when he gets up. */
 export const HARVEST = ["carrot", "big_radish"];

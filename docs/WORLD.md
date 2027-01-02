@@ -79,6 +79,9 @@ meditate. Real quests and the Ronin's road are something else.
   as fast as in your room, and you keep the towel on your head until you go back in, so everybody sees you were there. In DMs you
   wait for the fireflies, too.
 
+- **The fields** behind the railway bridge, where the rain stops. There's a moon in every paddy and it walks along with you. You can pull
+  carrots, ten a bed, and carry them home on your head. Sometimes it's a mole. The scarecrow has your jacket on.
+
 **Draft, the ideas so far:**
 
 - **Favors are a picture over somebody's head.** Nobody explains anything. A grandmother's glasses are on her own head. Soup has to
