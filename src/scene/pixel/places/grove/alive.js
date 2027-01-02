@@ -101,7 +101,7 @@ export function createAlive(tools) {
   function tick(step) {
     const me = life.me();
     spring.tick(step);
-    flies.tick(step, me, Boolean(me.sits) && !spring.isHere(me));
+    flies.tick(step, me, Boolean(me.sits) && !spring.isHere(me), spring.isHere(me));
     if (!finds.frog) return;
     const far = Math.hypot(me.x - finds.frog.at[0], me.y - finds.frog.at[1]);
     if (frog.since === null && !frog.gone && far < SHY) frog.since = life.time;

@@ -8,7 +8,7 @@ import { PIECES } from "./pieces.js";
 const [WIDTH, HEIGHT] = SIZE;
 const [WIDE, TALL] = CELL;
 const NIGHT = [9, 11, 34];
-const DARK = 0.975;
+const DARK = 0.988;
 const STRIP = 46; // how high a row of the thicket is in the sheet
 const CLUMPS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((i) => `clump_${i}`);
 const HEDGES = [1, 2, 3, 4, 5, 6].map((i) => `hedge_${i}`);

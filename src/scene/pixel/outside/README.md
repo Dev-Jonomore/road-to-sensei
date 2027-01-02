@@ -21,6 +21,7 @@ const outside = createOutside(canvas, { // the canvas fills its parent, class "p
   place: "street", from: "tea_house", // the door or edge he comes out of, or a point [x, y] where he sits
   skin: "robot", // student, duelist, robot, mechanic, cook, ninja, cat, knitter
   belt: "green", // a key of belts.js
+  week: 3, gift: "tangerine", // only for the grove: which maze it is, and what lies on its flat rock. Both can be left out
   friends: [{ id: "1", name: "Aki", belt: "blue", place: "market", at: [300, 400] }], // sits there. Without `at` he walks around
   onEvent({ type, where, place }) {
     return type === "leaves" && where === "tea_house"; // true: it stays dark, because you show the next screen
@@ -36,7 +37,7 @@ outside.set({ skin: "ninja" }); // also in the middle of a step
 - **Spots for `go`** are the names in a place's `places.js`, or a point `[x, y]`. Asked while he comes out of a door, he does it
   right after.
 - **Events:** `enters` (a place), `near` (what he's next to, `where` or `whom`), `starts`, `arrived`, `meets` (a friend), `leaves`,
-  `comes` (back in), `shrugs` (a way that's closed), `pets` (a cat), `sits`, `stands`. Each has `who`, `where`, `place` and `at`.
+  `comes` (back in), `shrugs` (a way that's closed), `pets` (a cat), `sits`, `stands`, `bathes` (he's in the hot spring). Each has `who`, `where`, `place` and `at`.
 - **Spots with a `zone`** lead on: whoever steps in leaves, by tap or by key. Where to is in `shared/world.js`. Without a `to`, an
   `inside` or a `card` it's still closed: he looks into the dark, shrugs and turns around.
 - **Nobody steps aside.** You walk around the others, and they walk around you. In a narrow spot people squeeze past each other
@@ -44,6 +45,8 @@ outside.set({ skin: "ninja" }); // also in the middle of a step
 - **Whoever sits** has the eyes shut, and looks up when somebody comes to see them. With `head: ["radish", "bowl", "cat"]` all of
   that lies on their head. Only the try-out page does that so far.
 - **Another skin:** a PNG of eleven frames, its line in `PEOPLE`, its jacket in `SKINS` and its line in `SIT` in `people.js`.
+- **A place can bring something along** that no other place has: `brings` in its `places.js` is asked for more things to draw, its own
+  dark, and where a tap leads. The list is at the top of [`../places/grove/alive.js`](../places/grove/alive.js).
 - **To light a dark place one day:** `night.png` is the dark, drawn over everything. Without it the place is simply lit.
 
 **The pictures on the Discord cards** (`public/art/outside/`) are this, twice the size, with him sitting there. After changing a

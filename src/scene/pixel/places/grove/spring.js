@@ -1,5 +1,6 @@
 // src/scene/pixel/places/grove/spring.js: the hot spring in the middle, the monkeys in it, and whoever gets in with them.
-import { FRAME, ON_HEADS } from "../../outside/people.js";
+import { FRAME, ON_HEADS, layer } from "../../outside/people.js";
+import { inSteps } from "./grow.js";
 import { PIECES } from "./pieces.js";
 
 // Where everybody is: [x, y] from the middle of the pool, y is the line of the water. The second one is where they move to
@@ -12,7 +13,7 @@ const MONKEYS = [
   { look: "dark", at: [-3, 12], makes: [-20, 13], wakes: 0, dips: 21 },
 ];
 const PEELER = [33, -15]; // on the rim at the back, its foot line
-const SEATS = [[7, 17], [-4, 2], [23, 21]]; // his, and two for friends
+const SEATS = [[8, 12], [-4, 2], [22, 17]]; // his, and two for friends
 const MOVES = 11; // cells a second
 const SHARP = 3.2; // seconds they look at somebody who comes
 const WAITS = 1.1; // seconds until they have made room
@@ -27,6 +28,28 @@ const SHADE = "#3d9a94";
 const wrap = (value, size) => ((value % size) + size) % size;
 const mix = (a, b, part) => a + (b - a) * part;
 const ease = (t) => t * t * (3 - 2 * t);
+
+const puffs = new Map();
+/** One puff of steam, thicker in its middle. strength 0 to 6. */
+function puffOf(reach, strength) {
+  if (!strength) return null;
+  const key = `${reach} ${strength}`;
+  if (!puffs.has(key)) {
+    const flat = Math.round(reach * 0.72);
+    const image = layer(reach * 2 + 1, flat * 2 + 1);
+    const c = image.getContext("2d");
+    const pixels = c.createImageData(image.width, image.height);
+    for (let y = 0; y < image.height; y += 1) {
+      for (let x = 0; x < image.width; x += 1) {
+        const far = Math.hypot((x - reach) / reach, (y - flat) / flat);
+        pixels.data.set([222, 238, 240, strength * 19 * inSteps((1 - far) * 1.5, x, y, 3)], (y * image.width + x) * 4);
+      }
+    }
+    c.putImageData(pixels, 0, 0);
+    puffs.set(key, image);
+  }
+  return puffs.get(key);
+}
 
 /** @param tools what outside.js gives, see alive.js */
 export function createSpring({ g, place, art, life, people, sheetOf, dot, now, hear }) {
@@ -47,7 +70,7 @@ export function createSpring({ g, place, art, life, people, sheetOf, dot, now, h
 
   function tick(step) {
     const me = life.me();
-    if (me.bathes && (me.walks || Math.hypot(me.x - spot[0], me.y - spot[1]) > 3)) me.bathes = false;
+    if (me.bathes && Math.hypot(me.x - spot[0], me.y - spot[1]) > 3) me.bathes = false;
     if (!isHere(me)) cameAt = null;
     else if (cameAt === null) {
       cameAt = life.time;
@@ -175,7 +198,7 @@ export function createSpring({ g, place, art, life, people, sheetOf, dot, now, h
         dot(toX, toY - high, 2, 1, "#0c1420");
         ripple(toX, toY + 1, 3, 2);
       }
-      if (deep >= 14) bubbles(toX + 2, toY + 4, 0.4, 2);
+      if (deep >= 14) bubbles(toX + 5, toY - 1, 0.4, 2);
       return;
     }
     headOf(sheet, chin, toX, toY, down);
@@ -184,7 +207,8 @@ export function createSpring({ g, place, art, life, people, sheetOf, dot, now, h
     const towelY = toY - chin + crown + 1 + down - h + 1 - Math.round((1 - Math.min(1, (bath.part - 0.6) / 0.3)) * 9);
     if (bath.part > 0.7) g.drawImage(people.heads, x, y, w, h, toX - FRAME.middle + middle - (w >> 1), towelY, w, h);
     ripple(toX, toY + 1, 8, 3);
-    if (look === "robot") bubbles(toX + 1, toY + 4, 0.7, 6);
+    if (look === "robot") bubbles(toX - 9, toY - 1, 0.7, 4);
+    if (look === "robot") bubbles(toX + 10, toY - 2, 0.3, 4);
   }
 
   function headOf(sheet, chin, x, y, down) {
@@ -208,23 +232,15 @@ export function createSpring({ g, place, art, life, people, sheetOf, dot, now, h
     if (deep === 2) ripple(pawX + 7, pawY + 3, 4, 1);
   }
 
-  /** A lot of it, and slow. */
+  /** A lot of it, and slow: wide soft puffs that rise, spread and thin out. */
   function drawSteam() {
-    for (let i = 0; i < 26; i += 1) {
-      const t = wrap(now() / 6.5 + i * 0.377, 1);
-      const size = 3 + Math.round(t * 7);
-      const x = Math.round(middleX + Math.sin(i * 2.9) * 40 + Math.sin(t * 4 + i) * 5 - size / 2);
-      const y = Math.round(middleY + Math.cos(i * 1.7) * 12 - 4 - t * 46);
-      const alpha = Math.ceil(Math.sin(Math.min(1, t * 1.15) * Math.PI) * 6) / 6 * 0.5;
-      if (alpha <= 0.01) continue;
-      const color = `rgba(226, 240, 240, ${alpha.toFixed(2)})`;
-      // Round, and no cell twice.
-      const edge = size > 5 ? 2 : 1;
-      dot(x + edge, y, size - edge * 2, 1, color);
-      if (edge === 2) dot(x + 1, y + 1, size - 2, 1, color);
-      dot(x, y + edge, size, size - edge * 2, color);
-      if (edge === 2) dot(x + 1, y + size - 2, size - 2, 1, color);
-      dot(x + edge, y + size - 1, size - edge * 2, 1, color);
+    for (let i = 0; i < 22; i += 1) {
+      const t = wrap(now() / 9 + i * 0.377, 1);
+      const puff = puffOf(5 + Math.round(t * 9), Math.round(Math.sin(t ** 0.7 * Math.PI) * 6));
+      if (!puff) continue;
+      const x = middleX + Math.sin(i * 2.9) * 38 + Math.sin(t * 3 + i) * 7;
+      const y = middleY + Math.cos(i * 1.7) * 13 - 2 - t * 50;
+      g.drawImage(puff, Math.round(x - puff.width / 2), Math.round(y - puff.height / 2));
     }
   }
 

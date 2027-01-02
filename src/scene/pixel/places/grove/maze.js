@@ -2,6 +2,8 @@
 //
 // The same week is the same maze for everybody, so friends can tell each other the way. The way in, the clearing in the
 // middle and everything in it stay where they are, the ways between them change.
+import { FOUND } from "./found.js";
+
 export const SIZE = [480, 520];
 export const CELL = [52, 54]; // from one wall to the next
 const [WIDE, TALL] = CELL;
@@ -13,6 +15,7 @@ export const MIDDLE = { columns: [3, 5], rows: [3, 4] };
 const OPENINGS = [[[3, 4], 2], [[4, 4], 2], [[5, 4], 2], [[5, 4], 1]];
 const SIDES = [[-1, 0], [1, 0], [0, 1], [0, -1]]; // left, right, down, up
 const BACK = [1, 0, 3, 2];
+const ON = SIDES.map(([x, y]) => y * COLUMNS + x); // the same from one id to the next
 const ENDS = [8, 12]; // how many dead ends there may be
 const ROOM = { side: 11, below: 4, above: 7 }; // what the middle between the feet keeps from the walls
 const WEEK = 7 * 24 * 60 * 60 * 1000;
@@ -62,55 +65,93 @@ export function dice(seed) {
 }
 
 const idOf = (column, row) => row * COLUMNS + column;
+const START = idOf(...DOOR);
 const isMiddle = (column, row) => column >= MIDDLE.columns[0] && column <= MIDDLE.columns[1] && row >= MIDDLE.rows[0] && row <= MIDDLE.rows[1];
+// Where one can dig on from each cell: [side, id].
+const NEXT = Array.from({ length: COLUMNS * ROWS }, (_, id) => SIDES.map(([dx, dy], side) => [side, (id % COLUMNS) + dx, Math.floor(id / COLUMNS) + dy])
+  .filter(([, x, y]) => x >= 0 && y >= 0 && x < COLUMNS && y < ROWS && !isMiddle(x, y)).map(([side, x, y]) => [side, idOf(x, y)]));
 
-/** Ways through all the cells, so that there is exactly one from each to each. `open[cell]` says which of its four sides are. */
+/** Ways through all the cells, at first so that there is exactly one from each to each. `open[cell]` says which of its four sides are. */
 function dig(random) {
-  const pick = (list) => list[Math.floor(random() * list.length)];
   const open = Array.from({ length: COLUMNS * ROWS }, () => [false, false, false, false]);
-  const seen = new Set([idOf(...DOOR)]);
-  const join = ([column, row], side) => {
-    const next = [column + SIDES[side][0], row + SIDES[side][1]];
-    open[idOf(column, row)][side] = true;
-    open[idOf(...next)][BACK[side]] = true;
-    return next;
-  };
-  const trail = [DOOR];
+  const seen = new Uint8Array(open.length);
+  seen[START] = 1;
+  const trail = [START];
   while (trail.length) {
     // Mostly on from where it just was: that makes long ways. Now and then from somewhere before: that makes dead ends.
     const at = random() < 0.86 ? trail.length - 1 : Math.floor(random() * trail.length);
-    const [column, row] = trail[at];
-    const free = [0, 1, 2, 3].filter((side) => {
-      const [x, y] = [column + SIDES[side][0], row + SIDES[side][1]];
-      return x >= 0 && y >= 0 && x < COLUMNS && y < ROWS && !isMiddle(x, y) && !seen.has(idOf(x, y));
-    });
+    const here = trail[at];
+    const free = NEXT[here].filter(([, next]) => !seen[next]);
     if (!free.length) {
       trail.splice(at, 1);
       continue;
     }
-    const next = join([column, row], pick(free));
-    seen.add(idOf(...next));
+    const [side, next] = free[Math.floor(random() * free.length)];
+    open[here][side] = open[next][BACK[side]] = true;
+    seen[next] = 1;
     trail.push(next);
   }
-  const [cell, side] = pick(OPENINGS);
-  join(cell, side);
-  return { open, last: [cell[0] + SIDES[side][0], cell[1] + SIDES[side][1]] };
+  return open;
 }
 
 /** How many cells one walks through from the door to each. */
 function measure(open) {
   const steps = new Array(open.length).fill(Infinity);
-  steps[idOf(...DOOR)] = 1;
-  const line = [DOOR];
-  for (const [column, row] of line) {
-    SIDES.forEach(([dx, dy], side) => {
-      const next = idOf(column + dx, row + dy);
-      if (!open[idOf(column, row)][side] || steps[next] < Infinity) return;
-      steps[next] = steps[idOf(column, row)] + 1;
-      line.push([column + dx, row + dy]);
-    });
+  steps[START] = 1;
+  const line = [START];
+  for (const here of line) {
+    for (let side = 0; side < 4; side += 1) {
+      const next = here + ON[side];
+      if (!open[here][side] || steps[next] < Infinity) continue;
+      steps[next] = steps[here] + 1;
+      line.push(next);
+    }
   }
   return steps;
+}
+
+const TURNS = [[3, 0, 2, 1], [2, 1, 3, 0], [0, 2, 1, 3], [1, 3, 0, 2]]; // walking left, right, down, up: right hand first, back last
+
+/** The cells where it doesn't go on. */
+const endsIn = (open, last) => open.flatMap((ways, here) => (ways[0] + ways[1] + ways[2] + ways[3] === 1 && here !== START && here !== last ? [here] : []));
+
+/** With a hand on the wall: does one ever get to `last`, in front of the clearing? After so many cells one goes round and round. */
+function isFoundByHand(open, last, isLeft) {
+  let here = START;
+  let side = 0;
+  for (let steps = 0; steps < 2 * COLUMNS * ROWS; steps += 1) {
+    const [first, on, other, back] = TURNS[side];
+    const [near, far] = isLeft ? [other, first] : [first, other];
+    side = open[here][near] ? near : open[here][on] ? on : open[here][far] ? far : back;
+    here += ON[side];
+    if (here === last) return true;
+  }
+  return false;
+}
+
+/**
+ * One more hole in a wall, so that the thicket round the middle is an island: a hand on the wall leads round and round.
+ * Of all such holes the one that leaves the longest way, or false when it would be too short with each of them.
+ */
+function makeIsland(open, last, least) {
+  let best = null;
+  const cut = ([here, side, there], isOpen) => { open[here][side] = open[there][BACK[side]] = isOpen; };
+  for (let here = 0; here < open.length; here += 1) {
+    if (isMiddle(here % COLUMNS, Math.floor(here / COLUMNS))) continue;
+    for (const [side, there] of NEXT[here]) {
+      if (there < here || open[here][side]) continue;
+      const hole = [here, side, there];
+      cut(hole, true);
+      if (!isFoundByHand(open, last, false) && !isFoundByHand(open, last, true)) {
+        const length = measure(open)[last];
+        const ends = endsIn(open, last).length;
+        if (length >= (best?.length ?? least) && ends >= ENDS[0] && ends <= ENDS[1]) best = { hole, length };
+      }
+      cut(hole, false);
+    }
+  }
+  if (best) cut(best.hole, true);
+  return Boolean(best);
 }
 
 /**
@@ -119,24 +160,27 @@ function measure(open) {
  *   walls: { across: [line, from, to] in cells, down: [column line, row] }
  */
 export function planGrove(week) {
-  const cells = COLUMNS * ROWS - 6;
-  for (let turn = 0; ; turn += 1) {
+  const least = Math.ceil((COLUMNS * ROWS - 6) * 0.52);
+  // A good one takes a few thousand tries, a second on a phone. For the weeks in found.js somebody has looked already.
+  for (let turn = parseInt(FOUND[week - 1] || "0", 36); ; turn += 1) {
     const random = dice(Math.imul(week, 7919) + turn * 104729);
-    const { open, last } = dig(random);
-    const steps = measure(open);
-    const length = steps[idOf(...last)];
-    const ends = [];
-    for (let row = 0; row < ROWS; row += 1) {
-      for (let column = 0; column < COLUMNS; column += 1) {
-        const ways = open[idOf(column, row)].filter(Boolean).length;
-        const isWay = (column === DOOR[0] && row === DOOR[1]) || (column === last[0] && row === last[1]) || isMiddle(column, row);
-        if (ways === 1 && !isWay) ends.push([column, row]);
-      }
-    }
+    const open = dig(random);
+    if (endsIn(open).length < ENDS[0]) continue;
+    const before = measure(open);
+    // Where the clearing opens: wherever it's far enough, so that not every week begins anew a thousand times.
+    const fits = OPENINGS.map(([[column, row], side]) => ({ cell: idOf(column, row), side, last: idOf(column, row) + ON[side] }))
+      .filter(({ last }) => before[last] >= least);
+    const from = Math.floor(random() * fits.length);
+    const chosen = [...fits.slice(from), ...fits.slice(0, from)].find(({ last }) => makeIsland(open, last, least));
+    if (!chosen) continue;
+    const { cell, side, last } = chosen;
+    open[cell][side] = open[last][BACK[side]] = true;
+    const length = measure(open)[last];
+    const ends = endsIn(open, last).filter((here) => here !== cell).map((here) => [here % COLUMNS, Math.floor(here / COLUMNS)]);
     // A drinks machine needs a thicket behind it.
     const backs = ends.filter(([column, row]) => !open[idOf(column, row)][3]);
-    if (length < cells * 0.52 || ends.length < ENDS[0] || ends.length > ENDS[1] || !backs.length) continue;
-    return lay({ week, open, ends, backs, length, random });
+    if (!backs.length) continue;
+    return lay({ week, turn, open, ends, backs, length, random });
   }
 }
 
@@ -154,7 +198,7 @@ function onlyFrom(ground, x, y) {
   ground.forEach((value, at) => { ground[at] = value === 2 ? 1 : 0; });
 }
 
-function lay({ week, open, ends, backs, length, random }) {
+function lay({ week, turn, open, ends, backs, length, random }) {
   const machine = backs[Math.floor(random() * backs.length)];
   const rest = ends.filter((end) => end !== machine);
   for (let i = rest.length - 1; i > 0; i -= 1) {
@@ -245,5 +289,5 @@ function lay({ week, open, ends, backs, length, random }) {
   for (const { name, what, at: [x, y] } of finds) {
     spots[name] = { at: [x, y + 9], what, face: "back", tap: [x - 14, y - (name === "drinks_machine" ? 48 : 18), x + 14, y + 3] };
   }
-  return { week, open, ends, length, finds, walls, spots, ground, lines: { across: (line) => TOP + line * TALL, down: (line) => LEFT + line * WIDE } };
+  return { week, turn, open, ends, length, finds, walls, spots, ground, lines: { across: (line) => TOP + line * TALL, down: (line) => LEFT + line * WIDE } };
 }

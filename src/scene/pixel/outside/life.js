@@ -337,7 +337,8 @@ export function createLife({ place, ways, mask, stops = {} }, emit) {
         Object.assign(p, { does: null, way: [] });
         steer(p);
       }
-      if (p.does?.next().done) Object.assign(p, { does: null, uses: false });
+      const { does } = p;
+      if (does?.next().done && p.does === does) Object.assign(p, { does: null, uses: false }); // else whoever heard "comes" has sent him on
       if (p.busy) continue;
       if (wish) begin(wish);
       const name = wayOutAt(p);
