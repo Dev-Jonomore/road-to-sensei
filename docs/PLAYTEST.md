@@ -51,6 +51,9 @@ npm run warp -- 4 --remote
 - [ ] After three drains your cat is full until tomorrow
 - [ ] Pour some of your oil into their lamp. They have up to 2 hours more, and you have that much less to pour today
 
+- [ ] Mark your notes as read. The pile in your room is gone, and next to your lamp they're still there. Warp 73 hours, and they aren't
+- [ ] A new note lies there on its own, and it's the only unread one
+
 ## Discord only
 - [ ] In DMs with the bot, do all of it without the page: `/status`, `/train`, `/list`, `/shop`, `/outside`, `/visit`, `/fill`, `/pour`, `/drain`, `/notes`
 - [ ] The buttons under `/status` work too

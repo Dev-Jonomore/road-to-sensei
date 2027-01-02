@@ -146,15 +146,21 @@ export const logVisit = (db, { at, since, actorId, targetId, isOpen }) => db.pre
 
 /**
  * Newest first. Pass the last entry's id as `before` for the next page.
- * @param targetId only what was done to this player. Without it, everything
+ * @param notesOf only the notes by this player's lamp: what was done to it, without what's been read a while ago. Without
+ *   it, everything
  */
-export async function readLog(db, { before, limit, targetId = null }) {
+export async function readLog(db, { before, limit, notesOf: { targetId, now } = {} }) {
   const { results } = await db.prepare(
     `SELECT l.id, l.at, l.kind, l.detail,
        a.id AS actor_id, a.name AS actor_name, t.id AS target_id, t.name AS target_name
      FROM dojo_log l JOIN players a ON a.id = l.actor_id LEFT JOIN players t ON t.id = l.target_id
-     WHERE l.id < ?1 ${targetId ? "AND l.target_id = ?3 ORDER BY l.at DESC, l.id DESC" : "ORDER BY l.id DESC"} LIMIT ?2`,
-  ).bind(before ?? Number.MAX_SAFE_INTEGER, limit, ...(targetId ? [targetId] : [])).all();
+     WHERE l.id < ?1 ${targetId
+    ? `AND l.target_id = ?3 AND l.at > ?4 AND COALESCE(json_extract(l.detail, '$.readAt'), ?6) > ?5 ORDER BY l.at DESC, l.id DESC`
+    : "ORDER BY l.id DESC"} LIMIT ?2`,
+  ).bind(
+    before ?? Number.MAX_SAFE_INTEGER, limit,
+    ...(targetId ? [targetId, now - rules.NOTES.KEPT_MS, now - rules.NOTES.READ_KEPT_MS, now] : []),
+  ).all();
   return results.map((r) => ({
     id: r.id,
     at: r.at,
@@ -164,6 +170,12 @@ export async function readLog(db, { before, limit, targetId = null }) {
     ...JSON.parse(r.detail),
   }));
 }
+
+/** The notes by a player's lamp have been read, up to this one. */
+export const markNotesRead = (db, { targetId, upTo, now }) => db.prepare(
+  `UPDATE dojo_log SET detail = json_set(detail, '$.readAt', ?1)
+   WHERE target_id = ?2 AND at > ?4 AND id <= ?3 AND json_extract(detail, '$.readAt') IS NULL`,
+).bind(now, targetId, upTo, now - rules.NOTES.KEPT_MS).run();
 
 /** Creates the player if they're new, and keeps their display name current. Returns whether they're new. */
 export async function savePlayer(db, { id, kind, name }, now) {

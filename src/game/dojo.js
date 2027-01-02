@@ -282,6 +282,11 @@ export function createDojo(key) {
     drain: (targetId, message) => act("/api/drain", { targetId, message }),
     /** They find a note about it. Nobody has to wait for the answer: what's there is known already. */
     visit: (targetId) => attempt(() => request(key, "POST", "/api/visit", { body: { targetId } })),
+    /** All that are here, up to the newest one this page knows. */
+    async markNotesRead() {
+      const notes = await attempt(() => request(key, "POST", "/api/notes/read", { body: { upTo: view.notes.entries[0].id } }));
+      if (notes) show({ notes });
+    },
     readOlderNotes: () => readOn("notes", "/api/log"),
     /** Only works for the owner. */
     openEveryones() {

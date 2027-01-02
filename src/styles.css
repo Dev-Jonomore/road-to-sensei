@@ -357,6 +357,8 @@ kbd { padding: 0.05rem 0.4rem; border-radius: 4px; background: var(--wall-raised
 .slip:nth-child(3n) { rotate: -0.3deg; margin-right: 1.1rem; }
 .slip + .slip { margin-top: -0.3rem; }
 .slip time { color: var(--ink-soft); font-size: 0.8rem; }
+.slip[data-read="true"] { background: linear-gradient(170deg, #d5c6a9, #c9b993); box-shadow: 0 1px 2px rgb(0 0 0 / 0.5); }
+.slip[data-read="true"] time { color: #43362c; }
 /* The rest of a pile nobody is reading right now: two edges of paper under the newest one. */
 .pile[data-more="true"] { margin-bottom: 1rem; }
 .pile[data-more="true"]::before, .pile[data-more="true"]::after {

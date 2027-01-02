@@ -8,7 +8,7 @@ import { GameError, badRequest } from "../errors.js";
 import * as game from "../game.js";
 import { getKey, linkFor, revokeKey, rotateKey } from "../keys.js";
 import { findPlayer, savePlayer, setAlerts } from "../store.js";
-import { parseMessage, parsePlayerId } from "../validate.js";
+import { parseMessage, parseNoteId, parsePlayerId } from "../validate.js";
 import * as render from "./render.js";
 import { editReply, sendLink } from "./rest.js";
 
@@ -26,7 +26,7 @@ const COMMANDS = {
   outside: (c, { place }) => outside(c, place),
 };
 const COMPONENTS = {
-  status, train, fill, log: showNotes, everyone: showEveryones, lamps: showLamps, shop: showShop, chest: fillChest, buy, intro, visit,
+  status, train, fill, log: showNotes, read: readNotes, everyone: showEveryones, lamps: showLamps, shop: showShop, chest: fillChest, buy, intro, visit,
   pour: (c, targetId) => openNoteForm(c, "pour", targetId), drain: (c, targetId) => openNoteForm(c, "drain", targetId),
   outside, inside, look,
   list: showList, "list-now": startNow, "list-add": addToList, "list-drop": takeOffList,
@@ -177,6 +177,12 @@ async function fill(c) {
 
 async function showNotes(c, before) {
   const notes = await game.getNotes(c.env, c.userId, { before: Number(before) || undefined, limit: 10 });
+  return show(c, render.notesCard(notes, { isOwner: game.isOwner(c.env, c.userId) }));
+}
+
+/** @param upTo the newest note on the card, so that one that came after it stays unread */
+async function readNotes(c, upTo) {
+  const notes = await game.readNotes(c.env, c.userId, parseNoteId(Number(upTo)), { limit: 10 });
   return show(c, render.notesCard(notes, { isOwner: game.isOwner(c.env, c.userId) }));
 }
 
