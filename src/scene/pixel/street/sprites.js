@@ -8,6 +8,7 @@ const PICTURES = {
   things: new URL("./things.png", import.meta.url).href,
   night: new URL("./night.png", import.meta.url).href,
   walk: new URL("./walk.png", import.meta.url).href,
+  heads: new URL("./heads.png", import.meta.url).href,
 };
 const PEOPLE = {
   student: new URL("./student.png", import.meta.url).href,
@@ -46,6 +47,17 @@ export const SIT = {
   ninja: { top: 18, middle: 18, waist: 35 },
   cat: { top: 22, middle: 20, waist: 36 },
   knitter: { top: 20, middle: 18, waist: 36 },
+};
+/** What friends put on the head of somebody who sits, in `heads.png`. The first thing's lowest row lies on `SIT.top`, its middle on
+ *  `SIT.middle`. `rests`: how many rows higher the next one's lowest row lies. The cat breathes like the people, at its `waist`. */
+export const ON_HEADS = {
+  radish: { cut: [0, 3, 15, 6], rests: 4 },
+  bowl: { cut: [16, 2, 11, 7], rests: 5 },
+  towel: { cut: [28, 3, 11, 6], rests: 5 },
+  tangerine: { cut: [40, 1, 9, 8], rests: 6 },
+  leaf: { cut: [50, 0, 11, 9], rests: 5 },
+  sardine: { cut: [62, 3, 15, 6], rests: 4 },
+  cat: { cut: [78, 1, 13, 8], rests: 6, waist: 6 },
 };
 export const FRAME = { width: 36, height: 44, middle: 18, foot: 42, count: 11 };
 const NEIGHBOUR = ["#58b8b0", "#2f8f8c", "#1c6068"]; // the curtain next door, until it takes the color of a friend

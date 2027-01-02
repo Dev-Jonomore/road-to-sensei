@@ -13,6 +13,7 @@ file server, no build needed.
 | `places.js` | Where everything is, by name. One unit is one pixel of `ground.png` |
 | `ground.png`, `things.png`, `night.png` | The picture, what covers people (rails, lamps, curtain, lit signs), and the dark |
 | `walk.png` | Green is where the middle between two feet can stand |
+| `heads.png` | Seven things a friend can put on a sitter's head, they stack (`ON_HEADS` in `sprites.js`) |
 | the other PNGs | One person each: nine frames of 36 x 44, feet at (18, 42). Front, back, side, each stands, step, other step. The eight have two more: 9 sits with eyes shut, 10 looks up (`SIT` in `sprites.js`) |
 
 ```js
