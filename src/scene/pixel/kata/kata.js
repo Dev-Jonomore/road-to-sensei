@@ -4,7 +4,9 @@
 // Like the other scenes it draws on a small canvas where one unit is one pixel of the art, and the browser enlarges it by a whole
 // number. Positions count from the middle of the edge where the wall meets the floor: x to the right, y down.
 import { BELTS } from "../belts.js";
+import { loadAlive } from "./alive.js";
 import { FRAME, FRAMES, RISING, loadMe, loadRoom, loadTeacher } from "./figures.js";
+import { TIPS } from "./tips.js";
 
 const SEEN = { width: 140, top: -92, bottom: 84 };  // what every screen has to show
 const PLACES = { me: [0, 62], teacher: [0, 24] };   // where the feet are
@@ -20,6 +22,7 @@ const STEPS = { stumble: 0.7, bow: 0.9, rises: 0.16 };
 const BEAT_GLOW = 0.16;
 
 // The paths of a cut: from where to where the tip goes, counted from the middle of the chest, and how far it swings out on the way.
+// Everybody's own end is in tips.js, `to` is for whoever isn't in there.
 const PATHS = {
   L: { from: [31, 3], to: [-31, 3], out: [0, -9] },
   R: { from: [-31, 3], to: [31, 3], out: [0, -9] },
@@ -49,6 +52,7 @@ const turned = (cut, x, y) => ({ U: [x, y], D: [x, 8 - y], L: [y, x], R: [y, 8 -
  * @param canvas the visible canvas; its parent decides the size
  * @param skin   which of the eight you are, and the color of your belt
  * @param still  true: nothing moves by itself, one only sees where it ends up
+ * @param weather what falls outside the window, "rain", "snow" or "clear", see shared/weather.js
  * @param clock  () => milliseconds, or "hand": then only advance() moves the time
  * @returns {{ ready, set, rise, cut, stumble, bow, beat, advance, look, stop }}
  *   set({ row, lanterns, plates }): what's on the wall. row: [{ cut: "L" or null, look: "off", "lit", "mine", "gold" or "wrong" }, ...]
@@ -56,9 +60,10 @@ const turned = (cut, x, y) => ({ U: [x, y], D: [x, 8 - y], L: [y, x], R: [y, 8 -
  *   cut(who, "L", isOnBeat), stumble(who), bow(who): who is "me" or "teacher"
  *   beat(): once for every beat, for the light around the board
  */
-export function createKata(canvas, { skin = "student", belt = "white", still = false, clock = () => performance.now() } = {}) {
+export function createKata(canvas, { skin = "student", belt = "white", still = false, weather = "rain", clock = () => performance.now() } = {}) {
   const g = canvas.getContext("2d");
   const byHand = clock === "hand";
+  const opened = byHand ? 0 : (Date.now() / 1000) % 86_400; // what goes on outside goes on without you, and it's the same for everybody
   let art = null;     // { room, paint, me, teacher }
   let view = { left: 0, top: 0, width: 1, height: 1 };
   let wall = { row: [], lanterns: 3, plates: 0 };
@@ -85,9 +90,10 @@ export function createKata(canvas, { skin = "student", belt = "white", still = f
     const [x, y] = PLACES[who];
     pose(who, direction, SWING + HOLDS);
     const colors = who === "teacher" ? CHALK : isOnBeat ? GOLD : BELTS[belt] ?? BELTS.white;
-    trails = [...trails.filter((one) => now - one.at < SWING + FADES), { who, path: PATHS[direction], colors, at: now }];
+    const path = { ...PATHS[direction], to: TIPS[who === "me" ? skin : who]?.[direction] ?? PATHS[direction].to };
+    trails = [...trails.filter((one) => now - one.at < SWING + FADES), { who, path, colors, at: now }];
     if (!isOnBeat || still) return;
-    const [tx, ty] = PATHS[direction].to;
+    const [tx, ty] = path.to;
     for (let n = 0; n < 9; n += 1) {
       const turn = chance(now * 31 + n) * Math.PI * 2;
       const speed = 14 + chance(now * 17 + n * 3) * 26;
@@ -245,6 +251,7 @@ export function createKata(canvas, { skin = "student", belt = "white", still = f
     g.globalAlpha = 1;
     g.drawImage(art.room, 0, 0);
     g.setTransform(1, 0, 0, 1, -view.left, -view.top);
+    if (!still) art.alive(g, opened + now, weather);
     drawLanterns();
     drawPlates();
     drawBoard();
@@ -291,9 +298,9 @@ export function createKata(canvas, { skin = "student", belt = "white", still = f
   }
 
   const observer = new ResizeObserver(fit);
-  const ready = Promise.all([loadRoom(), loadMe(skin, belt), loadTeacher()]).then(([paint, me, teacher]) => {
+  const ready = Promise.all([loadRoom(), loadMe(skin, belt), loadTeacher(), loadAlive()]).then(([paint, me, teacher, alive]) => {
     if (stopped) return;
-    art = { paint, me, teacher, room: null };
+    art = { paint, me, teacher, alive, room: null };
     fit();
     observer.observe(canvas.parentElement);
     if (!byHand) loop();

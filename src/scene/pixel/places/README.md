@@ -28,6 +28,7 @@ enlarged, and a phone 234 x 507, five times enlarged.
 | `market/` | The night market by the water, at the right end of the street | `street_road`, `arcade_door`, `station_steps` |
 | `fields/` | The fields behind the railway bridge, at the end of the street's `field_path` | `street_path`, `press_path` |
 | `grove/` | The dark bamboo beside the dojo, a maze with a hot spring in its middle | `way_out`, `way_home` |
+| `dojo_hall/` | The hall where one trains, indoors. Nobody can walk in there yet, [`../kata/`](../kata/) shows it from close up. `window_snow` in its things is what one sees through the window when it snows | `way_out` |
 
 **A door** that slides open is a line in `doors` in `places.js`, by the name of its spot: see `street/places.js`. `closed` in
 `../outside/` lets its curtain down.
@@ -49,6 +50,21 @@ Fourteen spots. One can stand in front of each of the three straw dummies, so ea
 - **`yard`** stays empty for people who train.
 - **The maple hides people** who walk behind its crown, right of the well. They come out again.
 - **Narrow on purpose:** the door, the steps, and the way up the quiet rock. Everywhere else two people fit past each other.
+
+## The hall
+
+Fifteen spots. It isn't in `map.js` yet.
+
+- **`teacher` and `fight`** are where the two stand in `../kata/`. The boards are worn there. `floor` stays empty for people who train, and
+  `watch_1` to `watch_4` are for whoever looks on.
+- **`window`:** rain falls in this box only, right after the ground.
+- **`papers`** are the neon of the street behind the paper walls. Draw them with the signs, without them the walls are dim. They may flicker.
+- **Somebody goes by outside:** `behind_paper` has two boxes, and `shadow_umbrella` and `shadow_cat` slide through one from side to side,
+  each in two steps. Draw them after the paper and only inside the box, then `bars` over them, because the lattice is in front. `../kata/alive.js`
+  does all of this for the view from close up.
+- **`shoes`** has a pair for each of the eight, so draw those of whoever is in. The old sandals always stand there.
+- **`board`** is the calm piece of wall that `../kata/` writes on.
+- **Narrow on purpose:** the door, and between the bench and the wall.
 
 ## The market
 

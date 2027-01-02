@@ -15,15 +15,16 @@ const TEACHES = ["It shows you one cut. Do the same: an arrow key, a swipe, or a
  * @param kata   from describeKata() in shared/kata.js
  * @param dojo   { startKata, finishKata, chooseMove } from game/dojo.js
  * @param beatOf where the beat of the music is, see game/music.js. hasSound: whether the music is on
+ * @param weather what falls outside the window, see shared/weather.js. It stays what it was when he came in: at midnight in Japan no round begins anew
  */
-export function KataScene({ kata, dojo, skin, belt, beatOf, hasSound, onClose }) {
+export function KataScene({ kata, dojo, skin, belt, beatOf, hasSound, weather, onClose }) {
   const dialogRef = useRef(null);
   const canvasRef = useRef(null);
   const drawn = useRef(null);
   const round = useRef(null);
   const swipe = useRef(null); // where a finger came down
   const latest = useRef(null);
-  useEffect(() => { latest.current = { dojo, beatOf, hasSound, onClose }; });
+  useEffect(() => { latest.current = { dojo, beatOf, hasSound, weather, onClose }; });
   const [strings] = useState(createStrings);
   const [at, setAt] = useState("door"); // "door" before a round, "lesson" and "round" during one, "over" after it, "choose" and "moves"
   const [says, setSays] = useState(null); // [what's going on, and a bit more]
@@ -50,7 +51,7 @@ export function KataScene({ kata, dojo, skin, belt, beatOf, hasSound, onClose })
     let beats = null;
     import("./pixel/kata/kata.js").then(({ createKata }) => {
       if (isOver) return undefined;
-      scene = createKata(canvasRef.current, { skin, belt, still: prefersStillness() });
+      scene = createKata(canvasRef.current, { skin, belt, weather: latest.current.weather, still: prefersStillness() });
       drawn.current = scene;
       const loop = () => {
         const now = performance.now();
