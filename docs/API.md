@@ -101,7 +101,8 @@ starts.
 The places are `dojo`, `street`, `market`, `fields` and `grove`, each 480 wide and 520 high, and `x` and `y` are whole numbers in there. Names and
 ways are in `shared/world.js`.
 
-Whoever is outside meditates at half speed. The list waits, the tea shop is closed, and no oil burns at home. `activityId` is
+Whoever is outside meditates at half speed in the rain and in the snow, and at full speed on a clear night. The weather changes at midnight in
+Japan and is the same for everybody: `summary.weather` is `rain`, `snow` or `clear`. The list waits, the tea shop is closed, and no oil burns at home. `activityId` is
 `meditation` for as long, and `outside.until` in the summary is when you'd go home by yourself, three days after you last came by.
 `POST /api/activity` brings you back in, with anything you like.
 

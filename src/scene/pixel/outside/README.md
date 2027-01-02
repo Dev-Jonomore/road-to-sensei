@@ -27,7 +27,7 @@ What moves in front of the door: the dojo's yard, the street and the market. The
 | `machine.js` | The small drinks machine: its light, and how it shakes. From close up it's in [`../machine/`](../machine/README.md) |
 | `crowd.js` | Who is always around in which place, and where they like to stand |
 | `map.js` | Collects the places, and knows the way from any of them to any other |
-| [`shared/weather.js`](../../../../shared/weather.js) | Which weather it is, one a day, the same for everybody |
+| [`shared/weather.js`](../../../../shared/weather.js) | What it's called. Which weather it is, one a day, the same for everybody, says `weatherAt()` in `shared/rules.js` |
 | [`shared/world.js`](../../../../shared/world.js) | The same world in words: names, what you think when you look at something, and where each way leads. The Discord cards read it, too |
 
 ```js
@@ -100,6 +100,7 @@ outside.hand("farmer"); // what he has pulled flies over to her, and she says th
   dark, and where a tap leads. The list is at the top of [`../places/grove/alive.js`](../places/grove/alive.js).
 - **To light a dark place one day:** `night.png` is the dark, drawn over everything. Without it the place is simply lit.
 
-**The pictures on the Discord cards** (`public/art/outside/`) are this, twice the size, with him sitting there. After changing a
-place, take them again: open `/tools/street/?sit&place=market`, with `&weather=snow` for `market-snow.jpg` and `&weather=clear` for `market-clear.jpg`, in a window where the whole place fits, 480 x 520 cells, and save
-it as a JPG of 960 x 1040.
+**The pictures on the Discord cards** are pieces of this, with him sitting there, everybody in every belt and every weather. After
+changing a place, a figure or a belt, take them again: `node tools/cards/take.js`, see [its README](../../../../tools/cards/README.md).
+For them there is `shows: [left, top]` in `createOutside`: always that piece of the place, as big as the box, without the arrows and
+without the stargazers, because those look like one of the eight.

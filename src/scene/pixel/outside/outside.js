@@ -88,10 +88,12 @@ function readPlace(name, week) {
  *   snowed: how white somebody is who sits in the snow, 0 to 1, for friends and for himself. since: or when a friend sat down, in milliseconds
  *   lit: the dark places somebody has lit: ["fields"]. beds: how many are left in the carrot beds there, { bed_1: 4 }
  *   onPull(bed, isBroad) says what comes out there, { what: "carrot", "radish", "mole" or null }, or promises it. Without it chance does
+ *   shows: [left, top] for a picture of always this piece of the place, without the arrows and the stargazers, who look like one of the eight.
+ *     Otherwise it follows him
  *   clock: "hand" means time only moves through advance(seconds)
  * @returns { ready, enter, go, goTo, pull, meet, act, sit, set, advance, look, pointOf, boxOf, face, stop }, see README.md
  */
-export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "student", belt = "white", jacket, head, umbrella, carries, locals = {}, friends = [], still = false, closed = [], onEvent, keys = true, clock = "screen", week, gift, lit = [], beds = {}, machines = {}, onPull, weather: sky = "rain", snowed: white } = {}) {
+export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "student", belt = "white", jacket, head, umbrella, carries, locals = {}, friends = [], still = false, closed = [], onEvent, keys = true, clock = "screen", week, gift, lit = [], beds = {}, machines = {}, onPull, weather: sky = "rain", snowed: white, shows } = {}) {
   const g = canvas.getContext("2d");
   const holder = canvas.parentElement;
   const listeners = new AbortController();
@@ -150,8 +152,9 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
 
   /** The picture glides after him. */
   function follow(part) {
+    if (shows) [view.x, view.y] = shows;
     const p = life?.me();
-    if (!p) return;
+    if (!p || shows) return;
     const x = clamp(p.x - view.width / 2, 0, place.width - view.width);
     const y = clamp(p.y - 16 - view.height / 2, 0, place.height - view.height);
     view.x += (x - view.x) * part;
@@ -447,6 +450,7 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
 
   /** Where it goes on, until you have been there once. */
   function drawArrows() {
+    if (shows) return;
     const nudge = wrap(now(), 0.9) < 0.45 ? 0 : 2;
     for (const { spot, at, to: [dx, dy] } of place.arrows) {
       if (used.has(`${place.name} ${spot}`)) continue;
@@ -701,7 +705,7 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
   /** In a clear night more people sit around. `walk`: somebody is watching, so they come from the edge and go back there. */
   function stargaze(walk) {
     const edge = place.spots[HOME[place.name]]?.at;
-    if (still || !edge) return;
+    if (still || shows || !edge) return;
     if (weather.kind !== "clear") {
       life.sendHome(edge);
       return;

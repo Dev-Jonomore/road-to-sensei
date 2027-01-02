@@ -75,8 +75,8 @@ meditate. Real quests and the Ronin's road are something else.
 - **The umbrella.** Out there you meditate slower than in your room. To help a friend who sits outside, you walk up
   and leave them your umbrella: for 8 hours they're as fast as in their room. You only have the one, and you get it back tomorrow.
 - **The weather,** one a day by the date in Japan, the same for everybody: rain, a clear night, and in the winter mostly snow. In the
-  snow your umbrella is a blanket with a cat under it, and whoever sits there for four minutes without one is a snowman. So far it
-  changes only what you see and read, not the speed.
+  snow your umbrella is a blanket with a cat under it, and whoever sits there for four minutes without one is a snowman. On a
+  clear night it's as good out there as in your room.
 - **Things on your head.** To annoy them, you put something on their head instead. One thing each, and it stacks: a radish, three
   bowls, and the cat on top. It falls off when they get up.
 - **The bamboo maze,** another one every week, the same for everybody. You see only as far as your lamp, and running around doesn't
