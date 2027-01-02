@@ -5,6 +5,7 @@ import { oilText } from "../../shared/format.js";
 import { MOVES, describeKata, openRound } from "../../shared/kata.js";
 import { describeMind, openVerse } from "../../shared/mind.js";
 import { ACTIVITIES, DAY, OUTSIDE, hasFireflies, isInSpring } from "../../shared/rules.js";
+import { openServing } from "../../shared/serve.js";
 import { isSkin } from "../../shared/skins.js";
 import { STORY } from "../../shared/story.js";
 import { FIRST_PLACE, PLACES, restIn } from "../../shared/world.js";
@@ -22,7 +23,7 @@ const EPHEMERAL = 64;                                                 // only th
 
 const COMMANDS = {
   play, newkey, status, who: (c) => showWho(c), notes: showNotes, log: showNotes, botkey, alerts,
-  kata: (c) => showKata(c), mind: (c) => showMind(c), arcade: (c) => showArcade(c), list: (c) => showList(c), shop: (c) => showShop(c), fill: (c) => fill(c),
+  kata: (c) => showKata(c), mind: (c) => showMind(c), serve: (c) => showServe(c), arcade: (c) => showArcade(c), list: (c) => showList(c), shop: (c) => showShop(c), fill: (c) => fill(c),
   train: (c, { activity }) => train(c, activity),
   spar: (c, { player }) => (player === undefined ? showSpar(c) : sparByName(c, player)),
   pour: (c, options) => touchByName(c, "pour", options),
@@ -40,6 +41,7 @@ const COMPONENTS = {
   kata: showKata, "kata-start": startRound, "kata-ready": takeTurn, "kata-cut": cut,
   "kata-choose": showOffer, "kata-learn": learn, "kata-moves": showMoves,
   mind: showMind, "mind-start": meditate, "mind-pick": pickWord, "mind-add": openThoughtForm, "mind-forget": letGo,
+  serve: showServe, "serve-start": serveTea, "serve-pour": holdOutCup, "serve-cup": pourCup,
   spar: showSpar, "spar-with": spar, "kata-own": showOwnKata, "kata-own-add": addToKata, "kata-own-clear": clearKata,
   arcade: showArcade, "arcade-file": sendGame,
   can: pressCan, kick: kickIt, found: showFound,
@@ -291,6 +293,36 @@ async function cut(c, value) {
   if (round.cuts > 0) return show(c, render.turnCard(snapshot));
   const headline = round.misses > from.misses ? render.missText(round.misses) : round.row > Number(row) ? "Right. Next one." : "";
   return show(c, render.lookCard(snapshot, headline));
+}
+
+// ---------- Serving tea ----------
+
+async function showServe(c) {
+  return show(c, render.serveCard(await game.sync(c.env, c.userId)));
+}
+
+async function serveTea(c) {
+  return show(c, render.ordersCard(await game.startServing(c.env, c.userId, { isShort: true })));
+}
+
+/** They've said what they want, and now it's gone. @param roundId the round this button is from */
+async function holdOutCup(c, roundId) {
+  const snapshot = await game.getState(c.env, c.userId);
+  const round = openServing(snapshot.state, snapshot.serverTime);
+  if (!round || round.id !== roundId) throw refusal("ROUND_IS_OVER", snapshot.serverTime);
+  return show(c, render.cupCard(snapshot));
+}
+
+/** @param value "<round>.<tray>.<turn>.<misses>.<pot>", where the player was when the button was made */
+async function pourCup(c, value) {
+  const [roundId, tray, turn, misses, pot] = String(value).split(".");
+  const snapshot = await game.pourOne(c.env, c.userId, roundId, `${tray}.${turn}.${misses}`, Number(pot));
+  const { news, worthMs } = snapshot.round;
+  if (news === "over" || news === "done") return show(c, render.serveOverCard(news, worthMs));
+  // Told by what changed since the button was made, so the second of two presses says the same as the first.
+  const { round } = snapshot.state.serve;
+  if (round.tray > Number(tray)) return show(c, render.ordersCard(snapshot, render.NEXT_TABLE));
+  return show(c, render.cupCard(snapshot, round.misses > Number(misses) ? render.wrongCupText({ round }) : round.turn > Number(turn) ? render.rightCupText(pot) : ""));
 }
 
 // ---------- Meditation, and what's on your mind ----------

@@ -12,7 +12,7 @@
 //
 // STATE: functions never mutate. They return new state, or { ok, code?, state } for actions.
 
-export const RULES_VERSION = "5.2.1"; // bump when a rule, number or activity changes
+export const RULES_VERSION = "5.3.0"; // bump when a rule, number or activity changes
 
 export const MINUTE = 60_000;
 export const HOUR = 60 * MINUTE;
@@ -216,7 +216,7 @@ export const PROGRESSION = Object.freeze({
 });
 
 // Playing yourself: a good round is worth this much training on top, in whatever you played, and more with every belt.
-// How to play is in files of their own: kata.js for martial arts, mind.js for meditation.
+// How to play is in files of their own: kata.js for martial arts, mind.js for meditation, serve.js for tea.
 export const ROUNDS = Object.freeze({
   PER_DAY: 3,
   WORTH_MS: HOUR,
@@ -281,6 +281,7 @@ export function createState(now) {
     movedAt: now,               // when he last went out, in, or somewhere else out there
     shop: freshShop(),
     mind: { thoughts: [], learned: {}, round: null }, // what's on his mind, how well he knows it by heart, and the round that's being played. See mind.js
+    serve: { round: null },     // the round of tea that's being served. See serve.js
     // The moves he knows, his own kata from them, the round that's being played, and who he sparred with today. See kata.js
     kata: { moves: [], own: [], round: null, bouts: { day: 0, with: {} } },
     seed: now,                  // what's drawn by lot for this player alone comes from this number. It never changes

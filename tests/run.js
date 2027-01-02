@@ -37,7 +37,7 @@ const SUITES = {
   "spar-page": { env: { PART: "desktop" }, seconds: 55 },
   "spar-phone": { file: "spar-page", env: { PART: "phone" }, seconds: 60 },
   exchange: { seconds: 63 }, page: { seconds: 35 }, "page-syncing": { seconds: 40 }, "drinks-machine": { seconds: 31 }, visiting: { seconds: 30 },
-  songs: { seconds: 25 }, bamboo: { seconds: 26 }, "outside-page": { seconds: 24 }, "tea-tutorial": { seconds: 25 }, "mind-page": { seconds: 15 }, "kata-music": { seconds: 15 },
+  songs: { seconds: 25 }, bamboo: { seconds: 26 }, "outside-page": { seconds: 24 }, "tea-tutorial": { seconds: 25 }, "mind-page": { seconds: 15 }, "serve-page": { seconds: 33 }, "kata-music": { seconds: 15 },
 };
 
 // ---- what to run ------------------------------------------------------------------------------------------------------

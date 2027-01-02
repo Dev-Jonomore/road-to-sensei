@@ -3,6 +3,7 @@
 import * as kata from "../shared/kata.js";
 import { FINDS } from "../shared/finds.js";
 import * as mind from "../shared/mind.js";
+import * as serve from "../shared/serve.js";
 import * as rules from "../shared/rules.js";
 import { skinOf, titleOf } from "../shared/skins.js";
 import { GameError, badRequest, refusal } from "./errors.js";
@@ -97,7 +98,7 @@ export async function fillChest(env, playerId, { seen = false } = {}) {
   });
 }
 
-// ---------- Playing yourself: shared/kata.js for martial arts, shared/mind.js for meditation ----------
+// ---------- Playing yourself: shared/kata.js for martial arts, shared/mind.js for meditation, shared/serve.js for tea ----------
 
 /** Chance, from 0 up to, but not, 1. Not Math.random(), because people do look for patterns. */
 const dice = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
@@ -160,6 +161,16 @@ export const finishVerse = (env, playerId, id, played, options) => playRound(env
 
 /** The bot's: one button after the other. @param step "pass.gap.misses", where the player was when it was made */
 export const pickWord = (env, playerId, id, step, choice, options) => playRound(env, playerId, (state, now) => mind.pickWord(state, id, step, choice, now), options);
+
+/** Starts a round of serving tea. Who wants what is in state.serve.round. @param options { isShort, seen } */
+export const startServing = (env, playerId, { isShort, ...options } = {}) =>
+  playRound(env, playerId, (state, now) => serve.startServing(state, { isShort }, dice, now), options);
+
+/** The page's rounds: played there, checked here. */
+export const finishServing = (env, playerId, id, played, options) => playRound(env, playerId, (state, now) => serve.finishServing(state, id, played, now), options);
+
+/** The bot's: one cup after the other. @param step "tray.turn.misses", where the player was when the button was made */
+export const pourOne = (env, playerId, id, step, pot, options) => playRound(env, playerId, (state, now) => serve.pourOne(state, id, step, pot, now), options);
 
 /** @param thought { text, isVerse, until } */
 export const addThought = (env, playerId, thought, options) => playRound(env, playerId, (state, now) => mind.addThought(state, thought, dice, now), options);

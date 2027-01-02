@@ -8,6 +8,7 @@ import {
 import { CUTS, FAMILIES, KATA, MOVES, SPAR, arrowsOf, cutsInAll, describeKata } from "../../shared/kata.js";
 import { MIND, describeMind, piecesOf, progressOf, thoughtAt } from "../../shared/mind.js";
 import { FINDS } from "../../shared/finds.js";
+import { NEIGHBORS, POTS, SERVE, cupAt, describeServing, sayingOf } from "../../shared/serve.js";
 import { SKINS, skinOf, titleOf } from "../../shared/skins.js";
 import { STORY } from "../../shared/story.js";
 import { HAIKU } from "../../shared/verses.js";
@@ -75,6 +76,7 @@ export function statusCard(snapshot, origin, headline = "") {
     button("lamps", "Friends' lamps", { emoji: "🐈" }),
     ...(hasKata ? [button("kata", "Kata", { emoji: "🥋" })] : []),
     ...(isMeditating && mind.roundsLeft > 0 ? [button("mind", "Meditate", { emoji: "🧘" })] : []),
+    ...(s.activityId === SERVE.ACTIVITY && mind.roundsLeft > 0 ? [button("serve", "Serve tea", { emoji: "🫖" })] : []),
   ];
   return message({
     embeds: [{
@@ -475,6 +477,58 @@ export function verseOverCard(news, worthMs, { state, serverTime: now }, { verse
   });
 }
 
+// Serving tea yourself, see shared/serve.js. First everybody says what they'd like, and on the next card that's gone.
+
+const serveEmbed = (description, title = "Serving tea") => ({ title, color: colorOf(SERVE.ACTIVITY), description });
+const POT_EMOJI = { green: "🟢", roasted: "🟠", cherry: "🌸" };
+const potName = (pot) => `${POTS[pot][0].toUpperCase()}${POTS[pot].slice(1)}`;
+
+/** How the rounds stand, and how it goes. */
+export function serveCard({ state, summary, serverTime: now }, headline) {
+  const serving = describeServing(state, now);
+  return message({
+    embeds: [serveEmbed([
+      headline,
+      roundsText(serving, summary.nextDayAt),
+      "The neighbors sit down and say what they'd like. Keep it in your head. Then they hold out their cups, and you pour. "
+        + `With the third wrong cup a round is over.${serving.isHarderAt ? ` They're still going easy on you, until level ${serving.isHarderAt} of tea ceremony.` : ""}`,
+    ].filter(Boolean).join("\n\n"))],
+    components: [row(button("serve-start", "Put the kettle on", { style: PRIMARY }), button("shop", "Tea shop", { emoji: "🍵" }), button("status", "Back"))],
+  });
+}
+
+/** Who sits there, and what they say. */
+export function ordersCard({ state: { serve: { round } } }, headline) {
+  const lines = round.trays[round.tray].orders.map((order) => `**${NEIGHBORS[order.who].name}:** ${sayingOf(order)}`);
+  return message({
+    embeds: [{ ...serveEmbed([headline, lines.join("\n")].filter(Boolean).join("\n\n")), footer: { text: `Table ${round.tray + 1} of ${round.trays.length}` } }],
+    components: [row(button(`serve-pour:${round.id}`, "Coming right up", { style: PRIMARY }))],
+  });
+}
+
+/** Whose turn it is, and the three pots. Nothing here may give away what anybody said. */
+export function cupCard({ state: { serve: { round } } }, headline) {
+  const { who } = cupAt(round, round.tray, round.turn);
+  return message({
+    embeds: [{
+      ...serveEmbed([headline, `**${NEIGHBORS[who].name}** holds out a cup.`].filter(Boolean).join("\n\n")),
+      footer: { text: `Cup ${round.turn + 1} of ${round.trays[round.tray].turns.length}` },
+    }],
+    components: [row(...POTS.map((tea, pot) =>
+      button(`serve-cup:${round.id}.${round.tray}.${round.turn}.${round.misses}.${pot}`, potName(pot), { emoji: POT_EMOJI[tea] })))],
+  });
+}
+
+export const wrongCupText = ({ round }) => `${NEIGHBORS[cupAt(round, round.tray, round.turn).who].name} looks into the cup, and then at you. That's ${round.misses} of ${SERVE.MISSES}.`;
+export const rightCupText = (pot) => `${potName(pot)}. That was it.`;
+export const NEXT_TABLE = "Everybody drinks, and nobody says a word. That's a good sign. Then the next ones sit down.";
+
+/** @param news "over" or "done", from the last cup */
+export const serveOverCard = (news, worthMs) => message({
+  embeds: [serveEmbed(news === "done" ? `The cups are empty, and they bow on their way out.\n\n${wellDone(worthMs)}` : "The kettle has gone cold. It happens to everybody, and it costs nothing.")],
+  components: [row(button("serve-start", "Once more", { style: PRIMARY }), button("status", "Your training"))],
+});
+
 /** The form for something new. @param kind "verse" to learn by heart, or "reminder" */
 export function thoughtModal(kind) {
   const isVerse = kind === "verse";
@@ -708,9 +762,10 @@ export function shopCard({ summary: s }) {
       })),
       offers.length > 0 && row(...offers.map(([what, next]) =>
         button(`buy:${what}-${next.step}`, `${UPGRADES[what].name}, ${amount(next.price)}`, { disabled: next.refusal !== null }))),
-      isAtIt(s, rules.SHOP.ACTIVITY)
-        ? row(button("status", "Back"))
-        : row(button(`train:${rules.SHOP.ACTIVITY}`, "Run it now", { emoji: "🍵", style: PRIMARY }), button("status", "Back")),
+      row(
+        ...(isAtIt(s, rules.SHOP.ACTIVITY) ? [] : [button(`train:${rules.SHOP.ACTIVITY}`, "Run it now", { emoji: "🍵", style: PRIMARY })]),
+        button("serve", "Serve tea", { emoji: "🫖" }), button("status", "Back"),
+      ),
     ].filter(Boolean),
   });
 }

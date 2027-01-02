@@ -261,7 +261,7 @@ is Sensei a month sooner.
 
 | | On the page | In DMs |
 |---|---|---|
-| Tea | Pour everyone the tea they want | Who wants which tea, with three pots to tap |
+| Tea | Listen to what everyone wants, then pour it: see [The tea shop](#the-tea-shop) | The same, with three pots to tap |
 | Martial arts | A kata to the beat of Neon Kata, or your flashcards | Five moves to remember, or your flashcards |
 | Meditation | A verse with words missing, and silly thoughts to tap away | The missing word, three to pick from |
 | Shopping | Haggling | Haggling: three offers |
@@ -403,6 +403,12 @@ tub.
 - **Drinking is free.** It's a ceremony, and sometimes it's nice to just sit there.
 - **The hot tub** brings inner peace too. It's free for a while, then it costs coins.
 - **Close friends can merge their shops.**
+
+**Serving it yourself is about listening.** The neighbors come to the counter, a few at a time, and each says once what they'd like: "Roasted.
+No, wait. Cherry." Or "The same as Grandma." Then it's gone, they hold out their cups in another order, and you pour. Three wrong cups, and
+the kettle is cold. The cups and tables are the neighbors' own, so it doesn't matter how big your shop is. The better you are at tea
+ceremony, the more of them come, and the stranger they say it. Everybody but the shopper has something they nearly always drink, and sooner
+or later they only say "The usual." The rules are in [shared/serve.js](../shared/serve.js).
 
 **Visiting works already.** Tap the cat or your own door, pick a friend, and you walk in, take a seat and get your tea, as long as
 their student is running the shop. Their lamp hangs there too, so you can pour oil in right away. They find a note that you came
@@ -567,11 +573,11 @@ at a time, having more friends doesn't make you stronger.
 
 The list, the oil and the nine names are done. Then:
 
-1. Making the tea yourself, and a round of serving that counts. Then friends who help, and cups that go missing.
+1. Making the tea yourself, and a round of serving that counts: done. Then friends who help, and cups that go missing.
 2. Walking around outside. Done. Next, things to do out there: [WORLD.md](WORLD.md#what-to-do-out-there).
 3. Who you are: done. Then the crest.
 4. Shopping and trading.
-5. Playing yourself: kata, flashcards, notes.
+5. Playing yourself: kata, notes and tea are done. Flashcards are left.
 6. The Ronin's road.
 
 ## Still open

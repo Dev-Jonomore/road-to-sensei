@@ -4,7 +4,7 @@ import { Coins } from "./Coins.jsx";
 
 const counted = (n, one, many) => `${amount(n)} ${n === 1 ? one : many}`;
 
-export function Shop({ summary: s, busy, onFill, onBuy }) {
+export function Shop({ summary: s, busy, onFill, onBuy, onServe }) {
   const { shop } = s;
   const offers = Object.entries(shop.next).filter(([, next]) => next !== null);
   return (
@@ -39,6 +39,10 @@ export function Shop({ summary: s, busy, onFill, onBuy }) {
           ))}
         </ul>
       ) : <p className="hint">It can&apos;t get any better than this.</p>}
+      <p className="train-yourself">
+        <span>The neighbors would like some tea, and you can pour it yourself. A good round counts as training.</span>
+        <button type="button" className="quiet" onClick={onServe}>Serve tea</button>
+      </p>
     </section>
   );
 }

@@ -9,6 +9,7 @@ const INTRO = "sensei.intro";
 const KATA = "sensei.kata";
 const BOUT = "sensei.bout";
 const MIND = "sensei.mind";
+const SERVE = "sensei.serve";
 const BEDS = "sensei.beds";
 const FARMER = "sensei.farmer";
 
@@ -61,8 +62,13 @@ export const readFirstBreath = () => read(MIND) === "seen";
 
 export const storeFirstBreath = () => write(MIND, "seen");
 
+/** The same for serving tea. */
+export const readFirstTable = () => read(SERVE) === "seen";
+
+export const storeFirstTable = () => write(SERVE, "seen");
+
 /** Everybody has begun again, so this browser is new here, too: the story, the lessons, and which songs it knows. */
-export const forgetFirstTimes = () => [INTRO, KATA, BOUT, MIND, HEARD, PICKS].forEach((name) => write(name, ""));
+export const forgetFirstTimes = () => [INTRO, KATA, BOUT, MIND, SERVE, HEARD, PICKS].forEach((name) => write(name, ""));
 
 // Saves are marked with the end of their key. Two players can share a browser, even in two tabs at
 // once, and neither should see the other's save.

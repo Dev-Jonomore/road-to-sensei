@@ -338,6 +338,10 @@ export function createDojo(key) {
     startVerse: (verse) => actUpClose("/api/mind", { verse }),
     /** @param played { id, answers, misses } */
     finishVerse: (played) => actUpClose("/api/mind/done", played),
+    /** A round of serving tea: who wants what is in state.serve.round of the answer. */
+    startServing: () => actUpClose("/api/serve", {}),
+    /** @param played { id, pours, misses }. The answer's round.worthMs says what it was worth */
+    finishServing: (played) => actUpClose("/api/serve/done", played),
     /** @param thought { text, isVerse, until } */
     addThought: (thought) => actUpClose("/api/mind/add", thought),
     forgetThought: (id) => actUpClose("/api/mind/forget", { id }),

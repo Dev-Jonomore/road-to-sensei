@@ -25,6 +25,7 @@ const PLAYER_COMMANDS = [
   },
   { name: "kata", description: "Train martial arts yourself. A good round is worth an hour or more" },
   { name: "mind", description: "What's on your mind, and a round of meditation for whoever has a minute" },
+  { name: "serve", description: "Pour the neighbors their tea, each the one they asked for. A good round is worth an hour or more" },
   {
     name: "spar",
     description: "Get past a friend's kata. They don't have to be there",

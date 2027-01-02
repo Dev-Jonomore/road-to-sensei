@@ -31,6 +31,8 @@ Authorization: Bearer <key>
 | `POST /api/mind` | `{ "verse": "pond" }` | Starts a round of meditation. `verse` is optional. See [below](#meditation) |
 | `POST /api/mind/done` | `{ "id": "k3x9qa", "answers": [[0], [2, 1], [1, 0, 2]], "misses": 0 }` | Hands in the round you played |
 | `POST /api/mind/add` | `{ "text": "...", "isVerse": true }` | Puts something on your mind. `until` is optional, for a reminder |
+| `POST /api/serve` | `{}` | Starts a round of serving tea. See [below](#serving-tea) |
+| `POST /api/serve/done` | `{ "id": "m7c0pt", "pours": [[1, 0], [2, 2, 0], [0, 1, 1]], "misses": 0 }` | Hands in the round you played |
 | `POST /api/mind/forget` | `{ "id": "t4m2p0" }` | Lets go of it, and of how far you were with it |
 | `POST /api/kata/own` | `{ "moves": ["palm", "roundhouse"] }` | Puts your own kata together, in this order. `[]` goes back to your newest moves. See [below](#kata) |
 | `POST /api/spar` | `{ "targetId": "...", "isSlow": false }` | Starts a round against a friend's kata. See [below](#sparring) |
@@ -214,6 +216,23 @@ other round, and 3 misses or more hand in a loss. The answer's `round` also has 
 "counts": true, "isWon": true }`. `counts` is true for your first bout with that friend a day. Only that one is written down: they find a
 note, and whoever lost last that day has the broom. A bout you win counts as one of the day's three good rounds either way. A friend who
 knows no moves is `NO_KATA`.
+
+### Serving tea
+
+A good round is worth as much as one of kata or meditation, and shares the three a day with them. The rules are in `shared/serve.js`.
+Neighbors sit down, a few at a time, and each says what they'd like. Then they hold out their cups, in another order.
+
+1. `POST /api/serve`. The round is in `state.serve.round`: `{ "id": "m7c0pt", "trays": [...], "at": 0, "tray": 0, "turn": 0, "misses": 0 }`.
+2. A tray is `{ "orders": [{ "who": "kid", "way": "changed", "tea": 2, "n": 0, "other": 1 }, ...], "turns": [1, 0] }`. What they say is
+   `sayingOf(order)`, such as "Roasted. No, wait. Cherry." `tea` is what they mean by it, a number from 0 to 2 in `POTS`: green, roasted,
+   cherry. A player should find that out by listening, so show what they say and keep `tea` to yourself.
+3. `turns` says in which order the cups come: here it's the second one's first.
+4. `POST /api/serve/done` with the `id`, the pot everybody got in `pours`, tray by tray in the order of `turns`, and in `misses` how many
+   wrong ones you poured on the way.
+
+With the third wrong cup it's over, and that costs nothing. A round can be finished for an hour, and not faster than a seventh of a second
+for every cup. `"isShort": true` gives two trays, which is what the bot in Discord plays. The better somebody is at tea ceremony, the more
+of them come, and the stranger they say it: `SERVE.STEPS`.
 
 ### Coming by
 

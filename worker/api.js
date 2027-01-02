@@ -6,7 +6,7 @@ import * as game from "./game.js";
 import { authenticate } from "./keys.js";
 import {
   parseBoolean, parseChanges, parseHeadThing, parseList, parseMachinePlace, parseMessage, parseMoves, parseNoteId, parseOutside, parsePlayerId,
-  parseReportedProgress, parseRound, parseSkin, parseSlot, parseThought, parseVerse,
+  parsePours, parseReportedProgress, parseRound, parseSkin, parseSlot, parseThought, parseVerse,
 } from "./validate.js";
 
 const MAX_BODY_LENGTH = 16_384;
@@ -53,6 +53,9 @@ const ROUTES = {
     isShort: parseBoolean(body.isShort, "isShort"), seen: parseBoolean(body.seen, "seen"),
   }),
   "POST /api/mind/done": ({ env, playerId, body }) => game.finishVerse(env, playerId, String(body.id), parseVerse(body), { seen: parseBoolean(body.seen, "seen") }),
+  // Serving tea yourself, see shared/serve.js.
+  "POST /api/serve": ({ env, playerId, body }) => game.startServing(env, playerId, { isShort: parseBoolean(body.isShort, "isShort"), seen: parseBoolean(body.seen, "seen") }),
+  "POST /api/serve/done": ({ env, playerId, body }) => game.finishServing(env, playerId, String(body.id), parsePours(body), { seen: parseBoolean(body.seen, "seen") }),
   "POST /api/mind/add": ({ env, playerId, body }) => game.addThought(env, playerId, parseThought(body), { seen: parseBoolean(body.seen, "seen") }),
   "POST /api/mind/forget": ({ env, playerId, body }) => game.forgetThought(env, playerId, String(body.id), { seen: parseBoolean(body.seen, "seen") }),
   "POST /api/kata/own": ({ env, playerId, body }) => game.setOwnKata(env, playerId, parseMoves(body.moves), { seen: parseBoolean(body.seen, "seen") }),

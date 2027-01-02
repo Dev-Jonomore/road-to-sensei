@@ -5,6 +5,14 @@
 /** id, date, name, and news: what a player notices, one thing a line. */
 export const VERSIONS = [
   {
+    id: "1.21.0", date: "2027-01-02", name: "The usual",
+    news: [
+      "You can serve tea yourself. Everybody tells you what they'd like, and then it's up to your memory",
+      "A good round counts like one of kata or meditation. It's in the menu, in your tea shop, and in Discord with /serve",
+      "The better you are at tea, the stranger they order",
+    ],
+  },
+  {
     id: "1.20.2", date: "2027-01-02", name: "The first evening",
     news: [
       "When everybody begins again on Sunday, it starts where it started: with the story, the front door, and who you are",
