@@ -13,6 +13,7 @@ A room you walk around in. Your student goes where you tap, makes the tea and po
 | `places.js` | Where everything is, by name. One unit is one pixel of the art |
 | `scene.js` | Puts it into the game: loads the room once somebody runs their shop, and gives it their real tables, cups and oil |
 | `lesson.js` | The tutorial: what you've done so far, and where the arrow goes next |
+| `counter.js` | The same room from close up, for a round of serving tea: see [the counter](#the-counter) |
 | `guests.js` | Who comes in while somebody watches. Only for the eye: how many guests there really are is up to `shared/rules.js` |
 
 ```js
@@ -82,3 +83,21 @@ Pure magenta and pure cyan are dyed, and in `robot_sip.png` pure green is the te
 `pot_empty.png` is the pot without its lid, `kettle.png` is taken off the hearth while it pours.
 
 `tools/tea/shop.js` is made up, only to try the room: prices, guests and who likes what are for the real game to decide.
+
+## The counter
+
+For a round of serving tea there's a close-up: 176 x 124 cells, cut out of `room.png` at (100, 52). Guests stand behind a counter, a cup in
+front of each, and the three pots are on your side. `src/scene/ServeScene.jsx` puts it into the game.
+
+```js
+const counter = createCounter(canvas, { still });                                   // still: for whoever asked for less motion
+counter.show({ id: "1.0", looks: ["grandma", "kid"], talking: 0, holding: null }); // another id: these leave, and new ones come in
+counter.pour(0, 2, true);                                                           // the third pot for the first guest, and it was right
+```
+
+Everything in it is painted already, except the counter itself. Two things would make it nicer, and each replaces what's there by itself:
+
+- **`counter.png`, 176 x 41.** Its top row is the far edge of the counter. The cups stand on row 10, the pots on row 31, and from row 30
+  on you look at its front. Nothing that moves may be on it.
+- **Frames 11 and 12 of `grandma.png`, `kid.png`, `teal.png` and `beard.png`:** standing and drinking, seen from the front, and looking
+  into the cup with a polite face. Until then they turn to the side to drink, in the picture where they kneel.

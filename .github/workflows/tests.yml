@@ -1,0 +1,52 @@
+# Runs on every push to every branch. The live game is deployed from main by Cloudflare, which doesn't wait for this.
+# So push to a branch first, and to main once it's green there. See AGENTS.md.
+name: Tests
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rules:
+    name: Lint, build and rules
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+      - run: npm run test:rules
+
+  suites:
+    name: Suites ${{ matrix.part }} of 4
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false # so that one run says everything that's broken
+      matrix:
+        part: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps --only-shell chromium
+      - run: npm test -- --part ${{ matrix.part }}/4 --jobs 2
+      - name: Keep what they said, and their screenshots
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: tests-${{ matrix.part }}
+          include-hidden-files: true
+          retention-days: 7
+          path: |
+            .tests/*/said.txt
+            .tests/*/*.log
+            .tests/*/shots/*.png

@@ -265,6 +265,88 @@ kbd { padding: 0.05rem 0.4rem; border-radius: 4px; background: var(--wall-raised
   .mind > :not(canvas) { grid-column: 2; }
 }
 
+/* Serving tea yourself: the counter from close up, what somebody says, and the three pots. The buttons stand under the pots in the picture. */
+.serve { --wide: min(100%, 54rem, (100dvh - 17rem) * 176 / 124); background: rgb(12 7 26 / 0.92); }
+.serve::backdrop { background: none; }
+.serve:focus { outline: none; }
+.serve[open] {
+  display: grid; align-content: center; justify-items: center; gap: 1.5vh; overflow: auto;
+  padding: max(1rem, env(safe-area-inset-top)) 1rem max(1rem, env(safe-area-inset-bottom));
+}
+.serve :is(p, div) { position: static; inset: auto; margin: 0; }
+.serve canvas { position: static; width: var(--wide); aspect-ratio: 176 / 124; border-radius: 6px; cursor: default; }
+.serve p { min-height: 4.4rem; max-width: 40rem; opacity: 1; }
+.serve p span { display: block; color: var(--text); font-size: 1.15rem; }
+.serve p small { display: block; margin-top: 0.35rem; color: var(--muted); text-shadow: none; }
+.serve .pots { width: var(--wide); min-height: 56px; }
+.serve .pots[data-on="true"] { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.6rem; }
+.serve .pots button { min-height: 56px; }
+.serve .pots [data-tea] { --tea: #86b84c; padding: 0.5rem 0.4rem; border-radius: 6px; background: var(--wall-raised); box-shadow: inset 0 -5px var(--tea); color: var(--text); font-size: 1.05rem; }
+.serve .pots [data-tea="roasted"] { --tea: #cf7f2f; }
+.serve .pots [data-tea="cherry"] { --tea: #ee8fac; }
+.serve .pots [aria-disabled="true"] { opacity: 0.45; text-decoration: line-through; cursor: default; }
+.serve .pots kbd { margin-right: 0.5rem; }
+@media (hover: none) { .serve .pots kbd { display: none; } }
+@media (max-height: 560px) and (min-width: 560px) {
+  .serve { --wide: 100%; }
+  .serve[open] { grid-template: 1fr auto 1fr / minmax(0, 1.1fr) minmax(0, 1fr); column-gap: 1rem; }
+  .serve p { align-self: end; }
+  .serve .doors { align-self: start; }
+  .serve canvas { grid-row: 1 / 4; width: auto; max-width: 100%; height: min(100dvh - 2rem, 24rem); align-self: center; object-fit: contain; }
+  .serve > :not(canvas) { grid-column: 2; }
+}
+
+/* Your own flashcards: three straw dummies from close up, and under each its answer. Before that, your decks. */
+.flashcards { --wide: min(100%, 44rem, (100dvh - 19rem) * 159 / 118); background: rgb(12 7 26 / 0.92); }
+.flashcards[data-at="door"] { --wide: min(100%, 24rem, (100dvh - 24rem) * 159 / 118); }
+.flashcards::backdrop { background: none; }
+.flashcards:focus { outline: none; }
+.flashcards[open] {
+  display: grid; grid-auto-rows: max-content; align-content: safe center; justify-items: center; gap: 1.5vh; overflow: auto;
+  padding: max(1rem, env(safe-area-inset-top)) 1rem max(1rem, env(safe-area-inset-bottom));
+}
+.flashcards :is(p, div) { position: static; inset: auto; margin: 0; }
+.flashcards canvas { position: static; width: var(--wide); min-width: 9rem; aspect-ratio: 159 / 118; border-radius: 6px; cursor: default; }
+.flashcards > p { min-height: 4rem; max-width: 44rem; opacity: 1; overflow-wrap: anywhere; }
+.flashcards > p span { display: block; }
+.flashcards > p small { display: block; margin-top: 0.35rem; text-shadow: none; }
+.flashcards .answers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; width: max(var(--wide), min(100%, 20rem)); }
+.flashcards[data-long="true"] { --wide: min(100%, 24rem, max(11rem, (100dvh - 30rem) * 159 / 118)); }
+.flashcards[data-long="true"] .answers { grid-template-columns: 1fr; width: min(100%, 44rem); }
+.flashcards .answers button { display: flex; align-items: center; justify-content: center; gap: 0.6rem; min-height: 56px; padding: 0.5rem 0.6rem; border-radius: 6px; background: #c98a4b; color: #2a1208; text-align: center; }
+.flashcards .answers button:hover { background: #dba05c; }
+.flashcards .answers button span { min-width: 0; color: inherit; overflow-wrap: anywhere; }
+.flashcards .answers kbd { background: rgb(42 18 8 / 0.16); box-shadow: none; color: inherit; }
+.flashcards .answers [data-is="right"] { background: #ffe08a; outline: 2px solid #fff3cf; }
+.flashcards .answers [data-is="wrong"] { text-decoration: line-through; opacity: 0.7; }
+.flashcards .answers [data-is="other"] { opacity: 0.45; }
+.flashcards .answers [data-is] { cursor: default; }
+@media (max-width: 480px) { .flashcards[data-long="false"] .answers button { flex-direction: column; gap: 0.3rem; } }
+@media (max-height: 560px) and (min-width: 560px) {
+  .flashcards[open] { --wide: 100%; align-items: center; }
+  .flashcards .doors { align-self: start; }
+  .flashcards[open] { grid-template: repeat(3, max-content) / minmax(0, 1fr) minmax(0, 1.1fr); column-gap: 1rem; }
+  .flashcards canvas { grid-row: 1 / 4; position: sticky; top: 0; width: auto; max-width: 100%; height: min(100dvh - 2rem, 22rem); align-self: center; object-fit: contain; }
+  .flashcards > :not(canvas) { grid-column: 2; }
+}
+
+.decks { display: grid; gap: 0.5rem; width: min(100%, 36rem); text-align: left; }
+.decks details { border-radius: 8px; background: var(--wall-raised); }
+.decks summary { padding: 0.7rem 0.9rem; border-radius: 8px; cursor: pointer; list-style-position: inside; }
+.decks summary b { display: inline; font-size: 1.05rem; overflow-wrap: anywhere; }
+.decks small { width: auto; color: var(--muted); text-shadow: none; }
+.decks summary small { display: block; }
+.decks :is(details, form) > span, .decks > span { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; color: inherit; }
+.decks details > span { padding: 0 0.9rem 0.8rem; }
+.decks > span { justify-content: center; }
+.decks .plain { padding-inline: 0.4rem; background: none; color: var(--muted); font-weight: 400; text-decoration: underline; text-underline-offset: 0.2em; }
+.decks .plain:hover { color: var(--text); }
+.decks form { display: grid; gap: 0.7rem; }
+.decks label { display: grid; gap: 0.4rem; }
+.decks :is(textarea, input) { width: 100%; padding: 0.65rem 0.75rem; border: 1.5px solid var(--line); border-radius: 6px; background: var(--wall); color: var(--text); font: inherit; }
+.decks textarea { white-space: pre; overflow: auto; }
+.flashcards .decks .problem { color: #ffb28a; }
+
 /* What you've put on your mind: the list of it, and how it goes by while he meditates. */
 .mind-list ul { display: grid; gap: 0.6rem; margin: 0 0 0.8rem; padding: 0; list-style: none; }
 .mind-list li { display: grid; gap: 0.4rem; padding: 0.8rem 0.9rem; border-radius: 8px; background: var(--wall-raised); }
@@ -388,7 +470,7 @@ kbd { padding: 0.05rem 0.4rem; border-radius: 4px; background: var(--wall-raised
 /* ---------- Who you are ---------- */
 
 .standing { display: grid; grid-template-columns: 1fr auto; column-gap: 1rem; align-items: baseline; }
-.standing h1 { font-size: 1.6rem; overflow-wrap: anywhere; }
+.standing h2 { font-size: 1.6rem; overflow-wrap: anywhere; }
 .standing progress { grid-column: 1 / -1; margin-top: 0.5rem; height: 8px; border-radius: 4px; }
 .standing progress::-webkit-progress-value { background: var(--text); }
 .standing progress::-moz-progress-bar { background: var(--text); }
@@ -540,9 +622,9 @@ kbd { padding: 0.05rem 0.4rem; border-radius: 4px; background: var(--wall-raised
 .connection { font-size: 0.85rem; color: var(--muted); }
 .connection[data-online="false"] { display: flex; align-items: center; gap: 1rem; padding: 0.8rem 1rem; border-radius: 8px; color: var(--text); background: var(--wall-raised); }
 .connection button { flex: none; }
-.train-yourself { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin-top: 0.9rem; color: var(--muted); font-size: 0.9rem; }
-.train-yourself span { flex: 1 0 100%; }
-.train-yourself button { flex: none; }
+.train-yourself, .serve-yourself { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin-top: 0.9rem; color: var(--muted); font-size: 0.9rem; }
+:is(.train-yourself, .serve-yourself) span { flex: 1 0 100%; }
+:is(.train-yourself, .serve-yourself) button { flex: none; }
 .found ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.5rem 1rem; margin: 0; padding: 0; list-style: none; }
 .found li { display: flex; align-items: center; gap: 0.6rem; font-size: 0.9rem; }
 .found i { flex: none; width: 40px; height: 40px; background-repeat: no-repeat; image-rendering: pixelated; }

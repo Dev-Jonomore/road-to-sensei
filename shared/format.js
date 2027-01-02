@@ -21,6 +21,12 @@ export const hours = (ms) => duration(ms, { inDays: false });
 /** "7h 30m of oil" */
 export const oilText = (ms) => `${hours(ms)} of oil`;
 
+/** What the first note says about the lamp. It burns from the start, and somebody may read that note a day later. @param oil from describe() */
+export const firstOilText = ({ leftMs, holdsMs }) => {
+  if (leftMs === 0) return "It's empty by now, so that comes first.";
+  return holdsMs - leftMs < HOUR ? `It's full now, which lasts ${hours(holdsMs)}.` : `There's ${oilText(leftMs)} left in it.`;
+};
+
 /** 12,345 */
 export const amount = (n) => Math.floor(n).toLocaleString("en-US");
 
@@ -110,6 +116,11 @@ export function friendsShopText({ name, activityId, asleep, outside, shop }, has
   return hasOil ? "Closed. The tea leaves are gone." : "Closed. There's no oil in the lamp.";
 }
 
+/** How far somebody is with a deck of flashcards. @param deck { many, known, due, fresh } from worker/decks.js */
+export const deckText = ({ many, known, due, fresh }) => [
+  `${many} cards`, due > 0 && `${due} due again`, fresh > 0 && (fresh === many ? "all new" : `${fresh} new`), known > 0 && `${known} known well`,
+].filter(Boolean).join(", ");
+
 /** What's in a tea shop, as in "1 table and 2 cups". */
 export const shopSize = ({ tables, cups }) => `${tables} ${tables === 1 ? "table" : "tables"} and ${cups} ${cups === 1 ? "cup" : "cups"}`;
 
@@ -122,9 +133,11 @@ const daysText = (ms) => {
 /** What everybody is told once the real road has begun. */
 export const NEW_ROAD = {
   title: "Day one",
-  says: "The rehearsal is over, and the real road has begun. Everybody is at level 1 again, you too, with a full lamp. It's half a year to "
+  says: "The rehearsal is over, and the real road has begun. Everybody started again at level 1, with a full lamp. It's half a year to "
     + "Sensei from here, and a belt every 30 levels.",
-  keeps: "You're still who you were. What's on your mind is still there, and whatever you know by heart.",
+  keeps: "What's on your mind is still there, and whatever you know by heart. So are your flashcards.",
+  /** For whoever comes by later. Training doesn't wait for anybody. */
+  early: (level) => (level > 1 ? `The training didn't wait for you, by the way. You're at level ${level} already.` : null),
 };
 /** And before that. @param when such as "Sunday, 12:00 PM" */
 export const rehearsalText = (when) => `This is still the rehearsal. Everybody begins again at level 1 on ${when}, and then the real road starts.`;

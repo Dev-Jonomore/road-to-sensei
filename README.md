@@ -37,6 +37,8 @@ npm run dev
 Open the link that `local-player` printed. Run it again with another name for someone to play against, and use
 `npm run warp -- 4` to make 4 hours go by.
 
+Working on it with an AI? [AGENTS.md](AGENTS.md) is for the AI.
+
 To put it online and connect Discord, follow [docs/DEPLOY.md](docs/DEPLOY.md). Then test it with
 [docs/PLAYTEST.md](docs/PLAYTEST.md).
 
@@ -55,7 +57,8 @@ database stores the game.
 | `worker/discord/` | The bot: commands, buttons, messages |
 | `src/` | The React page. `src/game/` is the game without React, `src/scene/` is the picture |
 | `arcade/` | The games in the arcade, one HTML file each, see its [README](arcade/README.md). Their pictures are in `src/arcade/` |
-| `migrations/` | The database tables |
+| `migrations/` | The database tables. Flashcards make theirs, see `worker/decks.js` |
+| `tests/` | The tests, and the pretend Discord they use, see [tests/README.md](tests/README.md). GitHub runs them on every push |
 | `scripts/` | Registering commands, time warp, pacing simulation, secret check |
 | `tools/art/` | The art desk, for working on the scene. Not part of the game |
 | `tools/cards/` | Takes the pictures on the Discord cards again, after a place, a figure or a belt has changed: `node tools/cards/take.js`, see its [README](tools/cards/README.md) |

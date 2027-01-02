@@ -12,7 +12,7 @@
 //
 // STATE: functions never mutate. They return new state, or { ok, code?, state } for actions.
 
-export const RULES_VERSION = "5.3.0"; // bump when a rule, number or activity changes
+export const RULES_VERSION = "5.5.0"; // bump when a rule, number or activity changes
 
 export const MINUTE = 60_000;
 export const HOUR = 60 * MINUTE;
@@ -197,6 +197,8 @@ const ROADS = Object.freeze([
 export const roadOf = ({ season = 0 }) => ROADS[season];
 /** And the one for whoever starts at this moment. */
 export const seasonOf = (at) => (at >= SEASON.STARTS_AT ? 1 : 0);
+/** What happened before this is none of today's business: notes, bouts, and who was at whose lamp. */
+export const seasonStart = (now) => (seasonOf(now) > 0 ? SEASON.STARTS_AT : 0);
 
 export const PROGRESSION = Object.freeze({
   BASE_PER_HOUR: 130,   // progress per hour at full speed; the unit everything else is relative to
@@ -214,7 +216,7 @@ export const PROGRESSION = Object.freeze({
 });
 
 // Playing yourself: a good round is worth this much training on top, in whatever you played, and more with every belt.
-// How to play is in files of their own: kata.js for martial arts, mind.js for meditation.
+// How to play is in files of their own: kata.js for martial arts, cards.js for flashcards, mind.js for meditation, serve.js for tea.
 export const ROUNDS = Object.freeze({
   PER_DAY: 3,
   WORTH_MS: HOUR,
@@ -279,6 +281,8 @@ export function createState(now) {
     movedAt: now,               // when he last went out, in, or somewhere else out there
     shop: freshShop(),
     mind: { thoughts: [], learned: {}, round: null }, // what's on his mind, how well he knows it by heart, and the round that's being played. See mind.js
+    serve: { round: null },     // the round of tea that's being served. See serve.js
+    cards: { round: null },     // the round of flashcards that's being played. See cards.js
     // The moves he knows, his own kata from them, the round that's being played, and who he sparred with today. See kata.js
     kata: { moves: [], own: [], round: null, bouts: { day: 0, with: {} } },
     seed: now,                  // what's drawn by lot for this player alone comes from this number. It never changes
@@ -585,16 +589,14 @@ export function settle(state, now) {
 }
 
 /**
- * The reset. Who he is, what's on his mind, where he is and what he was going to do stay. Everything else starts over: levels, belts,
- * the shop, the moves, what he found. The server keeps what was before, see worker/store.js.
+ * The reset. It should feel like the first evening, so everything starts over: levels, belts, the shop, the moves, what he found, and who
+ * he is. He's asked that again at the front door, and then he's inside. What's on his mind and what he was going to do stay. The server
+ * keeps what was before, see worker/store.js.
  */
 function onTheRoad(s) {
   const at = Math.max(s.settledAt, SEASON.STARTS_AT);
   const fresh = createState(at);
-  return {
-    ...fresh, seed: s.seed, skin: s.skin, mind: { ...s.mind, round: null }, list: orderOf(s).slice(0, listFits(fresh)),
-    outside: s.outside && { place: s.outside.place, x: s.outside.x, y: s.outside.y },
-  };
+  return { ...fresh, seed: s.seed, mind: { ...s.mind, round: null }, list: orderOf(s).slice(0, listFits(fresh)) };
 }
 
 /** One step of settle(): up to the next change, or to now if nothing changes before that. */
@@ -1011,12 +1013,9 @@ export function kickMachine(state, place, { dice, finds }, now) {
 // ---------------------------------------------------------------------------
 
 /**
- * Whether "While you were away..." should open by itself.
- * @param recap { since, lamp, isNewRoad } from the server
+ * Whether there's anything to tell about the time in between. Then "While you were away..." opens by itself.
+ * @param recap { since, lamp } from the server
  */
-export const isRecapDue = (state, recap, now) => Boolean(recap.isNewRoad) || wasAway(state, recap, now);
-
-/** Whether there's anything to tell about the time in between. */
 export function wasAway(state, recap, now) {
   if (recap.lamp.length > 0) return true;
   const started = styleProgress(state) > 0; // someone who has never trained has missed nothing

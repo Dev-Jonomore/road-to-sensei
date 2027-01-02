@@ -31,5 +31,10 @@ The files in `cards/` are for the script. A program that saves one of them again
 - **Another person or belt:** nothing to do but take them all again. The build stops and says so if there's a belt the pictures don't have.
 - **A room that looks different now:** the same. If it's drawn by something else than `stage.js`, `open()` of its scene has to be, too.
 
+**Who is where:** one meditates in the quiet room with the round window, which is `stage.js`. Martial arts are trained in the dojo, and that's
+`kata/kata.js`: a row is being played, his last cut went to the right, and what's left of its trail is gold. To the right, because there one
+sees everybody's belt, and grandma's knitting. A cut up would lie over the teacher. It's taken from close up, so the board and the window aren't
+in it: from behind and small one doesn't know oneself.
+
 **Sizes:** every picture is 1200 x 672, and a cell is always a whole number of pixels. A room and most places are 300 x 168 cells. The yard
-and the bamboo are 200 x 112, because there he sits at the edge of the place. The tea room is 400 x 224.
+and the bamboo are 200 x 112, because there he sits at the edge of the place. The dojo is 150 x 84, the tea room 400 x 224.

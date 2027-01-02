@@ -133,8 +133,10 @@ whoever isn't. What came before was a rehearsal, on a short road to level 50, so
 
 - **Nobody has to press anything.** The moment is a number in `shared/rules.js`, `SEASON.STARTS_AT`, and the page, the server and the
   bot all go by it. Until then it can be moved.
-- **What stays:** who you are, your key, your alerts, what's on your mind and what you know by heart.
-- **What starts over:** levels, belts, coins and the tea shop, moves, and what you found.
+- **It feels like the first evening.** The page goes quiet, and then it's the story, the front door, and who you are. Lessons come up again,
+  and notes from before are gone. In Discord the first thing you do after it gets you the same, card by card.
+- **What stays:** your key, your alerts, what's on your mind, what you know by heart, and what was on your list.
+- **What starts over:** levels, belts, coins and the tea shop, moves, what you found, and who you are.
 - **A copy is kept.** What everybody had the moment before is in `players.more` as `rehearsal`, should we ever want it back.
 
 **It never turns into a crawl.** The first level takes 4 and a half hours, and each one a little longer than the last, until
@@ -259,7 +261,7 @@ is Sensei a month sooner.
 
 | | On the page | In DMs |
 |---|---|---|
-| Tea | Pour everyone the tea they want | Who wants which tea, with three pots to tap |
+| Tea | Listen to what everyone wants, then pour it: see [The tea shop](#the-tea-shop) | The same, with three pots to tap |
 | Martial arts | A kata to the beat of Neon Kata, or your flashcards | Five moves to remember, or your flashcards |
 | Meditation | A verse with words missing, and silly thoughts to tap away | The missing word, three to pick from |
 | Shopping | Haggling | Haggling: three offers |
@@ -349,7 +351,7 @@ The one that's useful outside of the game too. It's also the quietest: you do it
 - **What you know comes back,** after 1, 3, 7, 21 and then every 60 days, because that's how it stays. A slip costs you one step, not all of it.
 - **The mind wanders.** Something silly drifts over the page now and then, and it's gone if you tap it. It never gets into the text:
   that may be dear to somebody. The wrong words come from the same text, too, if it has enough of them.
-- **Without a text of your own you get old haiku,** 14 so far, in our own English. They and the silly thoughts are a line each in
+- **Without a text of your own you get old haiku,** 29 so far, in our own English. They and the silly thoughts are a line each in
   [shared/verses.js](../shared/verses.js), so adding some is easy.
 - **It pays like martial arts,** and shares the three rounds a day with it. The third mistake ends a round and costs nothing.
 - **Nobody but you ever sees your notes.** Not the others, and not the log.
@@ -376,10 +378,11 @@ The one that's useful outside of the game too. It's also the quietest: you do it
 - **Or one move at a time, from memory,** without the hurry. That's how it goes in DMs, and on the page it's a tick away.
 - **Your first bout with somebody each day is the one that counts.** It leaves them a note, and whoever lost last has the broom until the
   next day. Walking away is losing. Nothing else is at stake, and there's no table of who's the best.
-- **All of the above is in the game since 1.18,** and the rest of this list isn't yet.
 - **Your flashcards.** Three straw dummies hold three answers, and you cut down the right one. The wrong ones come from your
-  other cards, so you only type in the question and the answer, or paste a whole set from Quizlet. They're private until you share them.
-- **Better gear and better places** cost coins. Better moves come with levels.
+  other cards, so you only type in the question and the answer, or paste a whole set from Quizlet. They're private until you share them. A
+  card you know stays away for 1, 3, 7, 21 and then 60 days, and what you don't know comes again at the end of the round. Whoever has no deck
+  yet takes the dojo's own, the first words of Japanese. The rules are in [shared/cards.js](../shared/cards.js).
+- **All of the above is in the game,** and this isn't yet: **better gear and better places** cost coins. Better moves come with levels.
 
 **Whatever you can't pick up by watching has a tutorial you can skip.** You learn it by doing it, in three steps or so, with an
 arrow over what to tap. In DMs the same steps are a few lines of text above the buttons. The tea room doesn't need one: your student
@@ -401,6 +404,12 @@ tub.
 - **Drinking is free.** It's a ceremony, and sometimes it's nice to just sit there.
 - **The hot tub** brings inner peace too. It's free for a while, then it costs coins.
 - **Close friends can merge their shops.**
+
+**Serving it yourself is about listening.** The neighbors come to the counter, a few at a time, and each says once what they'd like: "Roasted.
+No, wait. Cherry." Or "The same as Grandma." Then it's gone, they hold out their cups in another order, and you pour. Three wrong cups, and
+the kettle is cold. The cups and tables are the neighbors' own, so it doesn't matter how big your shop is. The better you are at tea
+ceremony, the more of them come, and the stranger they say it. Everybody but the shopper has something they nearly always drink, and sooner
+or later they only say "The usual." The rules are in [shared/serve.js](../shared/serve.js).
 
 **Visiting works already.** Tap the cat or your own door, pick a friend, and you walk in, take a seat and get your tea, as long as
 their student is running the shop. Their lamp hangs there too, so you can pour oil in right away. They find a note that you came
@@ -565,11 +574,11 @@ at a time, having more friends doesn't make you stronger.
 
 The list, the oil and the nine names are done. Then:
 
-1. Making the tea yourself, and a round of serving that counts. Then friends who help, and cups that go missing.
+1. Making the tea yourself, and a round of serving that counts: done. Then friends who help, and cups that go missing.
 2. Walking around outside. Done. Next, things to do out there: [WORLD.md](WORLD.md#what-to-do-out-there).
 3. Who you are: done. Then the crest.
 4. Shopping and trading.
-5. Playing yourself: kata, flashcards, notes.
+5. Playing yourself: kata, sparring, flashcards, meditation and tea are done. Haggling comes with shopping.
 6. The Ronin's road.
 
 ## Still open

@@ -1,0 +1,32 @@
+// A save from older rules.
+import { api, BASE, join, sleep, warp } from "../lib.js";
+import { withMenu as chromium } from "../browser.js";
+import assert from "node:assert";
+const B = BASE + "/";
+const key = await join(String(660000000000000000n + BigInt(Date.now()) * 1000n), "Older");
+warp(1);
+await api("POST", "/api/sync", key, { seen: true });
+const b = await chromium.launch();
+const c = await b.newContext({ reducedMotion: "reduce" });
+c.setDefaultTimeout(5000);
+const p = await c.newPage();
+await p.goto(B + "#key=" + key);
+await p.waitForSelector(".panel");
+await sleep(400);
+await p.goto(B + "icon.svg");
+await p.evaluate(() => {
+  const s = JSON.parse(localStorage.getItem("sensei.save"));
+  s.rulesVersion = "1.2.0";
+  delete s.state.oilUntil;
+  s.state.lamp = { oilId: "midnight", multiplier: 2, litAt: 1, burnsUntil: 2 };
+  delete s.changes;
+  s.switches = [{ activityId: "martial_arts", at: s.clock.serverTime - 1000 }, { activityId: "gone", at: 1 }, { activityId: "meditation" }];
+  localStorage.setItem("sensei.save", JSON.stringify(s));
+});
+await p.goto(B);
+await p.waitForSelector(".panel");
+await sleep(500);
+assert.equal((await api("GET", "/api/state", key)).summary.activityId, "martial_arts");
+assert.equal(await p.$(".notice"), null);
+console.log("ok save from older rules: page opens, the good offline switch is delivered, bad ones are dropped quietly");
+await b.close();

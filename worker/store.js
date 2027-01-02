@@ -17,7 +17,7 @@ const OLD_LAMP = `CASE WHEN p.oil_until IS NULL THEN (
 /**
  * Loads one player, or null.
  * @returns {{ row, state, savedProgress, seenProgress, seenShop, lampNews, isNewRoad } | null} state is as of the last
- *   save, so run it through the rules before showing it. isNewRoad: everybody has started over, and this player hasn't been told yet
+ *   save, so run it through the rules before showing it. isNewRoad: everybody has started over, and the page hasn't told this player yet
  */
 export async function loadPlayer(db, id, now) {
   const [players, progress, news] = await db.batch([
@@ -33,16 +33,16 @@ export async function loadPlayer(db, id, now) {
   ]);
   const row = players.results[0];
   if (!row) return null;
-  const state = toState(row, progress.results, now), more = JSON.parse(row.more);
+  const state = toState(row, progress.results, now), more = JSON.parse(row.more), since = rules.seasonStart(now);
   const startsOver = state.season < rules.seasonOf(now); // then nothing from before counts as seen
   return {
     row,
     state,
-    isNewRoad: rules.seasonOf(now) > rules.seasonOf(row.created_at) && !more.sawRoad && row.seen_at !== row.created_at, // somebody who never came has nothing to start over
+    isNewRoad: beganAgain(row, now) && !more.sawRoad,
     savedProgress: Object.fromEntries(progress.results.map((p) => [p.activity_id, p.progress])),
     seenProgress: startsOver ? {} : Object.fromEntries(progress.results.map((p) => [p.activity_id, p.seen_progress])),
     seenShop: { earned: 0, guests: 0, ...(startsOver ? {} : more.seenShop) },
-    lampNews: news.results.map(({ at, kind, detail, actor_id, actor_name }) => ({
+    lampNews: news.results.filter(({ at }) => at >= since).map(({ at, kind, detail, actor_id, actor_name }) => ({
       at, kind, by: { id: actor_id, name: actor_name }, ...JSON.parse(detail),
     })),
   };
@@ -87,10 +87,15 @@ function toState(row, rows, now) {
     kata: { ...fresh.kata, ...more.kata },
     favors: { ...fresh.favors, ...more.favors },
     mind: { ...fresh.mind, ...more.mind },
+    serve: { ...fresh.serve, ...more.serve },
+    cards: { ...fresh.cards, ...more.cards },
     seed: seedOf(row.id),
     movedAt: more.movedAt ?? row.activity_since,
   };
 }
+
+/** Whether the reset was somewhere in the middle of this player's time here. Somebody who never came by has nothing to start over. */
+const beganAgain = (row, now) => rules.seasonOf(now) > rules.seasonOf(row.created_at) && row.seen_at !== row.created_at;
 
 /** What somebody had the moment before the reset. */
 function rehearsalOf(state) {
@@ -108,8 +113,10 @@ function listOf(row) {
  * Statements that save `after` over a player from loadPlayer. Run them in one db.batch(), which is
  * a transaction: if anyone saved this player in between, all of it is undone (see isStale).
  * @param seen true if the player is looking at the result, which clears their recap
+ * @param told "page" or "discord", if they have just been told there that everybody has begun again. The page shows the story even if
+ *   Discord was first, and not the other way around
  */
-export function saveStatements(db, player, after, { now, seen = false }) {
+export function saveStatements(db, player, after, { now, seen = false, told = null }) {
   const { row, state: before, seenProgress, seenShop } = player;
   const { earned, guests } = after.shop;
   // The reset, see SEASON in the rules. What was before is kept, should anybody ever want it back.
@@ -117,8 +124,8 @@ export function saveStatements(db, player, after, { now, seen = false }) {
   const savedProgress = startsOver ? {} : player.savedProgress;
   const old = JSON.parse(row.more);
   const more = {
-    ...old, ...(startsOver && { rehearsal: rehearsalOf(before) }), season: after.season, sawRoad: old.sawRoad || (seen && after.season > 0), lastSeenAt: after.lastSeenAt, shop: after.shop, outside: after.outside, movedAt: after.movedAt, skin: after.skin,
-    cans: after.cans, things: after.things, kata: after.kata, mind: after.mind, favors: after.favors,
+    ...old, ...(startsOver && { rehearsal: rehearsalOf(before) }), season: after.season, sawRoad: old.sawRoad || told === "page", heardRoad: old.heardRoad || told !== null, lastSeenAt: after.lastSeenAt, shop: after.shop, outside: after.outside, movedAt: after.movedAt, skin: after.skin,
+    cans: after.cans, things: after.things, kata: after.kata, mind: after.mind, serve: after.serve, cards: after.cards, favors: after.favors,
     umbrellas: after.today.umbrellas, rounds: after.today.rounds, seenShop: seen ? { earned, guests } : seenShop,
   };
   const statements = [
@@ -195,7 +202,7 @@ export async function readLog(db, { before, limit, notesOf: { targetId, now } = 
     : "ORDER BY l.id DESC"} LIMIT ?2`,
   ).bind(
     before ?? Number.MAX_SAFE_INTEGER, limit,
-    ...(targetId ? [targetId, now - rules.NOTES.KEPT_MS, now - rules.NOTES.READ_KEPT_MS, now] : []),
+    ...(targetId ? [targetId, Math.max(now - rules.NOTES.KEPT_MS, rules.seasonStart(now) - 1), now - rules.NOTES.READ_KEPT_MS, now] : []),
   ).all();
   return results.map((r) => ({
     id: r.id,
@@ -242,6 +249,14 @@ export async function savePlayer(db, { id, kind, name }, now) {
 
 export async function findPlayer(db, id) {
   return db.prepare("SELECT id, kind, name, dm_alerts FROM players WHERE id = ?1").bind(id).first();
+}
+
+/** Whether everybody has begun again, and nobody has told this player yet, neither the page nor the bot. */
+export async function isStillToHear(db, id, now) {
+  if (rules.seasonOf(now) === 0) return false;
+  const row = await db.prepare("SELECT created_at, seen_at, more FROM players WHERE id = ?1").bind(id).first();
+  const { sawRoad, heardRoad } = JSON.parse(row.more);
+  return beganAgain(row, now) && !sawRoad && !heardRoad;
 }
 
 export async function setAlerts(db, id, on) {

@@ -13,7 +13,7 @@ Authorization: Bearer <key>
 | `GET /api/rules` | | Every rule and number, and the activities. Needs no key |
 | `GET /api/health` | | Whether the server and its database are there, and which `migrations/` it has. Needs no key |
 | `GET /api/state` | | Where you stand. Changes nothing |
-| `POST /api/sync` | `{ "seen": true }` | Saves your training up to now. `seen` marks the recap as read. For a page that stays open there's `changes`, see [below](#coming-by) |
+| `POST /api/sync` | `{ "seen": true }` | Saves your training up to now. `seen` marks the recap as read. For a page that stays open there's `changes`, see [below](#coming-by) `"sawRoad": true` says that you know about the reset, and `recap.isNewRoad` is false from then on |
 | `POST /api/activity` | `{ "activityId": "tea_ceremony" }` | Does this now, and the rest of your list after it |
 | `POST /api/list` | `{ "list": ["meditation", "martial_arts"] }` | Replaces your whole list. `listFits` says how long it can be |
 | `POST /api/outside` | `{ "outside": { "place": "street", "x": 334, "y": 283 } }` | Goes outside and sits down there. See [below](#outside) |
@@ -31,6 +31,15 @@ Authorization: Bearer <key>
 | `POST /api/mind` | `{ "verse": "pond" }` | Starts a round of meditation. `verse` is optional. See [below](#meditation) |
 | `POST /api/mind/done` | `{ "id": "k3x9qa", "answers": [[0], [2, 1], [1, 0, 2]], "misses": 0 }` | Hands in the round you played |
 | `POST /api/mind/add` | `{ "text": "...", "isVerse": true }` | Puts something on your mind. `until` is optional, for a reminder |
+| `POST /api/serve` | `{}` | Starts a round of serving tea. See [below](#serving-tea) |
+| `POST /api/serve/done` | `{ "id": "m7c0pt", "pours": [[1, 0], [2, 2, 0], [0, 1, 1]], "misses": 0 }` | Hands in the round you played |
+| `GET /api/decks` | | The decks of flashcards you can train with. See [below](#flashcards) |
+| `GET /api/decks/text?id=...` | | One of your own, as a text to write on in |
+| `POST /api/decks` | `{ "name": "The cell", "text": "ribosome\tmakes proteins\n..." }` | Puts a new deck on your shelf. With `id` it changes one of yours |
+| `POST /api/decks/share` | `{ "id": "q81mz0c4ty", "isShared": true }` | Everybody here can train with it, or nobody but you |
+| `POST /api/decks/drop` | `{ "id": "q81mz0c4ty" }` | Throws it away, with what anybody has learned of it |
+| `POST /api/cards` | `{ "deck": "q81mz0c4ty", "isTurned": false }` | Starts a round of flashcards. `isTurned` asks for the question instead |
+| `POST /api/cards/done` | `{ "id": "p2k7ws", "choices": [1, 0, 2, 2, 1, 0, 0, 1] }` | Hands in the round you played |
 | `POST /api/mind/forget` | `{ "id": "t4m2p0" }` | Lets go of it, and of how far you were with it |
 | `POST /api/kata/own` | `{ "moves": ["palm", "roundhouse"] }` | Puts your own kata together, in this order. `[]` goes back to your newest moves. See [below](#kata) |
 | `POST /api/spar` | `{ "targetId": "...", "isSlow": false }` | Starts a round against a friend's kata. See [below](#sparring) |
@@ -214,6 +223,45 @@ other round, and 3 misses or more hand in a loss. The answer's `round` also has 
 "counts": true, "isWon": true }`. `counts` is true for your first bout with that friend a day. Only that one is written down: they find a
 note, and whoever lost last that day has the broom. A bout you win counts as one of the day's three good rounds either way. A friend who
 knows no moves is `NO_KATA`.
+
+### Flashcards
+
+Your own, out of Quizlet or off the keyboard. A good round is worth as much as one of kata, and shares the three a day with everything else. The
+rules are in `shared/cards.js`.
+
+**A deck** is a text with one card on every line: the question, something in between, the answer. A tab, ` - `, `;`, `: ` or a comma all do,
+as long as at least half of the lines have it. Up to 300 cards with 240 characters on each side, and at least three different answers. The answer's
+`saved` says what came of it: `{ "id": "q81mz0c4ty", "cards": 42, "skipped": 1 }`. It's private until you share it.
+
+`GET /api/decks` and everything that changes a deck answer with `{ "fits": 5, "decks": [...] }`: how many of your own there's room for, and for each deck
+`id`, `name`, `isMine`, `isShared`, `owner` (`null` for the dojo's own), and how far you are: `many` cards, `known` well, `due` again and `fresh` ones. What's on the cards
+isn't in there.
+
+1. `POST /api/cards`. The round is in `state.cards.round`: `{ "id": "p2k7ws", "deck": "...", "name": "The cell", "asks": [...], "queue": [0, 1, 2], "misses": 0, "cuts": [], "at": 0 }`.
+2. Each of `asks` has a `question`, three `choices`, and which of them is `right`. A bot player can read that, too. Cheating on your own
+   flashcards is its own punishment.
+3. `queue` is the order they come in. One you get wrong goes to the end of it. With the fifth wrong one the round is over.
+4. `POST /api/cards/done` with every choice you made, wrong ones included, one after the other. It takes at least 0.3 seconds each. What you've
+   learned counts even if the round was lost.
+
+A card you know stays away for 1, 3, 7, 21 and then 60 days. One you get wrong begins again.
+
+## Serving tea
+
+A good round is worth as much as one of kata or meditation, and shares the three a day with them. The rules are in `shared/serve.js`.
+Neighbors sit down, a few at a time, and each says what they'd like. Then they hold out their cups, in another order.
+
+1. `POST /api/serve`. The round is in `state.serve.round`: `{ "id": "m7c0pt", "trays": [...], "at": 0, "tray": 0, "turn": 0, "misses": 0 }`.
+2. A tray is `{ "orders": [{ "who": "kid", "way": "changed", "tea": 2, "n": 0, "other": 1 }, ...], "turns": [1, 0] }`. What they say is
+   `sayingOf(order)`, such as "Roasted. No, wait. Cherry." `tea` is what they mean by it, a number from 0 to 2 in `POTS`: green, roasted,
+   cherry. A player should find that out by listening, so show what they say and keep `tea` to yourself.
+3. `turns` says in which order the cups come: here it's the second one's first.
+4. `POST /api/serve/done` with the `id`, the pot everybody got in `pours`, tray by tray in the order of `turns`, and in `misses` how many
+   wrong ones you poured on the way.
+
+With the third wrong cup it's over, and that costs nothing. A round can be finished for an hour, and not faster than a seventh of a second
+for every cup. `"isShort": true` gives two trays, which is what the bot in Discord plays. The better somebody is at tea ceremony, the more
+of them come, and the stranger they say it: `SERVE.STEPS`.
 
 ### Coming by
 

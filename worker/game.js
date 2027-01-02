@@ -3,10 +3,13 @@
 import * as kata from "../shared/kata.js";
 import * as favors from "../shared/favors.js";
 import { FINDS } from "../shared/finds.js";
+import * as cards from "../shared/cards.js";
 import * as mind from "../shared/mind.js";
+import * as serve from "../shared/serve.js";
 import * as rules from "../shared/rules.js";
 import { skinOf, titleOf } from "../shared/skins.js";
 import { GameError, badRequest, refusal } from "./errors.js";
+import { addDeck, changeDeck, dropDeck as removeDeck, findDeck, learnedStatement, listDecks, shareDeck as setShared } from "./decks.js";
 import { canStillThere, isStale, loadPlayer, loadPlayers, logStatement, logVisit, markNotesRead, readBouts, readLog, saveStatements } from "./store.js";
 import { alertAboutLamp } from "./discord/rest.js";
 
@@ -28,10 +31,11 @@ export async function getState(env, playerId) {
  * @param options.changes see rules.replayChanges(). Without it, the call itself counts as coming by
  * @param options.reported what the page thinks it earned. Checked, never used.
  * @param options.seen true if the player is looking at the result, which clears their recap
+ * @param options.told "page" or "discord", once the player knows that everybody has begun again, see saveStatements()
  */
-export async function sync(env, playerId, { changes = [{ agoMs: 0 }], reported = null, seen = false } = {}) {
+export async function sync(env, playerId, { changes = [{ agoMs: 0 }], reported = null, seen = false, told = null } = {}) {
   const result = await update(env, playerId, (player, now) => ({
-    state: rules.replayChanges(player.state, changes, now), seen,
+    state: rules.replayChanges(player.state, changes, now), seen, told: rules.seasonOf(now) > 0 ? told : null,
   }));
   const actual = result.state.progress;
   const corrected = Object.entries(reported ?? {})
@@ -97,15 +101,15 @@ export async function fillChest(env, playerId, { seen = false } = {}) {
   });
 }
 
-// ---------- Playing yourself: shared/kata.js for martial arts, shared/mind.js for meditation ----------
+// ---------- Playing yourself: shared/kata.js and shared/cards.js for martial arts, shared/mind.js for meditation, shared/serve.js for tea ----------
 
 /** Chance, from 0 up to, but not, 1. Not Math.random(), because people do look for patterns. */
 const dice = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
 
 const playRound = (env, playerId, play, { seen = false } = {}) => update(env, playerId, async (player, now) => {
-  const { ok, code, state, news, worthMs, bout } = await play(player.state, now);
+  const { ok, code, state, news, worthMs, bout, deck, learned } = await play(player.state, now);
   if (!ok) throw refusal(code, now);
-  const also = bout?.counts ? [logStatement(env.DB, { at: now, kind: "sparred", actorId: playerId, targetId: bout.with.id, detail: { isWon: bout.isWon, message: "" } })] : [];
+  const also = deck ? [learnedStatement(env.DB, playerId, deck, learned)] : bout?.counts ? [logStatement(env.DB, { at: now, kind: "sparred", actorId: playerId, targetId: bout.with.id, detail: { isWon: bout.isWon, message: "" } })] : [];
   return { state, seen, also, extra: { round: { news, worthMs, bout } } };
 });
 
@@ -160,6 +164,70 @@ export const finishVerse = (env, playerId, id, played, options) => playRound(env
 
 /** The bot's: one button after the other. @param step "pass.gap.misses", where the player was when it was made */
 export const pickWord = (env, playerId, id, step, choice, options) => playRound(env, playerId, (state, now) => mind.pickWord(state, id, step, choice, now), options);
+
+/** Starts a round of serving tea. Who wants what is in state.serve.round. @param options { isShort, seen } */
+export const startServing = (env, playerId, { isShort, ...options } = {}) =>
+  playRound(env, playerId, (state, now) => serve.startServing(state, { isShort }, dice, now), options);
+
+/** The page's rounds: played there, checked here. */
+export const finishServing = (env, playerId, id, played, options) => playRound(env, playerId, (state, now) => serve.finishServing(state, id, played, now), options);
+
+/** The bot's: one cup after the other. @param step "tray.turn.misses", where the player was when the button was made */
+export const pourOne = (env, playerId, id, step, pot, options) => playRound(env, playerId, (state, now) => serve.pourOne(state, id, step, pot, now), options);
+
+// Flashcards. The cards are in tables of their own, see decks.js, and the round is in state.cards.round.
+
+const noDeck = (now) => refusal("NO_DECK", now);
+const learnedIn = async (env, playerId, { cards: { round } }) => (round ? (await findDeck(env.DB, playerId, round.deck))?.learned ?? {} : {});
+
+/** What somebody can train with, and room for how many of their own. */
+export async function getDecks(env, playerId) {
+  const { state, serverTime } = await getState(env, playerId);
+  return { serverTime, fits: cards.decksFit(state), decks: await listDecks(env.DB, playerId, serverTime) };
+}
+
+/** One of their own, as a text to write on in. */
+export async function getDeckText(env, playerId, id) {
+  const deck = await findDeck(env.DB, playerId, id);
+  if (!deck?.isMine) throw noDeck(Date.now());
+  return { id, name: deck.name, text: cards.writeCards(deck.cards) };
+}
+
+/** Puts a deck together from a text, a new one or one of their own. @returns all of them, and { id, cards, skipped } of this one in `saved` */
+export async function saveDeck(env, playerId, { id, name, text }) {
+  const now = Date.now();
+  const deck = { name, ...cards.readCards(text) };
+  const code = cards.deckRefusal(deck);
+  if (code) throw refusal(code, now);
+  if (id && !(await changeDeck(env.DB, playerId, id, deck, now))) throw noDeck(now);
+  const newId = id ?? await addDeck(env.DB, playerId, deck, cards.decksFit((await getState(env, playerId)).state), now);
+  if (!newId) throw refusal("DECKS_FULL", now);
+  return { ...await getDecks(env, playerId), saved: { id: newId, cards: deck.cards.length, skipped: deck.skipped } };
+}
+
+export async function shareDeck(env, playerId, id, isShared) {
+  if (!(await setShared(env.DB, playerId, id, isShared))) throw noDeck(Date.now());
+  return getDecks(env, playerId);
+}
+
+export async function dropDeck(env, playerId, id) {
+  if (!(await removeDeck(env.DB, playerId, id))) throw noDeck(Date.now());
+  return getDecks(env, playerId);
+}
+
+/** @param options { isTurned, seen }. isTurned: the answers are asked */
+export const startCards = (env, playerId, deckId, { isTurned, ...options } = {}) => playRound(env, playerId, async (state, now) => {
+  const deck = await findDeck(env.DB, playerId, deckId);
+  return deck ? cards.startCards(state, deck, deck.learned, { isTurned }, dice, now) : { ok: false, code: "NO_DECK" };
+}, options);
+
+/** The page's rounds: played there, checked here. */
+export const finishCards = (env, playerId, id, choices, options) => playRound(env, playerId, async (state, now) =>
+  cards.finishCards(state, id, choices, await learnedIn(env, playerId, state), now), options);
+
+/** The bot's: one button after the other. @param step how many dummies were down when it was made */
+export const cutOne = (env, playerId, id, step, choice, options) => playRound(env, playerId, async (state, now) =>
+  cards.cutOne(state, id, step, choice, await learnedIn(env, playerId, state), now), options);
 
 /** @param thought { text, isVerse, until } */
 export const addThought = (env, playerId, thought, options) => playRound(env, playerId, (state, now) => mind.addThought(state, thought, dice, now), options);
@@ -261,7 +329,7 @@ async function doTo(env, ctx, playerId, targetId, { kind, act, detail: what = {}
  */
 export async function listPlayers(env, viewerId) {
   const now = Date.now();
-  const [all, bouts] = await Promise.all([loadPlayers(env.DB, now), readBouts(env.DB, now - BOUTS_KEPT)]);
+  const [all, bouts] = await Promise.all([loadPlayers(env.DB, now), readBouts(env.DB, Math.max(now - BOUTS_KEPT, rules.seasonStart(now) - 1))]);
   const { held, passed, sweeps } = kata.standings(bouts, now);
   const howItDid = ({ row: { id }, state }) => ({ moves: kata.ownKataOf(rules.settle(state, now)).length, held: held[id] ?? 0, passed: passed[id] ?? 0 });
   const you = all.find(({ row }) => row.id === viewerId);
@@ -323,16 +391,16 @@ async function readPage(env, { before, limit = LOG_PAGE_SIZE, notesOf }) {
 /**
  * Loads a player, applies `change`, and saves. If another request saved first, the database undoes
  * the whole batch and this starts over from fresh state with a fresh clock reading.
- * @param change (player, now) => { state, seen?, also?: D1 statements, extra?: response fields }
+ * @param change (player, now) => { state, seen?, told?, also?: D1 statements, extra?: response fields }
  */
 async function update(env, playerId, change) {
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
     const now = Date.now();
     const player = await loadPlayer(env.DB, playerId, now);
     if (!player) throw unknownPlayer();
-    const { state, seen = false, also = [], extra = {} } = await change(player, now);
+    const { state, seen = false, told = null, also = [], extra = {} } = await change(player, now);
     try {
-      await env.DB.batch([...saveStatements(env.DB, player, state, { now, seen }), ...also]);
+      await env.DB.batch([...saveStatements(env.DB, player, state, { now, seen, told }), ...also]);
       return { ...snapshot(env, player, state, now), ...extra };
     } catch (error) {
       if (!isStale(error)) throw error;
@@ -363,7 +431,7 @@ function snapshot(env, player, state, now) {
       progress: Object.fromEntries(gained.filter(([, n]) => n >= 1)), // less would be listed as +0
       shop: { coins: state.shop.earned - seenShop.earned, guests: state.shop.guests - seenShop.guests },
       lamp: lampNews,
-      isNewRoad, // everybody has begun again at level 1, and this player hasn't seen that yet
+      isNewRoad, // everybody has begun again at level 1, and this player hasn't seen that on the page yet
       blowOuts: [],
     },
   };

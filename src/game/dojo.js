@@ -8,7 +8,7 @@ import * as rules from "../../shared/rules.js";
 import { Refused, Unreachable, request } from "./api.js";
 import { isOutside } from "../../shared/world.js";
 import { createClock } from "./clock.js";
-import { readSave, writeSave } from "./storage.js";
+import { forgetFirstTimes, readSave, writeSave } from "./storage.js";
 
 const TICK_MS = 1000;
 
@@ -31,7 +31,8 @@ export function createDojo(key) {
     notes: null,         // { entries, nextBefore }, what the others did to the lamp
     everyones: null,     // the same for the whole dojo, once the owner asks for it
     recap: null,         // open until dismissed
-    newcomer: false,     // true on the very first visit, until the welcome note is closed
+    newcomer: null,      // "first" on the very first visit and "again" after the reset, until the welcome note is closed
+    turning: false,      // everybody has just begun again, and the page hasn't said so yet. The door waits for the story
     notice: null,        // { text, retryAt } or { news }, something that was done to the lamp
     online: null,        // null until the first answer
     syncedAt: save?.syncedAt ?? null,
@@ -62,7 +63,7 @@ export function createDojo(key) {
   function tick() {
     if (!base) return;
     const state = predict();
-    show({ now: clock.now(), state });
+    show({ now: clock.now(), state, ...(state.season !== base.season && road === "unknown" && { turning: true }) });
     if (state.season === base.season || isOnTheRoad) return;
     isOnTheRoad = true; // everybody has just started over, see SEASON in the rules
     sync();
@@ -84,14 +85,16 @@ export function createDojo(key) {
     clock.set(answer.serverTime);
     base = answer.state;
     version ??= answer.version;
-    show({ player: answer.player, now: clock.now(), state: predict(), online: true, syncedAt: answer.serverTime });
+    show({ player: answer.player, now: clock.now(), state: predict(), online: true, syncedAt: answer.serverTime, turning: answer.recap.isNewRoad && road === "unknown" });
     persist();
-    if (answer.recap.isNewRoad && !wasToldOfRoad && isLooking()) {
-      wasToldOfRoad = true;
-      showRecap(answer);
+    if (!answer.recap.isNewRoad) road = road === "seen" ? "known" : road;
+    else if (road === "unknown" && isLooking()) {
+      road = "told";
+      forgetFirstTimes();
+      show({ newcomer: "again", notice: null, turning: false });
     }
   }
-  let wasToldOfRoad = false;
+  let road = "unknown"; // "told" once everybody has begun again and the page says so, "seen" when that's over, "known" once the server knows
   const showRecap = ({ state, recap, serverTime: until }) => show({ recap: { ...recap, until, wasAway: rules.wasAway(state, recap, until) }, notice: null });
 
   /** Runs a request, and turns failures into something the page can show. @returns the answer or null */
@@ -126,6 +129,7 @@ export function createDojo(key) {
             changes: sent.map(({ at, ...change }) => ({ ...change, secondsAgo: Math.max(0, now - at) / 1000 })),
             progress: base ? predict().progress : {},
             seen,
+            ...(road === "seen" && { sawRoad: true }),
           },
         });
       } catch (error) {
@@ -154,8 +158,8 @@ export function createDojo(key) {
     refreshDojo();
     if (!isLooking()) return; // a note is still open from last time
     // Someone new hasn't missed anything yet, and gets the welcome note instead.
-    if (answer.player.isNew) show({ newcomer: true });
-    else if (rules.isRecapDue(answer.state, answer.recap, answer.serverTime)) {
+    if (answer.player.isNew) show({ newcomer: "first" });
+    else if (rules.wasAway(answer.state, answer.recap, answer.serverTime)) {
       showRecap(answer);
     } else {
       sync({ seen: true });
@@ -218,11 +222,18 @@ export function createDojo(key) {
    */
   async function actUpClose(path, body) {
     if (changes.length > 0) await sync(); // so that the server knows where he stands
-    try {
-      const answer = await request(key, "POST", path, { body: { ...body, seen: isLooking() } });
+    const answer = await askUpClose("POST", path, { ...body, seen: isLooking() });
+    if (answer.refusal === undefined) {
       accept(answer);
       noticeLamp(answer);
-      return answer;
+    }
+    return answer;
+  }
+
+  /** For what isn't part of the player's state. @returns {Promise<object | { refusal: string }>} */
+  async function askUpClose(method, path, body) {
+    try {
+      return await request(key, method, path, { body });
     } catch (error) {
       if (error instanceof Unreachable) {
         show({ online: false });
@@ -344,6 +355,20 @@ export function createDojo(key) {
     startVerse: (verse) => actUpClose("/api/mind", { verse }),
     /** @param played { id, answers, misses } */
     finishVerse: (played) => actUpClose("/api/mind/done", played),
+    /** A round of serving tea: who wants what is in state.serve.round of the answer. */
+    startServing: () => actUpClose("/api/serve", {}),
+    /** @param played { id, pours, misses }. The answer's round.worthMs says what it was worth */
+    finishServing: (played) => actUpClose("/api/serve/done", played),
+    /** A round of flashcards: what's asked is in state.cards.round of the answer. @param isTurned the answers are asked */
+    startCards: (deck, isTurned) => actUpClose("/api/cards", { deck, isTurned }),
+    /** @param played { id, choices } */
+    finishCards: (played) => actUpClose("/api/cards/done", played),
+    /** The decks themselves. All of these answer with { decks, fits } or { refusal }, and change nothing else in here. */
+    getDecks: () => askUpClose("GET", "/api/decks"),
+    getDeckText: (id) => askUpClose("GET", `/api/decks/text?id=${encodeURIComponent(id)}`), // { id, name, text }
+    saveDeck: (deck) => askUpClose("POST", "/api/decks", deck),
+    shareDeck: (id, isShared) => askUpClose("POST", "/api/decks/share", { id, isShared }),
+    dropDeck: (id) => askUpClose("POST", "/api/decks/drop", { id }),
     /** @param thought { text, isVerse, until } */
     addThought: (thought) => actUpClose("/api/mind/add", thought),
     forgetThought: (id) => actUpClose("/api/mind/forget", { id }),
@@ -380,7 +405,8 @@ export function createDojo(key) {
     },
     /** The welcome note was read. Only now does the first visit count as seen. */
     async dismissWelcome() {
-      show({ newcomer: false });
+      if (view.newcomer === "again") road = "seen";
+      show({ newcomer: null });
       const answer = await sync({ seen: true });
       if (answer) noticeLamp(answer);
     },

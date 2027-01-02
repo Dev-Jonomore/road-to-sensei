@@ -5,11 +5,50 @@
 /** id, date, name, and news: what a player notices, one thing a line. */
 export const VERSIONS = [
   {
-    id: "1.21.0", date: "2027-01-02", name: "Could you help me?",
+    id: "1.23.0", date: "2027-01-02", name: "Could you help me?",
     news: [
       "Some of the people outside want something. There's a picture over their head: go up to them and ask",
       "You have a few minutes, and it doesn't do itself. Done is worth coins and a good name, and too late is nothing but somebody who sulks",
       "Everybody gets other favors, and there are new ones every day. In Discord it's all under /outside",
+    ],
+  },
+  {
+    id: "1.22.0", date: "2027-01-02", name: "Three straw dummies",
+    news: [
+      "Your own flashcards: three dummies hold three answers, and you cut down the right one. It counts like any other round",
+      "Paste a set from Quizlet or write your own. Nobody sees it until you share it, and the dojo has a small deck for everybody",
+      "What you know stays away for longer and longer. What you don't know comes back, as in life",
+      "In the menu, on the mat, in front of the dojo, and in Discord with /cards",
+    ],
+  },
+  {
+    id: "1.21.1", date: "2027-01-02", name: "The door waits",
+    news: [
+      "On Sunday the front door waits for the story. It was open a moment too early",
+      "The first note knows how much oil is left in your lamp",
+    ],
+  },
+  {
+    id: "1.21.0", date: "2027-01-02", name: "The usual",
+    news: [
+      "You can serve tea yourself. Everybody tells you what they'd like, and then it's up to your memory",
+      "A good round counts like one of kata or meditation. It's in the menu, in your tea shop, and in Discord with /serve",
+      "The better you are at tea, the stranger they order",
+    ],
+  },
+  {
+    id: "1.20.2", date: "2027-01-02", name: "The first evening",
+    news: [
+      "When everybody begins again on Sunday, it starts where it started: with the story, the front door, and who you are",
+      "The flame you breathe with is painted now",
+      "Fifteen more haiku to learn by heart, and a lot more nonsense that drifts by while you try",
+    ],
+  },
+  {
+    id: "1.20.1", date: "2027-01-02", name: "From closer up",
+    news: [
+      "When you train martial arts, your picture in Discord is taken in the dojo now",
+      "Screen readers find the top of the page now",
     ],
   },
   {

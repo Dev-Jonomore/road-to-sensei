@@ -11,8 +11,8 @@ import { createMusic } from "./music.js";
  * @param isMenuOpen the menu has music of its own
  * @param trains the activity you're doing yourself right now, if any. Then you hear the songs for it with their drums, wherever you are and whatever your lamp does
  * @param isPlayingAGame a game in the arcade has its own sounds, so ours steps aside
- * @returns {{ view, toggle, choose, chooseOutside, score, beatOf }} what's playing, the switch for it, the choices of songs, the intro's
- *   music, and where the beat is
+ * @returns {{ view, toggle, choose, chooseOutside, score, stepAside, beatOf }} what's playing, the switch for it, the choices of songs,
+ *   the intro's music, a way to hush it all for a moment, and where the beat is
  */
 export function useMusic(summary, friend, place, isMenuOpen, trains, isPlayingAGame) {
   const [music] = useState(createMusic);
@@ -27,6 +27,6 @@ export function useMusic(summary, friend, place, isMenuOpen, trains, isPlayingAG
   useEffect(() => { if (songs) music.follow(activityId, hasOil, songs.split(","), there); }, [music, activityId, hasOil, songs, there]);
   useEffect(() => { music.openMenu(isMenuOpen); }, [music, isMenuOpen]);
   useEffect(() => { music.stepAside(isPlayingAGame); }, [music, isPlayingAGame]);
-  const { toggle, choose, chooseOutside, score, beatOf } = music;
-  return { view: useSyncExternalStore(music.subscribe, music.getView), toggle, choose, chooseOutside, score, beatOf };
+  const { toggle, choose, chooseOutside, score, stepAside, beatOf } = music;
+  return { view: useSyncExternalStore(music.subscribe, music.getView), toggle, choose, chooseOutside, score, stepAside, beatOf };
 }

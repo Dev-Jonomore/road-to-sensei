@@ -1,6 +1,6 @@
 // src/components/Notes.jsx: the paper notes that open over the page.
-import { GOAL, NEW_ROAD, activityName, amount, chestText, duration, leavesNews, noteText } from "../../shared/format.js";
-import { ACTIVITIES, LAMP } from "../../shared/rules.js";
+import { GOAL, NEW_ROAD, activityName, amount, chestText, duration, firstOilText, leavesNews, noteText } from "../../shared/format.js";
+import { ACTIVITIES } from "../../shared/rules.js";
 import { VERSIONS, shortVersion } from "../../shared/versions.js";
 import { Coins } from "./Coins.jsx";
 import { Dialog } from "./Dialog.jsx";
@@ -9,22 +9,17 @@ import { Dialog } from "./Dialog.jsx";
 export function Recap({ recap, summary, onClose, onFillChest }) {
   const earned = Object.entries(recap.progress);
   return (
-    <Dialog title={recap.isNewRoad ? NEW_ROAD.title : "While you were away..."} onClose={onClose}>
-      {recap.isNewRoad && <><p>{NEW_ROAD.says}</p><p>{NEW_ROAD.keeps}</p></>}
-      {recap.wasAway && (
-        <>
-          <p className="away">{duration(recap.until - recap.since)} passed.</p>
-          {earned.length > 0 ? (
-            <ul className="earned">
-              {earned.map(([id, n]) => <li key={id}><span>{activityName(id)}</span><b>+{amount(n)}</b></li>)}
-            </ul>
-          ) : <p>No training happened.</p>}
-          {recap.shop.coins >= 1 && <p className="till">{amount(Math.round(recap.shop.guests))} guests left you <Coins amount={Math.round(recap.shop.coins)} /></p>}
-          {leavesNews(summary) && <p>{leavesNews(summary)}</p>}
-          {recap.lamp.map((news) => <LampNews key={`${news.at} ${news.by.id}`} news={news} />)}
-          {recap.lamp.every(({ kind }) => kind === "visited") && earned.length > 0 && <p>Nobody touched your lamp.</p>}
-        </>
-      )}
+    <Dialog title="While you were away..." onClose={onClose}>
+      <p className="away">{duration(recap.until - recap.since)} passed.</p>
+      {earned.length > 0 ? (
+        <ul className="earned">
+          {earned.map(([id, n]) => <li key={id}><span>{activityName(id)}</span><b>+{amount(n)}</b></li>)}
+        </ul>
+      ) : <p>No training happened.</p>}
+      {recap.shop.coins >= 1 && <p className="till">{amount(Math.round(recap.shop.guests))} guests left you <Coins amount={Math.round(recap.shop.coins)} /></p>}
+      {leavesNews(summary) && <p>{leavesNews(summary)}</p>}
+      {recap.lamp.map((news) => <LampNews key={`${news.at} ${news.by.id}`} news={news} />)}
+      {recap.lamp.every(({ kind }) => kind === "visited") && earned.length > 0 && <p>Nobody touched your lamp.</p>}
       <div className="choices">
         {leavesNews(summary) && (
           <button type="button" className="primary" onClick={() => { onClose(); onFillChest(); }}>
@@ -48,18 +43,23 @@ export function LampNews({ news }) {
   );
 }
 
-export function Welcome({ name, onClose }) {
+/**
+ * The first thing somebody reads in here.
+ * @param isAgain everybody has started over, so they've been here before
+ */
+export function Welcome({ name, level, oil, isAgain, onClose }) {
   return (
-    <Dialog title={`Welcome to the dojo, ${name}`} onClose={onClose}>
-      <p>{GOAL}</p>
+    <Dialog title={isAgain ? NEW_ROAD.title : `Welcome to the dojo, ${name}`} onClose={onClose}>
+      {isAgain
+        ? [NEW_ROAD.says, NEW_ROAD.keeps, NEW_ROAD.early(level)].filter(Boolean).map((line) => <p key={line}>{line}</p>)
+        : <p>{GOAL}</p>}
       <ol className="steps">
         <li>
           <b>Choose what to do.</b> Line up more than one thing and you can be away for days. It all happens with the page
           closed, too.
         </li>
         <li>
-          <b>Keep your lamp filled.</b> You train twice as fast while there&apos;s oil in it. It&apos;s full now, which
-          lasts {duration(LAMP.TANKS[0].holdsMs)}.
+          <b>Keep your lamp filled.</b> You train twice as fast while there&apos;s oil in it. {firstOilText(oil)}
         </li>
         <li>
           <b>Visit your friends&apos; lamps.</b> Pour some of your oil in, or send the cat to drain it. That only ever costs

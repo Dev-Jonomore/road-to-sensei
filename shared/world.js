@@ -8,7 +8,7 @@ const EMPTY = "Ten holes. It all grows back overnight, and nobody asks how.";
  * spots: by the same names as in src/scene/pixel/places/, each with
  *   name: on the small sign next to it. says: what you think when you look at it, or { rain, snow, clear }, see saysAt() in weather.js.
  *   card: what it opens, one of "friends", "training", "shop", "lamp". So nothing out here can do more than the menu.
- *   closeUp: what one sees from up close there, "machine", "kata" or "arcade". In DMs it's a card of its own.
+ *   closeUp: what one sees from up close there, "machine", "kata", "cards" or "arcade". In DMs it's a card of its own.
  *   pulls: true for a bed, where something comes out of the ground. `empty` is what one thinks when nothing is left.
  *   asks: true for somebody who lives there and never moves. What they want is in shared/favors.js, and so is what everybody else wants.
  *   done: what one thinks when they've got it today.
@@ -24,9 +24,9 @@ export const PLACES = {
       name_board: { name: "The name board", card: "friends" },
       sword_rack: { name: "The wooden swords", card: "training" },
       yard: { name: "The training ground", closeUp: "kata", says: "Swept twice a day. Nobody has ever seen by whom." },
-      dummy_1: { name: "The left dummy", says: "It has lost every fight so far, and it doesn't seem to mind." },
-      dummy_2: { name: "The middle dummy", says: "Somebody drew a face on the back. It looks like your friend." },
-      dummy_3: { name: "The right dummy", says: "They say this one once hit back." },
+      dummy_1: { name: "The left dummy", closeUp: "cards", says: "It has lost every fight so far, and it doesn't seem to mind." },
+      dummy_2: { name: "The middle dummy", closeUp: "cards", says: "Somebody drew a face on the back. It looks like your friend." },
+      dummy_3: { name: "The right dummy", closeUp: "cards", says: "They say this one once hit back." },
       well: { name: "The well", says: "Deep. You drop a pebble and never hear it land." },
       quiet_rock: { name: "The quiet rock", says: "There's nothing to do here. That's what it's for." },
       bench: { name: "The bench", says: {

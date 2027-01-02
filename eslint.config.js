@@ -3,7 +3,7 @@ import reactHooks from "eslint-plugin-react-hooks";
 import globals from "globals";
 
 export default [
-  { ignores: ["dist/", ".wrangler/", "public/arcade/"] },
+  { ignores: ["dist/", ".wrangler/", ".tests/", "public/arcade/"] },
   js.configs.recommended,
   { languageOptions: { ecmaVersion: "latest", sourceType: "module" } },
   {
@@ -14,6 +14,12 @@ export default [
   },
   { files: ["worker/**/*.js"], languageOptions: { globals: globals.serviceworker } },
   { files: ["scripts/**/*.js", "*.config.js"], languageOptions: { globals: globals.node } },
+  // The functions a test hands to a page run over there.
+  {
+    files: ["tests/**/*.js"],
+    languageOptions: { globals: { ...globals.node, ...globals.browser } },
+    rules: { "no-useless-assignment": "off", "no-regex-spaces": "off" }, // one answer after the other lands in the same variable
+  },
   {
     // The rules stay pure, and nothing the browser downloads can reach server code or secrets.
     files: ["shared/**/*.js", "src/**/*.{js,jsx}"],

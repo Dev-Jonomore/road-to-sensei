@@ -19,6 +19,13 @@ export function Intro({ music, ask, onClose }) {
     dialog.showModal();
     return () => dialog.close();
   }, []);
+  // It starts with a light going out. Whatever was playing goes quiet for that.
+  const { stepAside } = music;
+  useEffect(() => {
+    if (playing) return undefined;
+    stepAside(true);
+    return () => stepAside(false);
+  }, [playing, stepAside]);
   return (
     <dialog ref={ref} className="intro" aria-label="The story so far" onCancel={(event) => { event.preventDefault(); onClose(); }}>
       {playing ? <Film music={music} onClose={onClose} /> : (

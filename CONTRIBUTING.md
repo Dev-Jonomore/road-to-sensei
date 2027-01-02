@@ -66,10 +66,11 @@ They're play styles for testing, not modes in the game.
 ## Sending changes
 
 1. Make a branch, so nobody works over anybody else.
-2. Run `npm run lint`.
+2. Run `npm run lint` and `npm test`. What they do, and how to run only some of them, is in [tests/README.md](tests/README.md). Only pictures? Then GitHub
+   does it for you.
 3. Open a pull request and say what it changes. Pictures help.
 
-**Every release has a number.** Whoever merges into `main` adds it at the top of
+**Every release has a number.** Whoever merges into `main` waits until **Tests** is green, because every push there goes straight to the live game. They add it at the top of
 [`shared/versions.js`](shared/versions.js), with what's new in a player's words, and puts the same number in `package.json`.
 Something new to do or see is `1.8.0`, something mended is `1.7.1`. The page and `/news` show it by themselves.
 

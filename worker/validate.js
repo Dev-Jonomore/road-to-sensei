@@ -1,6 +1,8 @@
 // worker/validate.js: checks on everything a client sends. Anything odd is refused, not repaired.
 import { KATA, MOVES, SPAR } from "../shared/kata.js";
+import { CARDS } from "../shared/cards.js";
 import { MIND } from "../shared/mind.js";
+import { NEIGHBORS, POTS } from "../shared/serve.js";
 import * as rules from "../shared/rules.js";
 import { SKINS, isSkin } from "../shared/skins.js";
 import { ON_HEADS, isOutside } from "../shared/world.js";
@@ -67,6 +69,30 @@ export function parseVerse({ answers, misses }) {
   if (!Array.isArray(answers) || answers.length > MIND.PASSES.length || !answers.every(isPass)) throw badRequest("answers must be lists of choices, one for each time it came.");
   if (!Number.isInteger(misses) || misses < 0 || misses > 99) throw badRequest("misses must be a whole number.");
   return { answers, misses };
+}
+
+/** A deck of flashcards, as somebody has pasted it. Whether there are cards in it is up to the rules. */
+export function parseDeck({ id, name, text }) {
+  if (typeof name !== "string" || typeof text !== "string") throw badRequest("name and text must be texts.");
+  if (text.length > CARDS.TEXT) throw badRequest(`A deck can have ${CARDS.TEXT} characters at most.`);
+  return { id: id === undefined || id === null ? null : String(id), name: name.replace(/\s+/g, " ").trim(), text };
+}
+
+/** A round of flashcards, as it was played. */
+export function parseChoices(value) {
+  const most = CARDS.ROUND + CARDS.MISSES;
+  if (!Array.isArray(value) || value.length > most || !value.every((choice) => Number.isInteger(choice) && choice >= 0 && choice < CARDS.CHOICES)) {
+    throw badRequest(`choices must be a list of at most ${most} numbers from 0 to ${CARDS.CHOICES - 1}.`);
+  }
+  return value;
+}
+
+/** A round of serving tea, as it was played. */
+export function parsePours({ pours, misses }) {
+  const isTray = (tray) => Array.isArray(tray) && tray.length <= Object.keys(NEIGHBORS).length && tray.every((pot) => Number.isInteger(pot) && pot >= 0 && pot < POTS.length);
+  if (!Array.isArray(pours) || pours.length > 9 || !pours.every(isTray)) throw badRequest("pours must be lists of pots, one for each tray.");
+  if (!Number.isInteger(misses) || misses < 0 || misses > 99) throw badRequest("misses must be a whole number.");
+  return { pours, misses };
 }
 
 /** Somebody's own kata: ids of moves, in order. Whether one knows them is up to the rules. */
