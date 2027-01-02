@@ -2,6 +2,7 @@
 // ../game.js, shared with the web API.
 import { CABINETS } from "../../shared/arcade.js";
 import { cutDown, openCards } from "../../shared/cards.js";
+import { FAVORS, describeFavors } from "../../shared/favors.js";
 import { oilText } from "../../shared/format.js";
 import { MOVES, describeKata, openRound } from "../../shared/kata.js";
 import { describeMind, openVerse } from "../../shared/mind.js";
@@ -9,7 +10,8 @@ import { ACTIVITIES, DAY, OUTSIDE, hasFireflies, isInSpring } from "../../shared
 import { openServing } from "../../shared/serve.js";
 import { isSkin } from "../../shared/skins.js";
 import { STORY } from "../../shared/story.js";
-import { FIRST_PLACE, PLACES, restIn } from "../../shared/world.js";
+import { saysAt } from "../../shared/weather.js";
+import { FIRST_PLACE, PLACES, restIn, saysPulled } from "../../shared/world.js";
 import { GameError, badRequest, refusal } from "../errors.js";
 import * as game from "../game.js";
 import { getKey, linkFor, revokeKey, rotateKey } from "../keys.js";
@@ -38,7 +40,8 @@ const COMPONENTS = {
   status, train, fill, log: showNotes, read: readNotes, everyone: showEveryones, lamps: showLamps, shop: showShop, chest: fillChest, buy, intro, visit,
   who: showWho, "that-is-me": arrive,
   pour: (c, targetId) => openNoteForm(c, "pour", targetId), drain: (c, targetId) => openNoteForm(c, "drain", targetId),
-  outside, fireflies: followFireflies, inside, look, meet, umbrella: lendUmbrella, head: putOnHead,
+  outside, ask: askOutside, help, there: goOnWith, say: sayOutside, pull,
+  fireflies: followFireflies, inside, look, meet, umbrella: lendUmbrella, head: putOnHead,
   kata: showKata, "kata-start": startRound, "kata-ready": takeTurn, "kata-cut": cut,
   "kata-choose": showOffer, "kata-learn": learn, "kata-moves": showMoves,
   mind: showMind, "mind-start": meditate, "mind-pick": pickWord, "mind-add": openThoughtForm, "mind-forget": letGo,
@@ -178,10 +181,51 @@ async function goTo(c, place) {
   return at === to ? snapshot : game.goOutside(c.env, c.userId, restIn(to));
 }
 
-/** @param says what he thinks when he looks at something */
-async function outside(c, place, says) {
-  const snapshot = await goTo(c, place);
-  return show(c, render.outsideCard(snapshot, await game.listPlayers(c.env, c.userId), c.origin, says));
+/** @param says what he thinks when he looks at something. asked: who he's talking to, by the favor */
+async function outside(c, place, says, asked) {
+  return showOutside(c, await goTo(c, place), says, asked);
+}
+const showOutside = async (c, snapshot, says, asked) => show(c, render.outsideCard(snapshot, await game.listPlayers(c.env, c.userId), c.origin, says, asked));
+
+/** Goes up to somebody who would like something. */
+function askOutside(c, id) {
+  return outside(c, FAVORS[id]?.at, undefined, id);
+}
+
+/** What came of it, as the card shows it: who says it, and what. @param name whoever asked, or the place where it happened */
+const heard = ({ news, says, coins }, name) => says && { name: news === "late" ? "Too late" : name, says: `${says}${coins ? ` **+${coins} coins.**` : ""}` };
+
+async function help(c, id) {
+  const snapshot = await game.takeFavor(c.env, c.userId, id);
+  return showOutside(c, snapshot, snapshot.favor.news === "done" && heard(snapshot.favor, FAVORS[id].name));
+}
+
+/** @param value "0.street.ramen_stand", or "1.market" for back to whoever asked. The number keeps an old button from doing the next thing. */
+async function goOnWith(c, value, answer) {
+  const [step, place, spot] = String(value).split(".");
+  const before = await game.sync(c.env, c.userId);
+  const asked = FAVORS[before.state.favors.open?.id];
+  const snapshot = await game.goOnWithFavor(c.env, c.userId, { step: Number(step), where: [place, spot].filter(Boolean).join("."), answer });
+  const at = PLACES[place]?.spots?.[spot];
+  if (snapshot.favor.news === "wrong" && at) return showOutside(c, snapshot, { name: at.name, says: `${saysAt(at, Date.now())} It isn't here, and that took a minute.` });
+  return showOutside(c, snapshot, heard(snapshot.favor, at?.name ?? asked?.name));
+}
+
+/** @param value "0.On your head" */
+async function sayOutside(c, value) {
+  const [step, answer] = [value.slice(0, value.indexOf(".")), value.slice(value.indexOf(".") + 1)];
+  const { state } = await game.sync(c.env, c.userId);
+  return goOnWith(c, `${step}.${FAVORS[state.favors.open?.id]?.at}`, answer);
+}
+
+/** Pulls something out of the first bed that still has something. */
+async function pull(c) {
+  const { state } = await goTo(c, "fields");
+  const beds = Object.entries(describeFavors(state, Date.now()).beds);
+  const [bed] = beds.find(([, left]) => left > 0) ?? beds.at(-1);
+  const snapshot = await game.pullBed(c.env, c.userId, bed, false);
+  const { what, left } = snapshot.favor;
+  return showOutside(c, snapshot, { name: PLACES.fields.spots[bed].name, says: saysPulled(what, left) });
 }
 
 /** Through the bamboo, behind the fireflies. They only come to somebody who has been sitting there for a while. */
@@ -199,8 +243,17 @@ async function look(c, value) {
   const thing = PLACES[place]?.spots?.[spot];
   if (!thing) throw badRequest("That isn't there any more. Try /outside.");
   if (thing.closeUp === "machine") return showMachine(c, place, await goTo(c, place));
+  if (thing.asks) return lookAtFarmer(c, place, thing);
   const opens = CARDS[thing.card ?? thing.closeUp];
   return opens ? opens(c) : outside(c, place, thing);
+}
+
+/** She never moves, so she's one of the things to look at, and she always wants the same. */
+async function lookAtFarmer(c, place, thing) {
+  const snapshot = await goTo(c, place);
+  const { asking, done } = describeFavors(snapshot.state, Date.now());
+  const wants = asking.find(({ who, at }) => who === "farmer" && at === place);
+  return showOutside(c, snapshot, wants ? undefined : { name: thing.name, says: done.includes("carrots") ? thing.done : thing.says }, wants?.id);
 }
 
 // ---------- The drinks machines ----------

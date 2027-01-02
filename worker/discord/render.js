@@ -6,6 +6,7 @@ import {
   ALONE, friendsShopText, giftText, headText, heartText, kataRecord, nextVerseText, rehearsalText, NEW_ROAD, NO_NOTES, READ_NOTES, outThere, outsideText, rankName, shopSize, shopText, sweepsText,
 } from "../../shared/format.js";
 import { CARDS, askOf, describeCards } from "../../shared/cards.js";
+import { describeFavors, placesToLook } from "../../shared/favors.js";
 import { CUTS, FAMILIES, KATA, MOVES, SPAR, arrowsOf, cutsInAll, describeKata } from "../../shared/kata.js";
 import { MIND, describeMind, piecesOf, progressOf, thoughtAt } from "../../shared/mind.js";
 import { FINDS } from "../../shared/finds.js";
@@ -635,7 +636,54 @@ const lowerFirst = (text) => text[0].toLowerCase() + text.slice(1);
  * Where he sits, who else is there, and what there is to see.
  * @param thing what he's looking at right now, if he is: { name, says }
  */
-export function outsideCard({ summary: s }, { players, serverTime: now }, origin, thing) {
+/** What the picture over somebody's head is called here. Nobody forgets a face that let them down. */
+const WANTS = { glasses: "👓", soup: "🍜", coin: "🪙", carrot: "🥕", train: "🚉", fish: "🐟", umbrella: "☂️", noodle: "💢" };
+const JUST_NOW = 10 * rules.MINUTE;
+
+const inHand = ({ carrot, radish }) => [
+  carrot > 0 && `${carrot} carrot${carrot > 1 ? "s" : ""}`, radish > 0 && `${radish} radish${radish > 1 ? "es" : ""}`,
+].filter(Boolean).join(" and ");
+
+/**
+ * Whoever would like something out here. Nobody walks in Discord, so for the way there are three places to look at, and one of them is it.
+ * @param asked the one you're talking to, before you've said yes
+ * @returns { lines, buttons }
+ */
+function favorsIn(place, favors, asked, seed) {
+  const { asking, open, missed, harvest, beds } = favors;
+  const carried = inHand(harvest);
+  const here = asking.filter((one) => one.at === place);
+  const isGrowing = place === "fields" && Object.values(beds).some((left) => left > 0);
+  const pull = isGrowing ? [button("pull", "Pull something out", { emoji: "🥕" })] : [];
+  const gives = open?.harvest && carried ? [button(`there:${open.step}.${open.at}`, `Give it to ${lowerFirst(open.name)}`)] : [];
+  const carries = carried && `You carry ${carried}.`;
+  if (open) {
+    return {
+      lines: [`${WANTS[open.wants]} **${open.name}** is waiting, until ${at(open.until)}. ${open.asks}`, carries],
+      buttons: open.harvest ? [...(place === open.at ? pull : [button(`outside:${open.at}`, `To ${lowerFirst(PLACES[open.at].name)}`)]), ...gives]
+        : open.answers ? open.answers.map((words) => button(`say:${open.step}.${words}`, words))
+          : [...placesToLook(open, seed).map(({ where, name }) => button(`there:${open.step}.${where}`, name)), ...pull],
+    };
+  }
+  const talks = here.find(({ id }) => id === asked);
+  if (talks) {
+    return {
+      lines: [`${WANTS[talks.wants]} **${talks.name}.** ${talks.asks}`, `You'd have ${talks.minutes} minutes. ${talks.coins > 0 ? `It's worth ${talks.coins} coins and a good name.` : "There's nothing in it for you but peace."}`, carries],
+      buttons: [button(`help:${talks.id}`, "I'll do it", { style: PRIMARY }), button("outside", "Not now")],
+    };
+  }
+  return {
+    lines: [
+      missed && missed.isFresh && `**Too late.** ${missed.says}`,
+      here.length > 0 && `${here.map(({ wants, name }) => `${WANTS[wants]} **${name}**`).join(", ")} would like something.`,
+      carries,
+    ],
+    buttons: [...here.map(({ id, wants, name }) => button(`ask:${id}`, name, { emoji: WANTS[wants] })), ...pull],
+  };
+}
+
+/** @param thing { name, says } of what you've just looked at, or heard. asked: who you're talking to, an id from shared/favors.js */
+export function outsideCard({ summary: s, state }, { players, serverTime: now }, origin, thing, asked) {
   const { place, until } = s.outside;
   const { name, spots } = PLACES[place];
   const others = players.filter((p) => p.outside?.place === place);
@@ -648,12 +696,18 @@ export function outsideCard({ summary: s }, { players, serverTime: now }, origin
   const ways = Object.values(spots).filter(({ to, inside, hidden }) => (to || inside) && !hidden);
   const wayOut = ({ name: label, to, inside }) => button(to ? `outside:${to[0]}` : `inside:${inside}`, label);
   const things = Object.entries(spots).filter(([, { to, inside, hidden }]) => !to && !inside && !hidden);
+  const favors = describeFavors(state, now);
+  const { missed } = favors;
+  const wishes = favorsIn(place, { ...favors, missed: missed && { ...missed, isFresh: now - missed.at < JUST_NOW } }, asked, state.seed);
   return message({
     embeds: [{
       title: name,
       color: colorOf(s.activityId),
       description: [
         thing && `**${thing.name}.** ${saysAt(thing, now)}\n`,
+        ...wishes.lines,
+        favors.known,
+        (favors.known || wishes.lines.some(Boolean)) && " ",
         `${does}, +${amount(s.perHour)} an hour. ${outsideText(s, now)}`,
         place === rules.OUTSIDE.SPRING.place && !isWarm && "All you see is what your lamp shows you. But it's said that fireflies come to whoever sits still for a while.",
         s.outside.towel && "There's a towel on your head. You keep it until you go back in, and everybody can see where you've been.",
@@ -672,6 +726,7 @@ export function outsideCard({ summary: s }, { players, serverTime: now }, origin
         type: SELECT, custom_id: "meet", placeholder: "Go over to somebody",
         options: others.slice(0, MAX_OPTIONS).map((p) => ({ label: clip(p.name, 100), value: p.id, ...(lookOf(p) && { description: clip(lookOf(p), 100) }) })),
       }),
+      wishes.buttons.length > 0 && row(...wishes.buttons),
       // Discord takes five buttons in a row, and the street has four ways out.
       ways.length > 3 && row(...ways.map(wayOut)),
       row(

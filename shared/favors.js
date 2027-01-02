@@ -162,6 +162,7 @@ function finish(s, favors, id) {
   const coins = forgives ? 0 : coinsFor(s);
   return {
     ok: true, news: "done", coins, name: favors.name + 1,
+    knows: nameText(favors.name + 1) === nameText(favors.name) ? null : nameText(favors.name + 1), // only when it's news
     says: favor.harvest ? countText(favors.harvest) : favor.thanks,
     state: {
       ...withCoins(s, coins),
@@ -277,6 +278,7 @@ export function describeFavors(state, now) {
     done, // today, their ids
     beds: Object.fromEntries(BEDS.map((bed) => [bed, FAVOR.PER_BED - (beds[bed]?.out ?? 0)])),
     harvest, name, sulks,
+    known: name > 0 ? nameText(name) : null,
   };
 }
 

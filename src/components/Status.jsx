@@ -5,7 +5,8 @@ import { wordsAt } from "../../shared/weather.js";
 import { titleOf } from "../../shared/skins.js";
 import { clockTime, dayAndTime } from "../time.js";
 
-export function Standing({ name, summary: s, now }) {
+/** @param known what people outside think of them, or null */
+export function Standing({ name, summary: s, now, known }) {
   return (
     <section className="standing">
       <h2>{name}</h2>
@@ -14,6 +15,7 @@ export function Standing({ name, summary: s, now }) {
       <p className="count">{s.isDone ? `${amount(s.into)} banked` : `${amount(s.into)} / ${amount(s.size)}`}</p>
       <progress value={s.isDone ? 1 : s.into / s.size} aria-label={`Progress to level ${s.level + 1}`} />
       {s.nextBelt && <p className="next-belt">{nextBeltText(s)}</p>}
+      {known && <p className="next-belt">{known}</p>}
       {s.startsOverAt && <p className="next-belt">{rehearsalText(dayAndTime(s.startsOverAt, now))}</p>}
       {s.isDone && (
         <p className="fork">

@@ -75,7 +75,7 @@ export function OutsideScene({ from, belt, skin, friends, worn, week, closed, we
       if (isOver) return;
       if (favor.kicks && news?.news === "step") world.kicks();
       const says = refusal ?? news.says;
-      const sign = says ? { name: news?.news === "late" ? "Too late" : name, says, gets: news?.coins ? `+${news.coins} coins` : null, isNews: true } : null;
+      const sign = says ? { name: news?.news === "late" ? "Too late" : name, says, gets: [news?.coins && `+${news.coins} coins`, news?.knows].filter(Boolean).join(". ") || null, isNews: true } : null;
       if (news?.news === "done" && favor.harvest) {
         answer = sign;
         setSign(world.hand(favor.who) ? null : sign);
