@@ -32,7 +32,6 @@ export const DAY = 24 * HOUR;
 //   doing            completes "Kaito is ..."
 //   distracted       why its player noticed nothing when someone drained their lamp
 //   color            accent for the page and the Discord embed
-//   art              optional picture for the Discord card, served from public/
 //   songs            what plays on the page meanwhile, and the level in this activity that unlocks it. They share
 //                    tempo, key and length, so any of them can follow any other. Recordings: src/music/tracks.js
 export const ACTIVITIES = Object.freeze({
@@ -41,7 +40,6 @@ export const ACTIVITIES = Object.freeze({
     kanji: "瞑想",
     emoji: "🧘",
     color: "#8db4e8",
-    art: "/art/meditation.jpg",
     doing: "sitting quietly and clearing their head",
     distracted: "You had your eyes closed the whole time.",
     yieldMultiplier: 1,
@@ -57,7 +55,6 @@ export const ACTIVITIES = Object.freeze({
     kanji: "武道",
     emoji: "🥋",
     color: "#f08a6c",
-    art: "/art/martial_arts.jpg",
     doing: "drilling sword forms",
     distracted: "You were in the middle of a kata and saw nothing.",
     yieldMultiplier: 1,
@@ -73,7 +70,6 @@ export const ACTIVITIES = Object.freeze({
     kanji: "茶屋",
     emoji: "🍵",
     color: "#a3c585",
-    art: "/art/tea_ceremony.jpg",
     doing: "running their tea shop",
     distracted: "You were busy with your guests.",
     yieldMultiplier: 1,

@@ -3,8 +3,7 @@
 //
 // ?skin=robot starts as somebody else, ?place=market&from=street_road somewhere else. ?still shows what somebody
 // sees who wants nothing to move.
-// ?sit lets him sit where somebody sits who comes from Discord, with no friends around. The pictures in
-// public/art/outside/ are made like that, see src/scene/pixel/outside/README.md.
+// ?sit lets him sit where somebody sits who comes from Discord, with no friends around.
 // ?weather=snow or clear is another weather than rain, ?weather=today the one it has in Japan. ?snowed=1 has sat there for a long time.
 // ?dark shows the fields before somebody has lit them.
 // ?clock=hand stops the time: then window.outside.advance(seconds) moves it.

@@ -2,6 +2,8 @@ node_modules/
 dist/
 # Made from the games in arcade/ by scripts/arcade.js, before every build.
 public/arcade/
+# Everybody in every belt, made from the pictures in cards/ by scripts/cards.js, before every build.
+public/art/cards/
 .wrangler/
 .dev.vars
 .dev.vars.*

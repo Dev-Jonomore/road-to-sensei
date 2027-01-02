@@ -9,6 +9,7 @@ export const VERSIONS = [
     news: [
       "On a clear night it's as good outside as in your room: you meditate at full speed wherever you sit down. In the rain and in the snow it's still half",
       "The first one is on January 5. Days begin at midnight in Japan",
+      "The pictures in Discord show you now, whoever you are, with your own belt and today's weather",
     ],
   },
   {

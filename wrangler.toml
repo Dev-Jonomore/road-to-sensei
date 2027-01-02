@@ -6,7 +6,7 @@ upload_source_maps = true
 # The React page. Built by Vite before every `wrangler dev` and `wrangler deploy`.
 [build]
 command = "npm run build"
-watch_dir = ["src", "shared", "public", "worker", "arcade"]
+watch_dir = ["src", "shared", "public", "worker", "arcade", "cards"]
 
 # The Worker serves the built page from the same address as the API. Only the paths listed here run
 # the Worker; page files are served directly, which is free and unlimited.

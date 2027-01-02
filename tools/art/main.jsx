@@ -106,9 +106,6 @@ function ArtDesk() {
 
       <h2>Pictures</h2>
       <div className="screens">
-        {Object.entries(ACTIVITIES).filter(([, { art }]) => art).map(([id, { name, art }]) => (
-          <figure key={id}><img src={art} alt="" width="390" /><figcaption>{name} in Discord: public{art}</figcaption></figure>
-        ))}
         <figure><img src="/icon.svg" alt="" width="120" /><figcaption>App icon: public/icon.svg</figcaption></figure>
       </div>
     </main>
