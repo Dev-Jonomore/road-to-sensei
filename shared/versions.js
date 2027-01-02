@@ -5,6 +5,13 @@
 /** id, date, name, and news: what a player notices, one thing a line. */
 export const VERSIONS = [
   {
+    id: "1.21.1", date: "2027-01-02", name: "The door waits",
+    news: [
+      "On Sunday the front door waits for the story. It was open a moment too early",
+      "The first note knows how much oil is left in your lamp",
+    ],
+  },
+  {
     id: "1.21.0", date: "2027-01-02", name: "The usual",
     news: [
       "You can serve tea yourself. Everybody tells you what they'd like, and then it's up to your memory",
