@@ -103,7 +103,8 @@ const late = (id, ms) => sql("UPDATE players SET more=json_set(more,'$.favors.op
   const key = await join(id, "Coin");
   const click = async (r, words) => fits(await press(id, "Coin", find(r, words).custom_id));
   let m = fits(await command(id, "Coin", "outside", { place: "street" }));
-  assert.match(text(m), /\*\*A kid\*\*.* would like something/);
+  assert.match(text(m), /\*\*[Aa] kid\*\*.* would like something/);
+  assert.match(text(m), / and \S+ \*\*/, "two of them, and no and");
   const home = m;
   m = await click(m, "A kid");
   assert.match(text(m), /ate my coin/);
@@ -112,7 +113,7 @@ const late = (id, ms) => sql("UPDATE players SET more=json_set(more,'$.favors.op
   m = await click(m, "Not now");
   assert.match(text(m), /would like something/);
   m = await click(await click(m, "A kid"), "I'll do it");
-  assert.match(text(m), /\*\*A kid\*\* is waiting, until <t:\d+:R>/);
+  assert.match(text(m), /\*\*A kid\*\* is waiting\. Time's up <t:\d+:R>\./);
   const places = buttons(m).filter((b) => b.custom_id?.startsWith("there:"));
   assert.equal(places.length, 3);
   const until = (await stateOf(key)).state.favors.open.until;

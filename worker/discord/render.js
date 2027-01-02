@@ -659,7 +659,7 @@ function favorsIn(place, favors, asked, seed) {
   const carries = carried && `You carry ${carried}.`;
   if (open) {
     return {
-      lines: [`${WANTS[open.wants]} **${open.name}** is waiting, until ${at(open.until)}. ${open.asks}`, carries],
+      lines: [`${WANTS[open.wants]} **${open.name}** is waiting. Time's up ${at(open.until)}. ${open.asks}`, carries],
       buttons: open.harvest ? [...(place === open.at ? pull : [button(`outside:${open.at}`, `To ${lowerFirst(PLACES[open.at].name)}`)]), ...gives]
         : open.answers ? open.answers.map((words) => button(`say:${open.step}.${words}`, words))
           : [...placesToLook(open, seed).map(({ where, name }) => button(`there:${open.step}.${where}`, name)), ...pull],
@@ -675,7 +675,7 @@ function favorsIn(place, favors, asked, seed) {
   return {
     lines: [
       missed && missed.isFresh && `**Too late.** ${missed.says}`,
-      here.length > 0 && `${here.map(({ wants, name }) => `${WANTS[wants]} **${name}**`).join(", ")} would like something.`,
+      here.length > 0 && `${here.map(({ wants, name }, i) => `${WANTS[wants]} **${i ? lowerFirst(name) : name}**`).join(", ").replace(/, (?=[^,]*$)/, " and ")} would like something.`,
       carries,
     ],
     buttons: [...here.map(({ id, wants, name }) => button(`ask:${id}`, name, { emoji: WANTS[wants] })), ...pull],
