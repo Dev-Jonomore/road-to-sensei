@@ -43,6 +43,10 @@ npm run warp -- 4 --remote
 - [ ] Your friends see you there, and the oil in your lamp at home is as high as before
 - [ ] Walk into your tea house. The shop is open. Walk out again, and it's closed
 - [ ] `/outside` in DMs: the same places, as pictures with buttons
+- [ ] Walk up to a friend who sits there and leave your umbrella. For 8 hours they're as fast as in their room
+- [ ] Put something on their head, and let somebody else put something on top. It all falls off when they get up
+- [ ] The same with `/umbrella` and `/head`. In the server everybody sees it
+- [ ] The door of a tea shop slides open when you walk up to it, and its curtain is gone when it's closed
 
 ## Friends' lamps
 - [ ] Drain the other person's lamp and leave a note. They have 2 hours less, and everything they had earned is still there
@@ -55,7 +59,7 @@ npm run warp -- 4 --remote
 - [ ] A new note lies there on its own, and it's the only unread one
 
 ## Discord only
-- [ ] In DMs with the bot, do all of it without the page: `/status`, `/train`, `/list`, `/shop`, `/outside`, `/visit`, `/fill`, `/pour`, `/drain`, `/notes`
+- [ ] In DMs with the bot, do all of it without the page: `/status`, `/train`, `/list`, `/shop`, `/outside`, `/visit`, `/fill`, `/pour`, `/drain`, `/umbrella`, `/head`, `/notes`
 - [ ] The buttons under `/status` work too
 - [ ] `/alerts on:True`, then have someone drain your lamp. You get one DM
 

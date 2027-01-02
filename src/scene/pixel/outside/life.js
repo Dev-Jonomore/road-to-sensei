@@ -3,6 +3,7 @@
 // One of them is you. Nobody steps aside for anybody: you walk around the others, and they walk around you. Only
 // when two people really can't get past each other do they squeeze through, so nobody is ever stuck.
 // Everybody else has a generator that says what he does, as in the tea room.
+import { WIDE, createSlide } from "../door.js";
 import { createGround, isClose } from "./walk.js";
 
 const SPEED = 64; // cells a second, yours
@@ -15,6 +16,8 @@ const SHRUG = 1.1;
 const NEAR = [24, 26]; // from here on he can use something
 const TALKS = 26; // as long as you're this close, somebody you went to stays
 const AWAY = [8, 20]; // seconds somebody is gone who left the picture
+const AHEAD = 32; // cells before a door at which it opens for him: half a second
+const INDOORS = 9; // cells behind a door he stops at, while the picture goes dark
 
 const inside = ([x0, y0, x1, y1], x, y) => x >= x0 && x <= x1 && y >= y0 && y <= y1;
 const between = ([from, to]) => from + Math.random() * (to - from);
@@ -23,12 +26,14 @@ const between = ([from, to]) => from + Math.random() * (to - from);
  * @param place one of MAP
  * @param ways  its line in WAYS
  * @param mask  walk.png, as getImageData gives it
+ * @param closedShops  the doors whose curtain is taken in
  * @param emit  hears what happens. Answer "leaves" with true and it stays dark
  */
-export function createLife({ place, ways, mask, stops = {} }, emit) {
+export function createLife({ place, ways, mask, stops = {}, closedShops = [] }, emit) {
   const ground = createGround(mask);
-  const { bridge, spots } = place;
-  const life = { time: 0, step: 0, people: [], dark: 0, ground };
+  const { bridge, spots, doors = {} } = place;
+  const life = { time: 0, step: 0, people: [], dark: 0, ground, closedShops };
+  life.doors = Object.fromEntries(Object.keys(doors).map((name) => [name, createSlide({ lit: Number(!closedShops.includes(name)), hangs: Number(!closedShops.includes(name)) })]));
   let keys = [0, 0];
   let wish = null; // what he starts on as soon as he's out of the door
 
@@ -80,11 +85,63 @@ export function createLife({ place, ways, mask, stops = {} }, emit) {
   }
 
   function mayStep(p, x, y) {
+    if (isShut(p, x, y)) return false;
     if (!blockerAt(p, x, y)) {
       p.stuck = 0;
       return true;
     }
     return maySqueeze(p);
+  }
+
+  // ---- the doors ------------------------------------------------------------------
+
+  /** The door in whose opening this point is. */
+  const doorAt = (x, y) => Object.keys(doors).find((name) => inside(doors[name].opening, x, y));
+
+  /** Nobody steps into a door that is not open yet, and the others have no business in there. */
+  function isShut(p, x, y) {
+    const door = doorAt(x, y);
+    return Boolean(door) && !doorAt(p.x, p.y) && (!p.mine || life.doors[door].open < WIDE);
+  }
+
+  /** Is he on his way through this door, and close to it? */
+  function wantsIn(p, name) {
+    const { opening: [left, top, right, bottom] } = doors[name];
+    if (inside(doors[name].opening, p.x, p.y) || p.comesOut === name) return true;
+    if (!p.mine || p.busy || p.y < top) return false;
+    if (keys[0] || keys[1]) {
+      // Where the keys take him. Along the wall he feels his way in, so a bit beside it counts there.
+      const x = p.x + keys[0] * (p.y - bottom);
+      const beside = p.y < bottom + 8 ? 12 : 4;
+      return keys[1] < 0 && p.y < bottom + AHEAD && x > left - beside && x < right + beside;
+    }
+    let far = 0;
+    let from = [p.x, p.y];
+    for (const to of p.way) {
+      far += Math.hypot(to[0] - from[0], to[1] - from[1]);
+      from = to;
+    }
+    return p.way.length > 0 && far < AHEAD && inside(doors[name].opening, ...from);
+  }
+
+  function moveDoors(step) {
+    for (const [name, slide] of Object.entries(life.doors)) {
+      const { opening: [left, top, right, bottom] } = doors[name];
+      const isOpen = !life.closedShops.includes(name);
+      // Somebody sat down there earlier, and is in the picture all at once: then the door is, too.
+      if (slide.open < WIDE && life.people.some((p) => p.sits && inside(doors[name].opening, p.x, p.y))) slide.openAtOnce();
+      const turns = slide.tick(step, {
+        wants: life.people.some((p) => wantsIn(p, name)),
+        passes: life.people.some((p) => inside([left, top - 2, right, bottom + 1], p.x, p.y)),
+        isLit: isOpen,
+        isHung: isOpen,
+      });
+      if (turns !== null) emit({ type: "door", where: name, opens: turns });
+    }
+    // The opening is hardly wider than he is: in front of it he comes to its middle.
+    const p = me();
+    const name = p && !p.sits && doorAt(p.x, p.y - 4);
+    if (name) p.x += Math.max(-step * 50, Math.min(step * 50, spots[name].at[0] - p.x));
   }
 
   // ---- walking ------------------------------------------------------------------
@@ -160,8 +217,11 @@ export function createLife({ place, ways, mask, stops = {} }, emit) {
   function* leave(p, name) {
     const from = [p.x, p.y];
     Object.assign(p, { busy: true, way: [] });
-    for (let t = 0; t < DARK; t += life.step) {
-      life.dark = Math.min(1, t / DARK);
+    const door = doors[name];
+    for (let t = door ? -0.2 : 0; t < DARK; t += life.step) {
+      life.dark = Math.max(0, Math.min(1, t / DARK));
+      // Over the threshold into the light, and the door shuts behind him.
+      if (door && p.y > door.line - INDOORS) put(p, p.x, p.y - SPEED * life.step);
       yield;
     }
     life.dark = 1;
@@ -177,7 +237,13 @@ export function createLife({ place, ways, mask, stops = {} }, emit) {
     put(p, ...from);
     // Back out on the line he left it.
     p.way = ground.route(from, [out[0] + (at[0] === out[0] ? from[0] - at[0] : 0), out[1] + (at[1] === out[1] ? from[1] - at[1] : 0)]);
+    if (doors[name]) {
+      put(p, from[0], doors[name].line - INDOORS);
+      p.way.unshift(from);
+      p.comesOut = name;
+    }
     for (let t = 0; p.way.length || t < DARK; t += life.step) {
+      if (p.comesOut && p.y > from[1]) p.comesOut = null;
       life.dark = Math.max(0, 1 - t / DARK);
       follow(p, SPEED);
       yield;
@@ -260,8 +326,8 @@ export function createLife({ place, ways, mask, stops = {} }, emit) {
     if (at >= 0) {
       const [x, y] = tries[at].map((by) => Math.sign(by) * Math.min(Math.abs(by), far));
       p.stuck = 0;
-      put(p, p.x + x, p.y + y);
-    } else if (blocker && ground.isFree(p.x + dx, p.y + dy) && maySqueeze(p)) put(p, p.x + dx, p.y + dy);
+      if (!isShut(p, p.x + x, p.y + y)) put(p, p.x + x, p.y + y);
+    } else if (blocker && !isShut(p, p.x + dx, p.y + dy) && ground.isFree(p.x + dx, p.y + dy) && maySqueeze(p)) put(p, p.x + dx, p.y + dy);
   }
 
   /** What he could use from where he stands, and who he could talk to. */
@@ -353,6 +419,7 @@ export function createLife({ place, ways, mask, stops = {} }, emit) {
         tell("near", p, near.where, { whom: near.who });
       }
     }
+    moveDoors(step);
     for (const p of life.people) p.walks = life.time - p.movedAt < step * 1.5;
   }
 

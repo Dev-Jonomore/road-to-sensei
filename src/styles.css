@@ -350,8 +350,10 @@ kbd { padding: 0.05rem 0.4rem; border-radius: 4px; background: var(--wall-raised
 .friend { display: grid; gap: 0.9rem; }
 .friend .hint { margin: 0; }
 .friend .plate > b { display: none; } /* it's the title already */
-.on-heads { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.5rem; }
-.on-heads button { display: grid; place-items: center; width: 56px; height: 48px; padding: 0; }
+.friend .plates { grid-template-columns: 1fr; }
+.friend .plate .visit { flex-basis: auto; }
+.on-heads { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.4rem; margin-top: 0.5rem; }
+.on-heads button { display: grid; place-items: center; height: 48px; padding: 0; }
 .on-heads i { image-rendering: pixelated; background-repeat: no-repeat; }
 
 /* ---------- The pile of notes by the lamp, and everyone's log ---------- */

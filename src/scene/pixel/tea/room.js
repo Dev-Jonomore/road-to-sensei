@@ -3,6 +3,7 @@
 // The same manner as stage.js: a small canvas where one unit is one pixel of the art, enlarged by a whole
 // number. World coordinates: x 0 to 288 and y 0 to 206 is the room, below it is the street.
 // What people do is in life.js, the way around the furniture in walk.js, the colours in sprites.js.
+import { createDoor } from "../door.js";
 import { CUPS_PER_POT, DRINK_SECONDS, STEEP_SECONDS, createLife, readSpot, tableSpot } from "./life.js";
 import { HANDS, PLACES } from "./places.js";
 import { FRAME, TEAS, layer, loadSprites } from "./sprites.js";
@@ -34,7 +35,8 @@ const wrap = (value, size) => ((value % size) + size) % size;
 /**
  * @param canvas  the visible canvas; its parent decides the size
  * @param options { onEvent(event), onTap(spot, side), onLayout(toPage), things, onThing(name), keys, clock }
- *   onEvent hears { type, who, where, ... }: brewed, filled, poured, served, collected, washed, tasted, soaking, left, nothing
+ *   onEvent hears { type, who, where, ... }: brewed, filled, poured, served, collected, washed, tasted, soaking, left, nothing,
+ *   and { type: "door", where: "street", opens }
  *   onTap may return true: then the tap is dealt with and nobody walks
  *   onLayout hears about a new size, with a function that turns a box in the room [left, top, right, bottom] into one on
  *   the canvas [x, y, width, height] in CSS pixels
@@ -54,6 +56,7 @@ export function createTeaRoom(canvas, { onEvent, onTap, onLayout, things = {}, o
     onEvent?.(event);
   });
   let art = null;
+  let door = null;
   let state = { oil: 1, tub: { coins: 0 }, hint: null };
   let view = { left: 0, top: 0, width: 1, height: 1, scale: 1 };
   let floats = []; // hearts and coins on their way up
@@ -418,6 +421,15 @@ export function createTeaRoom(canvas, { onEvent, onTap, onLayout, things = {}, o
     });
   }
 
+  /** Its halves stand in the frame, on a sill, and the curtain hangs in front of them. */
+  function drawFront() {
+    door.halves(g, life.door);
+    const [x, y, wide] = PLACES.door.sill;
+    ["#c24d43", "#6f2b33", "#0c041c"].forEach((color, row) => dot(x, y + row, wide, 1, color));
+    g.drawImage(art.front, -ART.originX, -ART.originY);
+    door.cloth(g, life.door);
+  }
+
   function drawLantern({ at, lamp }) {
     const lit = state.oil !== null;
     sprite(art.lantern, lit ? 0 : 1, 2, ...at);
@@ -638,6 +650,7 @@ export function createTeaRoom(canvas, { onEvent, onTap, onLayout, things = {}, o
       light(at[0] + art.lantern.width / 4, foot - 14, 46, 1, (lamp ? warmth : Math.min(1, warmth * 1.4)) * (1 - flicker * 2));
     }
     light(hearth.steam[0], hearth.foot - 10, 40, 0.5, 0.9 - flicker);
+    door.light(g, life.door);
     drawFloorThings();
 
     // From the back to the front: everything has a line on the floor where it stands.
@@ -645,11 +658,7 @@ export function createTeaRoom(canvas, { onEvent, onTap, onLayout, things = {}, o
       [SPOTS.sink.foot, drawSink],
       [PLACES.sideboard.foot, drawSideboard],
       [hearth.foot, drawHearth],
-      [PLACES.front.foot, () => {
-        g.drawImage(art.front, -ART.originX, -ART.originY);
-        // The curtain is the sign: taken in means closed.
-        if (state.oil !== null) g.drawImage(art.curtain, ...PLACES.curtain.at);
-      }],
+      [PLACES.front.foot, drawFront],
       ...PLACES.lanterns.map((lantern) => [lantern.foot, () => drawLantern(lantern)]),
       ...life.tables.map((table, n) => [tableSpot(n).foot, () => drawTable(table, n)]),
       ...life.people.filter((p) => !p.soaks).map((p) => [p.y, () => drawPerson(p)]),
@@ -805,6 +814,7 @@ export function createTeaRoom(canvas, { onEvent, onTap, onLayout, things = {}, o
   const ready = loadSprites().then((sprites) => {
     if (stopped) return;
     art = sprites;
+    door = createDoor({ box: PLACES.door.box, curtain: { ...PLACES.curtain, image: art.curtain }, stays: 2, lattice: [5, 5], spill: 34 });
     // How far in front of his middle the spout ends when he pours.
     life.reach = HANDS.student[20][0] - FRAME.middle + SPOUT.tip[0] - SPOUT.grip[0];
     observer.observe(holder);
@@ -821,6 +831,7 @@ export function createTeaRoom(canvas, { onEvent, onTap, onLayout, things = {}, o
       if (cups !== undefined) life.setCups(cups);
       state = { ...state, ...rest };
       life.open = state.oil !== null;
+      if (!life.time) Object.assign(life.door, { lit: Number(life.open), hangs: Number(life.open) }); // closed from the start
       if (people) life.setPeople(people);
     },
     go: (id, spot) => life.go(id, spot),
@@ -833,6 +844,7 @@ export function createTeaRoom(canvas, { onEvent, onTap, onLayout, things = {}, o
     /** What there is to see, as plain data. */
     look: () => ({
       time: life.time,
+      door: { open: life.door.open, curtain: life.door.curtain, lit: life.door.lit },
       people: life.people.map((p) => ({
         id: p.id, job: p.job, away: life.isAway(p), x: p.x, y: p.y, hands: life.hands(p), pot: p.pot?.tea ?? null, seat: life.wantedSeat(p) ?? p.seat, sits: p.sits, waiting: p.waiting, wish: p.wish,
         drinks: p.drinks, soaks: p.soaks, dozes: p.dozes, busy: p.busy, walks: p.walks, walksSince: p.walksSince, queue: p.queue.map(({ spot }) => spot),

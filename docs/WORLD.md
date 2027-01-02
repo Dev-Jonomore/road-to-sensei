@@ -68,12 +68,15 @@ cats, talking to whoever is around, going into your friends' rooms to look at th
 favors. A favor has a time limit. When it runs out, whoever asked is mad at you and your good name suffers, you shrug, and you
 meditate. Real quests and the Ronin's road are something else.
 
+**In the game:**
+
+- **The umbrella.** It always rains out there, and that's why meditating is slower. To help a friend who sits outside, you walk up
+  and leave them your umbrella: for 8 hours they're as fast as in their room. You only have the one, and you get it back tomorrow.
+- **Things on your head.** To annoy them, you put something on their head instead. One thing each, and it stacks: a radish, three
+  bowls, and the cat on top. It falls off when they get up.
+
 **Draft, the ideas so far:**
 
-- **The umbrella.** It always rains out there, and that's why meditating is slower. To help a friend who sits outside, you leave
-  them your umbrella: now they're as fast as in their room.
-- **Things on your head.** To annoy them, you put something on their head instead. One thing each, and it stacks: a radish, three
-  bowls, and the cat on top.
 - **Favors are a picture over somebody's head.** Nobody explains anything. A grandmother's glasses are on her own head. Soup has to
   go across the bridge, without running, and the cats can smell it. The vending machine ate a coin, so kick it. Ten carrots from
   the field, and one is always a radish. Somebody is late for the last train, so you stand in the door.

@@ -17,7 +17,7 @@ import { Plates } from "./components/Plates.jsx";
 import { Scrolls } from "./components/Scrolls.jsx";
 import { Shop } from "./components/Shop.jsx";
 import { Lamp, Standing } from "./components/Status.jsx";
-import { carries, outOf, seenOutside } from "./game/outside.js";
+import { carries, closedShops, outOf, seenOutside } from "./game/outside.js";
 import { readIntro, readKey, storeIntro, storeKey, takeKeyFromUrl } from "./game/storage.js";
 import { useDojo } from "./game/useDojo.js";
 import { useHotkeys } from "./game/useHotkeys.js";
@@ -170,7 +170,7 @@ function Dojo({ playerKey, onKey }) {
     friend: met && (
       <Friend
         friend={met} me={view.player.id} summary={summary} now={view.now} {...deeds}
-        onUmbrella={() => whileBusy(dojo.lendUmbrella(met.id))} onHead={(what) => whileBusy(dojo.putOnHead(met.id, what))}
+        onUmbrella={() => whileBusy(dojo.lendUmbrella(met.id))} onHead={(what) => { closeCard(); whileBusy(dojo.putOnHead(met.id, what)); }} // so you see it land
       />
     ),
   };
@@ -197,7 +197,7 @@ function Dojo({ playerKey, onKey }) {
         <TeaScene key={friend.id} host={friend} oil={{ share: friendsOil / friend.holdsMs }} shop={friend.shop} belt={summary.belt} spots={spotsAtFriends}>{hud}</TeaScene>
       ) : outside ? (
         <OutsideScene
-          from={outside} belt={summary.belt} friends={seenOutside(view.players, view.now)} carried={carries(summary, view.now)}
+          from={outside} belt={summary.belt} friends={seenOutside(view.players, view.now)} carried={carries(summary, view.now)} closed={closedShops(shop, view.players, view.now)}
           quiet={`${headText(summary.outside?.head) && `On your head: ${headText(summary.outside.head)}. `}${outsideText(summary, view.now)}`}
           isLeft={isLeft && !card && !isMenuOpen}
           onPlace={(at) => { dojo.goOutside(at); setDoor(null); }}

@@ -7,6 +7,7 @@ A room you walk around in. Your student goes where you tap, makes the tea and po
 |---|---|
 | `room.js` | Draws it, 30 pictures a second, and hears the finger and the keys |
 | `life.js` | Who is there and what they do. No drawing, and no money: it sends events, you decide what they are worth |
+| `../door.js` | The sliding door, the same as on the street. How far it's open, and how it's drawn |
 | `walk.js` | Where one can stand, and the way around the furniture |
 | `sprites.js` | Loads the PNGs and dyes them: teas, jackets, belts. Draws the light edge around your own student |
 | `curtain.png` | The curtain by itself, so it can be taken in when the lamp is out |
@@ -22,7 +23,7 @@ room.set({
   tables: [{ tea: "green" }, { tea: "roasted" }], // up to three, the teapots come with them
   cups: 3,
   leaves: [5, 2], // portions of each table's tea, or one number for a chest they share: 1 is full, 0 is empty
-  oil: 0.8, // the lamp, 1 to 0, null is out: dim, curtain taken in, students doze
+  oil: 0.8, // the lamp, 1 to 0, null is out: dim, curtain taken in, the door's paper dark, students doze
   tub: { coins: 6 }, // what lies on its edge
   people: [
     { id: "1", look: "student", jacket: "night", belt: "yellow", job: "hands", at: [196, 142] }, // you
@@ -60,6 +61,8 @@ made one after the other.
 - **Events:** `brewed` (with `tea`), `filled` (pot and cups in his hands), `poured`, `served` (with `tea` and `wish`),
   `collected`, `washed`, `tasted`, `soaking`, `left`, `nothing` (it did not work, `missing` says why), and `tick`. Each
   has `who` and `where`.
+- **The door** opens for everybody who comes or goes, and its paper is dark without oil. Each time it starts to move there's
+  `{ type: "door", where: "street", opens: true }`, for a sound. It has no `who`.
 - **`pop(who or spot, "coin", { text: "+3" })`** lets an icon rise: coin, star, heart, half, drop, moon, leaf.
 - **`look()`** is all there is to see as plain data, `pots` among it: `{ tea, state, cups, leaves, who }` with state
   `empty`, `steeping` or `ready`, and `who` has it in his hands.
