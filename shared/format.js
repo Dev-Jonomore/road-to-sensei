@@ -110,6 +110,11 @@ export function friendsShopText({ name, activityId, asleep, outside, shop }, has
   return hasOil ? "Closed. The tea leaves are gone." : "Closed. There's no oil in the lamp.";
 }
 
+/** How far somebody is with a deck of flashcards. @param deck { many, known, due, fresh } from worker/decks.js */
+export const deckText = ({ many, known, due, fresh }) => [
+  `${many} cards`, due > 0 && `${due} due again`, fresh > 0 && (fresh === many ? "all new" : `${fresh} new`), known > 0 && `${known} known well`,
+].filter(Boolean).join(", ");
+
 /** What's in a tea shop, as in "1 table and 2 cups". */
 export const shopSize = ({ tables, cups }) => `${tables} ${tables === 1 ? "table" : "tables"} and ${cups} ${cups === 1 ? "cup" : "cups"}`;
 

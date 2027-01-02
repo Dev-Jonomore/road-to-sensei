@@ -87,6 +87,7 @@ function toState(row, rows, now) {
     kata: { ...fresh.kata, ...more.kata },
     mind: { ...fresh.mind, ...more.mind },
     serve: { ...fresh.serve, ...more.serve },
+    cards: { ...fresh.cards, ...more.cards },
     seed: seedOf(row.id),
     movedAt: more.movedAt ?? row.activity_since,
   };
@@ -123,7 +124,7 @@ export function saveStatements(db, player, after, { now, seen = false, told = nu
   const old = JSON.parse(row.more);
   const more = {
     ...old, ...(startsOver && { rehearsal: rehearsalOf(before) }), season: after.season, sawRoad: old.sawRoad || told === "page", heardRoad: old.heardRoad || told !== null, lastSeenAt: after.lastSeenAt, shop: after.shop, outside: after.outside, movedAt: after.movedAt, skin: after.skin,
-    cans: after.cans, things: after.things, kata: after.kata, mind: after.mind, serve: after.serve,
+    cans: after.cans, things: after.things, kata: after.kata, mind: after.mind, serve: after.serve, cards: after.cards,
     umbrellas: after.today.umbrellas, rounds: after.today.rounds, seenShop: seen ? { earned, guests } : seenShop,
   };
   const statements = [

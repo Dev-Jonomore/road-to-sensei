@@ -1,6 +1,7 @@
 // worker/discord/handlers.js: what each command, button, menu and form does. The game itself is in
 // ../game.js, shared with the web API.
 import { CABINETS } from "../../shared/arcade.js";
+import { cutDown, openCards } from "../../shared/cards.js";
 import { oilText } from "../../shared/format.js";
 import { MOVES, describeKata, openRound } from "../../shared/kata.js";
 import { describeMind, openVerse } from "../../shared/mind.js";
@@ -13,7 +14,7 @@ import { GameError, badRequest, refusal } from "../errors.js";
 import * as game from "../game.js";
 import { getKey, linkFor, revokeKey, rotateKey } from "../keys.js";
 import { findPlayer, isStillToHear, savePlayer, setAlerts } from "../store.js";
-import { parseHeadThing, parseMachinePlace, parseMessage, parseNoteId, parsePlayerId, parseSkin, parseSlot, parseThought } from "../validate.js";
+import { parseDeck, parseHeadThing, parseMachinePlace, parseMessage, parseNoteId, parsePlayerId, parseSkin, parseSlot, parseThought } from "../validate.js";
 import * as render from "./render.js";
 import { editReply, sendLink } from "./rest.js";
 
@@ -23,7 +24,7 @@ const EPHEMERAL = 64;                                                 // only th
 
 const COMMANDS = {
   play, newkey, status, who: (c) => showWho(c), notes: showNotes, log: showNotes, botkey, alerts,
-  kata: (c) => showKata(c), mind: (c) => showMind(c), serve: (c) => showServe(c), arcade: (c) => showArcade(c), list: (c) => showList(c), shop: (c) => showShop(c), fill: (c) => fill(c),
+  kata: (c) => showKata(c), mind: (c) => showMind(c), serve: (c) => showServe(c), cards: (c) => showDecks(c), arcade: (c) => showArcade(c), list: (c) => showList(c), shop: (c) => showShop(c), fill: (c) => fill(c),
   train: (c, { activity }) => train(c, activity),
   spar: (c, { player }) => (player === undefined ? showSpar(c) : sparByName(c, player)),
   pour: (c, options) => touchByName(c, "pour", options),
@@ -42,6 +43,8 @@ const COMPONENTS = {
   "kata-choose": showOffer, "kata-learn": learn, "kata-moves": showMoves,
   mind: showMind, "mind-start": meditate, "mind-pick": pickWord, "mind-add": openThoughtForm, "mind-forget": letGo,
   serve: showServe, "serve-start": serveTea, "serve-pour": holdOutCup, "serve-cup": pourCup,
+  cards: showDecks, deck: showDeck, "deck-add": () => ({ type: OPEN_FORM, data: render.deckModal() }), "deck-share": shareDeck, "deck-drop": dropDeck,
+  "cards-start": startCards, "cards-cut": cutDummy,
   spar: showSpar, "spar-with": spar, "kata-own": showOwnKata, "kata-own-add": addToKata, "kata-own-clear": clearKata,
   arcade: showArcade, "arcade-file": sendGame,
   can: pressCan, kick: kickIt, found: showFound,
@@ -80,6 +83,7 @@ export async function respond(interaction, env, ctx, origin) {
   if (type === AUTOCOMPLETE) return suggestPlayers(c, data.options);
   if (type === COMPONENT && COMPONENTS[action]) return COMPONENTS[action](c, data.values?.[0] ?? argument);
   if (type === FORM && action === "mind-add") return submitThought(c, argument, data.components);
+  if (type === FORM && action === "deck-add") return submitDeck(c, data.components);
   if (type === FORM && DEEDS[action]) return submitNoteForm(c, action, argument, data.components);
   throw badRequest("I don't know that one. Try /status.");
 }
@@ -293,6 +297,71 @@ async function cut(c, value) {
   if (round.cuts > 0) return show(c, render.turnCard(snapshot));
   const headline = round.misses > from.misses ? render.missText(round.misses) : round.row > Number(row) ? "Right. Next one." : "";
   return show(c, render.lookCard(snapshot, headline));
+}
+
+// ---------- Flashcards ----------
+
+/** @param saved what game.saveDeck() and the others answer with, if there is one already */
+async function showDecks(c, _, saved, headline) {
+  const [snapshot, decks] = await Promise.all([game.sync(c.env, c.userId), saved ?? game.getDecks(c.env, c.userId)]);
+  return show(c, render.decksCard(snapshot, decks, headline));
+}
+
+async function deckOf(c, id) {
+  const { decks, serverTime } = await game.getDecks(c.env, c.userId);
+  const deck = decks.find((one) => one.id === id);
+  if (!deck) throw refusal("NO_DECK", serverTime);
+  return deck;
+}
+
+async function showDeck(c, id) {
+  return show(c, render.deckCard(await deckOf(c, id)));
+}
+
+async function submitDeck(c, components) {
+  const fields = Object.fromEntries(components.map(({ component }) => [component.custom_id, component.value]));
+  const answer = await game.saveDeck(c.env, c.userId, parseDeck(fields));
+  const { id, cards, skipped } = answer.saved;
+  const headline = `${cards} cards are on your shelf.${skipped > 0 ? ` ${skipped} ${skipped === 1 ? "line" : "lines"} didn't become one.` : ""}`;
+  return show(c, render.deckCard(answer.decks.find((deck) => deck.id === id), { headline }));
+}
+
+/** @param value "<deck>.yes" or "<deck>.no" */
+async function shareDeck(c, value) {
+  const [id, isShared] = String(value).split(".");
+  const { decks } = await game.shareDeck(c.env, c.userId, id, isShared === "yes");
+  return show(c, render.deckCard(decks.find((deck) => deck.id === id), {
+    headline: isShared === "yes" ? "Everybody here can train with it now. What they know of it is their own." : "It's only yours again.",
+  }));
+}
+
+/** @param value "<deck>", and "<deck>.yes" once they're sure */
+async function dropDeck(c, value) {
+  const [id, isSure] = String(value).split(".");
+  if (!isSure) return show(c, render.deckCard(await deckOf(c, id), { isSure: true }));
+  return showDecks(c, null, await game.dropDeck(c.env, c.userId, id), "It's gone.");
+}
+
+/** @param value "<deck>", or "<deck>.turned" for the answers to be asked */
+async function startCards(c, value) {
+  const [id, turned] = String(value).split(".");
+  return show(c, render.askCard(await game.startCards(c.env, c.userId, id, { isTurned: turned === "turned" })));
+}
+
+/** @param value "<round>.<how many were down>.<choice>", when the button was made */
+async function cutDummy(c, value) {
+  const [roundId, step, choice] = String(value).split(".");
+  const before = await game.getState(c.env, c.userId);
+  const open = openCards(before.state, before.serverTime);
+  const snapshot = await game.cutOne(c.env, c.userId, roundId, Number(step), Number(choice));
+  const { news, worthMs } = snapshot.round;
+  const round = snapshot.state.cards.round ?? cutDown(open, Number(choice)).round;
+  // Told by what was cut since the button was made, so the second of two presses says the same as the first.
+  const cut = round.cuts[Number(step)];
+  const ask = cut && round.asks[cut[0]];
+  const headline = ask ? render.cutText(ask, ask.right === cut[1]) : "";
+  if (news === "over" || news === "done") return show(c, render.cardsOverCard(news, worthMs, round.deck, news === "over" ? headline : ""));
+  return show(c, render.askCard(snapshot, headline));
 }
 
 // ---------- Serving tea ----------

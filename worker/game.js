@@ -2,11 +2,13 @@
 // two can't behave differently. The server's clock is the only one used.
 import * as kata from "../shared/kata.js";
 import { FINDS } from "../shared/finds.js";
+import * as cards from "../shared/cards.js";
 import * as mind from "../shared/mind.js";
 import * as serve from "../shared/serve.js";
 import * as rules from "../shared/rules.js";
 import { skinOf, titleOf } from "../shared/skins.js";
 import { GameError, badRequest, refusal } from "./errors.js";
+import { addDeck, changeDeck, dropDeck as removeDeck, findDeck, learnedStatement, listDecks, shareDeck as setShared } from "./decks.js";
 import { canStillThere, isStale, loadPlayer, loadPlayers, logStatement, logVisit, markNotesRead, readBouts, readLog, saveStatements } from "./store.js";
 import { alertAboutLamp } from "./discord/rest.js";
 
@@ -98,15 +100,15 @@ export async function fillChest(env, playerId, { seen = false } = {}) {
   });
 }
 
-// ---------- Playing yourself: shared/kata.js for martial arts, shared/mind.js for meditation, shared/serve.js for tea ----------
+// ---------- Playing yourself: shared/kata.js and shared/cards.js for martial arts, shared/mind.js for meditation, shared/serve.js for tea ----------
 
 /** Chance, from 0 up to, but not, 1. Not Math.random(), because people do look for patterns. */
 const dice = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
 
 const playRound = (env, playerId, play, { seen = false } = {}) => update(env, playerId, async (player, now) => {
-  const { ok, code, state, news, worthMs, bout } = await play(player.state, now);
+  const { ok, code, state, news, worthMs, bout, deck, learned } = await play(player.state, now);
   if (!ok) throw refusal(code, now);
-  const also = bout?.counts ? [logStatement(env.DB, { at: now, kind: "sparred", actorId: playerId, targetId: bout.with.id, detail: { isWon: bout.isWon, message: "" } })] : [];
+  const also = deck ? [learnedStatement(env.DB, playerId, deck, learned)] : bout?.counts ? [logStatement(env.DB, { at: now, kind: "sparred", actorId: playerId, targetId: bout.with.id, detail: { isWon: bout.isWon, message: "" } })] : [];
   return { state, seen, also, extra: { round: { news, worthMs, bout } } };
 });
 
@@ -171,6 +173,60 @@ export const finishServing = (env, playerId, id, played, options) => playRound(e
 
 /** The bot's: one cup after the other. @param step "tray.turn.misses", where the player was when the button was made */
 export const pourOne = (env, playerId, id, step, pot, options) => playRound(env, playerId, (state, now) => serve.pourOne(state, id, step, pot, now), options);
+
+// Flashcards. The cards are in tables of their own, see decks.js, and the round is in state.cards.round.
+
+const noDeck = (now) => refusal("NO_DECK", now);
+const learnedIn = async (env, playerId, { cards: { round } }) => (round ? (await findDeck(env.DB, playerId, round.deck))?.learned ?? {} : {});
+
+/** What somebody can train with, and room for how many of their own. */
+export async function getDecks(env, playerId) {
+  const { state, serverTime } = await getState(env, playerId);
+  return { serverTime, fits: cards.decksFit(state), decks: await listDecks(env.DB, playerId, serverTime) };
+}
+
+/** One of their own, as a text to write on in. */
+export async function getDeckText(env, playerId, id) {
+  const deck = await findDeck(env.DB, playerId, id);
+  if (!deck?.isMine) throw noDeck(Date.now());
+  return { id, name: deck.name, text: cards.writeCards(deck.cards) };
+}
+
+/** Puts a deck together from a text, a new one or one of their own. @returns all of them, and { id, cards, skipped } of this one in `saved` */
+export async function saveDeck(env, playerId, { id, name, text }) {
+  const now = Date.now();
+  const deck = { name, ...cards.readCards(text) };
+  const code = cards.deckRefusal(deck);
+  if (code) throw refusal(code, now);
+  if (id && !(await changeDeck(env.DB, playerId, id, deck, now))) throw noDeck(now);
+  const newId = id ?? await addDeck(env.DB, playerId, deck, cards.decksFit((await getState(env, playerId)).state), now);
+  if (!newId) throw refusal("DECKS_FULL", now);
+  return { ...await getDecks(env, playerId), saved: { id: newId, cards: deck.cards.length, skipped: deck.skipped } };
+}
+
+export async function shareDeck(env, playerId, id, isShared) {
+  if (!(await setShared(env.DB, playerId, id, isShared))) throw noDeck(Date.now());
+  return getDecks(env, playerId);
+}
+
+export async function dropDeck(env, playerId, id) {
+  if (!(await removeDeck(env.DB, playerId, id))) throw noDeck(Date.now());
+  return getDecks(env, playerId);
+}
+
+/** @param options { isTurned, seen }. isTurned: the answers are asked */
+export const startCards = (env, playerId, deckId, { isTurned, ...options } = {}) => playRound(env, playerId, async (state, now) => {
+  const deck = await findDeck(env.DB, playerId, deckId);
+  return deck ? cards.startCards(state, deck, deck.learned, { isTurned }, dice, now) : { ok: false, code: "NO_DECK" };
+}, options);
+
+/** The page's rounds: played there, checked here. */
+export const finishCards = (env, playerId, id, choices, options) => playRound(env, playerId, async (state, now) =>
+  cards.finishCards(state, id, choices, await learnedIn(env, playerId, state), now), options);
+
+/** The bot's: one button after the other. @param step how many dummies were down when it was made */
+export const cutOne = (env, playerId, id, step, choice, options) => playRound(env, playerId, async (state, now) =>
+  cards.cutOne(state, id, step, choice, await learnedIn(env, playerId, state), now), options);
 
 /** @param thought { text, isVerse, until } */
 export const addThought = (env, playerId, thought, options) => playRound(env, playerId, (state, now) => mind.addThought(state, thought, dice, now), options);

@@ -1,15 +1,17 @@
 // worker/api.js: the web API, used by the page and by bot players alike. Reference: docs/API.md.
 import * as rules from "../shared/rules.js";
 import { VERSION } from "../shared/versions.js";
+import { LONGEST_BODY } from "./decks.js";
 import { GameError, badRequest } from "./errors.js";
 import * as game from "./game.js";
 import { authenticate } from "./keys.js";
 import {
-  parseBoolean, parseChanges, parseHeadThing, parseList, parseMachinePlace, parseMessage, parseMoves, parseNoteId, parseOutside, parsePlayerId,
+  parseBoolean, parseChanges, parseChoices, parseDeck, parseHeadThing, parseList, parseMachinePlace, parseMessage, parseMoves, parseNoteId,
+  parseOutside, parsePlayerId,
   parsePours, parseReportedProgress, parseRound, parseSkin, parseSlot, parseThought, parseVerse,
 } from "./validate.js";
 
-const MAX_BODY_LENGTH = 16_384;
+const MAX_BODY_LENGTH = 16_384, LONG_ONES = { "/api/decks": LONGEST_BODY };
 
 const fill = ({ env, playerId, body }) => game.fillLamp(env, playerId, { seen: parseBoolean(body.seen, "seen") });
 const touch = (deed) => ({ env, ctx, playerId, body }) => deed(env, ctx, playerId, parsePlayerId(body.targetId), {
@@ -53,6 +55,14 @@ const ROUTES = {
     isShort: parseBoolean(body.isShort, "isShort"), seen: parseBoolean(body.seen, "seen"),
   }),
   "POST /api/mind/done": ({ env, playerId, body }) => game.finishVerse(env, playerId, String(body.id), parseVerse(body), { seen: parseBoolean(body.seen, "seen") }),
+  // Your own flashcards, see shared/cards.js.
+  "GET /api/decks": ({ env, playerId }) => game.getDecks(env, playerId),
+  "GET /api/decks/text": ({ env, playerId, query }) => game.getDeckText(env, playerId, String(query.get("id"))),
+  "POST /api/decks": ({ env, playerId, body }) => game.saveDeck(env, playerId, parseDeck(body)),
+  "POST /api/decks/share": ({ env, playerId, body }) => game.shareDeck(env, playerId, String(body.id), parseBoolean(body.isShared, "isShared")),
+  "POST /api/decks/drop": ({ env, playerId, body }) => game.dropDeck(env, playerId, String(body.id)),
+  "POST /api/cards": ({ env, playerId, body }) => game.startCards(env, playerId, String(body.deck), { isTurned: parseBoolean(body.isTurned, "isTurned"), seen: parseBoolean(body.seen, "seen") }),
+  "POST /api/cards/done": ({ env, playerId, body }) => game.finishCards(env, playerId, String(body.id), parseChoices(body.choices), { seen: parseBoolean(body.seen, "seen") }),
   // Serving tea yourself, see shared/serve.js.
   "POST /api/serve": ({ env, playerId, body }) => game.startServing(env, playerId, { isShort: parseBoolean(body.isShort, "isShort"), seen: parseBoolean(body.seen, "seen") }),
   "POST /api/serve/done": ({ env, playerId, body }) => game.finishServing(env, playerId, String(body.id), parsePours(body), { seen: parseBoolean(body.seen, "seen") }),
@@ -87,7 +97,7 @@ export async function handleApi(request, env, ctx) {
     if (!handler) throw new GameError(404, "NOT_FOUND", "There's no such endpoint.");
     const playerId = await authenticate(request, env);
     if (url.pathname.startsWith("/api/admin/") && !game.isOwner(env, playerId)) throw game.ownerOnly();
-    const body = request.method === "POST" ? await readBody(request) : {};
+    const body = request.method === "POST" ? await readBody(request, LONG_ONES[url.pathname]) : {};
     return json(200, await handler({ env, ctx, playerId, body, query: url.searchParams }));
   } catch (error) {
     if (error instanceof GameError) {
@@ -113,9 +123,9 @@ function describeRules() {
   };
 }
 
-async function readBody(request) {
+async function readBody(request, longest = MAX_BODY_LENGTH) {
   const text = await request.text();
-  if (text.length > MAX_BODY_LENGTH) throw new GameError(413, "TOO_LARGE", "That request is too large.");
+  if (text.length > longest) throw new GameError(413, "TOO_LARGE", "That request is too large.");
   if (text === "") return {};
   let body;
   try {

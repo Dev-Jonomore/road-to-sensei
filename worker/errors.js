@@ -1,5 +1,6 @@
 // worker/errors.js: refusals a player should see. The API sends them as JSON and Discord shows
 // the message, so both say the same thing.
+import { CARDS } from "../shared/cards.js";
 import * as rules from "../shared/rules.js";
 import { wordsAt } from "../shared/weather.js";
 
@@ -44,6 +45,10 @@ const REFUSALS = {
   THOUGHT_TOO_LONG: "That's too long for one thought. Cut it in two.",
   NOT_A_VERSE: "To learn something by heart it takes at least four words, and 48 at most.",
   NO_VERSE: "That isn't on your mind any more.",
+  NO_DECK: "That deck isn't there any more, or nobody shares it with you.",
+  NO_DECK_NAME: `A deck needs a name, with ${CARDS.NAME} characters at most.`,
+  TOO_FEW_CARDS: "Three dummies need three different answers. Write one card on every line, the question first, then a tab, a comma or a dash, then the answer.",
+  DECKS_FULL: "That's all the decks that fit on your shelf. With every belt there's room for one more.",
   UNKNOWN_MOVE: "You don't know one of those moves.",
   KATA_TOO_LONG: "That's more than fits into your kata. With every belt there's room for one more cut.",
   NO_KATA: "They don't know any moves yet, so there's nothing to get past.",

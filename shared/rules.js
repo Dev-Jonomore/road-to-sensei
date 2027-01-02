@@ -216,7 +216,7 @@ export const PROGRESSION = Object.freeze({
 });
 
 // Playing yourself: a good round is worth this much training on top, in whatever you played, and more with every belt.
-// How to play is in files of their own: kata.js for martial arts, mind.js for meditation, serve.js for tea.
+// How to play is in files of their own: kata.js for martial arts, cards.js for flashcards, mind.js for meditation, serve.js for tea.
 export const ROUNDS = Object.freeze({
   PER_DAY: 3,
   WORTH_MS: HOUR,
@@ -282,6 +282,7 @@ export function createState(now) {
     shop: freshShop(),
     mind: { thoughts: [], learned: {}, round: null }, // what's on his mind, how well he knows it by heart, and the round that's being played. See mind.js
     serve: { round: null },     // the round of tea that's being served. See serve.js
+    cards: { round: null },     // the round of flashcards that's being played. See cards.js
     // The moves he knows, his own kata from them, the round that's being played, and who he sparred with today. See kata.js
     kata: { moves: [], own: [], round: null, bouts: { day: 0, with: {} } },
     seed: now,                  // what's drawn by lot for this player alone comes from this number. It never changes

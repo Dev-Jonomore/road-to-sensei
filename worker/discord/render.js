@@ -2,9 +2,10 @@
 import { CABINETS } from "../../shared/arcade.js";
 import * as rules from "../../shared/rules.js";
 import {
-  GOAL, UPGRADES, activityName, amount, chestText, duration, lampDeed, leavesNews, logSentence, nextBeltText, noteText, oilText,
+  GOAL, UPGRADES, activityName, amount, chestText, deckText, duration, lampDeed, leavesNews, logSentence, nextBeltText, noteText, oilText,
   friendsShopText, giftText, headText, heartText, kataRecord, nextVerseText, rehearsalText, NEW_ROAD, NO_NOTES, READ_NOTES, outsideText, rankName, shopSize, shopText, sweepsText,
 } from "../../shared/format.js";
+import { CARDS, askOf, describeCards } from "../../shared/cards.js";
 import { CUTS, FAMILIES, KATA, MOVES, SPAR, arrowsOf, cutsInAll, describeKata } from "../../shared/kata.js";
 import { MIND, describeMind, piecesOf, progressOf, thoughtAt } from "../../shared/mind.js";
 import { FINDS } from "../../shared/finds.js";
@@ -253,7 +254,7 @@ export function kataCard({ player, state, summary, serverTime: now }, { sweeps }
         ...(moves.length > 0 ? [button("kata-moves", "Your moves")] : []),
         button("status", "Back"),
       ),
-      row(button("spar", "Spar", { emoji: "🥋" }), ...(moves.length > 0 ? [button("kata-own", "Your kata")] : [])),
+      row(button("spar", "Spar", { emoji: "🥋" }), ...(moves.length > 0 ? [button("kata-own", "Your kata")] : []), button("cards", "Flashcards", { emoji: "🗂️" })),
     ],
   });
 }
@@ -476,6 +477,84 @@ export function verseOverCard(news, worthMs, { state, serverTime: now }, { verse
     components: [row(button(isDone ? "mind-start" : `mind-start:${verse}`, "Once more", { style: PRIMARY }), button("mind", "On your mind"))],
   });
 }
+
+// Your own flashcards, see shared/cards.js. What's on them is private unless somebody shares it, and these cards are only ever for one.
+
+const cardsEmbed = (description, title = "Flashcards") => ({ title, color: colorOf(CARDS.ACTIVITY), description });
+const deckName = ({ name, isMine, isShared, owner }) => `**${plain(name)}**${isMine ? (isShared ? ", shared" : "") : `, from ${plain(owner.name)}`}`;
+
+/** The decks, and a menu to pick one. @param decks from game.getDecks() */
+export function decksCard({ state, summary, serverTime: now }, { decks, fits }, headline) {
+  const mine = decks.filter(({ isMine }) => isMine).length;
+  const lines = decks.slice(0, MAX_OPTIONS).map((deck) => `• ${deckName(deck)}: ${deckText(deck)}`);
+  return message({
+    embeds: [cardsEmbed(clip([
+      headline,
+      roundsText(describeCards(state, now), summary.nextDayAt),
+      lines.length > 0 ? lines.join("\n") : "No decks yet. Write one card on every line, the question first, then a dash or a tab, then the answer. What Quizlet exports fits as it is.",
+      `${mine} of ${fits} places on your shelf taken. Nobody sees your cards until you share them.`,
+    ].filter(Boolean).join("\n\n"), MAX_DESCRIPTION))],
+    components: [
+      decks.length > 0 && row({
+        type: SELECT, custom_id: "deck", placeholder: "Take one",
+        options: decks.slice(0, MAX_OPTIONS).map((deck) => ({
+          label: clip(deck.name, 100), value: deck.id, description: clip(deck.isMine ? deckText(deck) : `From ${deck.owner.name}, ${deckText(deck)}`, 100),
+        })),
+      }),
+      row(...(mine < fits ? [button("deck-add", "New deck", { emoji: "🗂️", style: decks.length > 0 ? SECONDARY : PRIMARY })] : []), button("kata", "Kata"), button("status", "Back")),
+    ].filter(Boolean),
+  });
+}
+
+/** One of them, and what you can do with it. */
+export const deckCard = (deck, { headline, isSure = false } = {}) => message({
+  embeds: [cardsEmbed([headline, `${deckName(deck)}\n${deckText(deck)}`, isSure && "Throw it away, with everything anybody has learned of it?"].filter(Boolean).join("\n\n"))],
+  components: isSure
+    ? [row(button(`deck-drop:${deck.id}.yes`, "Throw it away", { style: PRIMARY }), button(`deck:${deck.id}`, "Keep it"))]
+    : [
+      row(button(`cards-start:${deck.id}`, "Start a round", { style: PRIMARY }), button(`cards-start:${deck.id}.turned`, "The other way round"), button("cards", "Your decks")),
+      deck.isMine && row(
+        button(`deck-share:${deck.id}.${deck.isShared ? "no" : "yes"}`, deck.isShared ? "Keep it to yourself" : "Share it with everybody here"),
+        button(`deck-drop:${deck.id}`, "Throw it away"),
+      ),
+    ].filter(Boolean),
+});
+
+export const deckModal = () => ({
+  custom_id: "deck-add",
+  title: "A new deck",
+  components: [
+    { type: LABEL, label: "What is it about?", description: "Only you ever see it, until you share it.", component: { type: TEXT_INPUT, custom_id: "name", style: 1, required: true, max_length: CARDS.NAME } },
+    {
+      type: LABEL, label: "The cards", description: "One on every line: question, a dash or a tab, answer. What Quizlet exports fits.",
+      component: { type: TEXT_INPUT, custom_id: "text", style: 2, required: true, max_length: 4000 },
+    },
+  ],
+});
+
+/** What's asked, and what hangs on the three dummies. Short answers fit on the buttons. */
+export function askCard({ state: { cards: { round } } }, headline) {
+  const { question, choices, isNew } = askOf(round);
+  const isShort = choices.every((one) => one.length <= 75);
+  return message({
+    embeds: [{
+      ...cardsEmbed([headline, `**${plain(question)}**`, !isShort && choices.map((one, i) => `${i + 1}. ${plain(one)}`).join("\n")].filter(Boolean).join("\n\n"), plain(round.name)),
+      footer: { text: [`${round.queue.length} to go`, round.misses > 0 && `${round.misses} of ${CARDS.MISSES} wrong`, isNew && "new"].filter(Boolean).join(" · ") },
+    }],
+    components: [row(...choices.map((one, i) => button(`cards-cut:${round.id}.${round.cuts.length}.${i}`, isShort ? one : String(i + 1))))],
+  });
+}
+
+/** After a cut. @param ask the card it was about. A wrong one says what's right, that's what they're for */
+export const cutText = ({ question, choices, right }, isRight) => (isRight ? "Right." : `Not that one. ${plain(question)}: **${plain(choices[right])}**. It comes again.`);
+
+/** @param news "over" or "done", from the last cut. headline: about that one. deck: the round's */
+export const cardsOverCard = (news, worthMs, deck, headline) => message({
+  embeds: [cardsEmbed([
+    headline, news === "done" ? `All of them are down. ${wellDone(worthMs)}` : `That's ${CARDS.MISSES} wrong, so take a break. What you've learned on the way stays.`,
+  ].filter(Boolean).join("\n\n"))],
+  components: [row(button(`cards-start:${deck}`, "Once more", { style: PRIMARY }), button("cards", "Your decks"), button("status", "Your training"))],
+});
 
 // Serving tea yourself, see shared/serve.js. First everybody says what they'd like, and on the next card that's gone.
 
