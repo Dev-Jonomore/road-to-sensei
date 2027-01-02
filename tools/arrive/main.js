@@ -33,10 +33,10 @@ function pick(next) {
 }
 
 find("scene").addEventListener("click", ({ clientX }) => pick(at + (clientX < window.innerWidth / 2 ? -1 : 1)));
-/** The name goes on the wall between the two beams above the door. */
+/** The name goes on the wall between the two beams above the door. On a wide screen that's too close to the edge, so never above it. */
 function place() {
   const [, top, , height] = arrival.look().door;
-  find("who").style.top = `${top - height * 0.41}px`;
+  find("who").style.top = `${Math.max(find("who").offsetHeight / 2 + 8, top - height * 0.41)}px`;
 }
 arrival.ready.then(place);
 window.addEventListener("resize", () => requestAnimationFrame(place));
