@@ -5,6 +5,13 @@
 /** id, date, name, and news: what a player notices, one thing a line. */
 export const VERSIONS = [
   {
+    id: "1.19.0", date: "2027-01-02", name: "A clear night",
+    news: [
+      "On a clear night it's as good outside as in your room: you meditate at full speed wherever you sit down. In the rain and in the snow it's still half",
+      "The first one is on January 5. Days begin at midnight in Japan",
+    ],
+  },
+  {
     id: "1.18.0", date: "2027-01-02", name: "Who has the broom?",
     news: [
       "Spar with your friends: their kata comes at you three times, and you block it. They don't have to be there",

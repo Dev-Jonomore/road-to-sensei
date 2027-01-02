@@ -27,7 +27,7 @@ What moves in front of the door: the dojo's yard, the street and the market. The
 | `machine.js` | The small drinks machine: its light, and how it shakes. From close up it's in [`../machine/`](../machine/README.md) |
 | `crowd.js` | Who is always around in which place, and where they like to stand |
 | `map.js` | Collects the places, and knows the way from any of them to any other |
-| [`shared/weather.js`](../../../../shared/weather.js) | Which weather it is, one a day, the same for everybody |
+| [`shared/weather.js`](../../../../shared/weather.js) | What it's called. Which weather it is, one a day, the same for everybody, says `weatherAt()` in `shared/rules.js` |
 | [`shared/world.js`](../../../../shared/world.js) | The same world in words: names, what you think when you look at something, and where each way leads. The Discord cards read it, too |
 
 ```js

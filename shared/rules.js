@@ -12,7 +12,7 @@
 //
 // STATE: functions never mutate. They return new state, or { ok, code?, state } for actions.
 
-export const RULES_VERSION = "5.1.0"; // bump when a rule, number or activity changes
+export const RULES_VERSION = "5.2.0"; // bump when a rule, number or activity changes
 
 export const MINUTE = 60_000;
 export const HOUR = 60 * MINUTE;
@@ -140,7 +140,7 @@ export const LAMP = Object.freeze({
 export const OUTSIDE = Object.freeze({
   ACTIVITY: "meditation",
   SPEED: 0.5, // the same as without oil
-  DRY_SPEED: 1, // under a friend's umbrella, or in the hot spring. The same as with oil in his room, and never more
+  DRY_SPEED: 1, // on a clear night, under a friend's umbrella, or in the hot spring. The same as with oil in his room, and never more
   // The hot spring in the middle of the bamboo. The ways there change every week, but not where it is. Whoever sits this close is in.
   SPRING: Object.freeze({ place: "grove", x: 242, y: 290, REACH: 34 }),
   FIREFLIES_MS: 3 * MINUTE, // in DMs nobody walks there. Whoever has sat in the bamboo this long gets shown the way
@@ -346,6 +346,62 @@ export function seasonAt(now) {
 }
 
 // ---------------------------------------------------------------------------
+// The weather outside: one a day, and the same for everybody
+//
+// Only the day in Japan decides, like the season. Nothing is stored and nothing is sent: whoever asks for the same day gets the same
+// answer, here and on the server. Change a share and all the days after it are new ones. What it's called is in weather.js.
+// ---------------------------------------------------------------------------
+
+/** How many days out of a hundred. One day there's a "sun" in the summer, until then it stays night. */
+const SHARES = {
+  winter: { snow: 64, clear: 26, rain: 10 },
+  spring: { rain: 55, clear: 45 },
+  june: { rain: 80, clear: 20 }, // the rainy season
+  summer: { rain: 35, clear: 65 },
+  autumn: { rain: 50, clear: 50 },
+};
+const IN_A_ROW = 4; // nobody gets the same for longer than that
+const LATEST_RAIN = 24; // a month that was dry until this day gets some now, or the umbrellas are for nothing
+
+/** The first days are written down: it rained when the street opened, and then came the snow. */
+const FIRST = Date.UTC(2027, 0, 1) / DAY;
+const days = ["rain", "snow", "snow", "snow"]; // from FIRST on, as far as somebody has asked
+
+/** The same number between 0 and 1 for the same day. */
+function dice(day) {
+  let n = Math.imul(day ^ 0x5bd1e995, 0x9e3779b1);
+  n = Math.imul(n ^ (n >>> 15), 0x85ebca6b);
+  n = Math.imul(n ^ (n >>> 13), 0xc2b2ae35);
+  return ((n ^ (n >>> 16)) >>> 0) / 2 ** 32;
+}
+
+function decide(day) {
+  const date = new Date(day * DAY); // a whole day, so this is the date in Japan
+  const month = date.getUTCMonth();
+  if (date.getUTCDate() === LATEST_RAIN && !days.slice(1 - LATEST_RAIN).includes("rain")) return "rain";
+  const shares = { ...SHARES[month === 5 ? "june" : seasonAt(day * DAY)] };
+  const last = days.slice(-IN_A_ROW);
+  if (last.every((kind) => kind === last[0])) delete shares[last[0]];
+  let left = dice(day) * Object.values(shares).reduce((sum, share) => sum + share, 0);
+  for (const [kind, share] of Object.entries(shares)) {
+    left -= share;
+    if (left < 0) return kind;
+  }
+  return "rain";
+}
+
+/** "rain", "snow" or "clear", for as long as it's that day in Japan. */
+export function weatherAt(now) {
+  const day = Math.floor((now + 9 * HOUR) / DAY);
+  if (day < FIRST) return "rain";
+  while (days.length <= day - FIRST) days.push(decide(FIRST + days.length));
+  return days[day - FIRST];
+}
+
+/** When it changes, if it does: the next midnight in Japan. */
+const nextWeatherAt = (now) => (Math.floor((now + 9 * HOUR) / DAY) + 1) * DAY - 9 * HOUR;
+
+// ---------------------------------------------------------------------------
 // Levels, ranks and students
 // ---------------------------------------------------------------------------
 
@@ -500,13 +556,15 @@ export const isDry = (state, now) => dryUntil(state) > now;
 /** In the hot water. @param outside from any state, or null */
 export const isInSpring = (outside) => outside?.place === OUTSIDE.SPRING.place
   && (outside.x - OUTSIDE.SPRING.x) ** 2 + (outside.y - OUTSIDE.SPRING.y) ** 2 < OUTSIDE.SPRING.REACH ** 2;
+/** Why it's as good as his room where he sits: "spring", "umbrella" or "clear". null if it isn't. @param state from any player, if he's outside */
+export const comfortOf = (state, now) => (isInSpring(state.outside) ? "spring" : isDry(state, now) ? "umbrella" : weatherAt(now) === "clear" ? "clear" : null);
 /** Whether the fireflies have come to whoever sits in the bamboo. */
 export const hasFireflies = ({ outside, movedAt }, now) => outside?.place === OUTSIDE.SPRING.place && !isInSpring(outside) && now - movedAt >= OUTSIDE.FIREFLIES_MS;
 
 /** Progress per hour from each source, if that source is running. */
 export function hourlyRates(state) {
   const inside = oilLeft(state, state.settledAt) > 0 ? 1 : LAMP.EMPTY_SPEED;
-  const outside = isDry(state, state.settledAt) || isInSpring(state.outside) ? OUTSIDE.DRY_SPEED : OUTSIDE.SPEED;
+  const outside = comfortOf(state, state.settledAt) ? OUTSIDE.DRY_SPEED : OUTSIDE.SPEED;
   const speed = state.outside ? outside : inside;
   return {
     training: isAsleep(state) ? 0 : PROGRESSION.BASE_PER_HOUR * ACTIVITIES[activityOf(state)].yieldMultiplier * speed,
@@ -555,6 +613,7 @@ function pass(s, now) {
   let until = Math.min(now, limitAt);
   if (hasOil && !s.outside) until = Math.min(until, s.oilUntil);
   if (dryUntil(s) > from) until = Math.min(until, dryUntil(s));
+  if (s.outside) until = Math.min(until, nextWeatherAt(from));
   const guestRate = guestsPerHour(s);
   if (guestRate > 0) until = Math.min(until, from + Math.max(1, Math.ceil((leavesLeft(s) * HOUR) / guestRate)));
   if (teaching > 0) until = Math.min(until, studentsStopAt);
@@ -982,6 +1041,7 @@ export function describe(state, now) {
     isDone: canPrestige(s), // the top for now
     startsOverAt: seasonOf(now) < ROADS.length - 1 ? SEASON.STARTS_AT : null, // when everybody begins again at level 1, as long as that's still to come
     activityId: activityOf(s),
+    weather: weatherAt(now),
     outside: s.outside && { ...s.outside, until: s.startedAt + OUTSIDE.LIMIT_MS }, // and when he'd go home by himself
     list: planOf(s),
     listFits: listFits(s),
