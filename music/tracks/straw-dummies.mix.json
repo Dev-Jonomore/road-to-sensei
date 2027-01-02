@@ -1,0 +1,226 @@
+{
+  "title": "Straw Dummies",
+  "scale": "in (miyako-bushi) on A (A Bb D E F)",
+  "bars": 80,
+  "beats_per_bar": 4,
+  "kick": "kick",
+  "master": {
+    "loudness_lufs": -18,
+    "true_peak_dbtp": -1.5,
+    "mono_below_hz": 140,
+    "eq": [["highpass", 30], ["lowpass", 15000], ["highshelf", 6000, -1]],
+    "stems": {"drums": {"saturate_db": -8}, "melody": {"saturate_db": -9}}
+  },
+  "rooms": {
+    "dojo": {"seconds": 0.8, "wait_ms": 9, "bloom_ms": 4, "reflections": 12, "highpass_hz": 220, "lowpass_hz": 5500},
+    "night": {"seconds": 2.8, "wait_ms": 30, "bloom_ms": 40, "highpass_hz": 320, "lowpass_hz": 4000}
+  },
+  "tracks": {
+    "taishogoto": {
+      "stem": "melody",
+      "level_db": 3,
+      "pan": -0.28,
+      "choke": "same",
+      "play": [{"samples": "taishogoto", "release_ms": 260, "soft_lowpass_hz": [1600, 9000]}],
+      "sweep_hz": [700, 7500],
+      "resonance": 0.8,
+      "eq": [["highpass", 170], ["bell", 420, -2, 0.9], ["bell", 3000, -2.5, 0.8], ["lowpass", 7500]],
+      "saturate_db": -12,
+      "echo": {"beats": 0.75, "each_db": -8, "level_db": -14, "highpass_hz": 500, "lowpass_hz": 2600},
+      "send_db": {"dojo": -15, "night": -20}
+    },
+    "taishogoto 2": {
+      "stem": "melody",
+      "level_db": 6.5,
+      "pan": 0.38,
+      "choke": "same",
+      "play": [{"samples": "taishogoto", "release_ms": 300, "soft_lowpass_hz": [1400, 7000]}],
+      "eq": [["highpass", 220], ["bell", 3000, -3, 0.8], ["lowpass", 6000]],
+      "saturate_db": -12,
+      "echo": {"beats": 0.75, "each_db": -8, "level_db": -12, "highpass_hz": 500, "lowpass_hz": 2400},
+      "send_db": {"dojo": -14, "night": -17}
+    },
+    "koto": {
+      "stem": "melody",
+      "level_db": 8.5,
+      "pan": -0.05,
+      "choke": "same",
+      "play": [
+        {"samples": "koto", "to": "D#4", "gain_db": -3, "release_ms": 2600, "soft_lowpass_hz": [1500, 9000]},
+        {"samples": "koto", "from": "E4", "release_ms": 2600, "soft_lowpass_hz": [1500, 9000], "to": "C5"},
+        {
+          "samples": "gayageum",
+          "keys": ["C#5", "D5", "D#5"],
+          "gain_db": -1,
+          "release_ms": 2600,
+          "soft_lowpass_hz": [1500, 7000]
+        },
+        {"samples": "koto", "from": "E5", "gain_db": -2, "release_ms": 2600, "soft_lowpass_hz": [1500, 7000]},
+        {
+          "samples": "gayageum",
+          "to": "D4",
+          "gain_db": -2,
+          "attack_ms": 150,
+          "release_ms": 2400,
+          "soft_lowpass_hz": [1200, 5000]
+        }
+      ],
+      "eq": [["highpass", 130], ["bell", 380, -2, 0.8], ["bell", 3200, -1.5, 0.9], ["lowpass", 8500]],
+      "saturate_db": -8,
+      "lean": 0.1,
+      "echo": {"beats": 1.5, "each_db": -7, "level_db": -13, "highpass_hz": 400, "lowpass_hz": 2200},
+      "send_db": {"dojo": -16, "night": -10}
+    },
+    "pad": {
+      "stem": "texture",
+      "level_db": -5.5,
+      "play": [{"samples": "pad_warm", "attack_ms": 600, "release_ms": 1400, "early_ms": 200, "loose_cents": 2}],
+      "eq": [["highpass", 200], ["bell", 300, -2, 0.8], ["lowpass", 2200]],
+      "duck_db": 7,
+      "duck_ms": 330,
+      "send_db": {"night": -13}
+    },
+    "reese": {
+      "stem": "bass",
+      "level_db": 3,
+      "play": [{"samples": "reese", "attack_ms": 60, "release_ms": 180, "loose_cents": 1}],
+      "sweep_hz": [130, 1500],
+      "resonance": 0.9,
+      "eq": [["highpass", 100], ["bell", 420, 2, 0.7]],
+      "saturate_db": -16,
+      "widen_ms": 3,
+      "widen_above_hz": 240,
+      "duck_db": 12,
+      "duck_ms": 330,
+      "send_db": {"dojo": -24}
+    },
+    "bass": {
+      "stem": "bass",
+      "level_db": 2.5,
+      "choke": "all",
+      "play": [{"samples": "bass_analog", "layer": "bright", "attack_ms": 6, "release_ms": 70, "loose_cents": 1}],
+      "eq": [["highpass", 34], ["bell", 240, 3, 0.8], ["lowpass", 700]],
+      "saturate_db": -12,
+      "lean": 0.35,
+      "duck_db": 9,
+      "duck_ms": 200
+    },
+    "kick": {
+      "stem": "drums",
+      "level_db": 4.5,
+      "play": [{"samples": "analog_kit/kick_techno_1", "keys": [36], "release_ms": 190, "loose_cents": 0}],
+      "eq": [["highpass", 30], ["bell", 260, -2, 0.9], ["bell", 1800, 5, 0.6], ["lowpass", 6000]],
+      "saturate_db": -13,
+      "lean": 0.25
+    },
+    "snare": {
+      "stem": "drums",
+      "level_db": -5,
+      "pan": 0.04,
+      "play": [{"samples": "analog_kit/snare_analog", "keys": [38], "ring": true, "loose_cents": 20}],
+      "eq": [["highpass", 150], ["bell", 3200, -2, 0.8], ["lowpass", 8000]],
+      "send_db": {"dojo": -12}
+    },
+    "hats": {
+      "stem": "drums",
+      "level_db": -8,
+      "pan": 0.18,
+      "choke": "all",
+      "play": [
+        {"samples": "analog_kit/hat_closed_analog", "keys": [42], "ring": true, "loose_cents": 20},
+        {"samples": "analog_kit/hat_open_analog_1", "keys": [46], "ring": true, "gain_db": -5}
+      ],
+      "eq": [["highpass", 2500], ["lowpass", 9500]],
+      "send_db": {"dojo": -20}
+    },
+    "shaker": {
+      "stem": "drums",
+      "level_db": -1.5,
+      "pan": -0.4,
+      "play": [
+        {"samples": "shaker/shaker_down", "keys": [70], "ring": true},
+        {"samples": "shaker/shaker_up", "keys": [82], "ring": true}
+      ],
+      "eq": [["highpass", 1200], ["lowpass", 9000]],
+      "send_db": {"dojo": -18}
+    },
+    "shime": {
+      "stem": "drums",
+      "level_db": -1,
+      "pan": -0.35,
+      "play": [{"samples": "shime_standin", "keys": [60], "ring": true, "loose_cents": 20, "dynamics": 0.8}],
+      "eq": [["highpass", 250], ["lowpass", 7000]],
+      "send_db": {"dojo": -12}
+    },
+    "clappers": {
+      "stem": "drums",
+      "level_db": -3.5,
+      "pan": 0.42,
+      "play": [
+        {
+          "samples": "clappers/clappers_low",
+          "keys": [75],
+          "ring": true,
+          "tune": -3,
+          "loose_cents": 15,
+          "dynamics": 0.6
+        }
+      ],
+      "eq": [["highpass", 500], ["lowpass", 7000]],
+      "send_db": {"dojo": -9, "night": -14}
+    },
+    "woodblock": {
+      "stem": "drums",
+      "level_db": 1,
+      "pan": 0.3,
+      "play": [{"samples": "woodblock", "keys": [76], "ring": true, "loose_cents": 15, "dynamics": 0.55}],
+      "eq": [["highpass", 400], ["bell", 1400, -2, 1.0], ["lowpass", 4500]],
+      "send_db": {"dojo": -9}
+    },
+    "taiko": {
+      "stem": "drums",
+      "level_db": -3.5,
+      "pan": 0.22,
+      "play": [
+        {"samples": "taiko/taiko_open", "keys": [50], "ring": true, "loose_cents": 40},
+        {"samples": "taiko/taiko_rim", "keys": [62], "ring": true, "loose_cents": 30, "gain_db": -6}
+      ],
+      "eq": [["highpass", 75], ["bell", 190, 1.5, 0.9], ["bell", 2400, 3, 0.7], ["lowpass", 8000]],
+      "send_db": {"dojo": -11, "night": -20}
+    },
+    "dagu": {
+      "stem": "drums",
+      "level_db": -4.5,
+      "pan": -0.15,
+      "play": [
+        {"samples": "dagu/dagu_center", "keys": [43], "ring": true, "tune": -3, "loose_cents": 30},
+        {"samples": "dagu/dagu_edge", "keys": [45], "ring": true, "tune": -3, "loose_cents": 30},
+        {"samples": "dagu/dagu_rim", "keys": [57], "ring": true, "loose_cents": 30}
+      ],
+      "eq": [["highpass", 45], ["bell", 320, -1, 0.9], ["bell", 1600, 4, 0.7], ["lowpass", 7000]],
+      "send_db": {"dojo": -12, "night": -18}
+    },
+    "city": {
+      "stem": "texture",
+      "level_db": -1.5,
+      "play": [
+        {
+          "samples": "city_hum",
+          "anywhere": true,
+          "loose_cents": 0,
+          "crossfade": true,
+          "attack_ms": 3000,
+          "release_ms": 3000
+        }
+      ],
+      "eq": [["highpass", 90], ["lowpass", 750]]
+    },
+    "riser": {
+      "stem": "texture",
+      "level_db": -8,
+      "play": [{"samples": "riser", "loose_cents": 0, "release_ms": 60}],
+      "eq": [["highpass", 350], ["lowpass", 4500]],
+      "send_db": {"night": -12}
+    }
+  }
+}
