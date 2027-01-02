@@ -235,7 +235,7 @@ export function createPulling({ g, place, life, people, sheetOf, dot, hear, soil
     const me = life.me();
     me.busy = false;
     act = null;
-    hear({ type: "pulls", who: "me", what, where: plant.bed, at: [Math.round(me.x), Math.round(me.y)] });
+    hear({ type: "pulls", who: "me", what, where: plant.bed, left: soil.get(plant.bed).has.filter(Boolean).length, at: [Math.round(me.x), Math.round(me.y)] });
   }
 
   function tick(step) {

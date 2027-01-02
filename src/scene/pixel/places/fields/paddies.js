@@ -7,6 +7,7 @@ import { layer } from "../../outside/people.js";
 const MOON = 9; // half its width
 const ROWS = MOON * 2 - 1;
 const FOLLOWS = [84, 120]; // cells he has to walk until a moon is nearly at the other end of its field, across and up
+const BREAKS = 0.17; // seconds until a moon is in pieces
 const SHAKES = 1.9; // seconds until the water is calm again
 const RINGS = { every: 0.26, count: 4, speed: 21, lasts: 1.9 };
 const STARS = [[-31, -17], [-22, 9], [-13, -24], [14, -19], [20, 12], [29, -8], [-6, 21], [37, 20], [-40, 3]];
@@ -69,7 +70,7 @@ export function createPaddies({ g, place, art, view, life, dot, now, still }) {
 
   /** How much the water shakes, 1 to 0. */
   function shakeOf(field) {
-    return Math.max(0, ...field.waves.map(({ since, strong }) => { const t = (life.time - since) / SHAKES; return t < 0 || t > 1 ? 0 : (1 - t) ** 1.4 * strong; }));
+    return Math.max(0, ...field.waves.map(({ since, strong }) => { const t = (life.time - since) / SHAKES; return t < 0 || t > 1 ? 0 : Math.min(1, (life.time - since) / BREAKS) * (1 - t) ** 1.4 * strong; }));
   }
 
   /** It wanders along with whoever walks by: no matter how far he goes, it stays beside him, until its field ends. */
