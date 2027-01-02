@@ -1,0 +1,42 @@
+# Writing with a brush
+
+A sheet of paper, a brush that follows your finger, and a cat with no respect for either. Try it at `/tools/brush/`, with
+`npx vite`.
+
+| File | What's in it |
+|---|---|
+| `brush.js` | The picture, the finger, the cat, the seal and the wall |
+| `ink.js` | What the brush and the ink do, cell by cell. No browser in it. `BRUSH` at the top has the numbers that make the feel |
+| `words.js` | The twelve words, and how close somebody came to one (`judge`) |
+| `places.js` | Table, wall and scroll, drawn in code so they fit any window |
+| `things.png`, `cat_*.png` | The rest, one pixel per pixel. The cat walks in four frames and sits and peeks in two and three |
+
+```js
+const brush = createBrush(canvas, { // the canvas fills its parent, class "pixels"
+  margins: () => ({ bottom: 130 }), // CSS pixels your buttons cover, or { right }
+  onEvent({ type, ...more }) {},
+});
+await brush.ready;
+```
+
+- **`word("月")`** lays down a new sheet with the word in pale grey, one to three letters. **`clear()`** lays down an empty one.
+- **`mark()`** has the old sensei look at it. It answers at once with `{ mark, covered, beside }`, and then you watch him draw it:
+  `"circle"` is fine, `"double"` is good, `"flower"` is the hanamaru. `null`: too far off, or no word. Then the cat looks at it, then at you.
+- **`cat()`** sends the cat across. While it walks nothing dries. Wet ink sticks to its paws, dry ink doesn't.
+- **`hang()`** stamps the seal and hangs it up. It resolves once it's on the wall. `clear()` or `word()` leads back to the table.
+- **`data()`** is the sheet as text, **always 4994 characters**, safe in a URL or JSON: a letter for the mark, one for the
+  seal, then two bits for every one of the 104 x 144 cells. Wet ink counts as what it will be once it's dry.
+- **`load(data)`** shows it again, cell for cell. `load(data, { hung: true })` shows it on the wall. Anything that isn't a sheet
+  throws a `TypeError` and changes nothing. Check the length and the letters (`A-Z a-z 0-9 - _`) on the server too.
+- **`picture(4)`** resolves to a PNG of the scroll, here four times enlarged.
+- **`look()`** says what's going on, **`stop()`** ends everything.
+- **Events:** `stroke`, `dry`, `mark` (with what `mark()` answered, once it's drawn), `cat` (`what`: `comes`, `steps in`,
+  `sits` with the number of `prints`, `is back`), `seal`, `hung`, `clean`.
+
+**When a friend sends the cat:** if it should spoil something, it has to come while the ink is wet, so while somebody is
+writing. `cat()` works in the middle of a stroke. On a stored sheet everything is dry, and it just walks over it.
+
+**Less motion:** no swaying, no thump, and sheets don't slide in, if that's what the device asks for.
+
+The words are brushed from Yuji Boku, the font of the scrolls, so any word it knows works. The pictures were made with an image
+generator and put on one pixel grid.

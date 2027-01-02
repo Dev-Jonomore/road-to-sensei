@@ -7,6 +7,6 @@ export default defineConfig({
   plugins: [react()],
   // Keep small fonts as files: inlining them all would triple the stylesheet, and the
   // Content-Security-Policy in public/_headers only allows fonts that are files.
-  // The other pages are for trying out the tea room and the street, at /tools/tea/ and /tools/street/.
-  build: { assetsInlineLimit: 0, rollupOptions: { input: ["index.html", "tools/tea/index.html", "tools/street/index.html"] } },
+  // The other pages are for trying out the tea room, the street and the brush, at /tools/tea/, /tools/street/ and /tools/brush/.
+  build: { assetsInlineLimit: 0, rollupOptions: { input: ["index.html", "tools/tea/index.html", "tools/street/index.html", "tools/brush/index.html"] } },
 });
