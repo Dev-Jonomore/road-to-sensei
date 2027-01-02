@@ -5,7 +5,7 @@
 // number. Positions count from the middle of the edge where the wall meets the floor: x to the right, y down.
 import { BELTS } from "../belts.js";
 import { loadAlive } from "./alive.js";
-import { FRAME, FRAMES, RISING, loadMe, loadRoom, loadTeacher } from "./figures.js";
+import { FRAME, FRAMES, RISING, loadBroom, loadMe, loadRoom, loadTeacher } from "./figures.js";
 import { TIPS } from "./tips.js";
 
 const SEEN = { width: 140, top: -92, bottom: 84 };  // what every screen has to show
@@ -13,6 +13,7 @@ const PLACES = { me: [0, 62], teacher: [0, 24] };   // where the feet are
 const BOARD = { y: -67, height: 17, cell: 13 };     // the row of arrows
 const LANTERNS = { x: [-62, -51, -40], y: -45 };    // one for every mistake you may make. They go out
 const PLATES = { x: [41, 51, 61], y: -44 };         // one for every row of a round. They turn around when it's done
+const BROOM = { x: -53, y: -29 };                   // leans against the wall beside the lamp, and its picture is 16 x 36
 
 // Seconds.
 const SWING = 0.13;   // until the sword is where it's going
@@ -31,10 +32,19 @@ const PATHS = {
 };
 const CHEST = -24;
 
+// Sparring: a cut that flies at you. From the teacher, around a bend, and then at you from the side it comes from. Positions in the room.
+const FLIES = {
+  L: { from: [-6, 2], bend: [-70, 2], to: [-25, 38], away: [-1, 0] },
+  R: { from: [6, 2], bend: [70, 2], to: [25, 38], away: [1, 0] },
+  U: { from: [0, -6], bend: [0, -46], to: [0, 8], away: [0, -1] },
+  D: { from: [10, 24], bend: [48, 74], to: [0, 72], away: [0, 1] },
+};
+const LANDS_SOON = 0.3; // seconds. From then on the corners around the place light up
+
 /** An arrow up, for the board. The others are this one, turned. */
 const ARROW = ["....#....", "...###...", "..#####..", ".#######.", "...###...", "...###...", "...###...", "...###...", "........."];
 const COLORS = {
-  off: "#3b2b46", lit: "#8fe9ff", mine: "#ffce6a", gold: "#fff1b0", wrong: "#ff6b7d",
+  off: "#3b2b46", next: "#8a6f9c", lit: "#8fe9ff", mine: "#ffce6a", gold: "#fff1b0", wrong: "#ff6b7d",
   board: "#1c1226", edge: "#54384f", edgeOnBeat: "#a8714a",
   flame: ["#fff0b8", "#ffb347", "#c8612c"], paperOff: ["#6a5660", "#51414f", "#3a2f40"],
 };
@@ -54,19 +64,20 @@ const turned = (cut, x, y) => ({ U: [x, y], D: [x, 8 - y], L: [y, x], R: [y, 8 -
  * @param still  true: nothing moves by itself, one only sees where it ends up
  * @param weather what falls outside the window, "rain", "snow" or "clear", see shared/weather.js
  * @param clock  () => milliseconds, or "hand": then only advance() moves the time
- * @returns {{ ready, set, rise, cut, stumble, bow, beat, advance, look, stop }}
- *   set({ row, lanterns, plates }): what's on the wall. row: [{ cut: "L" or null, look: "off", "lit", "mine", "gold" or "wrong" }, ...]
+ * @returns {{ ready, set, rise, cut, come, block, hit, stumble, bow, beat, advance, look, stop }}
+ *   set({ row, lanterns, plates, hasBroom }): what's on the wall. row: [{ cut: "L" or null, look: "off", "next", "lit", "mine", "gold" or "wrong" }, ...]
  *   rise(): the teacher gets up, if it's lying there. lie(): and lies down again
  *   cut(who, "L", isOnBeat), stumble(who), bow(who): who is "me" or "teacher"
+ *   come("L", seconds, hasArrow): one cut flies at you and is there after so long. block(): the next one of them is gone, and hit(): all of them
  *   beat(): once for every beat, for the light around the board
  */
 export function createKata(canvas, { skin = "student", belt = "white", still = false, weather = "rain", clock = () => performance.now() } = {}) {
   const g = canvas.getContext("2d");
   const byHand = clock === "hand";
   const opened = byHand ? 0 : (Date.now() / 1000) % 86_400; // what goes on outside goes on without you, and it's the same for everybody
-  let art = null;     // { room, paint, me, teacher }
+  let art = null;     // { room, paint, me, teacher, broom }
   let view = { left: 0, top: 0, width: 1, height: 1 };
-  let wall = { row: [], lanterns: 3, plates: 0 };
+  let wall = { row: [], lanterns: 3, plates: 0, hasBroom: false };
   let now = 0;
   let last = null;
   let frame = 0;
@@ -79,6 +90,7 @@ export function createKata(canvas, { skin = "student", belt = "white", still = f
   };
   let trails = []; // { who, path, colors, at }
   let sparks = []; // { x, y, dx, dy, at, lasts, color }
+  let flying = []; // { cut, at, lands, hasArrow }, the first to land in front
 
   // ---- what happens ------------------------------------------------------------
 
@@ -147,7 +159,7 @@ export function createKata(canvas, { skin = "student", belt = "white", still = f
         dot(at + 3, BOARD.y + 7, 3, 3, COLORS.off);
         return;
       }
-      if (look !== "off") {
+      if (look !== "off" && look !== "next") {
         g.globalAlpha = 0.22;
         dot(at - 1, BOARD.y + 3, 11, 11, COLORS[look]);
         g.globalAlpha = 1;
@@ -237,6 +249,34 @@ export function createKata(canvas, { skin = "student", belt = "white", still = f
     }
   }
 
+  /** One that flies at you, with the corners around where it's going to be. */
+  function drawFlying({ cut: side, at, lands, hasArrow }, isNext) {
+    const { from, bend, to, away } = FLIES[side];
+    const t = still ? 1 : clamp((now - at) / (lands - at), 0, 1.12);
+    const along = (i) => (1 - t) * (1 - t) * from[i] + 2 * t * (1 - t) * bend[i] + t * t * to[i];
+    const x = Math.round(along(0)), y = Math.round(along(1));
+    const isFlat = away[0] === 0;
+    const half = Math.round(5 + 6 * Math.min(1, t));
+    if (isNext) {
+      const color = lands - now < LANDS_SOON ? COLORS.mine : COLORS.lit;
+      g.globalAlpha = 0.75;
+      for (const a of [-1, 1]) for (const b of [-1, 1]) {
+        const cx = to[0] + a * (isFlat ? 11 : 5), cy = to[1] + b * (isFlat ? 5 : 11);
+        dot(cx - (a > 0 ? 2 : 0), cy, 3, 1, color);
+        dot(cx, cy - (b > 0 ? 2 : 0), 1, 3, color);
+      }
+      g.globalAlpha = 1;
+    }
+    // A crescent, with its belly toward you.
+    for (let i = -half; i <= half; i += 1) {
+      const thick = Math.max(1, Math.round(4.4 * (1 - (i / half) ** 2)));
+      const back = Math.round(((i / half) ** 2) * half * 0.55);
+      const [px, py] = isFlat ? [x + i, y + away[1] * back] : [x + away[0] * back, y + i];
+      for (let n = 0; n < thick; n += 1) dot(px + away[0] * n, py + away[1] * n, 1, 1, CHALK[Math.min(2, n >> 1)]);
+    }
+    if (hasArrow) drawArrow(side, x - 4 + away[0] * 11, y - 4 + away[1] * 10, isNext ? COLORS.mine : COLORS.lit);
+  }
+
   function drawSparks() {
     sparks = sparks.filter(({ at, lasts }) => now < at + lasts);
     for (const { x, y, dx, dy, at, color } of sparks) {
@@ -255,8 +295,10 @@ export function createKata(canvas, { skin = "student", belt = "white", still = f
     drawLanterns();
     drawPlates();
     drawBoard();
+    if (wall.hasBroom) g.drawImage(art.broom, BROOM.x, BROOM.y);
     drawPerson("teacher");
     trails.filter(({ who }) => who === "teacher").forEach(drawTrail); // in front of it
+    flying.toReversed().forEach((one, n) => drawFlying(one, n === flying.length - 1));
     trails.filter(({ who }) => who === "me").forEach(drawTrail);      // and behind you, because you're looking away from us
     drawPerson("me");
     drawSparks();
@@ -298,9 +340,9 @@ export function createKata(canvas, { skin = "student", belt = "white", still = f
   }
 
   const observer = new ResizeObserver(fit);
-  const ready = Promise.all([loadRoom(), loadMe(skin, belt), loadTeacher(), loadAlive()]).then(([paint, me, teacher, alive]) => {
+  const ready = Promise.all([loadRoom(), loadMe(skin, belt), loadTeacher(), loadBroom(), loadAlive()]).then(([paint, me, teacher, broom, alive]) => {
     if (stopped) return;
-    art = { paint, me, teacher, alive, room: null };
+    art = { paint, me, teacher, broom, alive, room: null };
     fit();
     observer.observe(canvas.parentElement);
     if (!byHand) loop();
@@ -316,12 +358,15 @@ export function createKata(canvas, { skin = "student", belt = "white", still = f
     rise,
     lie: () => pose("teacher", "folded", Infinity),
     cut,
+    come(side, seconds, hasArrow) { flying = [...flying, { cut: side, at: now, lands: now + seconds, hasArrow }]; },
+    block() { flying = flying.slice(1); },
+    hit() { flying = []; },
     stumble: (who) => pose(who, "stumble", STEPS.stumble),
     bow: (who) => pose(who, "bow", STEPS.bow),
     beat() { onBeatAt = now; },
     advance,
     /** For tests: who's in which frame, and what's on the wall. */
-    look: () => ({ me: people.me.frame, teacher: people.teacher.frame, ...wall }),
+    look: () => ({ me: people.me.frame, teacher: people.teacher.frame, flying: flying.map(({ cut: side }) => side).join(""), ...wall }),
     stop() {
       stopped = true;
       cancelAnimationFrame(frame);

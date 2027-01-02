@@ -1,5 +1,5 @@
 // worker/validate.js: checks on everything a client sends. Anything odd is refused, not repaired.
-import { KATA } from "../shared/kata.js";
+import { KATA, MOVES, SPAR } from "../shared/kata.js";
 import { MIND } from "../shared/mind.js";
 import * as rules from "../shared/rules.js";
 import { SKINS, isSkin } from "../shared/skins.js";
@@ -49,7 +49,7 @@ export function parseSkin(value) {
 /** A round of kata, as it was played. */
 export function parseRound({ answers, misses }) {
   const isRow = (row) => typeof row === "string" && /^[LURD]{0,40}$/.test(row);
-  if (!Array.isArray(answers) || answers.length > KATA.ROWS || !answers.every(isRow)) throw badRequest('answers must be rows like "LUR".');
+  if (!Array.isArray(answers) || answers.length > Math.max(KATA.ROWS, SPAR.MOVES) || !answers.every(isRow)) throw badRequest('answers must be rows like "LUR".');
   if (!Number.isInteger(misses) || misses < 0 || misses > 99) throw badRequest("misses must be a whole number.");
   return { answers, misses };
 }
@@ -67,6 +67,14 @@ export function parseVerse({ answers, misses }) {
   if (!Array.isArray(answers) || answers.length > MIND.PASSES.length || !answers.every(isPass)) throw badRequest("answers must be lists of choices, one for each time it came.");
   if (!Number.isInteger(misses) || misses < 0 || misses > 99) throw badRequest("misses must be a whole number.");
   return { answers, misses };
+}
+
+/** Somebody's own kata: ids of moves, in order. Whether one knows them is up to the rules. */
+export function parseMoves(value) {
+  if (!Array.isArray(value) || value.length > SPAR.MOVES || !value.every((id) => typeof id === "string" && Object.hasOwn(MOVES, id))) {
+    throw badRequest(`moves must be a list of at most ${SPAR.MOVES} ids of moves.`);
+  }
+  return value;
 }
 
 /** Something to put on a friend's head. */

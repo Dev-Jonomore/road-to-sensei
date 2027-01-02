@@ -12,7 +12,7 @@
 //
 // STATE: functions never mutate. They return new state, or { ok, code?, state } for actions.
 
-export const RULES_VERSION = "5.0.0"; // bump when a rule, number or activity changes
+export const RULES_VERSION = "5.1.0"; // bump when a rule, number or activity changes
 
 export const MINUTE = 60_000;
 export const HOUR = 60 * MINUTE;
@@ -283,7 +283,8 @@ export function createState(now) {
     movedAt: now,               // when he last went out, in, or somewhere else out there
     shop: freshShop(),
     mind: { thoughts: [], learned: {}, round: null }, // what's on his mind, how well he knows it by heart, and the round that's being played. See mind.js
-    kata: { moves: [], round: null }, // the moves he knows, and the round that's being played. See kata.js
+    // The moves he knows, his own kata from them, the round that's being played, and who he sparred with today. See kata.js
+    kata: { moves: [], own: [], round: null, bouts: { day: 0, with: {} } },
     seed: now,                  // what's drawn by lot for this player alone comes from this number. It never changes
     cans: freshCans(now),       // today at the drinks machines, see MACHINE
     things: {},                 // { [find id]: how many } of what came out of them and is kept

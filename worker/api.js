@@ -5,7 +5,7 @@ import { GameError, badRequest } from "./errors.js";
 import * as game from "./game.js";
 import { authenticate } from "./keys.js";
 import {
-  parseBoolean, parseChanges, parseHeadThing, parseList, parseMachinePlace, parseMessage, parseNoteId, parseOutside, parsePlayerId,
+  parseBoolean, parseChanges, parseHeadThing, parseList, parseMachinePlace, parseMessage, parseMoves, parseNoteId, parseOutside, parsePlayerId,
   parseReportedProgress, parseRound, parseSkin, parseSlot, parseThought, parseVerse,
 } from "./validate.js";
 
@@ -45,7 +45,7 @@ const ROUTES = {
   "POST /api/drain": touch(game.drain),
   // Playing martial arts yourself, see shared/kata.js.
   "POST /api/kata": ({ env, playerId, body }) => game.startKata(env, playerId, { seen: parseBoolean(body.seen, "seen") }),
-  "POST /api/kata/done": ({ env, playerId, body }) => game.finishKata(env, playerId, String(body.id), parseRound(body), { seen: parseBoolean(body.seen, "seen") }),
+  "POST /api/kata/done": ({ env, ctx, playerId, body }) => game.finishKata(env, ctx, playerId, String(body.id), parseRound(body), { seen: parseBoolean(body.seen, "seen") }),
   "POST /api/kata/move": ({ env, playerId, body }) => game.chooseMove(env, playerId, String(body.move), { seen: parseBoolean(body.seen, "seen") }),
   // Meditating yourself, and what's on your mind, see shared/mind.js.
   "POST /api/mind": ({ env, playerId, body }) => game.startVerse(env, playerId, body.verse === undefined ? null : String(body.verse), {
@@ -54,6 +54,10 @@ const ROUTES = {
   "POST /api/mind/done": ({ env, playerId, body }) => game.finishVerse(env, playerId, String(body.id), parseVerse(body), { seen: parseBoolean(body.seen, "seen") }),
   "POST /api/mind/add": ({ env, playerId, body }) => game.addThought(env, playerId, parseThought(body), { seen: parseBoolean(body.seen, "seen") }),
   "POST /api/mind/forget": ({ env, playerId, body }) => game.forgetThought(env, playerId, String(body.id), { seen: parseBoolean(body.seen, "seen") }),
+  "POST /api/kata/own": ({ env, playerId, body }) => game.setOwnKata(env, playerId, parseMoves(body.moves), { seen: parseBoolean(body.seen, "seen") }),
+  "POST /api/spar": ({ env, playerId, body }) => game.startBout(env, playerId, parsePlayerId(body.targetId), {
+    isSlow: parseBoolean(body.isSlow, "isSlow"), seen: parseBoolean(body.seen, "seen"),
+  }),
   "POST /api/umbrella": touch(game.lendUmbrella),
   "POST /api/head": ({ body, ...request }) => touch(game.putOnHead(parseHeadThing(body.what)))({ body, ...request }),
   "POST /api/visit": ({ env, playerId, body }) => game.visit(env, playerId, parsePlayerId(body.targetId)),

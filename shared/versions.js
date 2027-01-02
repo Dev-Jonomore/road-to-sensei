@@ -5,6 +5,15 @@
 /** id, date, name, and news: what a player notices, one thing a line. */
 export const VERSIONS = [
   {
+    id: "1.18.0", date: "2027-01-02", name: "Who has the broom?",
+    news: [
+      "Spar with your friends: their kata comes at you three times, and you block it. They don't have to be there",
+      "Put your own kata together from the moves you know. It's what they have to get past, and nobody sees it until it comes at them",
+      "Your first bout with somebody each day leaves them a note, and whoever lost last has the broom. Winning counts as a round",
+      "It's on the mat: menu, Training, Step on the mat. In Discord it's /spar, one move at a time",
+    ],
+  },
+  {
     id: "1.17.0", date: "2027-01-02", name: "The real road",
     news: [
       "On Sunday, January 3, at noon in Chicago everybody begins again at level 1. Everything up to then is the rehearsal",

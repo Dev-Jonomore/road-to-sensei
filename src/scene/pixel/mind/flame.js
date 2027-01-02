@@ -1,7 +1,11 @@
 // src/scene/pixel/mind/flame.js: a flame on a wick in a dish of oil, from close up. It grows while you breathe in and sinks while
 // you breathe out.
 //
-// A stand-in, made of numbers, until there's a painted one. What the page needs of it is at the bottom: stop() and breathe().
+// A stand-in, made of numbers, until flame.png lies in this folder: see README.md. What the page needs of it is at the bottom.
+import { load } from "../outside/people.js";
+
+const PAINTED = import.meta.glob("./flame.png", { query: "?url", import: "default", eager: true })["./flame.png"];
+const SIZES = 7, FLICKERS = 4; // columns and rows of it, from small to big
 const WIDE = 64, TALL = 72; // cells
 const WICK = { x: 32, y: 58 };
 const FPS = 12;
@@ -21,6 +25,8 @@ export function createFlame(canvas, { still }) {
   let breath = null; // { from, inMs, outMs }
   let frame = 0;
   let last = -Infinity;
+  let sheet = null;
+  if (PAINTED) load(PAINTED).then((image) => { sheet = image; draw(performance.now()); });
 
   function sizeAt(now) {
     if (still || !breath || now < breath.from) return REST;
@@ -35,6 +41,11 @@ export function createFlame(canvas, { still }) {
     const size = sizeAt(now);
     const t = still ? 0 : now / 1000;
     c.clearRect(0, 0, WIDE, TALL);
+    if (sheet) {
+      const column = Math.round(((size - LOW) / (1 - LOW)) * (SIZES - 1));
+      c.drawImage(sheet, column * WIDE, (Math.floor(t * 7) % FLICKERS) * TALL, WIDE, TALL, 0, 0, WIDE, TALL);
+      return;
+    }
     for (const [radius, color] of GLOW) disc(WICK.x, WICK.y - 14 * size, Math.round(radius * (0.6 + size * 0.5)), color);
     // the dish, with oil in it and the wick lying over its edge
     row(WICK.x, WICK.y + 2, 17, DISH.rim);
