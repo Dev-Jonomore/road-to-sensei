@@ -8,7 +8,7 @@
 // ?dark shows the fields before somebody has lit them.
 // ?clock=hand stops the time: then window.outside.advance(seconds) moves it.
 import { PLACES } from "../../shared/world.js";
-import { weatherAt } from "../../shared/weather.js";
+import { weatherAt } from "../../shared/rules.js";
 import { SKINS, createOutside, placeIn } from "../../src/scene/pixel/outside/outside.js";
 import { HARVEST, ON_HEADS, WANTS } from "../../src/scene/pixel/outside/people.js";
 

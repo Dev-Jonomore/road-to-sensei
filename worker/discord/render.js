@@ -3,7 +3,7 @@ import { CABINETS } from "../../shared/arcade.js";
 import * as rules from "../../shared/rules.js";
 import {
   GOAL, UPGRADES, activityName, amount, chestText, duration, lampDeed, leavesNews, logSentence, nextBeltText, noteText, oilText,
-  friendsShopText, headText, heartText, kataRecord, nextVerseText, rehearsalText, NEW_ROAD, NO_NOTES, READ_NOTES, outsideText, rankName, shopSize, shopText, sweepsText,
+  friendsShopText, giftText, headText, heartText, kataRecord, nextVerseText, rehearsalText, NEW_ROAD, NO_NOTES, READ_NOTES, outsideText, rankName, shopSize, shopText, sweepsText,
 } from "../../shared/format.js";
 import { CUTS, FAMILIES, KATA, MOVES, SPAR, arrowsOf, cutsInAll, describeKata } from "../../shared/kata.js";
 import { MIND, describeMind, piecesOf, progressOf, thoughtAt } from "../../shared/mind.js";
@@ -12,7 +12,7 @@ import { SKINS, skinOf, titleOf } from "../../shared/skins.js";
 import { STORY } from "../../shared/story.js";
 import { HAIKU } from "../../shared/verses.js";
 import { VERSIONS, shortVersion } from "../../shared/versions.js";
-import { saysAt, weatherAt, wordsAt } from "../../shared/weather.js";
+import { saysAt, wordsAt } from "../../shared/weather.js";
 import { ON_HEADS, PLACES } from "../../shared/world.js";
 import { GameError } from "../errors.js";
 
@@ -165,7 +165,11 @@ const emojiOf = ({ kind, at: when }) => (kind === "umbrella" ? wordsAt(when ?? D
 /** Why it goes at half speed, if it does. */
 function slowText({ outside, oil }, now) {
   if (rules.isInSpring(outside)) return ", warm in the hot spring";
-  if (outside) return rules.isDry({ outside }, now) ? `, ${outside.umbrella.by ? wordsAt(now).safe : "warm and dry"}` : `, half speed ${wordsAt(now).there}`;
+  if (outside) {
+    const comfort = rules.comfortOf({ outside }, now);
+    if (comfort === "umbrella") return `, ${outside.umbrella.by ? wordsAt(now).safe : "warm and dry"}`;
+    return comfort === "spring" ? ", in the hot spring" : `, ${comfort ? "" : "half speed "}${wordsAt(now).there}`;
+  }
   return oil.leftMs > 0 ? "" : ", half speed without oil";
 }
 
@@ -548,9 +552,10 @@ export function outsideCard({ summary: s }, { players, serverTime: now }, origin
 
 /** How somebody sits out there. */
 function sitsText({ outside }, now) {
-  if (rules.isInSpring(outside)) return "♨️ Sits in the hot spring, in the middle of the bamboo, as fast as in a room.";
+  const comfort = rules.comfortOf({ outside }, now);
+  if (comfort === "spring") return "♨️ Sits in the hot spring, in the middle of the bamboo, as fast as in a room.";
   const words = wordsAt(now);
-  if (!rules.isDry({ outside }, now)) return `${words.emoji} Sits ${words.there} and meditates, half as fast as in a room.`;
+  if (comfort !== "umbrella") return `${words.emoji} Sits ${words.there} and meditates, ${comfort ? "" : "half "}as fast as in a room.`;
   return outside.umbrella.by
     ? `${words.giftEmoji} Sits ${words.friends}, as fast as in a room. It's theirs until ${at(outside.umbrella.until, "t")}.`
     : `${words.giftEmoji} ${words.alone}, as fast as in a room, until ${at(outside.umbrella.until, "t")}.`;
@@ -570,7 +575,7 @@ export function friendCard({ summary: mine, player }, friend, now, headline) {
       description: !outside ? `**${name}** has gone inside.` : [
         sitsText(friend, now),
         outside.head?.length > 0 && `On the head, from the bottom up: ${headText(outside.head)}.`,
-        umbrella === null && `\nWith your ${words.gift} it's as fast as in a room, for ${duration(rules.FRIENDS.UMBRELLA_MS)}. You have it back tomorrow.`,
+        umbrella === null && `\nYour ${words.gift}: ${giftText(now)} You have it back tomorrow.`,
         umbrella === "UMBRELLA_IS_OUT" && `\nYour own ${words.gift} is out until ${at(mine.nextDayAt, "t")}.`,
         head === "ALREADY_ON_HEAD" && "\nOne of those is yours. Somebody else has to put the next one on.",
       ].filter(Boolean).join("\n"),
@@ -891,7 +896,7 @@ function sceneOf({ outside, activityId }) {
  */
 function pictureOf(s, origin, now, scene = sceneOf(s)) {
   if (!TAKEN.includes(scene)) return {};
-  const weather = Object.hasOwn(rules.ACTIVITIES, scene) ? "" : `-${weatherAt(now)}`;
+  const weather = Object.hasOwn(rules.ACTIVITIES, scene) ? "" : `-${rules.weatherAt(now)}`;
   return { image: { url: `${origin}/art/cards/${scene}${weather}-${skinOf(s)}-${s.belt}.png` } };
 }
 
