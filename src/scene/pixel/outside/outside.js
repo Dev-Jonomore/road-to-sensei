@@ -11,7 +11,7 @@ import { CROWD, HOME, STARGAZERS, STOPS } from "./crowd.js";
 import { createFalls } from "./falls.js";
 import { createLife } from "./life.js";
 import { WAYS, placeIn, wayTo } from "./map.js";
-import { FRAME, ON_HEADS, SKINS, layer, loadPeople, loadPlace, pileOf } from "./people.js";
+import { FRAME, ON_HEADS, SKINS, headOf, layer, loadPeople, loadPlace, pileOf } from "./people.js";
 import { createSnowed } from "./snowed.js";
 import { createUmbrellas } from "./umbrella.js";
 import { createWants } from "./wants.js";
@@ -67,9 +67,9 @@ function readPlace(name, week) {
 
 /**
  * @param canvas  the visible canvas; its parent decides the size
- * @param options { place, from, skin, belt, jacket, friends, still, onEvent(event), keys, clock }
+ * @param options { place, from, skin, belt, jacket, head, umbrella, friends, still, onEvent(event), keys, clock }
  *   place, from: where he starts, and the spot he comes out of there, or the point [x, y] where he sits
- *   friends: [{ id, name, belt, place, at, head, umbrella }], the real people who are out there. With `at`, [x, y], they sit there,
+ *   friends: [{ id, name, belt, skin, place, at, head, umbrella }], the real people who are out there. With `at`, [x, y], they sit there,
  *   and without it they walk around. head: what's piled up on the head of one who sits, by the names in ON_HEADS in people.js.
  *   umbrella: the id of the friend who left one over them
  *   head, umbrella: the same for himself. What's on a head falls off when he gets up, the umbrella comes along
@@ -476,7 +476,8 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
         holder.append(label);
       }
       if (label.textContent !== p.name) label.textContent = p.name;
-      const [x, y] = [(Math.round(p.x) - view.left) * view.scale, (Math.round(p.y - p.lift) - heightOf(p) - wishes.heightOf(p) - 2 - view.top) * view.scale];
+      const [nameX, nameY] = own.nameAt?.(p) ?? [p.x, Math.round(p.y - p.lift) - heightOf(p) - wishes.heightOf(p)];
+      const [x, y] = [(Math.round(nameX) - view.left) * view.scale, (Math.round(nameY) - 2 - view.top) * view.scale];
       label.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
     }
     for (const [id, label] of names) {
@@ -617,7 +618,7 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
 
   /** The real people first, each in a place somebody keeps free for them, then everybody who is always there. */
   function gather() {
-    const wearing = (friend) => ({ id: friend.id, name: friend.name, look: "student", belt: friend.belt, jacket: JACKETS[jacketOf(friend.id)], head: friend.head, umbrella: friend.umbrella, carries: friend.carries, snowed: friend.snowed, since: friend.since });
+    const wearing = (friend) => ({ id: friend.id, name: friend.name, look: Object.hasOwn(SKINS, friend.skin ?? "") ? friend.skin : "student", belt: friend.belt, jacket: JACKETS[jacketOf(friend.id)], head: friend.head, umbrella: friend.umbrella, carries: friend.carries, snowed: friend.snowed, since: friend.since });
     const inPlace = real.filter((friend) => friend.place === place.name);
     const here = inPlace.filter((friend) => !friend.at);
     const you = life.me();
@@ -647,7 +648,7 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
     for (const { id, mine, sits, settles } of life.people) if (!mine && !settles && !wanted.some((p) => p.id === id && Boolean(p.sits) === Boolean(sits))) life.remove(id);
     for (const one of wanted) {
       const there = life.people.find((p) => p.id === one.id);
-      if (there) Object.assign(there, { name: one.name, belt: one.belt, head: one.head, umbrella: one.umbrella, carries: one.carries, snowed: one.snowed, since: one.since, ...(one.sits && { x: one.at[0], y: one.at[1], wants: one.wants }) });
+      if (there) Object.assign(there, { name: one.name, look: one.look, belt: one.belt, head: one.head, umbrella: one.umbrella, carries: one.carries, snowed: one.snowed, since: one.since, ...(one.sits && { x: one.at[0], y: one.at[1], wants: one.wants }) });
       else if (one.sits) life.add(one);
       else {
         const stop = free(one.stops);
@@ -711,8 +712,8 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
     life.tick(STEP);
     steer();
     fit();
-    // What is next to it, so that the next door opens without waiting.
-    for (const way of Object.values(place.ways)) if (Array.isArray(way)) picturesOf(way[0]).catch(() => {});
+    // What is next to it, so that the next door opens without waiting. What paints itself does that once he's there, while it's dark.
+    for (const way of Object.values(place.ways)) if (Array.isArray(way) && !placeIn(way[0], week).paint) picturesOf(way[0]).catch(() => {});
     const [x, y] = sitsAt ? [life.me().x, life.me().y] : place.spots[door].out; // in front of the door, not in it
     hear({ type: "enters", who: "me", where: sitsAt ? undefined : door, at: [Math.round(x), Math.round(y)] });
     if (sitsAt) life.sit();
@@ -785,7 +786,7 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
       goal = null;
       pressed.add(event.code);
       steer();
-      hear({ type: "starts", who: "me" });
+      if (life) hear({ type: "starts", who: "me" }); // before the pictures are there he only remembers which way
       return;
     }
     const isUse = event.code === "KeyE" || (event.code === "Space" && !event.target.closest?.("button, a"));
@@ -873,7 +874,7 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
       place: place.name, time: life.time, dark: life.dark, skin: wears.look, near: life.near(), goal,
       doors: Object.fromEntries(Object.entries(life.doors).map(([name, { open, hangs, lit }]) => [name, { open, hangs, lit }])),
       people: life.people.filter((p) => !p.gone).map((p) => ({
-        id: p.id, name: p.name, x: p.x, y: p.y, lift: p.lift, face: p.face, flip: p.flip, walks: p.walks, busy: Boolean(p.busy), idle: !p.does, sits: Boolean(p.sits),
+        id: p.id, name: p.name, x: p.x, y: p.y, lift: p.lift, face: p.face, flip: p.flip, walks: p.walks, busy: Boolean(p.busy), idle: !p.does, sits: Boolean(p.sits), head: p.sits ? headOf(p) : [], umbrella: p.umbrella ?? null,
         onGround: life.ground.isFree(p.x, p.y),
       })),
     }),

@@ -1,0 +1,63 @@
+// shared/versions.js: the versions of the game, the newest one first, and what each brought. The menu of the page and /news in
+// Discord show them. The middle number goes up when there's something new to do or to see, the last one when something was mended.
+// package.json has the same number, which is checked before every build.
+
+/** id, date, name, and news: what a player notices, one thing a line. */
+export const VERSIONS = [
+  {
+    id: "1.8.0", date: "2027-01-02", name: "Who are you?",
+    news: [
+      "Say who you are: one of eight stands in the door, and with every belt people call them something else",
+      "Your friends see it, in the dojo, outside and on their Discord cards",
+      "In Discord it's /who",
+    ],
+  },
+  {
+    id: "1.7.0", date: "2027-01-02", name: "The umbrella and the bamboo",
+    news: [
+      "Leave your umbrella with a friend who sits outside, and they're as fast as in their room",
+      "Or put a radish on their head. It stacks, and it all falls off when they get up",
+      "There's a way into the bamboo now, and another maze in there every week. Something warm is in the middle",
+      "The doors on the street slide open",
+    ],
+  },
+  {
+    id: "1.6.0", date: "2027-01-02", name: "A tidy floor",
+    news: [
+      "Mark the notes by your lamp as read, and after three days they're gone",
+      "To try out: the exchange explains itself now, there's writing with a brush, and eight people to be one day",
+    ],
+  },
+  {
+    id: "1.5.0", date: "2027-01-02", name: "Outside",
+    news: ["Walk around in front of the dojo, on the street and at the market. Wherever you sit down, you meditate"],
+  },
+  {
+    id: "1.4.0", date: "2027-01-02", name: "Come over",
+    news: ["Visit a friend's tea shop", "Neon Kata is played on a real shamisen"],
+  },
+  {
+    id: "1.3.0", date: "2027-01-02", name: "Nine songs",
+    news: ["Three songs for every activity. You unlock them on the way, and then you pick one or shuffle"],
+  },
+  {
+    id: "1.2.0", date: "2027-01-02", name: "Only the picture",
+    news: ["The picture fills the whole page, and everything else is in the menu", "Notes pile up by your lamp when friends were there"],
+  },
+  {
+    id: "1.1.0", date: "2027-01-02", name: "The tea shop",
+    news: ["Open a tea shop: guests, coins, and things to buy for it", "While it runs you're in the tea room, and you can make the tea yourself"],
+  },
+  {
+    id: "1.0.0", date: "2027-01-01", name: "The list and the lamp",
+    news: [
+      "A list of what to do, one thing after the other, even while you're away",
+      "The light always stays on. The oil is what runs out, and with oil you're twice as fast",
+      "A new name with every belt",
+    ],
+  },
+];
+
+export const VERSION = VERSIONS[0].id;
+/** "1.7", or "1.7.2" once something was mended. */
+export const shortVersion = (id) => id.replace(/\.0$/, "");

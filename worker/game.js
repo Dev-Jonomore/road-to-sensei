@@ -1,6 +1,7 @@
 // worker/game.js: everything a player can do. The API and the Discord bot both call these, so the
 // two can't behave differently. The server's clock is the only one used.
 import * as rules from "../shared/rules.js";
+import { skinOf, titleOf } from "../shared/skins.js";
 import { GameError, badRequest, refusal } from "./errors.js";
 import { isStale, loadPlayer, loadPlayers, logStatement, logVisit, markNotesRead, readLog, saveStatements } from "./store.js";
 import { alertAboutLamp } from "./discord/rest.js";
@@ -37,6 +38,15 @@ export async function sync(env, playerId, { changes = [{ agoMs: 0 }], reported =
 export async function switchActivity(env, playerId, activityId, { seen = false } = {}) {
   return update(env, playerId, (player, now) => {
     const result = rules.setActivity(player.state, activityId, now);
+    if (!result.ok) throw refusal(result.code, now);
+    return { state: result.state, seen };
+  });
+}
+
+/** Says who the player is, once and for all. @param skin from shared/skins.js */
+export async function arriveAs(env, playerId, skin, { seen = false } = {}) {
+  return update(env, playerId, (player, now) => {
+    const result = rules.arriveAs(player.state, skin, now);
     if (!result.ok) throw refusal(result.code, now);
     return { state: result.state, seen };
   });
@@ -93,22 +103,30 @@ export async function buy(env, playerId, what, step, { seen = false } = {}) {
 
 /** Drains someone's lamp. @param options { message, seen } */
 export const drain = (env, ctx, playerId, targetId, options) =>
-  touchLamp(env, ctx, playerId, targetId, { kind: "drained", act: rules.drain, ...options });
+  doTo(env, ctx, playerId, targetId, { kind: "drained", act: rules.drain, ...options });
 
 /** Pours some of the player's own oil into someone's lamp. @param options { message, seen } */
 export const pourFor = (env, ctx, playerId, targetId, options) =>
-  touchLamp(env, ctx, playerId, targetId, { kind: "helped", act: rules.pourFor, ...options });
+  doTo(env, ctx, playerId, targetId, { kind: "helped", act: rules.pourFor, ...options });
 
-/** Both players are checked and saved in one transaction. */
-async function touchLamp(env, ctx, playerId, targetId, { kind, act, message = "", seen = false }) {
-  if (targetId === playerId) throw badRequest("That's your own lamp.");
+/** Leaves the player's umbrella with someone who sits outside. @param options { message, seen } */
+export const lendUmbrella = (env, ctx, playerId, targetId, options) =>
+  doTo(env, ctx, playerId, targetId, { kind: "umbrella", act: (me, them, now) => rules.lendUmbrella(me, them, playerId, now), ...options });
+
+/** Puts something on the head of someone who sits outside. @param what a name from ON_HEADS in shared/world.js */
+export const putOnHead = (what) => (env, ctx, playerId, targetId, options) =>
+  doTo(env, ctx, playerId, targetId, { kind: "head", detail: { what }, act: (me, them, now) => rules.putOnHead(me, them, what, playerId, now), ...options });
+
+/** What one player does to another. Both are checked and saved in one transaction. */
+async function doTo(env, ctx, playerId, targetId, { kind, act, detail: what = {}, message = "", seen = false }) {
+  if (targetId === playerId) throw badRequest("You can't do that to yourself.");
   let target;
   const result = await update(env, playerId, async (player, now) => {
     target = await loadPlayer(env.DB, targetId, now);
     if (!target) throw unknownPlayer();
     const { ok, code, me, them, ms } = act(player.state, target.state, now);
     if (!ok) throw refusal(code, now);
-    const detail = { ms, activityId: rules.activityOf(them), message };
+    const detail = { ...what, ms, activityId: rules.activityOf(them), message };
     return {
       state: me,
       seen,
@@ -139,10 +157,11 @@ function seenByOthers({ row, state }, now) {
     id: row.id,
     name: row.name,
     level: rules.levelOf(s),
-    rank: rules.rankOf(s).name,
+    rank: titleOf({ skin: s.skin, rank: rules.rankOf(s) }).name, // what people call them
+    skin: skinOf(s), // who they are, by the names in shared/skins.js
     belt,
     activityId: rules.activityOf(s),
-    outside: s.outside, // where they sit, or null
+    outside: s.outside, // where they sit, with whose umbrella and what's on their head, or null
     asleep: rules.isAsleep(s),
     oilUntil: s.oilUntil,
     holdsMs: rules.tankOf(s),

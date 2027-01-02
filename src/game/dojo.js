@@ -267,7 +267,7 @@ export function createDojo(key) {
     /** Goes outside, or to another place out there. @param at { place, x, y } */
     goOutside(at) {
       const { outside } = view.state;
-      if (["place", "x", "y"].some((part) => outside?.[part] !== at[part])) change({ outside: at });
+      if (["place", "x", "y"].some((part) => outside?.[part] !== at[part]) || outside.head?.length > 0) change({ outside: at });
     },
     /** Back in, to what's first on the list. */
     goHome() {
@@ -280,6 +280,11 @@ export function createDojo(key) {
     buy: (what, step) => act("/api/buy", { what, step }),
     pourFor: (targetId, message) => act("/api/pour", { targetId, message }),
     drain: (targetId, message) => act("/api/drain", { targetId, message }),
+    /** Both for a friend who sits outside. @param what a name from ON_HEADS in shared/world.js */
+    /** Who he is, once and for all. Answers with null if that didn't work. */
+    arriveAs: (skin) => act("/api/skin", { skin }),
+    lendUmbrella: (targetId) => act("/api/umbrella", { targetId }),
+    putOnHead: (targetId, what) => act("/api/head", { targetId, what }),
     /** They find a note about it. Nobody has to wait for the answer: what's there is known already. */
     visit: (targetId) => attempt(() => request(key, "POST", "/api/visit", { body: { targetId } })),
     /** All that are here, up to the newest one this page knows. */

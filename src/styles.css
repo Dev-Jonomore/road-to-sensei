@@ -345,6 +345,17 @@ kbd { padding: 0.05rem 0.4rem; border-radius: 4px; background: var(--wall-raised
 .plate[data-lit="true"] .plate-state::before { background: #ff6a1f; box-shadow: 0 0 5px 1px #ff8b4a; }
 .hint { margin-top: 0.75rem; font-size: 0.9rem; }
 
+/* ---------- A friend you walked up to outside ---------- */
+
+.friend { display: grid; gap: 0.9rem; }
+.friend .hint { margin: 0; }
+.friend .plate > b { display: none; } /* it's the title already */
+.friend .plates { grid-template-columns: 1fr; }
+.friend .plate .visit { flex-basis: auto; }
+.on-heads { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.4rem; margin-top: 0.5rem; }
+.on-heads button { display: grid; place-items: center; height: 48px; padding: 0; }
+.on-heads i { image-rendering: pixelated; background-repeat: no-repeat; }
+
 /* ---------- The pile of notes by the lamp, and everyone's log ---------- */
 
 .pile { isolation: isolate; display: grid; padding: 0.2rem 0.3rem; }
@@ -386,6 +397,8 @@ kbd { padding: 0.05rem 0.4rem; border-radius: 4px; background: var(--wall-raised
 .note { width: min(27rem, calc(100vw - 2rem)); margin: auto; padding: 0; border: 0; background: none; color: var(--ink); overflow: visible; }
 .note::backdrop { background: rgb(12 8 16 / 0.68); }
 .note-body { display: grid; gap: 0.8rem; max-height: calc(100dvh - 3rem); overflow: auto; padding: 1.6rem 1.5rem 1.5rem; border-radius: 3px; background: linear-gradient(170deg, #f1e6d0, var(--paper)); color: var(--ink); box-shadow: 0 18px 50px rgb(0 0 0 / 0.55); }
+.note-body h3 { margin: 0 0 0.3rem; font-size: 1rem; }
+.note-body section ul { display: grid; gap: 0.25rem; margin: 0; padding-left: 1.1rem; }
 .note-body h1, .note-body h2 { font-size: 1.35rem; margin: 0; overflow-wrap: anywhere; }
 .note-body .primary { background: var(--ink); color: var(--paper); }
 .note-body .primary:hover:not(:disabled) { background: #483729; }
@@ -418,6 +431,27 @@ kbd { padding: 0.05rem 0.4rem; border-radius: 4px; background: var(--wall-raised
 .intro-door img { width: 324px; height: auto; image-rendering: pixelated; }
 .intro-door .choices { flex-direction: column; width: min(18rem, 100%); }
 .intro-door .choices button { flex: none; }
+/* Who are you? The door is a picture as large as the screen, and there's room for words over and under it. */
+.arrival[open] { display: grid; }
+.arrival { overflow: hidden; background: #140b1d; text-align: center; }
+.arrival-door { position: absolute; inset: 0; touch-action: pan-y; user-select: none; }
+.arrival-door canvas { position: absolute; inset: 0 auto auto 0; }
+.arrival-name { position: absolute; inset: 1.5rem 0 auto; translate: 0 -50%; margin: 0; line-height: 1.2; pointer-events: none; text-shadow: 0 1px 3px #140b1d, 0 0 10px #140b1d; }
+.arrival-name b { display: block; font-size: 1.5rem; }
+.arrival-name span { display: block; min-height: 1.2em; color: var(--muted); }
+.arrival-turn { position: absolute; top: 50%; translate: 0 -50%; display: grid; place-items: center; width: 52px; height: 64px; padding: 0 0 6px; background: rgb(20 11 29 / 0.55); font-size: 2.4rem; line-height: 1; }
+.arrival-turn[data-side="left"] { left: max(0.5rem, calc(50% - 15rem)); }
+.arrival-turn[data-side="right"] { right: max(0.5rem, calc(50% - 15rem)); }
+.arrival-foot {
+  position: absolute; inset: auto 0 0; display: grid; gap: 0.35rem; justify-items: center; text-wrap: balance;
+  padding: 3rem 1.25rem calc(1.1rem + env(safe-area-inset-bottom)); background: linear-gradient(transparent, rgb(20 11 29 / 0.92) 2.6rem);
+}
+.arrival-foot p { max-width: 32rem; margin: 0; }
+.arrival-foot .problem { min-height: 0; color: #ffb38a; }
+.arrival-foot .choices { width: min(22rem, 100%); }
+.arrival-turn, .arrival-name, .arrival-foot { transition: opacity 0.25s; }
+.arrival[data-step="enters"] :is(.arrival-turn, .arrival-foot) { opacity: 0; }
+
 .film {
   position: relative; height: 100%; display: grid; grid-template-rows: minmax(0, 1fr) auto; outline: none; cursor: pointer;
   padding: calc(4.25rem + env(safe-area-inset-top)) env(safe-area-inset-right) calc(1rem + env(safe-area-inset-bottom)) env(safe-area-inset-left);

@@ -3,7 +3,8 @@
 import { layer, load } from "../../outside/people.js";
 import { chance } from "../../outside/weather.js";
 import { createAlive } from "./alive.js";
-import { CELL, CLEARING, SIZE, dice, planGrove, weekOf } from "./maze.js";
+import { weekOf } from "../../../../../shared/world.js";
+import { CELL, CLEARING, SIZE, dice, planGrove } from "./maze.js";
 import { PIECES } from "./pieces.js";
 
 const [WIDTH, HEIGHT] = SIZE;
@@ -65,7 +66,7 @@ function plant({ walls, lines, week }) {
 const grown = new Map();
 
 /** @param week any whole number. The same one is the same grove, for everybody */
-export function growGrove(week = weekOf()) {
+export function growGrove(week = weekOf(Date.now())) {
   if (!grown.has(week)) grown.set(week, grow(week));
   return grown.get(week);
 }

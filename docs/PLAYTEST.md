@@ -43,6 +43,22 @@ npm run warp -- 4 --remote
 - [ ] Your friends see you there, and the oil in your lamp at home is as high as before
 - [ ] Walk into your tea house. The shop is open. Walk out again, and it's closed
 - [ ] `/outside` in DMs: the same places, as pictures with buttons
+- [ ] Walk up to a friend who sits there and leave your umbrella. For 8 hours they're as fast as in their room
+- [ ] Put something on their head, and let somebody else put something on top. It all falls off when they get up
+- [ ] The same with `/umbrella` and `/head`. In the server everybody sees it
+- [ ] Into the bamboo, beside the dojo. Get lost, sit down for a while, and follow the fireflies. Get in with the monkeys: you're as
+      fast as in your room, and the towel stays on your head until you go back in
+- [ ] The same in DMs: **Into the bamboo**, a few minutes of nothing, then **Follow the fireflies**
+- [ ] The door of a tea shop slides open when you walk up to it, and its curtain is gone when it's closed
+
+## Who are you?
+- [ ] After the story somebody stands in the open door. Go through all eight, with the arrows, the keys and by swiping
+- [ ] **That's me:** they come in, and from then on sit on your cushion, walk around outside, and have names of their own
+- [ ] It can't be changed afterwards, and your friends see it
+- [ ] The same in DMs, after the story or with `/who`
+
+## Versions
+- [ ] The menu says what's new, and so does `/news`
 
 ## Friends' lamps
 - [ ] Drain the other person's lamp and leave a note. They have 2 hours less, and everything they had earned is still there
@@ -55,7 +71,7 @@ npm run warp -- 4 --remote
 - [ ] A new note lies there on its own, and it's the only unread one
 
 ## Discord only
-- [ ] In DMs with the bot, do all of it without the page: `/status`, `/train`, `/list`, `/shop`, `/outside`, `/visit`, `/fill`, `/pour`, `/drain`, `/notes`
+- [ ] In DMs with the bot, do all of it without the page: `/status`, `/train`, `/list`, `/shop`, `/outside`, `/visit`, `/fill`, `/pour`, `/drain`, `/umbrella`, `/head`, `/notes`
 - [ ] The buttons under `/status` work too
 - [ ] `/alerts on:True`, then have someone drain your lamp. You get one DM
 

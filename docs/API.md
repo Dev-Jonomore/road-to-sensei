@@ -22,7 +22,10 @@ Authorization: Bearer <key>
 | `POST /api/buy` | `{ "what": "cup", "step": 1 }` | Buys something for your tea shop: `cup`, `table`, `tea` or `chest`. Take `step` from `summary.shop.next`, so a repeated request can't buy two |
 | `POST /api/pour` | `{ "targetId": "...", "message": "..." }` | Pours up to 2 hours of your oil into someone else's lamp. The note is optional |
 | `POST /api/drain` | `{ "targetId": "...", "message": "..." }` | Sends your cat, which drinks up to 2 hours of someone's oil. The note is optional |
-| `GET /api/players` | | Everyone else. `oilUntil` is when their oil runs out, `holdsMs` how much their lamp holds, `shop` their tea shop. It's open while `guestsPerHour` is over 0. `outside` is where they sit, or `null` |
+| `POST /api/skin` | `{ "skin": "robot" }` | Who you are: one of the eight in `shared/skins.js`. Only once, and it changes nothing but looks and names |
+| `POST /api/umbrella` | `{ "targetId": "...", "message": "..." }` | Leaves your umbrella with someone who sits outside. See [below](#outside) |
+| `POST /api/head` | `{ "targetId": "...", "what": "radish", "message": "..." }` | Puts something on the head of someone who sits outside: `radish`, `bowl`, `towel`, `tangerine`, `leaf`, `sardine` or `cat` |
+| `GET /api/players` | | Everyone else. `oilUntil` is when their oil runs out, `holdsMs` how much their lamp holds, `shop` their tea shop. It's open while `guestsPerHour` is over 0. `outside` is where they sit, or `null`. `skin` is who they are, and `rank` what people call them |
 | `POST /api/visit` | `{ "targetId": "..." }` | Comes by a friend's tea shop. Answers with `visited`, the same as their entry in `players`. They find one note a day about it, and nothing else changes |
 | `GET /api/log` | | The notes by your lamp, newest first: what the others did to it. For more, add `?before=` with `nextBefore`. What you've read has a `readAt`, and is gone three days later |
 | `POST /api/notes/read` | `{ "upTo": 123 }` | Marks your notes as read, up to the one with this `id`. Answers like `log` |
@@ -41,7 +44,7 @@ Everything except `rules`, `players`, `visit`, `log` and `notes/read` answers wi
     "list": [{ "id": "tea_ceremony", "finished": true }, { "id": "meditation", "startsAt": 0, "endsAt": 0, "runsOut": false }],
     "listFits": 3, "asleep": false,
     "oil": { "leftMs": 0, "until": 0, "holdsMs": 43200000, "todayMs": 0, "fillMs": 0, "refusal": null },
-    "drainsLeft": 3, "nextDayAt": 0,
+    "drainsLeft": 3, "umbrellasLeft": 1, "nextDayAt": 0,
     "coins": 240.5,
     "shop": {
       "cups": 1, "tables": 1, "pays": 2, "chestHolds": 60, "leavesLeft": 42.5, "refusal": null,
@@ -82,12 +85,26 @@ starts.
 
 ### Outside
 
-The places are `dojo`, `street` and `market`, each 480 wide and 520 high, and `x` and `y` are whole numbers in there. Names and
+The places are `dojo`, `street`, `market` and `grove`, each 480 wide and 520 high, and `x` and `y` are whole numbers in there. Names and
 ways are in `shared/world.js`.
 
 Whoever is outside meditates at half speed. The list waits, the tea shop is closed, and no oil burns at home. `activityId` is
 `meditation` for as long, and `outside.until` in the summary is when you'd go home by yourself, three days after you last came by.
 `POST /api/activity` brings you back in, with anything you like.
+
+A friend's umbrella makes them as fast as in their room for 8 hours. You have one a day (`umbrellasLeft` in the summary). On a head
+there's room for one thing from everybody. It changes nothing but how they look. Both are in `outside`, for everyone to see, and
+`by` is the id of whoever did it:
+
+```json
+{ "place": "market", "x": 300, "y": 420, "umbrella": { "by": "...", "until": 0 }, "head": [{ "what": "radish", "by": "..." }] }
+```
+
+The umbrella comes along to another place and goes back when they go in. Whatever is on the head falls off as soon as they get up.
+
+`grove` is the bamboo, with a maze that changes every Monday, 00:00 UTC. Its hot spring stays where it is: whoever sits close to
+`outside.SPRING` from `GET /api/rules` is in the water and as fast as in their room. From then on they have `"towel": true` until
+they go in.
 
 ### Coming by
 

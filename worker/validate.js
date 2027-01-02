@@ -1,6 +1,7 @@
 // worker/validate.js: checks on everything a client sends. Anything odd is refused, not repaired.
 import * as rules from "../shared/rules.js";
-import { isOutside } from "../shared/world.js";
+import { SKINS, isSkin } from "../shared/skins.js";
+import { ON_HEADS, isOutside } from "../shared/world.js";
 import { badRequest } from "./errors.js";
 
 const MAX_AGO_S = 366 * 86_400; // anything older is a broken clock, and would be skipped anyway
@@ -35,6 +36,18 @@ export function parseChanges(value) {
 export function parseOutside(value) {
   if (!isOutside(value)) throw badRequest("outside needs a place, and x and y inside of its picture.");
   return { place: value.place, x: value.x, y: value.y };
+}
+
+/** One of the eight somebody can be. */
+export function parseSkin(value) {
+  if (!isSkin(value)) throw badRequest(`skin must be one of ${Object.keys(SKINS).join(", ")}.`);
+  return value;
+}
+
+/** Something to put on a friend's head. */
+export function parseHeadThing(value) {
+  if (typeof value !== "string" || !Object.hasOwn(ON_HEADS, value)) throw badRequest(`what must be one of ${Object.keys(ON_HEADS).join(", ")}.`);
+  return value;
 }
 
 /** What the page believes it has earned. Only ever compared with the server's own numbers. */

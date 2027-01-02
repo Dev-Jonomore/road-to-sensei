@@ -1,5 +1,7 @@
 // shared/format.js: wording shared by the Discord cards and the web page. No rules live here.
-import { ACTIVITIES, DAY, HOUR, NOTES, RANKS, SHOP } from "./rules.js";
+import { ACTIVITIES, DAY, HOUR, NOTES, RANKS, SHOP, isDry, isInSpring } from "./rules.js";
+import { titleOf } from "./skins.js";
+import { ON_HEADS } from "./world.js";
 
 /** 3h 12m, 45m, or "under a minute" */
 export function duration(ms, { inDays = true } = {}) {
@@ -23,16 +25,20 @@ export const amount = (n) => Math.floor(n).toLocaleString("en-US");
 export const activityName = (id) => ACTIVITIES[id]?.name ?? id;
 
 /** What all of it is for. The welcome on the page and the first DM both start with this. */
-export const GOAL = "You start as an apprentice with a white belt. Every belt brings a new name, and at the end of the road "
+export const GOAL = "You start with a white belt. Every belt brings a new name, and at the end of the road "
   + "you're the sensei.";
 
-/** "Deshi (pupil)" */
-export const rankName = ({ name, means }) => `${name} (${means})`;
+/** "Deshi (pupil)", or only the name where it says it all. @param title from titleOf() */
+export const rankName = ({ name, means }) => (means ? `${name} (${means})` : name);
+/** The same at the start of a sentence. */
+export const atStart = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 
 /** What the next belt is, and when. Empty once it's black. */
-export const nextBeltText = ({ nextBelt }) => (nextBelt
-  ? `The ${nextBelt.id} belt comes at level ${nextBelt.level}, and with it a new name: ${rankName(RANKS.find(({ belt }) => belt === nextBelt.id))}.`
-  : "");
+export function nextBeltText({ nextBelt, skin, rank }) {
+  if (!nextBelt) return "";
+  const [now, then] = [rank, RANKS.find(({ belt }) => belt === nextBelt.id)].map((one) => titleOf({ skin, rank: one }));
+  return `The ${nextBelt.id} belt comes at level ${nextBelt.level}, ${then.name === now.name ? `and they'll still call you ${now.name}` : `and with it a new name: ${rankName(then)}`}.`;
+}
 
 /** What there is to buy for the tea shop. `brings` says what the next step of it does. */
 export const UPGRADES = {
@@ -53,9 +59,19 @@ export function shopText({ shop, activityId, oil, asleep }) {
 }
 
 /** What it's worth to be outside. @param s from rules.describe(), while he's out there */
-export const outsideText = ({ oil }) => (oil.leftMs > 0
-  ? "Half as fast as in your room. Your lamp at home waits for you."
-  : "As fast as in your room, because your lamp is empty.");
+export function outsideText({ oil, outside }, now) {
+  if (isInSpring(outside)) return "As fast as in your room, because the water is hot and nobody says a word.";
+  if (isDry({ outside }, now)) return `As fast as in your room, because a friend's umbrella keeps you dry for another ${hours(outside.umbrella.until - now)}.`;
+  return oil.leftMs > 0
+    ? "Half as fast as in your room. Your lamp at home waits for you."
+    : "As fast as in your room, because your lamp is empty.";
+}
+
+/** "a radish, a sardine and the cat", from the bottom up. @param head from state.outside. Skips what only a newer version knows */
+export function headText(head) {
+  const names = (head ?? []).map(({ what }) => ON_HEADS[what]).filter(Boolean);
+  return names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0] ?? "";
+}
 
 /** What keeps the shop closed after some time away, if it's the leaves. Otherwise nothing. @param s from rules.describe() */
 export const leavesNews = ({ shop, list }) => (shop.leavesLeft === 0 && list.some(({ id }) => id === SHOP.ACTIVITY)
@@ -68,7 +84,9 @@ export const chestText = ({ refusal, leavesLeft, chestHolds }) => (refusal === n
   : "It's full");
 
 /** What somebody did at a friend's, to follow their name. @param whose "your" or "Mira's" */
-export function lampDeed({ kind, ms, isOpen }, whose) {
+export function lampDeed({ kind, ms, isOpen, what }, whose) {
+  if (kind === "umbrella") return `left an umbrella over ${whose} head.`;
+  if (kind === "head") return `put ${ON_HEADS[what] ?? "something"} on ${whose} head.`;
   if (kind === "visited") return `came by ${whose} tea shop${isOpen ? " for a cup of tea." : ", but it was closed."}`;
   return kind === "drained" ? `drained ${oilText(ms)} from ${whose} lamp, and blames the cat.` : `poured ${oilText(ms)} into ${whose} lamp.`;
 }
@@ -100,11 +118,13 @@ export function logSentence(entry, clean = (text) => text) {
     case "ranked_up": {
       const rank = RANKS.find(({ id }) => id === entry.rankId);
       if (!rank) return `${actor} has a new name.`; // from a newer version than this page
-      return rank.belt ? `${actor} earned the ${rank.belt} belt and is called ${rankName(rank)} now.` : `${actor} came home, and is the sensei now.`;
+      return rank.belt ? `${actor} earned the ${rank.belt} belt and is called ${rankName(titleOf({ skin: entry.skin, rank }))} now.` : `${actor} came home, and is the sensei now.`;
     }
     case "drained":
     case "helped":
     case "visited":
+    case "umbrella":
+    case "head":
       return `${actor} ${lampDeed(entry, `${clean(entry.target.name)}'s`)}`;
     case "blew_out": // from before the light stayed on
       return `${actor} blew out ${clean(entry.target.name)}'s lamp.`;

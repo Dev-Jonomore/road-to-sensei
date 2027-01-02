@@ -80,7 +80,8 @@ export function createLife({ place, ways, mask, stops = {}, closedShops = [] }, 
   // ---- past each other ------------------------------------------------------------
 
   /** Somebody who is in the way of a step to x, y. Whoever moves apart from him is free to do so. */
-  const blockerAt = (p, x, y) => othersOf(p).find((o) => isClose([x, y], [o.x, o.y], p.mine || o.mine ? TOUCH : APART)
+  const inTheWay = (p) => othersOf(p).filter((other) => !other.soaks); // whoever is in the hot spring isn't on the ground
+  const blockerAt = (p, x, y) => inTheWay(p).find((o) => isClose([x, y], [o.x, o.y], p.mine || o.mine ? TOUCH : APART)
     && Math.hypot(o.x - x, o.y - y) < Math.hypot(o.x - p.x, o.y - p.y));
 
   function maySqueeze(p) {
@@ -165,7 +166,7 @@ export function createLife({ place, ways, mask, stops = {}, closedShops = [] }, 
     return true;
   }
 
-  const standing = (p) => othersOf(p).map((o) => [o.x, o.y]);
+  const standing = (p) => inTheWay(p).map((o) => [o.x, o.y]);
   /** Does somebody stand on the next fifty cells of his way? */
   function isCrossed(p) {
     let from = [p.x, p.y];

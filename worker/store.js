@@ -27,7 +27,7 @@ export async function loadPlayer(db, id, now) {
     db.prepare(
       `SELECT l.at, l.kind, l.detail, a.id AS actor_id, a.name AS actor_name
        FROM dojo_log l JOIN players p ON p.id = l.target_id JOIN players a ON a.id = l.actor_id
-       WHERE l.target_id = ?1 AND l.kind IN ('drained', 'helped', 'visited') AND l.at > p.seen_at
+       WHERE l.target_id = ?1 AND l.kind IN ('drained', 'helped', 'visited', 'umbrella', 'head') AND l.at > p.seen_at
        ORDER BY l.at, l.id`,
     ).bind(id),
   ]);
@@ -70,10 +70,11 @@ function toState(row, rows, now) {
     finished: row.finished,
     progress,
     oilUntil,
-    today: { at: row.counted_at, pouredMs: row.poured_ms, drains: row.drains },
+    today: { at: row.counted_at, pouredMs: row.poured_ms, drains: row.drains, umbrellas: more.umbrellas ?? 0 },
     lastSeenAt: more.lastSeenAt ?? fresh.lastSeenAt,
     shop: { ...fresh.shop, ...more.shop },
     outside: more.outside ?? null,
+    skin: more.skin ?? null,
     movedAt: more.movedAt ?? row.activity_since,
   };
 }
@@ -93,7 +94,8 @@ export function saveStatements(db, player, after, { now, seen = false }) {
   const { row, state: before, savedProgress, seenProgress, seenShop } = player;
   const { earned, guests } = after.shop;
   const more = {
-    ...JSON.parse(row.more), lastSeenAt: after.lastSeenAt, shop: after.shop, outside: after.outside, movedAt: after.movedAt, seenShop: seen ? { earned, guests } : seenShop,
+    ...JSON.parse(row.more), lastSeenAt: after.lastSeenAt, shop: after.shop, outside: after.outside, movedAt: after.movedAt, skin: after.skin,
+    umbrellas: after.today.umbrellas, seenShop: seen ? { earned, guests } : seenShop,
   };
   const statements = [
     db.prepare(
@@ -123,7 +125,7 @@ export function saveStatements(db, player, after, { now, seen = false }) {
 
   const rank = rules.rankOf(after);
   if (rank.id !== rules.rankOf(before).id) {
-    statements.push(logStatement(db, { at: now, kind: "ranked_up", actorId: row.id, detail: { rankId: rank.id } }));
+    statements.push(logStatement(db, { at: now, kind: "ranked_up", actorId: row.id, detail: { rankId: rank.id, skin: after.skin } }));
   }
   return statements;
 }

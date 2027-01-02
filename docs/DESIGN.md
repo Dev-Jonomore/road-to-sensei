@@ -149,7 +149,8 @@ monitor is the same as being away. Everything runs out there, too, so nobody doe
 The first three count the same toward your level. The others bring things instead of progress.
 
 **Going for a walk isn't on the list.** While you're outside everything on it waits, and you meditate wherever you sit down, half as
-fast as in your room.
+fast as in your room. A friend can leave you an umbrella, and for 8 hours you're as fast as inside. Or they put a radish on your
+head. That costs you nothing but your dignity.
 
 **Draft:**
 
@@ -234,6 +235,9 @@ and a grandma.
 old one: you leave the lamp on, and the next one walks in. The intro plays again, only this time it's your old character who takes
 the last train. Whoever you finished hangs on the wall of your dojo. There are eight frames from the first day, so you can see
 who's still missing.
+
+In the game you pick at the front door, on the first evening after the story, or with `/who`. Whoever was here before is asked once
+on every visit until they've said it. Starting over as somebody else, and starting from zero, aren't built yet.
 
 Starting from zero is a button of its own, with an "are you sure". It isn't `/newkey`, which only swaps your link.
 
@@ -480,7 +484,7 @@ The list, the oil and the nine names are done. Then:
 
 1. Making the tea yourself, and a round of serving that counts. Then friends who help, and cups that go missing.
 2. Walking around outside. Done. Next, things to do out there: [WORLD.md](WORLD.md#what-to-do-out-there).
-3. The skins and the crest.
+3. Who you are: done. Then the crest.
 4. Shopping and trading.
 5. Playing yourself: kata, flashcards, notes.
 6. The Ronin's road.
