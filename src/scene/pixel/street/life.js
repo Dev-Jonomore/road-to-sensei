@@ -369,7 +369,10 @@ export function createLife(mask, emit) {
       }
       if (p.mine && !p.busy) {
         const name = leadsFrom(p);
-        if (name && (p.steered || !p.does)) p.does = leave(p, name);
+        if (name && (p.steered || !p.does)) {
+          p.does = leave(p, name);
+          p.does.next(); // starts at once, or a key that is still held would stop him in the door
+        }
         p.steered = false;
       }
     }
