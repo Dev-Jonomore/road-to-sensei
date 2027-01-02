@@ -1,35 +1,47 @@
 // src/components/Pile.jsx: the pile of notes by your lamp, one for everything the others did to it.
 import { useState } from "react";
-import { duration, logSentence, noteText } from "../../shared/format.js";
+import { NO_NOTES, READ_NOTES, duration, logSentence, noteText } from "../../shared/format.js";
 import { Dialog } from "./Dialog.jsx";
 
-/** @param notes { entries, nextBefore }, newest first, or null while they're on their way */
-export function Pile({ notes, now, onOlder }) {
+/**
+ * @param notes { entries, nextBefore }, newest first, or null while they're on their way
+ * @param onRead marks all of them as read
+ */
+export function Pile({ notes, now, busy, onOlder, onRead }) {
   const [isOpen, setOpen] = useState(false);
   if (!notes) return null;
   const { entries, nextBefore } = notes;
   const rest = entries.length - 1;
+  const news = entries.filter((note) => !note.readAt).length;
   return (
     <section aria-labelledby="pile-title">
       <h2 id="pile-title">Notes by your lamp</h2>
-      {entries.length === 0 && <p className="hint">None yet. Whoever comes by, pours oil into your lamp or drains it leaves one here.</p>}
+      {entries.length === 0 && <p className="hint">{NO_NOTES}</p>}
       <ol className="pile" data-more={!isOpen && rest > 0}>
         {(isOpen ? entries : entries.slice(0, 1)).map((note, i) => (
-          <li key={note.id} className="slip" style={{ zIndex: -i }}>
+          <li key={note.id} className="slip" data-read={Boolean(note.readAt)} style={{ zIndex: -i }}>
             <p><b>{note.actor.name}</b> {noteText(note)}</p>
             {note.message && <q>{note.message}</q>}
-            <time dateTime={new Date(note.at).toISOString()}>{ago(note, now)}</time>
+            <time dateTime={new Date(note.at).toISOString()}>{ago(note, now)}{note.readAt ? ", read" : ""}</time>
           </li>
         ))}
       </ol>
-      {rest > 0 && (
+      {entries.length > 0 && (
         <p className="adds">
+          {news > 0 && (
+            <button type="button" className="primary" disabled={busy} onClick={onRead}>
+              {news === 1 && !nextBefore ? "Mark it as read" : "Mark all as read"}
+            </button>
+          )}
           {isOpen && nextBefore && <button type="button" className="quiet" onClick={onOlder}>Older ones</button>}
-          <button type="button" className="quiet" aria-expanded={isOpen} onClick={() => setOpen(!isOpen)}>
-            {isOpen ? "Stack them up again" : `Read the other ${rest}${nextBefore ? " or more" : ""}`}
-          </button>
+          {rest > 0 && (
+            <button type="button" className="quiet" aria-expanded={isOpen} onClick={() => setOpen(!isOpen)}>
+              {isOpen ? "Stack them up again" : `Read the other ${rest}${nextBefore ? " or more" : ""}`}
+            </button>
+          )}
         </p>
       )}
+      {entries.length > 0 && <p className="hint">{READ_NOTES}</p>}
     </section>
   );
 }

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>The dojo, to try out</title>
+  <style>
+    @font-face { font-family: "Zen Maru Gothic"; font-weight: 500; src: url("../../node_modules/@fontsource/zen-maru-gothic/files/zen-maru-gothic-latin-500-normal.woff2") format("woff2"); }
+    @font-face { font-family: "Zen Maru Gothic"; font-weight: 700; src: url("../../node_modules/@fontsource/zen-maru-gothic/files/zen-maru-gothic-latin-700-normal.woff2") format("woff2"); }
+    /* The colours and the roundness of src/styles.css. */
+    :root {
+      color-scheme: dark;
+      --wall: #1a141f; --wall-raised: #251c29; --text: #f3e9da; --muted: #b5a6a3; --flame: #ff9152;
+      --body: "Zen Maru Gothic", ui-rounded, "Hiragino Maru Gothic ProN", system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; }
+    html { background: var(--wall); }
+    body { display: grid; grid-template-rows: auto 1fr; min-height: 100dvh; font: 500 1rem/1.4 var(--body); color: var(--text); -webkit-text-size-adjust: 100%; }
+    button { font: inherit; font-weight: 700; color: inherit; cursor: pointer; border: 0; border-radius: 8px; min-height: 44px; touch-action: manipulation; transition: box-shadow 0.2s, color 0.2s; }
+    button[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--flame); color: var(--text); }
+    :focus-visible { outline: 3px solid var(--flame); outline-offset: 2px; }
+
+    .scene { position: relative; overflow: hidden; width: 100%; max-width: 864px; height: clamp(300px, calc(100dvh - 314px), 820px); margin-inline: auto; background: #1d0f22; user-select: none; -webkit-user-select: none; }
+    .pixels { position: absolute; inset: 0 auto auto 0; image-rendering: pixelated; opacity: 0; transition: opacity 0.25s; }
+    .pixels.here { opacity: 1; }
+
+    .panel { display: grid; gap: 0.55rem; align-content: start; width: 100%; max-width: 864px; margin-inline: auto; padding: 0.6rem 0.6rem calc(0.7rem + env(safe-area-inset-bottom)); }
+    .skins { display: grid; grid-template-columns: repeat(8, minmax(0, 56px)); gap: 4px; }
+    .skins button { display: grid; place-items: center; height: 66px; padding: 0; overflow: hidden; background: var(--wall-raised); }
+    .skins canvas { width: 36px; height: 60px; image-rendering: pixelated; }
+    .who { min-height: 2.8em; font-size: 0.95rem; }
+    .who span { color: var(--muted); }
+    .who p { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    .row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.45rem; max-width: 476px; }
+    .row button { padding: 0.3rem 0.2rem; background: var(--wall-raised); color: var(--muted); font-size: 0.85rem; }
+    .row button[aria-pressed="true"] { color: var(--text); }
+    .belts { display: grid; grid-template-columns: repeat(8, minmax(0, 56px)); gap: 4px; }
+    .belts button { display: grid; place-items: center; padding: 0; background: var(--wall-raised); }
+    .belts i { width: 60%; height: 12px; border-radius: 3px; }
+    .lamp { display: flex; align-items: center; gap: 0.7rem; max-width: 476px; min-height: 36px; font-size: 0.85rem; color: var(--muted); }
+    .lamp input { flex: 1; min-width: 0; height: 36px; accent-color: var(--flame); touch-action: pan-y; }
+  </style>
+</head>
+<body>
+  <div class="scene">
+    <canvas id="dojo" class="pixels" aria-label="The dojo at night. Whoever you pick sits on the cushion."></canvas>
+  </div>
+  <main class="panel">
+    <div id="skins" class="skins"></div>
+    <div class="who" aria-live="polite">
+      <p><b id="name"></b> <span id="rank"></span></p>
+      <p id="about"></p>
+    </div>
+    <div id="doing" class="row"></div>
+    <label class="lamp">lamp <input id="lamp" type="range" min="0" max="100" value="100"></label>
+    <div id="belts" class="belts"></div>
+  </main>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

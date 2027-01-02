@@ -112,7 +112,7 @@ export function createUmbrellas({ g, dot, still }) {
     const full = u.up + UMBRELLA.cuts.at(-1)[3] - 1; // its top, in cells over his feet
     const high = between(u.tall - 4, full, risen) + (u.t >= RISE + SPREAD && u.t < SHUTS_FROM ? 1 : 0);
     const sway = still ? 0 : Math.round(Math.sin(time * 0.8 + u.seed) * 1.1 * risen);
-    const picture = people.umbrella(JACKETS[jacketOf(u.from)]);
+    const picture = people.umbrella(JACKETS[u.from === true ? "red" : jacketOf(String(u.from))]);
     const [, , width] = UMBRELLA.cuts[step];
     Object.assign(u, {
       step, risen, picture, middle: u.x + MIDDLE + sway, top: u.y - Math.round(high), grip: u.x + between(MIDDLE, GRIP, risen),

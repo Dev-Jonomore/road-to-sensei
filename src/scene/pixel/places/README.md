@@ -23,6 +23,9 @@ enlarged, and a phone 234 x 507, five times enlarged.
 | `dojo/` | In front of the dojo, at the top of the street's steps | `dojo_door`, `steps_down`, `grove_path` |
 | `market/` | The night market by the water, at the right end of the street | `street_road`, `arcade_door`, `station_steps` |
 
+**A door** that slides open is a line in `doors` in `places.js`, by the name of its spot: see `street/places.js`. `closed` in
+`../outside/` takes its curtain in.
+
 ## The street
 
 - **The house next door** has its curtain in the code color of the jackets (`curtain_2`), so it can take the color of a friend.

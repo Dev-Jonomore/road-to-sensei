@@ -1,5 +1,5 @@
 // shared/format.js: wording shared by the Discord cards and the web page. No rules live here.
-import { ACTIVITIES, HOUR, RANKS, SHOP } from "./rules.js";
+import { ACTIVITIES, DAY, HOUR, NOTES, RANKS, SHOP } from "./rules.js";
 
 /** 3h 12m, 45m, or "under a minute" */
 export function duration(ms, { inDays = true } = {}) {
@@ -84,6 +84,9 @@ export function friendsShopText({ name, activityId, asleep, outside, shop }, has
 
 /** What's in a tea shop, as in "1 table and 2 cups". */
 export const shopSize = ({ tables, cups }) => `${tables} ${tables === 1 ? "table" : "tables"} and ${cups} ${cups === 1 ? "cup" : "cups"}`;
+
+export const NO_NOTES = "None right now. Whoever comes by, pours oil into your lamp or drains it leaves one here.";
+export const READ_NOTES = `Once you've read them they stay for ${NOTES.READ_KEPT_MS / DAY} days. Then they're gone.`;
 
 /** What somebody did to your lamp, to follow their name. @param note an entry of the log */
 export const noteText = (note) => (note.kind === "blew_out" ? "blew out your lamp." : lampDeed(note, "your")); // that was before the light stayed on

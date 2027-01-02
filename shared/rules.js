@@ -153,6 +153,12 @@ export const FRIENDS = Object.freeze({
   MESSAGE_MAX_LENGTH: 200,
 });
 
+// The notes by your lamp, one for everything friends do to it. They stay until you've read them.
+export const NOTES = Object.freeze({
+  READ_KEPT_MS: 3 * DAY, // how long the read ones are still around
+  KEPT_MS: 90 * DAY, // and the ones nobody ever reads
+});
+
 // The tea shop. While a student runs it, guests come as long as there's oil in the lamp and leaves in
 // the tea chest. When the leaves are gone, he goes on with the next thing on the list until somebody
 // fills the chest. The coins are on top: tea counts toward the level like everything else.

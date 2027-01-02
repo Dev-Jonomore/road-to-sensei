@@ -2,7 +2,7 @@
 // two can't behave differently. The server's clock is the only one used.
 import * as rules from "../shared/rules.js";
 import { GameError, badRequest, refusal } from "./errors.js";
-import { isStale, loadPlayer, loadPlayers, logStatement, logVisit, readLog, saveStatements } from "./store.js";
+import { isStale, loadPlayer, loadPlayers, logStatement, logVisit, markNotesRead, readLog, saveStatements } from "./store.js";
 import { alertAboutLamp } from "./discord/rest.js";
 
 const MAX_ATTEMPTS = 5;
@@ -161,14 +161,20 @@ export async function visit(env, playerId, hostId) {
   return { serverTime: now, visited };
 }
 
-/** The notes by a player's lamp: what the others did there, newest first. */
-export const getNotes = (env, playerId, options) => readPage(env, { ...options, targetId: playerId });
+/** The notes by a player's lamp: what the others did there, newest first. The read ones have a readAt, and are gone after a while. */
+export const getNotes = (env, playerId, options) => readPage(env, { ...options, notesOf: { targetId: playerId, now: Date.now() } });
+
+/** Marks them as read, up to the newest one the player has seen. @returns the notes, as getNotes does */
+export async function readNotes(env, playerId, upTo, options) {
+  await markNotesRead(env.DB, { targetId: playerId, upTo, now: Date.now() });
+  return getNotes(env, playerId, options);
+}
 
 /** Everything everyone did, newest first. Only for the owner, so check that first. */
 export const getEveryonesLog = (env, options) => readPage(env, options);
 
-async function readPage(env, { before, limit = LOG_PAGE_SIZE, targetId }) {
-  const entries = await readLog(env.DB, { before, limit: limit + 1, targetId });
+async function readPage(env, { before, limit = LOG_PAGE_SIZE, notesOf }) {
+  const entries = await readLog(env.DB, { before, limit: limit + 1, notesOf });
   const more = entries.length > limit;
   const page = entries.slice(0, limit);
   return { entries: page, nextBefore: more ? page.at(-1).id : null };

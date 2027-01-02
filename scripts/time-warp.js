@@ -14,11 +14,16 @@ if (!Number.isFinite(hours) || hours <= 0) {
 }
 const ms = Math.round(hours * 3_600_000);
 const shift = (table, columns) => `UPDATE ${table} SET ${columns.map((c) => `${c} = ${c} - ${ms}`).join(", ")};`;
+/** The same for a time in a column full of JSON. */
+const shiftInside = (table, column, key) => `UPDATE ${table} SET ${column} = json_set(${column}, '$.${key}', `
+  + `json_extract(${column}, '$.${key}') - ${ms}) WHERE json_extract(${column}, '$.${key}') IS NOT NULL;`;
 
 runSql([
   shift("players", ["activity_since", "started_at", "settled_at", "seen_at", "created_at", "oil_until", "counted_at"]),
-  `UPDATE players SET more = json_set(more, '$.lastSeenAt', json_extract(more, '$.lastSeenAt') - ${ms}) WHERE json_extract(more, '$.lastSeenAt') IS NOT NULL;`,
+  shiftInside("players", "more", "lastSeenAt"),
+  shiftInside("players", "more", "movedAt"),
   shift("lamp_fills", ["lit_at", "ends_at"]),
   shift("dojo_log", ["at"]),
+  shiftInside("dojo_log", "detail", "readAt"),
 ].join(" "), { remote: process.argv.includes("--remote") });
 console.log(`${hours}h have passed. Reload the page or run /status.`);

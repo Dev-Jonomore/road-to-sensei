@@ -4,7 +4,7 @@ import { GameError, badRequest } from "./errors.js";
 import * as game from "./game.js";
 import { authenticate } from "./keys.js";
 import {
-  parseBoolean, parseChanges, parseList, parseMessage, parseOutside, parsePlayerId, parseReportedProgress,
+  parseBoolean, parseChanges, parseList, parseMessage, parseNoteId, parseOutside, parsePlayerId, parseReportedProgress,
 } from "./validate.js";
 
 const MAX_BODY_LENGTH = 16_384;
@@ -42,6 +42,7 @@ const ROUTES = {
   "POST /api/blow-out": touch(game.drain),
   "GET /api/players": ({ env, playerId }) => game.listPlayers(env, playerId),
   "GET /api/log": ({ env, playerId, query }) => game.getNotes(env, playerId, { before: parseCursor(query.get("before")) }),
+  "POST /api/notes/read": ({ env, playerId, body }) => game.readNotes(env, playerId, parseNoteId(body.upTo)),
   // Everything under /api/admin/ is for the owner only, see below.
   "GET /api/admin/log": ({ env, query }) => game.getEveryonesLog(env, { before: parseCursor(query.get("before")) }),
 };
@@ -76,10 +77,10 @@ async function checkHealth(env) {
 }
 
 function describeRules() {
-  const { RULES_VERSION, TIMING, SYNC, LAMP, LIST, OUTSIDE, FRIENDS, SHOP, PROGRESSION, RANKS, BELTS, ACTIVITIES } = rules;
+  const { RULES_VERSION, TIMING, SYNC, LAMP, LIST, OUTSIDE, FRIENDS, NOTES, SHOP, PROGRESSION, RANKS, BELTS, ACTIVITIES } = rules;
   return {
     rulesVersion: RULES_VERSION, serverTime: Date.now(), activities: ACTIVITIES, ranks: RANKS, belts: BELTS,
-    lamp: LAMP, list: LIST, outside: OUTSIDE, friends: FRIENDS, shop: SHOP, progression: PROGRESSION, timing: TIMING, sync: SYNC,
+    lamp: LAMP, list: LIST, outside: OUTSIDE, friends: FRIENDS, notes: NOTES, shop: SHOP, progression: PROGRESSION, timing: TIMING, sync: SYNC,
   };
 }
 
@@ -99,9 +100,7 @@ async function readBody(request) {
 
 function parseCursor(value) {
   if (value === null) return undefined;
-  const before = Number(value);
-  if (!Number.isSafeInteger(before) || before < 1) throw badRequest("before must be a log entry id.");
-  return before;
+  return parseNoteId(Number(value));
 }
 
 function json(status, body) {
