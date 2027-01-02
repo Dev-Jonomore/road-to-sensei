@@ -6,7 +6,7 @@
 import { jacketOf, JACKETS } from "../jackets.js";
 import { CROWD, STOPS } from "./crowd.js";
 import { createLife } from "./life.js";
-import { MAP, WAYS, wayTo } from "./map.js";
+import { WAYS, placeIn, wayTo } from "./map.js";
 import { FRAME, ON_HEADS, SKINS, layer, loadPeople, loadPlace } from "./people.js";
 
 const STEP = 1 / 60;
@@ -31,8 +31,8 @@ const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 const isPlaced = ({ at: [x, y], foot }) => foot > 0 || x !== 0 || y !== 0; // the others have no place of their own
 
 /** What places.js says, sorted by how it is drawn. */
-function readPlace(name) {
-  const place = MAP[name];
+function readPlace(name, week) {
+  const place = placeIn(name, week);
   const { things, size: [width, height] } = place;
   const turning = [...(place.screens ?? []), ...(place.fuse ?? []), ...(place.signposts ?? [])];
   const covers = Object.entries(things).filter(([thing, { foot }]) => foot > 0 && !CATS[thing] && !turning.includes(thing) && !thing.startsWith("seller_"));
@@ -47,7 +47,7 @@ function readPlace(name) {
     waters: place.waters ?? (place.gap ? [[left, top, place.gap[0], bottom], [place.gap[1], top, right, bottom]] : [place.water]),
     // Steam that rises out of something one can walk around is in front of it.
     steam: place.steam.map((at) => ({ at, foot: Math.max(0, ...covers.filter(([, { at: [x, y], cut: [, , wide, tall] }]) => at[0] >= x && at[0] < x + wide && at[1] >= y && at[1] < y + tall).map(([, { foot }]) => foot)) })),
-    arrows: Object.entries(place.spots).filter(([spot, { zone }]) => zone && ways[spot]).map(([spot, { zone, tap: [x0, y0, x1, y1] }]) => {
+    arrows: Object.entries(place.spots).filter(([spot, { zone, quiet }]) => zone && ways[spot] && !quiet).map(([spot, { zone, tap: [x0, y0, x1, y1] }]) => {
       const [x, y] = [Math.round((x0 + x1) / 2), Math.round((y0 + y1) / 2)];
       if (zone[2] <= 10) return { spot, at: [x0 + 8, y], to: [-1, 0] };
       if (zone[0] >= width - 10) return { spot, at: [x1 - 8, y], to: [1, 0] };
@@ -65,10 +65,11 @@ function readPlace(name) {
  *   still: nothing moves but him
  *   onEvent hears { type, who, where, whom, place }, see README.md. When it answers "leaves" with true, the picture
  *   stays dark, because you show the next screen.
+ *   week: which bamboo it is, any whole number. Without it the date says it. gift: what lies on its flat rock, a name in ON_HEADS
  *   clock: "hand" means time only moves through advance(seconds)
  * @returns { ready, enter, go, goTo, meet, act, sit, set, advance, look, pointOf, boxOf, face, stop }, see README.md
  */
-export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "student", belt = "white", jacket, friends = [], still = false, onEvent, keys = true, clock = "screen" } = {}) {
+export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "student", belt = "white", jacket, friends = [], still = false, onEvent, keys = true, clock = "screen", week, gift } = {}) {
   const g = canvas.getContext("2d");
   const holder = canvas.parentElement;
   const listeners = new AbortController();
@@ -78,10 +79,12 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
   const names = new Map(); // what floats over the heads of real people
   let wears = { look: skin, belt, jacket };
   let real = friends;
+  let lies = gift;
   let people = null;
   let place = null;
   let art = null;
   let life = null;
+  let own = {}; // what only this place has, see places/grove/alive.js
   let view = { width: 1, height: 1, scale: 1, x: 0, y: 0, left: 0, top: 0 };
   let rings = [];
   let hearts = [];
@@ -238,6 +241,8 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
     const face = { front: 0, back: 3, side: 6 }[p.face];
     return face + [1, 0, 2, 0][life.stride(p)];
   }
+
+  const picturesOf = (name) => placeIn(name, week).paint?.() ?? loadPlace(name);
 
   const sheetOf = (p) => people.person(p.mine ? { ...wears, mine: true } : p);
 
@@ -450,7 +455,8 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
       ...place.cats.map((cat, i) => [cat.at[1], () => drawCat(cat, i)]),
       ...(place.stool ? [[place.stool[1], () => drawSitter("sitter", place.stool, 0)]] : []),
       ...place.sellers.map(({ thing: name, at, foot }, i) => [foot, () => drawSitter(name, at, i + 1)]),
-      ...life.people.filter((who) => !who.gone).map((who) => [who.y, () => drawPerson(who)]),
+      ...life.people.filter((who) => !who.gone && !own.hides?.(who)).map((who) => [who.y, () => drawPerson(who)]),
+      ...(own.things?.() ?? []),
     ].sort(([a], [b]) => a - b).forEach(([, paint]) => paint());
 
     g.globalCompositeOperation = "lighter";
@@ -459,14 +465,14 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
       g.drawImage(glow(reach, LAMP, [255, 150, 50]), x - reach, y - reach);
     });
     g.globalCompositeOperation = "source-over";
-    drawNight();
+    (own.night ?? drawNight)();
     if (place.track && !place.track.clip) {
       drawTrain();
       // Whoever stands at the top of the steps is closer to us than the train.
       const bottom = place.track.y + place.things.train.cut[3];
       life.people.filter((who) => !who.gone && who.y - FRAME.foot < bottom).forEach(drawPerson);
     }
-    if (!still) drawRain();
+    if (!still && !own.isDry) drawRain();
     drawArrows();
     drawMarks();
     drawBubbles();
@@ -482,6 +488,7 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
     while (rest > STEP - 1e-6) {
       rest -= STEP;
       life.tick(STEP);
+      own.tick?.(STEP);
       follow(still || life.dark >= 1 ? 1 : 0.09);
     }
   }
@@ -542,18 +549,19 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
   async function enter(name, spot) {
     entering += 1;
     const turn = entering;
-    const [someone, pictures] = await Promise.all([loadPeople(), loadPlace(name)]);
+    const [someone, pictures] = await Promise.all([loadPeople(), picturesOf(name)]);
     if (stopped || turn !== entering) return false;
     const isFirst = !life;
     people = someone;
     art = pictures;
-    place = readPlace(name);
+    place = readPlace(name, week);
     [rings, hearts, rest] = [[], [], 0];
     isTurned = Boolean(place.signposts) && Math.random() < 0.3;
     isBroken = Boolean(place.shards) && Math.random() < 0.12;
     const sitsAt = Array.isArray(spot);
     const door = place.spots[spot]?.zone ? spot : Object.keys(place.ways)[0];
     life = createLife({ place, ways: place.ways, mask: art.mask, stops: STOPS[name] }, hear);
+    own = place.brings?.({ g, place, art, life, view, people, sheetOf, dot, now, hear, still, gift: () => lies }) ?? {};
     life.add({ id: "me", at: sitsAt ? life.ground.closest(...spot) : place.spots[door].at, mine: true });
     gather();
     if (!sitsAt) {
@@ -564,7 +572,7 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
     steer();
     fit();
     // What is next to it, so that the next door opens without waiting.
-    for (const way of Object.values(place.ways)) if (Array.isArray(way)) loadPlace(way[0]).catch(() => {});
+    for (const way of Object.values(place.ways)) if (Array.isArray(way)) picturesOf(way[0]).catch(() => {});
     const [x, y] = sitsAt ? [life.me().x, life.me().y] : place.spots[door].out; // in front of the door, not in it
     hear({ type: "enters", who: "me", where: sitsAt ? undefined : door, at: [Math.round(x), Math.round(y)] });
     if (sitsAt) life.sit();
@@ -606,6 +614,11 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
       life.meet(person.id);
       return;
     }
+    const instead = own.aim?.(x, y);
+    if (instead) {
+      life.go(instead);
+      return;
+    }
     const isGround = life.ground.isFree(x, y);
     const [near] = Object.entries(place.spots).map(([name, { tap: at }]) => [name, far(at)]).sort(([, a], [, b]) => a - b)
       .filter(([name, away]) => away < (isGround || name === "ramen_stand" ? 0.5 : FINGER / view.scale) && name !== "bridge");
@@ -643,6 +656,7 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
 
   function hear(event) {
     const { type, where } = event;
+    own.hear?.(event);
     if (type === "leaves") {
       used.add(`${place.name} ${where}`);
       const way = place.ways[where];
@@ -693,8 +707,9 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
       goal = null;
       return life?.sit() ?? false;
     },
-    /** { skin, belt, jacket, friends }, also in the middle of a step. */
-    set({ skin: look, friends: next, ...clothes }) {
+    /** { skin, belt, jacket, friends, gift }, also in the middle of a step. */
+    set({ skin: look, friends: next, gift: left = lies, ...clothes }) {
+      lies = left;
       wears = { ...wears, ...clothes, ...(look && { look }) };
       if (!next) return;
       real = next;
@@ -745,4 +760,4 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
   };
 }
 
-export { MAP, SKINS };
+export { SKINS, placeIn };

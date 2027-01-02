@@ -107,7 +107,8 @@ export function createGround({ width, height, data }) {
         if (!costs[next] || (dx && dy && (!costs[node + dx] || !costs[node + dy * columns]))) continue;
         const crowd = around.some((other) => isClose([xOf(next), yOf(next)], other)) ? 12 : 0;
         const total = spent[node] + length * (costs[next] + crowd);
-        if (total >= spent[next]) continue;
+        // `spent` is rounded: without the second half the same sum counts as less, again and again, and a long way takes seconds.
+        if (total >= spent[next] || (cameFrom[next] === node && Math.fround(total) === spent[next])) continue;
         spent[next] = total;
         cameFrom[next] = node;
         push(heap, [total + guess(next), next]);

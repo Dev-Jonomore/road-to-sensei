@@ -7,7 +7,7 @@
 // public/art/outside/ are made like that, see src/scene/pixel/outside/README.md.
 // ?clock=hand stops the time: then window.outside.advance(seconds) moves it.
 import { PLACES } from "../../shared/world.js";
-import { MAP, SKINS, createOutside } from "../../src/scene/pixel/outside/outside.js";
+import { SKINS, createOutside, placeIn } from "../../src/scene/pixel/outside/outside.js";
 
 const query = new URLSearchParams(window.location.search);
 const find = (id) => document.getElementById(id);
@@ -18,11 +18,14 @@ const FRIENDS = [ // so that somebody is there
   { id: "6", name: "Fumi", belt: "purple", place: "market", at: [300, 420], head: ["radish", "bowl", "bowl", "bowl", "cat"] },
 ];
 
-const place = Object.hasOwn(MAP, query.get("place") ?? "") ? query.get("place") : "street";
+const week = query.has("week") ? Number(query.get("week")) : undefined; // which bamboo it is
+const place = Object.hasOwn(PLACES, query.get("place") ?? "") ? query.get("place") : "street";
 const outside = createOutside(find("street"), {
   skin: Object.hasOwn(SKINS, query.get("skin") ?? "") ? query.get("skin") : "student",
   place,
   from: query.has("sit") ? PLACES[place].rest : query.get("from") ?? "tea_house",
+  week,
+  gift: query.get("gift") ?? "tangerine",
   friends: query.has("sit") ? [] : FRIENDS,
   belt: "yellow",
   still: query.has("still"),
@@ -53,7 +56,7 @@ window.addEventListener("keydown", () => { find("help").hidden = true; });
 
 function showSpots(here) {
   find("spots").replaceChildren();
-  for (const spot of Object.keys(MAP[here].spots)) button(() => outside.go(spot), find("spots"), spot.replaceAll("_", " "));
+  for (const spot of Object.keys(placeIn(here, week).spots)) button(() => outside.go(spot), find("spots"), spot.replaceAll("_", " "));
 }
 
 await outside.ready;
@@ -66,7 +69,7 @@ function show() {
 }
 show();
 button(() => outside.sit(), find("places"), "sit down");
-for (const [to, spot] of Object.entries({ dojo: "yard", street: "ramen_stand", market: "square" })) {
+for (const [to, spot] of Object.entries({ dojo: "yard", street: "ramen_stand", market: "square", grove: "way_out" })) {
   button(() => outside.goTo(to, spot), find("places"), `walk to the ${to}`);
 }
 // The browser's back button out of the tea room shows this page as it was: dark. So it starts again.

@@ -63,7 +63,7 @@ const pen = (canvas) => canvas.getContext("2d", { willReadFrequently: true });
 const rgb = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
 const shadeOf = (value) => (value > 224 ? 0 : value > 160 ? 1 : 2);
 
-function load(url) {
+export function load(url) {
   const image = new Image();
   image.src = url;
   return image.decode().then(() => image);
@@ -144,7 +144,7 @@ export const loadPeople = () => once("people", async () => {
           const { data } = pen(right).getImageData(frame * FRAME.width, 0, FRAME.width, FRAME.height);
           return FRAME.foot - Math.floor(data.findIndex((value, i) => i % 4 === 3 && value > 0) / 4 / FRAME.width);
         };
-        made.set(key, { right, left, tall: tallIn(0), sit: SIT[look] && { ...SIT[look], tall: tallIn(9) } });
+        made.set(key, { look, right, left, tall: tallIn(0), sit: SIT[look] && { ...SIT[look], tall: tallIn(9) } });
       }
       return made.get(key);
     },
