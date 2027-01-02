@@ -5,7 +5,8 @@ import { GameError, badRequest } from "./errors.js";
 import * as game from "./game.js";
 import { authenticate } from "./keys.js";
 import {
-  parseBoolean, parseChanges, parseHeadThing, parseList, parseMessage, parseNoteId, parseOutside, parsePlayerId, parseReportedProgress, parseSkin,
+  parseBoolean, parseChanges, parseHeadThing, parseList, parseMachinePlace, parseMessage, parseNoteId, parseOutside, parsePlayerId,
+  parseReportedProgress, parseSkin, parseSlot,
 } from "./validate.js";
 
 const MAX_BODY_LENGTH = 16_384;
@@ -36,6 +37,10 @@ const ROUTES = {
   "POST /api/fill": fill,
   "POST /api/chest": ({ env, playerId, body }) => game.fillChest(env, playerId, { seen: parseBoolean(body.seen, "seen") }),
   "POST /api/buy": ({ env, playerId, body }) => game.buy(env, playerId, body.what, body.step, { seen: parseBoolean(body.seen, "seen") }),
+  "POST /api/can": ({ env, playerId, body }) => game.buyCan(env, playerId, parseMachinePlace(body.place), parseSlot(body.slot), {
+    seen: parseBoolean(body.seen, "seen"),
+  }),
+  "POST /api/kick": ({ env, playerId, body }) => game.kickMachine(env, playerId, parseMachinePlace(body.place), { seen: parseBoolean(body.seen, "seen") }),
   "POST /api/pour": touch(game.pourFor),
   "POST /api/drain": touch(game.drain),
   "POST /api/umbrella": touch(game.lendUmbrella),
@@ -81,10 +86,10 @@ async function checkHealth(env) {
 }
 
 function describeRules() {
-  const { RULES_VERSION, TIMING, SYNC, LAMP, LIST, OUTSIDE, FRIENDS, NOTES, SHOP, PROGRESSION, RANKS, BELTS, ACTIVITIES } = rules;
+  const { RULES_VERSION, TIMING, SYNC, LAMP, LIST, OUTSIDE, FRIENDS, NOTES, SHOP, MACHINE, PROGRESSION, RANKS, BELTS, ACTIVITIES } = rules;
   return {
     version: VERSION, rulesVersion: RULES_VERSION, serverTime: Date.now(), activities: ACTIVITIES, ranks: RANKS, belts: BELTS,
-    lamp: LAMP, list: LIST, outside: OUTSIDE, friends: FRIENDS, notes: NOTES, shop: SHOP, progression: PROGRESSION, timing: TIMING, sync: SYNC,
+    lamp: LAMP, list: LIST, outside: OUTSIDE, friends: FRIENDS, notes: NOTES, shop: SHOP, machine: MACHINE, progression: PROGRESSION, timing: TIMING, sync: SYNC,
   };
 }
 

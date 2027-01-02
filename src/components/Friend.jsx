@@ -21,7 +21,7 @@ export function Friend({ friend, me, summary, now, busy, onUmbrella, onHead, ...
         <>
           <p className="detail">
             {isInSpring(friend.outside) ? "Sits in the hot spring with the monkeys, as fast as in a room." : isDry(friend, now)
-              ? `Sits under a friend's umbrella for another ${hours(friend.outside.umbrella.until - now)}, as fast as in a room.`
+              ? `${friend.outside.umbrella.by ? "Sits under a friend's umbrella" : "Stays dry without any help"} for another ${hours(friend.outside.umbrella.until - now)}, as fast as in a room.`
               : `Sits in the rain, only ${OUTSIDE.SPEED === 0.5 ? "half" : `${OUTSIDE.SPEED} times`} as fast as in a room.`}
           </p>
           {umbrella === null && (

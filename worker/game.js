@@ -1,9 +1,10 @@
 // worker/game.js: everything a player can do. The API and the Discord bot both call these, so the
 // two can't behave differently. The server's clock is the only one used.
+import { FINDS } from "../shared/finds.js";
 import * as rules from "../shared/rules.js";
 import { skinOf, titleOf } from "../shared/skins.js";
 import { GameError, badRequest, refusal } from "./errors.js";
-import { isStale, loadPlayer, loadPlayers, logStatement, logVisit, markNotesRead, readLog, saveStatements } from "./store.js";
+import { canStillThere, isStale, loadPlayer, loadPlayers, logStatement, logVisit, markNotesRead, readLog, saveStatements } from "./store.js";
 import { alertAboutLamp } from "./discord/rest.js";
 
 const MAX_ATTEMPTS = 5;
@@ -101,6 +102,30 @@ export async function buy(env, playerId, what, step, { seen = false } = {}) {
   });
 }
 
+/** Chance, for the drinks machines. From 0 up to, but not, 1. */
+const dice = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
+
+/** A coin into the drinks machine at `place`, and the can in this slot. @returns the snapshot, and can: { what } */
+export async function buyCan(env, playerId, place, slot, { seen = false } = {}) {
+  return update(env, playerId, async (player, now) => {
+    const others = (await loadPlayers(env.DB, now)).filter(({ row }) => row.id !== playerId);
+    const gone = others.flatMap(({ state }) => rules.todayCans(state, now)[place] ?? []);
+    const result = rules.buyCan(player.state, place, slot, { gone, dice, finds: FINDS }, now);
+    if (!result.ok) throw refusal(result.code, now);
+    const also = [canStillThere(env.DB, { playerId, place, day: rules.dayIndex(now), slot })];
+    return { state: result.state, seen, also, extra: { can: result.can } };
+  });
+}
+
+/** Kicks the machine that owes him. @returns the snapshot, and can: { what, more } */
+export async function kickMachine(env, playerId, place, { seen = false } = {}) {
+  return update(env, playerId, (player, now) => {
+    const result = rules.kickMachine(player.state, place, { dice, finds: FINDS }, now);
+    if (!result.ok) throw refusal(result.code, now);
+    return { state: result.state, seen, extra: { can: result.can } };
+  });
+}
+
 /** Drains someone's lamp. @param options { message, seen } */
 export const drain = (env, ctx, playerId, targetId, options) =>
   doTo(env, ctx, playerId, targetId, { kind: "drained", act: rules.drain, ...options });
@@ -166,6 +191,7 @@ function seenByOthers({ row, state }, now) {
     oilUntil: s.oilUntil,
     holdsMs: rules.tankOf(s),
     shop: { cups, tables, pays, chestHolds, leavesLeft, guestsPerHour, guests },
+    cans: (({ street, grove }) => ({ street, grove }))(rules.todayCans(s, now)), // gone from the drinks machines today, by their doing
   };
 }
 

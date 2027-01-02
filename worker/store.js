@@ -73,6 +73,8 @@ function toState(row, rows, now) {
     today: { at: row.counted_at, pouredMs: row.poured_ms, drains: row.drains, umbrellas: more.umbrellas ?? 0 },
     lastSeenAt: more.lastSeenAt ?? fresh.lastSeenAt,
     shop: { ...fresh.shop, ...more.shop },
+    cans: more.cans ?? fresh.cans,
+    things: more.things ?? fresh.things,
     outside: more.outside ?? null,
     skin: more.skin ?? null,
     movedAt: more.movedAt ?? row.activity_since,
@@ -95,6 +97,7 @@ export function saveStatements(db, player, after, { now, seen = false }) {
   const { earned, guests } = after.shop;
   const more = {
     ...JSON.parse(row.more), lastSeenAt: after.lastSeenAt, shop: after.shop, outside: after.outside, movedAt: after.movedAt, skin: after.skin,
+    cans: after.cans, things: after.things,
     umbrellas: after.today.umbrellas, seenShop: seen ? { earned, guests } : seenShop,
   };
   const statements = [
@@ -129,6 +132,15 @@ export function saveStatements(db, player, after, { now, seen = false }) {
   }
   return statements;
 }
+
+/**
+ * For the same batch as a purchase: undoes all of it, as a stale save does, if somebody else took that can meanwhile. Then it starts
+ * over and finds the can gone.
+ */
+export const canStillThere = (db, { playerId, place, day, slot }) => db.prepare(
+  `UPDATE players SET rev = 0 WHERE id = ?1 AND EXISTS (
+     SELECT 1 FROM players o, json_each(o.more, '$.cans.' || ?2) c WHERE o.id <> ?1 AND json_extract(o.more, '$.cans.day') = ?3 AND c.value = ?4)`,
+).bind(playerId, place, day, slot);
 
 /** True if a batch was undone because someone else saved first. Reload and try again. */
 export function isStale(error) {

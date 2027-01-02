@@ -25,7 +25,9 @@ Authorization: Bearer <key>
 | `POST /api/skin` | `{ "skin": "robot" }` | Who you are: one of the eight in `shared/skins.js`. Only once, and it changes nothing but looks and names |
 | `POST /api/umbrella` | `{ "targetId": "...", "message": "..." }` | Leaves your umbrella with someone who sits outside. See [below](#outside) |
 | `POST /api/head` | `{ "targetId": "...", "what": "radish", "message": "..." }` | Puts something on the head of someone who sits outside: `radish`, `bowl`, `towel`, `tangerine`, `leaf`, `sardine` or `cat` |
-| `GET /api/players` | | Everyone else. `oilUntil` is when their oil runs out, `holdsMs` how much their lamp holds, `shop` their tea shop. It's open while `guestsPerHour` is over 0. `outside` is where they sit, or `null`. `skin` is who they are, and `rank` what people call them |
+| `POST /api/can` | `{ "place": "street", "slot": 3 }` | A coin into the drinks machine where you sit. See [below](#the-drinks-machines) |
+| `POST /api/kick` | `{ "place": "street" }` | Kicks the machine that took your coin and gave nothing |
+| `GET /api/players` | | Everyone else. `oilUntil` is when their oil runs out, `holdsMs` how much their lamp holds, `shop` their tea shop. It's open while `guestsPerHour` is over 0. `outside` is where they sit, or `null`. `skin` is who they are, and `rank` what people call them. `cans` is what they took from the drinks machines today, `{ "street": [3], "grove": [] }` |
 | `POST /api/visit` | `{ "targetId": "..." }` | Comes by a friend's tea shop. Answers with `visited`, the same as their entry in `players`. They find one note a day about it, and nothing else changes |
 | `GET /api/log` | | The notes by your lamp, newest first: what the others did to it. For more, add `?before=` with `nextBefore`. What you've read has a `readAt`, and is gone three days later |
 | `POST /api/notes/read` | `{ "upTo": 123 }` | Marks your notes as read, up to the one with this `id`. Answers like `log` |
@@ -46,6 +48,8 @@ Everything except `rules`, `players`, `visit`, `log` and `notes/read` answers wi
     "oil": { "leftMs": 0, "until": 0, "holdsMs": 43200000, "todayMs": 0, "fillMs": 0, "refusal": null },
     "drainsLeft": 3, "umbrellasLeft": 1, "nextDayAt": 0,
     "coins": 240.5,
+    "machine": { "price": 10, "left": { "street": 3, "grove": 3 }, "owes": null },
+    "things": { "coal": 2 },
     "shop": {
       "cups": 1, "tables": 1, "pays": 2, "chestHolds": 60, "leavesLeft": 42.5, "refusal": null,
       "guestsPerHour": 5, "coinsPerHour": 10, "guests": 17.5,
@@ -101,6 +105,25 @@ there's room for one thing from everybody. It changes nothing but how they look.
 ```
 
 The umbrella comes along to another place and goes back when they go in. Whatever is on the head falls off as soon as they get up.
+
+#### The drinks machines
+
+There's one on the `street` and one in the `grove`, each with twelve cans, `slot` 0 to 11, row by row. You have to be outside in that place.
+A can costs `summary.machine.price` coins, and you may have three a day from each (`left`). A can somebody took is gone for everybody until
+the next day: yours are in `state.cans`, and the others' in their `cans` from `players`.
+
+`POST /api/can` and `POST /api/kick` answer like the rest, plus `can`:
+
+```json
+{ "can": { "what": "coal", "more": "one_sandal" } }
+```
+
+`what` is a name from `shared/finds.js`, or `null` when nothing came. Then the machine owes you (`summary.machine.owes`), and `kick` may
+bring nothing, `"coin_back"`, a can, or two (`more`). The next coin or the next day, and it owes nothing. How likely each is, is in `machine`
+from `GET /api/rules`.
+
+Things of the kind `trade` and `joke` are kept, and counted in `summary.things`. The rest is used at once: tea leaves go into your chest, hot
+soup and a small umbrella keep you dry outside for a while (`outside.umbrella` with `"by": null`), and a bigger coin is coins.
 
 `grove` is the bamboo, with a maze that changes every Monday, 00:00 UTC. Its hot spring stays where it is: whoever sits close to
 `outside.SPRING` from `GET /api/rules` is in the water and as fast as in their room. From then on they have `"towel": true` until

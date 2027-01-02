@@ -5,7 +5,7 @@
 // The ones with `friend` are real people: a friend of yours takes the place of each. Without one it stays free. Friends
 // who sit somewhere outside aren't in here, they sit where they left off.
 const STREET = {
-  planter: [96, 264, "front"], canal_left: [132, 284, "front"], music: [396, 258, "back"], ramen: [326, 253, "back"], canal: [334, 283, "front"],
+  planter: [128, 264, "front"], drinks: [118, 252, "back"], canal_left: [132, 284, "front"], music: [396, 258, "back"], ramen: [326, 253, "back"], canal: [334, 283, "front"],
   greens: [424, 256, "back"], between: [206, 262, "front"], fork: [226, 378, "front"], field: [243, 462, "back"],
 };
 const MARKET = {
@@ -20,8 +20,8 @@ const DOJO = {
 
 export const CROWD = {
   street: [
-    { id: "grandma", look: "grandma", speed: 20, waits: [2, 5], stops: ["planter", "canal_left", "between", "canal"] },
-    { id: "kid", look: "kid", speed: 82, waits: [0.4, 2], stops: ["planter", "fork", "field", "canal", "greens"] },
+    { id: "grandma", look: "grandma", speed: 20, waits: [2, 5], stops: ["planter", "drinks", "canal_left", "between", "canal"] },
+    { id: "kid", look: "kid", speed: 82, waits: [0.4, 2], stops: ["planter", "drinks", "fork", "field", "canal", "greens"] },
     { id: "shopper", look: "teal", speed: 34, waits: [4, 8], stops: ["ramen", "music", "greens", "canal"], leavesBy: "market_road" },
     { id: "uncle", look: "beard", speed: 26, waits: [5, 12], stops: ["ramen", "canal_left", "fork", "between"] },
   ],

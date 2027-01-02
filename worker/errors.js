@@ -32,14 +32,19 @@ const REFUSALS = {
   THEY_ARE_INSIDE: "They've gone inside.",
   ALREADY_SOMEBODY: "You've already said who you are. You can be somebody else once you're the sensei.",
   IN_HOT_WATER: "They're in the hot spring. They couldn't be any wetter, or any happier.",
-  ALREADY_DRY: "Somebody's umbrella keeps them dry already.",
+  ALREADY_DRY: "Something keeps them dry already.",
   UMBRELLA_IS_OUT: "You only have one umbrella, and it's out until tomorrow.",
   ALREADY_ON_HEAD: "You've already put something up there. It's up to somebody else now.",
   HEAD_IS_FULL: "One more thing, and all of it falls down.",
+  UNKNOWN_CAN: "There's no can there.",
+  NOT_THERE: "You're not standing at that machine.",
+  CAN_GONE: "That one's gone. There's a fresh lot tomorrow.",
+  NO_MORE_CANS: "That's enough cans from this machine for one day. It'll still be here tomorrow.",
+  NOTHING_OWED: "The machine doesn't owe you anything.",
 };
 
 /** Turns a refusal code from shared/rules.js into an error the player can read. */
 export function refusal(code, now) {
-  const retryAt = ["NO_OIL_LEFT", "CAT_IS_FULL", "UMBRELLA_IS_OUT"].includes(code) ? rules.nextDayAt(now) : null;
+  const retryAt = ["NO_OIL_LEFT", "CAT_IS_FULL", "UMBRELLA_IS_OUT", "CAN_GONE", "NO_MORE_CANS"].includes(code) ? rules.nextDayAt(now) : null;
   return new GameError(409, code, REFUSALS[code] ?? "You can't do that right now.", retryAt ? { retryAt } : {});
 }

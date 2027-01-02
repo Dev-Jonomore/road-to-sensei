@@ -9,7 +9,7 @@ import { GameError, badRequest } from "../errors.js";
 import * as game from "../game.js";
 import { getKey, linkFor, revokeKey, rotateKey } from "../keys.js";
 import { findPlayer, savePlayer, setAlerts } from "../store.js";
-import { parseHeadThing, parseMessage, parseNoteId, parsePlayerId, parseSkin } from "../validate.js";
+import { parseHeadThing, parseMachinePlace, parseMessage, parseNoteId, parsePlayerId, parseSkin, parseSlot } from "../validate.js";
 import * as render from "./render.js";
 import { editReply, sendLink } from "./rest.js";
 
@@ -33,6 +33,7 @@ const COMPONENTS = {
   who: showWho, "that-is-me": arrive,
   pour: (c, targetId) => openNoteForm(c, "pour", targetId), drain: (c, targetId) => openNoteForm(c, "drain", targetId),
   outside, fireflies: followFireflies, inside, look, meet, umbrella: lendUmbrella, head: putOnHead,
+  can: pressCan, kick: kickIt, found: showFound,
   list: showList, "list-now": startNow, "list-add": addToList, "list-drop": takeOffList,
   light: fill, targets: showLamps, // on messages from before the light stayed on
 };
@@ -144,12 +145,17 @@ async function train(c, activityId) {
 
 // ---------- Outside ----------
 
-/** Goes there, unless he's there already: then he stays where he sat down. @param says what he thinks when he looks at something */
-async function outside(c, place, says) {
-  let snapshot = await game.sync(c.env, c.userId);
+/** Goes there, unless he's there already: then he stays where he sat down. */
+async function goTo(c, place) {
+  const snapshot = await game.sync(c.env, c.userId);
   const at = snapshot.state.outside?.place;
   const to = Object.hasOwn(PLACES, place ?? "") ? place : at ?? FIRST_PLACE;
-  if (at !== to) snapshot = await game.goOutside(c.env, c.userId, restIn(to));
+  return at === to ? snapshot : game.goOutside(c.env, c.userId, restIn(to));
+}
+
+/** @param says what he thinks when he looks at something */
+async function outside(c, place, says) {
+  const snapshot = await goTo(c, place);
   return show(c, render.outsideCard(snapshot, await game.listPlayers(c.env, c.userId), c.origin, says));
 }
 
@@ -167,7 +173,30 @@ async function look(c, value) {
   const [place, spot] = String(value).split(".");
   const thing = PLACES[place]?.spots?.[spot];
   if (!thing) throw badRequest("That isn't there any more. Try /outside.");
+  if (thing.closeUp === "machine") return showMachine(c, place, await goTo(c, place));
   return thing.card ? CARDS[thing.card](c) : outside(c, place, thing);
+}
+
+// ---------- The drinks machines ----------
+
+async function showMachine(c, place, snapshot, can, isKick) {
+  return show(c, render.machineCard(snapshot, await game.listPlayers(c.env, c.userId), place, can, isKick));
+}
+
+/** @param value "street.3": which machine, and which can, from the button */
+async function pressCan(c, value) {
+  const [place, slot] = String(value).split(".");
+  const snapshot = await game.buyCan(c.env, c.userId, parseMachinePlace(place), parseSlot(Number(slot)));
+  return showMachine(c, place, snapshot, snapshot.can);
+}
+
+async function kickIt(c, place) {
+  const snapshot = await game.kickMachine(c.env, c.userId, parseMachinePlace(place));
+  return showMachine(c, place, snapshot, snapshot.can, true);
+}
+
+async function showFound(c, place) {
+  return show(c, render.foundCard(await game.getState(c.env, c.userId), parseMachinePlace(place)));
 }
 
 /** Goes over to somebody who sits out there. */

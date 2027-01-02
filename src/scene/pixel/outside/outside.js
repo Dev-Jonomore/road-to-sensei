@@ -9,6 +9,7 @@ import { carriedHeight, createCarry } from "./carry.js";
 import { CROWD, STOPS } from "./crowd.js";
 import { createFalls } from "./falls.js";
 import { createLife } from "./life.js";
+import { createSmallMachine } from "./machine.js";
 import { WAYS, placeIn, wayTo } from "./map.js";
 import { FRAME, ON_HEADS, SKINS, headOf, layer, loadPeople, loadPlace, pileOf } from "./people.js";
 import { createUmbrellas } from "./umbrella.js";
@@ -77,11 +78,12 @@ function readPlace(name, week) {
  *   closed: the shops that are closed, by the names in `doors` in places.js. The curtain hangs in front of the whole door, and the paper is dark
  *   onEvent hears { type, who, where, whom, place }, see README.md. When it answers "leaves" with true, the picture
  *   stays dark, because you show the next screen.
+ *   machines: { street: "sold", grove: "full" }, whose drinks machine is empty. It glows low
  *   week: which bamboo it is, any whole number. Without it the date says it. gift: what lies on its flat rock, a name in ON_HEADS
  *   clock: "hand" means time only moves through advance(seconds)
  * @returns { ready, enter, go, goTo, meet, act, sit, set, advance, look, pointOf, boxOf, face, stop }, see README.md
  */
-export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "student", belt = "white", jacket, head, umbrella, carries, locals = {}, friends = [], still = false, closed = [], onEvent, keys = true, clock = "screen", week, gift } = {}) {
+export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "student", belt = "white", jacket, head, umbrella, carries, locals = {}, friends = [], still = false, closed = [], onEvent, keys = true, clock = "screen", week, gift, machines = {} } = {}) {
   const g = canvas.getContext("2d");
   const holder = canvas.parentElement;
   const listeners = new AbortController();
@@ -90,7 +92,8 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
   const pressed = new Set();
   const names = new Map(); // what floats over the heads of real people
   let wears = { look: skin, belt, jacket };
-  let gifts = { head, umbrella, carries }; // what friends left with him
+  const fits = (names) => names?.filter((name) => Object.hasOwn(ON_HEADS, name)); // not everything from a drinks machine has a picture for a head
+  let gifts = { head, umbrella, carries: fits(carries) }; // what friends left with him
   let real = friends;
   let living = locals;
   let lies = gift;
@@ -99,6 +102,7 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
   let art = null;
   let life = null;
   let doors = []; // { slide, box, line, opening, draws, rod() }
+  let machine = null; // the drinks machine, where there is one
   let own = {}; // what only this place has, see places/grove/alive.js
   let view = { width: 1, height: 1, scale: 1, x: 0, y: 0, left: 0, top: 0 };
   let rings = [];
@@ -315,10 +319,12 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
     dot(x - 7, Math.round(p.y) - 1, 15, 3, "rgba(16, 8, 40, 0.45)");
     dot(x - 5, Math.round(p.y) + 2, 11, 1, "rgba(16, 8, 40, 0.45)");
     const since = life.time - p.shrugs;
+    const kicks = life.time - (p.kicks ?? -9);
     if (p.sits) drawSeated(sheet, p, left, top);
     else {
       const at = since < life.shrug ? 0 : frameOf(p);
       if (since < life.shrug) drawShrug(image, left, top, since);
+      else if (kicks < 0.42) g.drawImage(image, (kicks < 0.34 ? 4 : 3) * FRAME.width, 0, FRAME.width, FRAME.height, left, top - (kicks > 0.1 && kicks < 0.3 ? 2 : 1), FRAME.width, FRAME.height);
       else g.drawImage(image, at * FRAME.width, 0, FRAME.width, FRAME.height, left, top, FRAME.width, FRAME.height);
       carry.draw(p, lookOf(p), at, image, image === sheet.left, [left, top], people.heads, p.walks);
       if (living[p.id]?.glasses) carry.drawGlasses(living[p.id].glasses, at, image === sheet.left, [left, top], people.glasses, now());
@@ -515,6 +521,7 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
     drawWater();
     drawSigns();
     drawDoorways();
+    machine?.drawOnGround();
     wishes.update(life);
     falls.update(life, people, sheetOf, place.width);
     umbrellas.update(life, people, { sheetOf, lookOf, doorwayOf, hides: own.hides });
@@ -523,7 +530,7 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
     // From the back to the front: everything has a line on the ground where it stands.
     const signpost = place.signposts?.[isTurned ? 1 : 0];
     [
-      ...place.covers.filter(([name]) => !(isBroken && name === "vase")).map(([name, { at, foot }]) => [foot, () => thing(name, ...at)]),
+      ...place.covers.filter(([name]) => !(isBroken && name === "vase")).map(([name, { at, foot }]) => [foot, () => (name === "drinks_machine" ? machine.draw() : thing(name, ...at))]),
       ...(signpost ? [[place.things[signpost].foot, () => thing(signpost, ...place.things[signpost].at)]] : []),
       ...(isBroken ? [[place.shards[1], () => thing("vase_broken", ...place.shards)]] : []),
       ...place.steam.map(({ at, foot }, i) => [foot + 0.1, () => steam(at, i * 2 + 1)]),
@@ -546,6 +553,7 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
       const reach = 24 - (Math.floor(now() * 6 + i * 2.3) % 5 === 0 ? 1 : 0);
       g.drawImage(glow(reach, LAMP, [255, 150, 50]), x - reach, y - reach);
     });
+    machine?.drawGlow();
     g.globalCompositeOperation = "source-over";
     (own.night ?? drawNight)();
     if (place.track && !place.track.clip) {
@@ -573,6 +581,7 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
       rest -= STEP;
       life.tick(STEP);
       own.tick?.(STEP);
+      machine?.tick(STEP);
       follow(still || life.dark >= 1 ? 1 : 0.09);
     }
   }
@@ -648,7 +657,8 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
     const door = place.spots[spot]?.zone ? spot : Object.keys(place.ways)[0];
     life = createLife({ place, ways: place.ways, mask: art.mask, stops: STOPS[name], closedShops: closed }, hear);
     hangDoors();
-    own = place.brings?.({ g, place, art, life, view, people, sheetOf, dot, now, hear, still, gift: () => lies }) ?? {};
+    machine = place.things.drinks_machine ? createSmallMachine({ g, dot, thing, glow, now, place }, () => machines[name] === "sold") : null;
+    own = place.brings?.({ machine, g, place, art, life, view, people, sheetOf, dot, now, hear, still, gift: () => lies }) ?? {};
     life.add({ id: "me", at: sitsAt ? life.ground.closest(...spot) : place.spots[door].at, mine: true, ...gifts });
     gather();
     if (!sitsAt) {
@@ -795,13 +805,22 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
       goal = null;
       return life?.sit() ?? false;
     },
-    /** { skin, belt, jacket, head, umbrella, carries, locals, friends, closed, gift }, also in the middle of a step. */
-    set({ skin: look, friends: next, locals: others = living, closed: shops, gift: left = lies, ...more }) {
+    /** He kicks the drinks machine he stands in front of. False when there is none, or he's on his way. */
+    kicks() {
+      const me = life?.me();
+      if (!me || !machine || me.does || me.busy || me.sits || life.near().where !== "drinks_machine" || life.time - (me.kicks ?? -9) < 0.6) return false;
+      Object.assign(me, { face: "back", kicks: life.time });
+      machine.kick();
+      return true;
+    },
+    /** { skin, belt, jacket, head, umbrella, carries, locals, friends, closed, gift, machines }, also in the middle of a step. */
+    set({ skin: look, friends: next, locals: others = living, closed: shops, gift: left = lies, machines: filled = machines, ...more }) {
       closed = shops ?? closed;
+      machines = filled;
       lies = left;
       if (life) life.closedShops = closed;
       const { head: onHead = gifts.head, umbrella: over = gifts.umbrella, carries: has = gifts.carries, ...clothes } = more;
-      gifts = { head: onHead, umbrella: over, carries: has };
+      gifts = { head: onHead, umbrella: over, carries: fits(has) };
       if (life) Object.assign(life.me(), gifts);
       wears = { ...wears, ...clothes, ...(look && { look }) };
       living = others;
