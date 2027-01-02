@@ -12,7 +12,7 @@
 //
 // STATE: functions never mutate. They return new state, or { ok, code?, state } for actions.
 
-export const RULES_VERSION = "4.1.0"; // bump when a rule, number or activity changes
+export const RULES_VERSION = "4.2.0"; // bump when a rule, number or activity changes
 
 export const MINUTE = 60_000;
 export const HOUR = 60 * MINUTE;
@@ -135,6 +135,15 @@ export const LAMP = Object.freeze({
   ]),
 });
 
+// Outside, between the places where there's work. Whoever is out there isn't on his list: he meditates wherever
+// he sits down, without the light of his lamp, and at home its oil waits for him. So the best place for
+// every activity is still the one it belongs to.
+export const OUTSIDE = Object.freeze({
+  ACTIVITY: "meditation",
+  SPEED: 0.5, // the same as without oil
+  LIMIT_MS: 3 * DAY, // without coming by. Then he goes home by himself, and starts on his list
+});
+
 // What friends do to each other's lamps. Nobody is protected: an empty lamp still means half speed,
 // so that's the worst anyone can do. The only limit is the cat, which is full after three.
 export const FRIENDS = Object.freeze({
@@ -223,6 +232,8 @@ export function createState(now) {
     oilUntil: now + LAMP.TANKS[0].holdsMs, // when the oil runs out. The old sensei left the lamp full
     today: freshDay(now),
     settledAt: now,             // progress is credited up to here
+    outside: null,              // { place, x, y } while he's outside, see shared/world.js. Only the eye cares where
+    movedAt: now,               // when he last went out, in, or somewhere else out there
     shop: freshShop(),
 
     // After the black belt. Nothing in Phase 1 changes these.
@@ -365,6 +376,9 @@ export function orderOf({ list, finished }) {
   return [...list.slice(toDo), ...list.slice(0, toDo)];
 }
 
+/** What he's doing right now: the first thing on his list, or sitting somewhere outside. */
+export const activityOf = (s) => (s.outside ? OUTSIDE.ACTIVITY : s.list[0]);
+
 // The first thing on the list has had its turn, and the next one starts.
 const withNext = (s) => ({ ...s, list: [...s.list.slice(1), s.list[0]], startedAt: s.settledAt, finished: s.finished + 1 });
 
@@ -384,7 +398,7 @@ const leavesLeft = ({ shop }) => Math.max(0, stepOf(shop, "chest").has - shop.le
 
 /** Guests an hour right now. 0 while the shop is closed. */
 function guestsPerHour(state) {
-  const isOpen = state.list[0] === SHOP.ACTIVITY && !isAsleep(state)
+  const isOpen = activityOf(state) === SHOP.ACTIVITY && !isAsleep(state)
     && oilLeft(state, state.settledAt) > 0 && leavesLeft(state) > 0;
   return isOpen ? stepOf(state.shop, "cup").has * SHOP.GUESTS_PER_CUP : 0;
 }
@@ -401,9 +415,10 @@ function withGuests(shop, guests) {
 
 /** Progress per hour from each source, if that source is running. */
 export function hourlyRates(state) {
-  const speed = oilLeft(state, state.settledAt) > 0 ? 1 : LAMP.EMPTY_SPEED;
+  const inside = oilLeft(state, state.settledAt) > 0 ? 1 : LAMP.EMPTY_SPEED;
+  const speed = state.outside ? OUTSIDE.SPEED : inside;
   return {
-    training: isAsleep(state) ? 0 : PROGRESSION.BASE_PER_HOUR * ACTIVITIES[state.list[0]].yieldMultiplier * speed,
+    training: isAsleep(state) ? 0 : PROGRESSION.BASE_PER_HOUR * ACTIVITIES[activityOf(state)].yieldMultiplier * speed,
     students: PROGRESSION.BASE_PER_HOUR * STUDENTS.YIELD_SHARE * studentCount(state),
   };
 }
@@ -424,14 +439,16 @@ export function settle(state, now) {
 /** One step of settle(): up to the next change, or to now if nothing changes before that. */
 function pass(s, now) {
   const from = s.settledAt;
-  const activityId = s.list[0];
+  const activityId = activityOf(s);
+  const hasOil = s.oilUntil > from;
   const { training, students } = hourlyRates(s);
-  const limitAt = isAsleep(s) ? Infinity : Math.max(from, s.startedAt + ACTIVITIES[activityId].limitMs);
+  const limitMs = s.outside ? OUTSIDE.LIMIT_MS : ACTIVITIES[activityId].limitMs;
+  const limitAt = isAsleep(s) ? Infinity : Math.max(from, s.startedAt + limitMs);
   const studentsStopAt = s.lastSeenAt + STUDENTS.UNATTENDED_MS;
   const teaching = from < studentsStopAt ? students : 0;
 
   let until = Math.min(now, limitAt);
-  if (s.oilUntil > from) until = Math.min(until, s.oilUntil);
+  if (hasOil && !s.outside) until = Math.min(until, s.oilUntil);
   const guestRate = guestsPerHour(s);
   if (guestRate > 0) until = Math.min(until, from + Math.max(1, Math.ceil((leavesLeft(s) * HOUR) / guestRate)));
   if (teaching > 0) until = Math.min(until, studentsStopAt);
@@ -447,12 +464,14 @@ function pass(s, now) {
   const after = {
     ...s,
     settledAt: until,
+    oilUntil: hasOil && s.outside ? s.oilUntil + until - from : s.oilUntil, // his lamp at home is turned down
     progress: training > 0 ? { ...s.progress, [activityId]: trained } : s.progress,
     studentProgress: s.studentProgress + teaching * hours,
     // The last millisecond may go past the last leaf, so never more guests than there are leaves.
     shop: guestRate > 0 ? withGuests(s.shop, Math.min(leavesLeft(s), guestRate * hours)) : s.shop,
   };
-  return withWork(until === limitAt ? withNext(after) : after);
+  if (until !== limitAt) return withWork(after);
+  return withWork(s.outside ? { ...after, outside: null, movedAt: until, list: orderOf(s), startedAt: until, finished: 0 } : withNext(after));
 }
 
 // Progress at which the next student joins in this style, or Infinity.
@@ -487,13 +506,21 @@ const startWith = (state, activityId) =>
 const withList = (s, list, now) => withWork({ ...s, list, listSince: now, finished: 0 });
 const withFullChest = (s) => ({ ...s, shop: { ...s.shop, leavesUsed: 0 } });
 
-/** Does this now, and the rest of the list after it. Whoever opens an empty shop brings the leaves along. */
+/** Does this now, and the rest of the list after it, and goes in for it if he's outside. Whoever opens an empty shop brings the leaves along. */
 export function setActivity(state, activityId, now) {
   const s = checkIn(state, now);
   if (!isActivity(activityId)) return { ok: false, code: "UNKNOWN_ACTIVITY", state: s };
   const isOut = activityId === SHOP.ACTIVITY && leavesLeft(s) === 0;
-  return { ok: true, state: withList(isOut ? withFullChest(s) : s, startWith(s, activityId), now) };
+  const inside = { ...(isOut ? withFullChest(s) : s), outside: null, movedAt: now };
+  return { ok: true, state: withList(inside, startWith(s, activityId), now) };
 }
+
+/** What there is to do behind a door: the tea shop, or whichever kind of training comes first on his list. */
+export const workBehind = (door, state) => (door === "tea_house" ? SHOP.ACTIVITY
+  : orderOf(state).find((id) => id !== SHOP.ACTIVITY) ?? DEFAULT_ACTIVITY);
+
+/** Goes outside, or to another place out there. What's on the list waits until he goes back in. @param at { place, x, y } */
+export const goOutside = (state, at, now) => ({ ...checkIn(state, now), outside: at, movedAt: now });
 
 /** Replaces the whole list. Time already passed is credited to the old one first. */
 export function setList(state, list, now) {
@@ -507,8 +534,8 @@ export function setList(state, list, now) {
 
 /**
  * Replays what somebody did on a page, which may have been offline, then settles to now.
- * @param changes [{ list, agoMs }] for a new list, [{ activityId, agoMs }] for one thing to do now, and just
- *   [{ agoMs }] for coming by. "How long ago" survives a wrong device clock; a timestamp would not.
+ * @param changes [{ list, agoMs }] for a new list, [{ activityId, agoMs }] for one thing to do now, [{ outside, agoMs }]
+ *   for going there, and just [{ agoMs }] for coming by. "How long ago" survives a wrong device clock; a timestamp would not.
  *
  * Each change lands between settledAt (already credited) and now, so it only decides what the
  * server's own elapsed time is spent on. Changes older than the current list or the last visit are
@@ -521,8 +548,10 @@ export function replayChanges(state, changes, now) {
     .map(({ agoMs, ...change }) => ({ ...change, at: Math.min(now, now - agoMs) }))
     .sort((a, b) => a.at - b.at);
   let s = state;
-  for (const { list, activityId, at } of timeline) {
-    if (!list && !activityId) {
+  for (const { list, activityId, outside, at } of timeline) {
+    if (outside) {
+      if (at > s.movedAt) s = goOutside(s, outside, at);
+    } else if (!list && !activityId) {
       if (at > s.lastSeenAt) s = checkIn(s, at);
     } else if (at > s.listSince) {
       const result = list ? setList(s, list, at) : setActivity(s, activityId, at);
@@ -541,6 +570,7 @@ export function replayChanges(state, changes, now) {
 export function planOf(state) {
   const turns = {};
   let s = state;
+  while (s.outside) s = pass(s, Infinity); // it all starts once he's home
   while (!isAsleep(s)) {
     const { list: [id], startedAt: startsAt, finished } = s;
     while (s.finished === finished) s = pass(s, Infinity);
@@ -698,7 +728,8 @@ export function describe(state, now) {
     belt: beltOf(s),
     nextBelt: nextBeltOf(s),
     isDone: canPrestige(s), // level 50, which is the top for now
-    activityId: s.list[0],
+    activityId: activityOf(s),
+    outside: s.outside && { ...s.outside, until: s.startedAt + OUTSIDE.LIMIT_MS }, // and when he'd go home by himself
     list: planOf(s),
     listFits: listFits(s),
     asleep: isAsleep(s),

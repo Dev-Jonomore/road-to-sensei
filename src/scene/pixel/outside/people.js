@@ -1,27 +1,21 @@
-// src/scene/pixel/street/sprites.js: loads the pictures of the street and dyes the people.
+// src/scene/pixel/outside/people.js: loads the pictures of a place and of the people in it, and dyes them.
 //
 // The same two code colours as in the tea room: pure cyan is the jacket, pure magenta the belt, three shades each.
 import { BELTS } from "../belts.js";
 
-const PICTURES = {
-  ground: new URL("./ground.png", import.meta.url).href,
-  things: new URL("./things.png", import.meta.url).href,
-  night: new URL("./night.png", import.meta.url).href,
-  walk: new URL("./walk.png", import.meta.url).href,
-};
 const PEOPLE = {
-  student: new URL("./student.png", import.meta.url).href,
-  duelist: new URL("./duelist.png", import.meta.url).href,
-  robot: new URL("./robot.png", import.meta.url).href,
-  mechanic: new URL("./mechanic.png", import.meta.url).href,
-  cook: new URL("./cook.png", import.meta.url).href,
-  ninja: new URL("./ninja.png", import.meta.url).href,
-  cat: new URL("./cat.png", import.meta.url).href,
-  knitter: new URL("./knitter.png", import.meta.url).href,
-  grandma: new URL("./grandma.png", import.meta.url).href,
-  kid: new URL("./kid.png", import.meta.url).href,
-  teal: new URL("./teal.png", import.meta.url).href,
-  beard: new URL("./beard.png", import.meta.url).href,
+  student: new URL("./people/student.png", import.meta.url).href,
+  duelist: new URL("./people/duelist.png", import.meta.url).href,
+  robot: new URL("./people/robot.png", import.meta.url).href,
+  mechanic: new URL("./people/mechanic.png", import.meta.url).href,
+  cook: new URL("./people/cook.png", import.meta.url).href,
+  ninja: new URL("./people/ninja.png", import.meta.url).href,
+  cat: new URL("./people/cat.png", import.meta.url).href,
+  knitter: new URL("./people/knitter.png", import.meta.url).href,
+  grandma: new URL("./people/grandma.png", import.meta.url).href,
+  kid: new URL("./people/kid.png", import.meta.url).href,
+  teal: new URL("./people/teal.png", import.meta.url).href,
+  beard: new URL("./people/beard.png", import.meta.url).href,
 };
 
 /** The eight a player can be, in the order of the sheet, each with a jacket: light, middle, dark. */
@@ -88,6 +82,33 @@ function addEdge(sheet) {
   }
 }
 
+/**
+ * Somebody who sits cross-legged, seen from the front. Made out of the one who stands, until there is a picture of it:
+ * everything above the legs comes down by a few rows, and the legs are folded under it.
+ */
+function seat(sheet) {
+  const seated = layer(FRAME.width, FRAME.height);
+  const c = pen(seated);
+  const at = pen(sheet).getImageData(0, 0, FRAME.width, FRAME.height).data;
+  const colorAt = (x, y) => { const i = (y * FRAME.width + x) * 4; return at[i + 3] ? `rgb(${at[i]}, ${at[i + 1]}, ${at[i + 2]})` : null; };
+  const cloth = colorAt(FRAME.middle + 4, 38) ?? colorAt(FRAME.middle - 4, 38) ?? "#302f58";
+  const foot = colorAt(FRAME.middle + 3, 41) ?? "#f1efeb";
+  // Each row of the legs: how far it reaches to both sides, from the knees at the top down to the ground.
+  [[8, 37], [10, 38], [11, 39], [12, 40], [11, 41], [9, 42]].forEach(([reach, y], i) => {
+    c.fillStyle = "#14081c";
+    c.fillRect(FRAME.middle - reach, y, reach * 2 + 1, 1);
+    c.fillStyle = cloth;
+    if (i > 0 && i < 5) c.fillRect(FRAME.middle - reach + 1, y, reach * 2 - 1, 1);
+  });
+  c.fillStyle = "#14081c";
+  for (const [x, y, wide] of [[-4, 40, 9], [-6, 41, 2], [5, 41, 2]]) c.fillRect(FRAME.middle + x, y, wide, 1);
+  c.fillStyle = foot;
+  for (const x of [-4, 2]) c.fillRect(FRAME.middle + x, 41, 3, 1);
+  c.drawImage(sheet, 0, 0, FRAME.width, HIP, 0, FRAME.foot - 38, FRAME.width, HIP);
+  return seated;
+}
+const HIP = 35; // the row of a front picture where the legs begin
+
 function mirror(sheet) {
   const copy = layer(sheet.width, sheet.height);
   const c = pen(copy);
@@ -100,30 +121,42 @@ function mirror(sheet) {
   return copy;
 }
 
-export async function loadSprites() {
-  const all = { ...PICTURES, ...PEOPLE };
-  const names = Object.keys(all);
-  const images = await Promise.all(names.map((name) => load(all[name])));
+const loaded = new Map();
+/** Every picture is loaded once, however often somebody comes by. After an error the next one tries again. */
+function once(name, make) {
+  if (!loaded.has(name)) loaded.set(name, make().catch((error) => { loaded.delete(name); throw error; }));
+  return loaded.get(name);
+}
+
+/** @returns { person({ look, jacket, belt, mine }) }: somebody's sheets, looking right, looking left and seated */
+export const loadPeople = () => once("people", async () => {
+  const names = Object.keys(PEOPLE);
+  const images = await Promise.all(names.map((name) => load(PEOPLE[name])));
   const plain = Object.fromEntries(names.map((name, i) => [name, images[i]]));
-  plain.things = dye(plain.things, BELTS.white, NEIGHBOUR);
   const made = new Map();
-  const mask = layer(plain.walk.width, plain.walk.height);
-  pen(mask).drawImage(plain.walk, 0, 0);
   return {
-    ...plain,
-    mask: pen(mask).getImageData(0, 0, mask.width, mask.height),
-    /** Somebody's sheet, looking right and looking left. */
     person({ look, jacket, belt = "white", mine = false }) {
       const key = `${look} ${jacket} ${belt} ${mine}`;
       if (!made.has(key)) {
         const right = dye(plain[look] ?? plain.student, BELTS[belt] ?? BELTS.white, jacket ?? SKINS[look] ?? SKINS.student);
         const left = mirror(right);
-        if (mine) [right, left].forEach(addEdge);
+        const seated = seat(right);
+        if (mine) [right, left, seated].forEach(addEdge);
         const { data } = pen(right).getImageData(0, 0, FRAME.width, FRAME.height);
         const first = data.findIndex((value, i) => i % 4 === 3 && value > 0);
-        made.set(key, { right, left, tall: FRAME.foot - Math.floor(first / 4 / FRAME.width) });
+        made.set(key, { right, left, seated, tall: FRAME.foot - Math.floor(first / 4 / FRAME.width) });
       }
       return made.get(key);
     },
   };
-}
+});
+
+/** @param name a folder in ../places/. @returns { ground, things, night, mask }, mask as getImageData gives it */
+export const loadPlace = (name) => once(`place ${name}`, async () => {
+  const picture = (file) => load(new URL(`../places/${name}/${file}.png`, import.meta.url).href);
+  const [ground, things, night, walk] = await Promise.all(["ground", "things", "night", "walk"].map(picture));
+  const mask = layer(walk.width, walk.height);
+  pen(mask).drawImage(walk, 0, 0);
+  // Only the street has something to dye: the curtain next door.
+  return { ground, things: name === "street" ? dye(things, BELTS.white, NEIGHBOUR) : things, night, mask: pen(mask).getImageData(0, 0, mask.width, mask.height) };
+});

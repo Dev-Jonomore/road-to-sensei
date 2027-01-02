@@ -33,17 +33,19 @@ const wrap = (value, size) => ((value % size) + size) % size;
 
 /**
  * @param canvas  the visible canvas; its parent decides the size
- * @param options { onEvent(event), onTap(spot, side), onLayout(toPage), keys, clock }
+ * @param options { onEvent(event), onTap(spot, side), onLayout(toPage), things, onThing(name), keys, clock }
  *   onEvent hears { type, who, where, ... }: brewed, filled, poured, served, collected, washed, tasted, soaking, left, nothing
  *   onTap may return true: then the tap is dealt with and nobody walks
  *   onLayout hears about a new size, with a function that turns a box in the room [left, top, right, bottom] into one on
  *   the canvas [x, y, width, height] in CSS pixels
+ *   things: { name: [left, top, right, bottom] }, what else there is in the room that the key for "do it" finds. Then
+ *   onThing hears its name. A finger doesn't find them, they have buttons of their own
  *   keys: true hears them on the whole page, an element only while it has the focus. What's inside of something with
  *   data-own-keys keeps its keys
  *   clock: "hand" means time only moves through advance(seconds)
  * @returns { ready, set, go, pop, advance, look, pointOf, stop }, see README.md
  */
-export function createTeaRoom(canvas, { onEvent, onTap, onLayout, keys = true, clock = "screen" } = {}) {
+export function createTeaRoom(canvas, { onEvent, onTap, onLayout, things = {}, onThing, keys = true, clock = "screen" } = {}) {
   const g = canvas.getContext("2d");
   const holder = canvas.parentElement;
   const listeners = new AbortController();
@@ -732,9 +734,9 @@ export function createTeaRoom(canvas, { onEvent, onTap, onLayout, keys = true, c
   }
 
   /** What is nearest to this point of the room, within `reach` cells. */
-  function pick(x, y, reach, me) {
+  function pick(x, y, reach, me, more = []) {
     let best = null;
-    for (const thing of targets(me)) {
+    for (const thing of [...targets(me), ...more]) {
       const [x0, y0, x1, y1] = thing.box;
       const far = Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(y0 - y, 0, y - y1));
       if (far > reach) continue;
@@ -783,8 +785,10 @@ export function createTeaRoom(canvas, { onEvent, onTap, onLayout, keys = true, c
     event.preventDefault();
     // From his middle, a bit in the direction he looks.
     const ahead = { back: [0, -14], front: [0, 8], side: [me.flip ? -12 : 12, 0] }[me.face];
-    const thing = pick(me.x + ahead[0], me.y + ahead[1], REACH, me);
-    if (thing) act(thing, me);
+    // What he works with comes first, if it's just as near.
+    const thing = pick(me.x + ahead[0], me.y + ahead[1], REACH, me, Object.entries(things).map(([name, box]) => ({ name, box, bonus: -4 })));
+    if (thing?.name) onThing?.(thing.name);
+    else if (thing) act(thing, me);
   }
 
   const { signal } = listeners;

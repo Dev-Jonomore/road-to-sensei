@@ -3,6 +3,7 @@
 import { oilText } from "../../shared/format.js";
 import { ACTIVITIES } from "../../shared/rules.js";
 import { STORY } from "../../shared/story.js";
+import { FIRST_PLACE, PLACES, restIn } from "../../shared/world.js";
 import { GameError, badRequest } from "../errors.js";
 import * as game from "../game.js";
 import { getKey, linkFor, revokeKey, rotateKey } from "../keys.js";
@@ -22,13 +23,17 @@ const COMMANDS = {
   pour: (c, options) => touchByName(c, "pour", options),
   drain: (c, options) => touchByName(c, "drain", options),
   visit: visitByName,
+  outside: (c, { place }) => outside(c, place),
 };
 const COMPONENTS = {
   status, train, fill, log: showNotes, everyone: showEveryones, lamps: showLamps, shop: showShop, chest: fillChest, buy, intro, visit,
   pour: (c, targetId) => openNoteForm(c, "pour", targetId), drain: (c, targetId) => openNoteForm(c, "drain", targetId),
+  outside, inside, look,
   list: showList, "list-now": startNow, "list-add": addToList, "list-drop": takeOffList,
   light: fill, targets: showLamps, // on messages from before the light stayed on
 };
+/** What the things outside open, by the names in shared/world.js. */
+const CARDS = { friends: showLamps, training: showList, shop: showShop, lamp: status };
 /** What one player can do to another's lamp. */
 const DEEDS = { pour: game.pourFor, drain: game.drain };
 const WORKS_WITHOUT_ACCOUNT = ["play", "botkey"];
@@ -121,6 +126,32 @@ async function train(c, activityId) {
   const snapshot = await game.switchActivity(c.env, c.userId, activityId, { seen: true });
   return card(c, snapshot, `Now ${ACTIVITIES[activityId].doing}.`);
 }
+
+// ---------- Outside ----------
+
+/** Goes there, unless he's there already: then he stays where he sat down. @param says what he thinks when he looks at something */
+async function outside(c, place, says) {
+  let snapshot = await game.sync(c.env, c.userId);
+  const at = snapshot.state.outside?.place;
+  const to = Object.hasOwn(PLACES, place ?? "") ? place : at ?? FIRST_PLACE;
+  if (at !== to) snapshot = await game.goOutside(c.env, c.userId, restIn(to));
+  return show(c, render.outsideCard(snapshot, await game.listPlayers(c.env, c.userId), c.origin, says));
+}
+
+/** Looks at one of the things out there. @param value "market.signpost" */
+async function look(c, value) {
+  const [place, spot] = String(value).split(".");
+  const thing = PLACES[place]?.spots?.[spot];
+  if (!thing) throw badRequest("That isn't there any more. Try /outside.");
+  return thing.card ? CARDS[thing.card](c) : outside(c, place, thing);
+}
+
+async function inside(c, door) {
+  const snapshot = await game.goInside(c.env, c.userId, door, { seen: true });
+  return card(c, snapshot, `You're back inside, and now ${ACTIVITIES[snapshot.summary.activityId].doing}.`);
+}
+
+// ---------- The list, the lamp and the shop ----------
 
 async function showList(c) {
   return show(c, render.listCard(await game.sync(c.env, c.userId)));

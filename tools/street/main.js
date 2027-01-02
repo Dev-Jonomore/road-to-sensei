@@ -1,21 +1,36 @@
-// tools/street/main.js: the page to try the street on. Serve the repository with any file server and open
-// /tools/street/, or run `npx vite` and open the same address.
+// tools/street/main.js: the page to try the world outside on: the street, the front of the dojo and the market. Serve
+// the repository with any file server and open /tools/street/, or run `npx vite` and open the same address.
 //
-// ?skin=robot starts as somebody else, ?from=dojo_steps somewhere else.
-// ?clock=hand stops the time: then window.street.advance(seconds) moves it.
-import { PLACES, SKINS, createStreet } from "../../src/scene/pixel/street/street.js";
+// ?skin=robot starts as somebody else, ?place=market&from=street_road somewhere else. ?still shows what somebody
+// sees who wants nothing to move.
+// ?sit lets him sit where somebody sits who comes from Discord, with no friends around. The pictures in
+// public/art/outside/ are made like that, see src/scene/pixel/outside/README.md.
+// ?clock=hand stops the time: then window.outside.advance(seconds) moves it.
+import { PLACES } from "../../shared/world.js";
+import { MAP, SKINS, createOutside } from "../../src/scene/pixel/outside/outside.js";
 
 const query = new URLSearchParams(window.location.search);
 const find = (id) => document.getElementById(id);
+const FRIENDS = [ // so that somebody is there
+  { id: "1", name: "Aki", belt: "green", place: "street" }, { id: "2", name: "Botan", belt: "blue", place: "market" },
+  { id: "3", name: "Chie", belt: "yellow", place: "dojo" }, { id: "4", name: "Den", belt: "brown", place: "market" },
+];
 
-const street = createStreet(find("street"), {
+const place = Object.hasOwn(MAP, query.get("place") ?? "") ? query.get("place") : "street";
+const outside = createOutside(find("street"), {
   skin: Object.hasOwn(SKINS, query.get("skin") ?? "") ? query.get("skin") : "student",
-  from: query.get("from") ?? "tea_house",
+  place,
+  from: query.has("sit") ? PLACES[place].rest : query.get("from") ?? "tea_house",
+  friends: query.has("sit") ? [] : FRIENDS,
+  belt: "yellow",
+  still: query.has("still"),
   clock: query.get("clock") === "hand" ? "hand" : "screen",
-  onEvent({ type, where }) {
-    if (type !== "leaves" || where !== "tea_house") return false; // elsewhere he simply comes back
-    if (query.get("stay") === null) window.location.href = "../tea/";
-    return query.get("stay") === null;
+  onEvent({ type, where, place: here }) {
+    if (type === "enters") showSpots(here);
+    if (type === "near") find("near").textContent = where ?? "";
+    if (type !== "leaves" || where !== "tea_house" || query.has("stay")) return false; // elsewhere he simply comes back
+    window.location.href = "../tea/";
+    return true;
   },
 });
 
@@ -34,16 +49,24 @@ function button(act, parent, content, label) {
 find("street").addEventListener("pointerdown", () => { find("help").hidden = true; });
 window.addEventListener("keydown", () => { find("help").hidden = true; });
 
-await street.ready;
+function showSpots(here) {
+  find("spots").replaceChildren();
+  for (const spot of Object.keys(MAP[here].spots)) button(() => outside.go(spot), find("spots"), spot.replaceAll("_", " "));
+}
+
+await outside.ready;
 const heads = Object.keys(SKINS).map((skin) => [skin, button(() => {
-  street.set({ look: skin });
+  outside.set({ skin });
   show();
-}, find("skins"), street.face(skin), skin)]);
+}, find("skins"), outside.face(skin), skin)]);
 function show() {
-  for (const [skin, made] of heads) made.setAttribute("aria-pressed", skin === street.look().skin);
+  for (const [skin, made] of heads) made.setAttribute("aria-pressed", skin === outside.look().skin);
 }
 show();
-for (const spot of Object.keys(PLACES.spots)) button(() => street.go(spot), find("spots"), spot.replace("_", " "));
+button(() => outside.sit(), find("places"), "sit down");
+for (const [to, spot] of Object.entries({ dojo: "yard", street: "ramen_stand", market: "square" })) {
+  button(() => outside.goTo(to, spot), find("places"), `walk to the ${to}`);
+}
 // The browser's back button out of the tea room shows this page as it was: dark. So it starts again.
 window.addEventListener("pageshow", ({ persisted }) => { if (persisted) window.location.reload(); });
-window.street = street;
+window.outside = outside;

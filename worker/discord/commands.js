@@ -1,6 +1,7 @@
 // worker/discord/commands.js: slash command definitions. After changing this file, or the list of
 // activities, run `npm run register`.
 import { ACTIVITIES, FRIENDS } from "../../shared/rules.js";
+import { PLACES } from "../../shared/world.js";
 
 const SUBCOMMAND = 1, STRING = 3, BOOLEAN = 5, USER = 6; // Discord option types
 const SERVER_AND_DMS = { integration_types: [0], contexts: [0, 1] };
@@ -24,6 +25,14 @@ const PLAYER_COMMANDS = [
   },
   { name: "list", description: "Line up what to do, so you can be away for days" },
   { name: "shop", description: "See your tea shop and your coins, and buy things for it" },
+  {
+    name: "outside",
+    description: "Go for a walk, and meditate wherever you sit down. Your list waits until you're back",
+    options: [{
+      type: STRING, name: "place", description: "Where to. Without it you stay where you are",
+      choices: Object.entries(PLACES).map(([value, { name }]) => ({ name, value })),
+    }],
+  },
   { name: "visit", description: "Go to a friend's tea shop and see how it's doing", options: forSomeone("Whose tea shop").slice(0, 1) },
   { name: "fill", description: "Fill your lamp. You train twice as fast while there's oil in it" },
   { name: "pour", description: "Pour some of your oil into a friend's lamp", options: forSomeone("Whose lamp to fill up") },
