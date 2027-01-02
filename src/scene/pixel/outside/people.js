@@ -60,6 +60,16 @@ export const ON_HEADS = {
   soup: { cut: [92, 0, 13, 9], rests: 6, steam: [6, 1] },
   soup_half: { cut: [106, 0, 13, 9], rests: 6, steam: [6, 2] },
   noodle: { cut: [120, 0, 13, 9], rests: 6 },
+  // What came out of a drinks machine, by the names in shared/finds.js.
+  coal: { cut: [134, 1, 10, 10], rests: 7 },
+  nails: { cut: [145, 1, 9, 10], rests: 7 },
+  paper: { cut: [155, 1, 12, 10], rests: 7 },
+  ink: { cut: [168, 0, 10, 11], rests: 8 },
+  clay: { cut: [179, 3, 12, 8], rests: 5 },
+  lamp_oil: { cut: [192, 1, 12, 10], rests: 7 },
+  tea_leaves: { cut: [205, 1, 12, 10], rests: 7 },
+  rubber_duck: { cut: [218, 1, 11, 10], rests: 7 },
+  one_sandal: { cut: [230, 1, 10, 10], rests: 7 },
 };
 /** The same place on a head that walks, [row, column], for frames 0 to 8. */
 export const CARRY = {

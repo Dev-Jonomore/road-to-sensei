@@ -35,9 +35,9 @@ export function createLight({ g, view, art }) {
    * @param lamps [{ x, y }] whoever carries one. time in seconds
    * @param flies [{ x, y, light }]
    * @param warm 0 to 1, how near he is to the spring
-   * @param machine [x, y] the middle of its window
+   * @param machine [x, y] the middle of its window. glows: 0 to 1, less when it is empty
    */
-  return function drawLight({ lamps, flies, machine, warm, time }) {
+  return function drawLight({ lamps, flies, machine, glows, warm, time }) {
     if (shade.width !== view.width || shade.height !== view.height) Object.assign(shade, { width: view.width, height: view.height });
     c.globalCompositeOperation = "copy";
     c.drawImage(art.night, view.left, view.top, view.width, view.height, 0, 0, view.width, view.height);
@@ -46,8 +46,10 @@ export function createLight({ g, view, art }) {
     c.drawImage(art.glow, view.left, view.top, view.width, view.height, 0, 0, view.width, view.height);
     c.globalAlpha = 1;
     lamps.forEach(({ x, y }, i) => at(c, round(SEES + Math.round(Math.sin(time * 1.1 + i * 2) * 1.4), 0.56, 1, [0, 0, 0]), x, y, view.left, view.top));
+    c.globalAlpha = glows;
     at(c, round(40, 0.3, 0.9, [0, 0, 0]), ...machine, view.left, view.top);
     at(c, round(88, 0.05, 0.34, [0, 0, 0]), ...machine, view.left, view.top);
+    c.globalAlpha = 1;
     for (const { x, y, light } of flies) {
       const level = inLevels(light);
       if (level) at(c, round(19, 0.25, level * 0.72, [0, 0, 0]), x, y + 7, view.left, view.top);
@@ -56,7 +58,9 @@ export function createLight({ g, view, art }) {
 
     g.globalCompositeOperation = "lighter";
     lamps.forEach(({ x, y }) => at(g, round(46, 0.1, 0.13, [255, 168, 84]), x, y));
+    g.globalAlpha = glows;
     at(g, round(34, 0.1, 0.2, [90, 190, 255]), ...machine);
+    g.globalAlpha = 1;
     for (const { x, y, light } of flies) {
       const level = inLevels(light);
       if (!level) continue;
