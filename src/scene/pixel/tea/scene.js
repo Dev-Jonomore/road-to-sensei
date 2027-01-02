@@ -16,12 +16,13 @@ export function createTeaScene(canvas, { still = false } = {}) {
   let state = null;
   let stopped = false;
 
-  function apply() {
+  function apply(before = null) {
     const { oil, leaves, tables, cups, belt, isOpen } = state;
     // Without oil the room is closed: dim, and the curtain is taken in.
     room.set({ tables: TEAS.slice(0, tables).map((tea) => ({ tea })), cups, leaves, oil: oil > 0 ? oil : null });
     guests.set({ belt, cups, tables, isOpen: isOpen && !still, worksAlone: !still });
     if (still) room.advance(0.1);
+    else if (before && leaves - before.leaves > 0.05) TEAS.slice(0, tables).forEach((_, n) => room.pop(`pot-${n + 1}`, "leaf"));
   }
 
   import("./room.js").then(async ({ createTeaRoom }) => {
@@ -35,9 +36,9 @@ export function createTeaScene(canvas, { still = false } = {}) {
 
   return {
     set(next) {
-      const hasChanged = JSON.stringify(next) !== JSON.stringify(state);
+      const before = state;
       state = next;
-      if (room && guests && hasChanged) apply();
+      if (room && guests && JSON.stringify(next) !== JSON.stringify(before)) apply(before);
     },
     stop() {
       stopped = true;
