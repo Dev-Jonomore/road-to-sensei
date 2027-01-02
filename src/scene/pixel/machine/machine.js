@@ -164,6 +164,7 @@ export function viewOf(columns, rows) {
  * @param skin    a name from SKINS in outside/people.js, for the sleeve and the hand. jacket: other colours for the sleeve, as in jackets.js
  * @param sold    the cans that are gone, 0 to 11, row by row
  * @param rich    true: the one in the bamboo
+ * @param weather "rain", "snow" or "clear": what falls in front of it
  * @param onEvent hears { type: "pressed", slot } at the very beginning, { type: "coin" } when it falls in, { type: "falls" } and { type: "lands" }
  *   for every can, { type: "flap", opens }, { type: "takes", what } when it's held up, { type: "coin_back" }, { type: "kick" } when the foot
  *   hits, and { type: "ready" } when one can press again
@@ -172,7 +173,7 @@ export function viewOf(columns, rows) {
  * @returns { ready, press(slot), give(what, { more }), kick(), set({ sold, rich, skin, jacket }), slotAt(x, y), look(), advance(seconds), stop() },
  *   see README.md
  */
-export function createMachine(canvas, { skin = "student", jacket, sold = [], rich = false, onEvent = () => {}, still = false, clock = () => performance.now() } = {}) {
+export function createMachine(canvas, { skin = "student", jacket, sold = [], rich = false, weather = "rain", onEvent = () => {}, still = false, clock = () => performance.now() } = {}) {
   const g = canvas.getContext("2d");
   const byHand = clock === "hand";
   const box = sheet(BODY.width, BODY.height); // the machine as it looks right now
@@ -683,6 +684,27 @@ export function createMachine(canvas, { skin = "student", jacket, sold = [], ric
     g.globalCompositeOperation = "source-over";
   }
 
+  /** It sways, and goes out on the wet stones. */
+  function drawSnow(isNear) {
+    for (const { x, y, speed, near } of drops) {
+      if (near !== isNear) continue;
+      const tall = view.height + 20;
+      const fell = y * tall + now * (near ? 26 : 17) * speed;
+      const down = wrap(fell, tall);
+      const round = Math.floor(fell / tall);
+      const ground = near ? 246 + chance(round * 7 + x * 99) * 70 : 214 + chance(round * 5 + x * 77) * 22;
+      const row = Math.floor(view.top - 10 + down);
+      if (row > ground) continue;
+      const column = Math.floor(view.left + wrap(x * view.width + round * 37 + Math.sin(now * 0.8 * speed + x * 40) * (near ? 7 : 4), view.width));
+      g.fillStyle = `rgba(240, 244, 255, ${near ? 0.92 : 0.6})`;
+      if (near && speed > 1.05) {
+        g.fillRect(column - 1, row, 3, 1);
+        g.fillRect(column, row - 1, 1, 3);
+      } else g.fillRect(column, row, near ? 2 : 1, near ? 2 : 1);
+    }
+  }
+
+  const drawFalling = { rain: drawRain, snow: drawSnow }[weather];
   function drawRain(isNear) {
     for (const { x, y, speed, near } of drops) {
       if (near !== isNear) continue;
@@ -840,7 +862,7 @@ export function createMachine(canvas, { skin = "student", jacket, sold = [], ric
     g.translate(-view.left, -view.top);
     drawBack();
     drawLight(dx);
-    if (!still && wild < 1) drawRain(false);
+    if (!still && wild < 1) drawFalling?.(false);
     g.fillStyle = "rgba(8, 4, 24, 0.55)";
     g.fillRect(BODY.x + 2, BODY.y + BODY.height - 2, BODY.width - 4, 3);
     g.fillRect(BODY.x + 5, BODY.y + BODY.height + 1, BODY.width - 10, 1);
@@ -853,7 +875,7 @@ export function createMachine(canvas, { skin = "student", jacket, sold = [], ric
       const [x, y, wide, tall] = LEG.cut;
       g.drawImage(art.parts, x, y, wide, tall, LEG.sole[0] + Math.round(leg), LEG.sole[1], wide, tall);
     }
-    if (!still && wild < 1) drawRain(true);
+    if (!still && wild < 1) drawFalling?.(true);
     if (hand) drawHand();
     if (coin) drawCoin(g, coin);
   }

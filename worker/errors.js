@@ -1,6 +1,7 @@
 // worker/errors.js: refusals a player should see. The API sends them as JSON and Discord shows
 // the message, so both say the same thing.
 import * as rules from "../shared/rules.js";
+import { wordsAt } from "../shared/weather.js";
 
 export class GameError extends Error {
   /** @param details extra JSON fields, such as { retryAt } when waiting would help */
@@ -32,8 +33,8 @@ const REFUSALS = {
   THEY_ARE_INSIDE: "They've gone inside.",
   ALREADY_SOMEBODY: "You've already said who you are. You can be somebody else once you're the sensei.",
   IN_HOT_WATER: "They're in the hot spring. They couldn't be any wetter, or any happier.",
-  ALREADY_DRY: "Somebody's umbrella keeps them dry already.",
-  UMBRELLA_IS_OUT: "You only have one umbrella, and it's out until tomorrow.",
+  ALREADY_DRY: ({ taken }) => taken,
+  UMBRELLA_IS_OUT: ({ gift }) => `You only have one ${gift}, and it's out until tomorrow.`,
   ALREADY_ON_HEAD: "You've already put something up there. It's up to somebody else now.",
   HEAD_IS_FULL: "One more thing, and all of it falls down.",
 };
@@ -41,5 +42,6 @@ const REFUSALS = {
 /** Turns a refusal code from shared/rules.js into an error the player can read. */
 export function refusal(code, now) {
   const retryAt = ["NO_OIL_LEFT", "CAT_IS_FULL", "UMBRELLA_IS_OUT"].includes(code) ? rules.nextDayAt(now) : null;
-  return new GameError(409, code, REFUSALS[code] ?? "You can't do that right now.", retryAt ? { retryAt } : {});
+  const says = REFUSALS[code] ?? "You can't do that right now.";
+  return new GameError(409, code, typeof says === "function" ? says(wordsAt(now)) : says, retryAt ? { retryAt } : {});
 }

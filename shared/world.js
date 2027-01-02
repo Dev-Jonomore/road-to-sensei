@@ -4,7 +4,7 @@
 /**
  * name: what a place is called. rest: where somebody sits down who comes here from Discord, in cells of its picture.
  * spots: by the same names as in src/scene/pixel/places/, each with
- *   name: on the small sign next to it. says: what you think when you look at it.
+ *   name: on the small sign next to it. says: what you think when you look at it, or { rain, snow, clear }, see saysAt() in weather.js.
  *   card: what it opens, one of "friends", "training", "shop", "lamp". So nothing out here can do more than the menu.
  *   closeUp: what one sees from up close there, only "machine" so far. In DMs it just has something to say.
  *   hidden: not on the card in DMs, because you have to get there yourself.
@@ -24,7 +24,9 @@ export const PLACES = {
       dummy_3: { name: "The right dummy", says: "They say this one once hit back." },
       well: { name: "The well", says: "Deep. You drop a pebble and never hear it land." },
       quiet_rock: { name: "The quiet rock", says: "There's nothing to do here. That's what it's for." },
-      bench: { name: "The bench", says: "Wet. You sit down anyway, in your head." },
+      bench: { name: "The bench", says: {
+        rain: "Wet. You sit down anyway, in your head.", snow: "The snow has the better seat. You let it sit.", clear: "Dry, for once. So that's what it's for.",
+      } },
       lookout: { name: "The railing", says: "The whole city is down there, and the last train. It's never really the last one." },
       dark_lamp: { name: "A dark lamp", says: "Nobody has lit this one yet." },
       steps_down: { name: "Down to the street", to: ["street", "dojo_steps"] },
@@ -64,7 +66,9 @@ export const PLACES = {
       square: { name: "The square", says: "Empty, until there's something to celebrate." },
       dumplings: { name: "The dumpling cart", says: "Three on a stick. He says they need a little longer, and he has said so all night." },
       vegetables: { name: "Vegetables", says: "The radish at the back is bigger than your cat." },
-      umbrellas: { name: "Umbrellas", says: "You're already wet, so it isn't urgent." },
+      umbrellas: { name: "Umbrellas", says: {
+        rain: "You're already wet, so it isn't urgent.", snow: "White on top, all of them. Nobody has told them it isn't rain.", clear: "Not a cloud. They hang there and hope.",
+      } },
       wagon: { name: "The hand cart", says: "For people who can't decide what to leave at home." },
       water_bench: { name: "The bench by the water", says: "The whole city, upside down." },
       oil_boat: { name: "Lamp oil and sardines", card: "lamp" },

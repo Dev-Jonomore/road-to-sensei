@@ -98,5 +98,5 @@ outside.pull("bed_2"); // only in the fields: a carrot, a radish or a mole. Fals
 - **To light a dark place one day:** `night.png` is the dark, drawn over everything. Without it the place is simply lit.
 
 **The pictures on the Discord cards** (`public/art/outside/`) are this, twice the size, with him sitting there. After changing a
-place, take them again: open `/tools/street/?sit&place=market` in a window where the whole place fits, 480 x 520 cells, and save
+place, take them again: open `/tools/street/?sit&place=market`, with `&weather=snow` for `market-snow.jpg` and `&weather=clear` for `market-clear.jpg`, in a window where the whole place fits, 480 x 520 cells, and save
 it as a JPG of 960 x 1040.

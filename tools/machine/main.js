@@ -2,7 +2,7 @@
 //
 // Tap a can, or press 1 to 9. K kicks. What comes out is up to chance here, after 0.3 to 2 seconds, as if a server had been asked.
 // ?rich is the one in the bamboo, ?sold=0,5 takes those two out, ?sold=all everything. ?skin=robot is somebody else's hand.
-// ?next=coal,nothing,golden_radish+one_sandal says what comes, one after the other. ?still shows it to somebody who wants nothing to move.
+// ?next=coal,nothing,golden_radish+one_sandal says what comes, one after the other. ?weather=snow or clear. ?still shows it to somebody who wants nothing to move.
 // ?clock=hand stops the time: then window.machine.advance(seconds) moves it, and nobody answers but you.
 import { FINDS } from "../../shared/finds.js";
 import { prefersStillness } from "../../src/scene/canvas.js";
@@ -19,6 +19,7 @@ const sold = query.get("sold") ?? "";
 const machine = createMachine(find("machine"), {
   skin: query.get("skin") ?? "student",
   rich: query.has("rich"),
+  weather: query.get("weather") ?? undefined,
   sold: sold === "all" ? [...Array(12).keys()] : sold.split(",").filter(Boolean).map(Number),
   still: query.has("still") || prefersStillness(),
   clock: isByHand ? "hand" : undefined,

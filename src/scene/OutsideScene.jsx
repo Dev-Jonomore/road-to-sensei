@@ -1,6 +1,7 @@
 // src/scene/OutsideScene.jsx: the world outside, where you walk around yourself: in front of the dojo, the street and
 // the market. Leave him alone and he sits down where he is and meditates.
 import { useEffect, useRef, useState } from "react";
+import { WORDS, saysAt } from "../../shared/weather.js";
 import { PLACES, restIn } from "../../shared/world.js";
 import { prefersStillness } from "./canvas.js";
 
@@ -11,6 +12,7 @@ import { prefersStillness } from "./canvas.js";
  * @param worn    what wornOutside() in there says about yourself: what's on your head, and whose umbrella is over you
  * @param week    the number of this week, for the bamboo
  * @param closed  the tea shops that are closed, see closedShops() in there
+ * @param weather "rain", "snow" or "clear", from weatherAt() in shared/weather.js. now: the same clock
  * @param isLeft  true once nobody has touched anything for a while
  * @param quiet   what the sign says while he sits there
  * @param onPlace hears { place, x, y } whenever he comes into a place or sits down in one
@@ -21,7 +23,7 @@ import { prefersStillness } from "./canvas.js";
  * @param onFail  when the pictures didn't load
  * @param children what lies on top of the picture
  */
-export function OutsideScene({ from, belt, skin, friends, worn, week, closed, isLeft, quiet, onPlace, onInside, onCard, onCloseUp, onStart, onFail, children }) {
+export function OutsideScene({ from, belt, skin, friends, worn, week, closed, weather, now, isLeft, quiet, onPlace, onInside, onCard, onCloseUp, onStart, onFail, children }) {
   const canvasRef = useRef(null);
   const anchorRef = useRef(null);
   const worldRef = useRef(null);
@@ -29,7 +31,7 @@ export function OutsideScene({ from, belt, skin, friends, worn, week, closed, is
   const [sign, setSign] = useState(null); // { name, says } of what he's next to. Without `says` he hasn't had a look yet
   const [sits, setSits] = useState(false);
   const latest = useRef(null);
-  useEffect(() => { latest.current = { from, belt, skin, friends, worn, week, closed, onPlace, onInside, onCard, onCloseUp, onStart, onFail }; });
+  useEffect(() => { latest.current = { from, belt, skin, friends, worn, week, closed, weather, onPlace, onInside, onCard, onCloseUp, onStart, onFail }; });
 
   useEffect(() => {
     let isOver = false;
@@ -67,8 +69,8 @@ export function OutsideScene({ from, belt, skin, friends, worn, week, closed, is
 
     import("./pixel/outside/outside.js").then(({ createOutside }) => {
       if (isOver) return undefined;
-      const { from: { place: first, spot, x, y }, belt: wears, skin: who, friends: others, worn: over, week: number, closed: shut } = latest.current;
-      world = createOutside(canvasRef.current, { place: first, from: spot ?? [x, y], belt: wears, skin: who, friends: others, ...over, week: number, closed: shut, still: prefersStillness(), onEvent: hear });
+      const { from: { place: first, spot, x, y }, belt: wears, skin: who, friends: others, worn: over, week: number, closed: shut, weather: sky } = latest.current;
+      world = createOutside(canvasRef.current, { place: first, from: spot ?? [x, y], belt: wears, skin: who, friends: others, ...over, week: number, closed: shut, weather: sky, still: prefersStillness(), onEvent: hear });
       worldRef.current = world;
       return world.ready;
     }).catch((error) => {
@@ -88,6 +90,7 @@ export function OutsideScene({ from, belt, skin, friends, worn, week, closed, is
   useEffect(() => worldRef.current?.set(JSON.parse(over)), [over]);
   const shut = closed.join();
   useEffect(() => worldRef.current?.set({ closed: shut.split(",") }), [shut]);
+  useEffect(() => worldRef.current?.set({ weather }), [weather]); // at midnight in Japan, while somebody watches
   useEffect(() => { if (isLeft) worldRef.current?.sit(); }, [isLeft]);
   useEffect(() => {
     const leave = () => { if (document.visibilityState === "hidden") worldRef.current?.sit(); };
@@ -99,13 +102,13 @@ export function OutsideScene({ from, belt, skin, friends, worn, week, closed, is
     <div className="scene outside" data-place={place}>
       <canvas
         ref={canvasRef} className="pixels" tabIndex={0} role="application"
-        aria-label={`${PLACES[place].name}, at night in the rain. Tap where you want to go, or walk with the arrow keys and press E at whatever you want to look at.`}
+        aria-label={`${PLACES[place].name}, ${WORDS[weather].night}. Tap where you want to go, or walk with the arrow keys and press E at whatever you want to look at.`}
       />
       <span ref={anchorRef} className="anchor" tabIndex={-1} onFocus={() => canvasRef.current.focus({ preventScroll: true })} />
       {(sits || sign) && (
         <div className="here">
           {sits || sign.says
-            ? <p role="status"><b>{sits ? "Meditating" : sign.name}</b><span>{sits ? quiet : sign.says}</span></p>
+            ? <p role="status"><b>{sits ? "Meditating" : sign.name}</b><span>{sits ? quiet : saysAt(sign, now)}</span></p>
             : <button type="button" onClick={() => worldRef.current.act()}><kbd>E</kbd>{sign.name}</button>}
         </div>
       )}

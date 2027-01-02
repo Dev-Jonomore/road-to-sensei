@@ -37,7 +37,7 @@ const PLAYER_COMMANDS = [
   { name: "fill", description: "Fill your lamp. You train twice as fast while there's oil in it" },
   { name: "pour", description: "Pour some of your oil into a friend's lamp", options: forSomeone("Whose lamp to fill up") },
   { name: "drain", description: "Send the cat to someone's lamp. They lose time, never progress", options: forSomeone("Whose oil") },
-  { name: "umbrella", description: "Leave your umbrella with a friend who sits outside. It makes them as fast as in their room", options: forSomeone("Who sits in the rain") },
+  { name: "umbrella", description: "Leave your umbrella with a friend who sits outside. It makes them as fast as in their room", options: forSomeone("Who sits outside") },
   {
     name: "head",
     description: "Put something on the head of a friend who sits outside. One thing from each of you, and it stacks",

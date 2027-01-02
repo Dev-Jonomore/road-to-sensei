@@ -45,6 +45,35 @@ function decide(day) {
   return "rain";
 }
 
+/**
+ * What changes in the words with it. In the snow a friend's umbrella is a blanket, and in a clear night it only lies there. What
+ * each weather does to the speed is up to rules.js, so nothing in here says so.
+ */
+export const WORDS = {
+  rain: {
+    emoji: "🌧️", night: "at night in the rain", there: "in the rain",
+    gift: "umbrella", giftEmoji: "☂️", under: "under an umbrella", safe: "dry under an umbrella", friends: "under a friend's umbrella", mine: "Under the umbrella",
+    helps: (long) => `a friend's umbrella keeps you dry for another ${long}`, deed: (whose) => `left an umbrella over ${whose} head.`,
+    news: "You're dry all of a sudden", taken: "Somebody's umbrella keeps them dry already.",
+  },
+  snow: {
+    emoji: "🌨️", night: "at night in the snow", there: "in the snow",
+    gift: "blanket", giftEmoji: "🧶", under: "under a blanket", safe: "warm under a blanket", friends: "under a friend's blanket", mine: "Under the blanket",
+    helps: (long) => `a friend's blanket keeps you warm for another ${long}`, deed: (whose) => `put a blanket around ${whose} shoulders.`,
+    news: "You're warm all of a sudden", taken: "Somebody's blanket keeps them warm already.",
+  },
+  clear: {
+    emoji: "🌙", night: "on a clear night", there: "under the stars",
+    gift: "umbrella", giftEmoji: "🌂", under: "with an umbrella, just in case", safe: "with an umbrella, just in case", friends: "beside a friend's umbrella", mine: "With the umbrella beside you",
+    helps: (long) => `a friend's umbrella lies beside you for another ${long}`, deed: (whose) => `left an umbrella at ${whose} side, just in case.`,
+    news: "There's an umbrella beside you", taken: "Somebody has left them an umbrella already.",
+  },
+};
+export const wordsAt = (now) => WORDS[weatherAt(now)];
+
+/** What you think when you look at something. @param thing from world.js. Its `says` is one sentence, or one for each weather */
+export const saysAt = ({ says }, now) => says?.[weatherAt(now)] ?? says;
+
 /** "rain", "snow" or "clear", for as long as it's that day in Japan. */
 export function weatherAt(now) {
   const day = Math.floor((now + 9 * HOUR) / DAY);

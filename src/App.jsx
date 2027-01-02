@@ -3,6 +3,7 @@ import { amount, duration, friendsShopText, headText, hours, oilText, outsideTex
 import { SHOP, describe, oilLeft, seasonAt, workBehind } from "../shared/rules.js";
 import { skinOf, titleOf } from "../shared/skins.js";
 import { VERSION, shortVersion } from "../shared/versions.js";
+import { weatherAt } from "../shared/weather.js";
 import { weekOf } from "../shared/world.js";
 import { Arrival } from "./components/Arrival.jsx";
 import { Card } from "./components/Card.jsx";
@@ -165,6 +166,7 @@ function Dojo({ playerKey, onKey }) {
     onDrain: (targetId, message) => whileBusy(dojo.drain(targetId, message)),
   };
   const met = card?.name === "friend" ? view.players.find(({ id }) => id === card.whom) : null; // whoever you walked up to outside
+  const weather = weatherAt(view.now);
   const worn = wornOutside(summary, view.now);
   const parts = {
     you: <Standing name={view.player.name} summary={summary} />,
@@ -207,10 +209,10 @@ function Dojo({ playerKey, onKey }) {
   return (
     <main className="dojo" data-menu={isMenuOpen} data-quiet={isIdle && !card && !isMenuOpen} data-card={card !== null}>
       {friend ? (
-        <TeaScene key={friend.id} host={friend} oil={{ share: friendsOil / friend.holdsMs }} shop={friend.shop} belt={summary.belt} skin={skin} spots={spotsAtFriends}>{hud}</TeaScene>
+        <TeaScene key={friend.id} host={friend} oil={{ share: friendsOil / friend.holdsMs }} shop={friend.shop} belt={summary.belt} skin={skin} spots={spotsAtFriends} weather={weather}>{hud}</TeaScene>
       ) : outside ? (
         <OutsideScene
-          from={outside} belt={summary.belt} skin={skin} friends={seenOutside(view.players, view.now)} worn={{ ...worn, carries: [...worn.carries, ...finds] }} week={weekOf(view.now)} closed={closedShops(shop, view.players, view.now)}
+          from={outside} belt={summary.belt} skin={skin} friends={seenOutside(view.players, view.now)} worn={{ ...worn, carries: [...worn.carries, ...finds] }} week={weekOf(view.now)} closed={closedShops(shop, view.players, view.now)} weather={weather} now={view.now}
           quiet={`${headText(summary.outside?.head) && `On your head: ${headText(summary.outside.head)}. `}${outsideText(summary, view.now)}`}
           isLeft={isLeft && !card && !isMenuOpen && !machine}
           onPlace={(at) => { dojo.goOutside(at); setDoor(null); }}
@@ -221,13 +223,13 @@ function Dojo({ playerKey, onKey }) {
           {hud}
           {machine && (
             <MachineScene
-              machine={machine.cans} isRich={machine.isRich}
+              machine={machine.cans} isRich={machine.isRich} weather={weather}
               onFound={(what) => setFinds((before) => [...before, what].slice(-3))} onClose={() => setMachine(null)}
             />
           )}
         </OutsideScene>
       ) : place === "tea room" ? (
-        <TeaScene key="mine" onLesson={isLesson ? setLessonStep : undefined} oil={oil} shop={shop} belt={summary.belt} skin={skin} spots={spotsInShop}>{hud}</TeaScene>
+        <TeaScene key="mine" onLesson={isLesson ? setLessonStep : undefined} oil={oil} shop={shop} belt={summary.belt} skin={skin} spots={spotsInShop} weather={weather}>{hud}</TeaScene>
       ) : (
         <PixelScene
           activityId={summary.activityId} oil={oil} season={seasonAt(view.now)} asleep={summary.asleep} belt={summary.belt} skin={skin}

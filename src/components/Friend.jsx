@@ -1,6 +1,7 @@
 // src/components/Friend.jsx: a friend you've walked up to outside, and what you can do for them, or to them.
 import { duration, hours } from "../../shared/format.js";
 import { FRIENDS, OUTSIDE, isDry, isInSpring, refusalsOutside } from "../../shared/rules.js";
+import { wordsAt } from "../../shared/weather.js";
 import { ON_HEADS } from "../../shared/world.js";
 import { HEADS, ON_HEADS as PICTURES } from "../scene/pixel/outside/people.js";
 import { Plate } from "./Plates.jsx";
@@ -13,6 +14,7 @@ import { Plate } from "./Plates.jsx";
  */
 export function Friend({ friend, me, summary, now, busy, onUmbrella, onHead, ...deeds }) {
   const { umbrella, head } = refusalsOutside(friend, summary, me, now);
+  const words = wordsAt(now);
   const mine = friend.outside?.head?.find(({ by }) => by === me);
   return (
     <section className="friend" aria-labelledby="friend-title">
@@ -21,15 +23,15 @@ export function Friend({ friend, me, summary, now, busy, onUmbrella, onHead, ...
         <>
           <p className="detail">
             {isInSpring(friend.outside) ? "Sits in the hot spring with the monkeys, as fast as in a room." : isDry(friend, now)
-              ? `Sits under a friend's umbrella for another ${hours(friend.outside.umbrella.until - now)}, as fast as in a room.`
-              : `Sits in the rain, only ${OUTSIDE.SPEED === 0.5 ? "half" : `${OUTSIDE.SPEED} times`} as fast as in a room.`}
+              ? `Sits ${words.friends} for another ${hours(friend.outside.umbrella.until - now)}, as fast as in a room.`
+              : `Sits ${words.there}, only ${OUTSIDE.SPEED === 0.5 ? "half" : `${OUTSIDE.SPEED} times`} as fast as in a room.`}
           </p>
           {umbrella === null && (
             <button type="button" className="primary" disabled={busy} onClick={onUmbrella}>
-              Leave your umbrella<small>As fast as in a room for {duration(FRIENDS.UMBRELLA_MS)}. You have it back tomorrow</small>
+              Leave your {words.gift}<small>As fast as in a room for {duration(FRIENDS.UMBRELLA_MS)}. You have it back tomorrow</small>
             </button>
           )}
-          {umbrella === "UMBRELLA_IS_OUT" && <p className="hint">Your umbrella is out. You have it back in {duration(summary.nextDayAt - now)}.</p>}
+          {umbrella === "UMBRELLA_IS_OUT" && <p className="hint">Your {words.gift} is out. You have it back in {duration(summary.nextDayAt - now)}.</p>}
           {head === null ? (
             <div role="group" aria-label={`Put something on ${friend.name}'s head`}>
               <p className="detail">Or put something on their head:</p>

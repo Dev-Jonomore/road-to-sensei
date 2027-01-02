@@ -497,6 +497,16 @@ export function createTeaRoom(canvas, { onEvent, onTap, onLayout, things = {}, o
     const bottom = view.top + view.height;
     if (bottom <= top) return;
     const tall = bottom - top + 8;
+    if (state.weather === "clear") return;
+    if (state.weather === "snow") {
+      for (const { x, y, speed } of showers) {
+        const row = top + Math.floor(wrap(y * tall + life.time * 15 * speed, tall));
+        const column = view.left + Math.floor(wrap(x * view.width + Math.sin(life.time * 0.8 * speed + x * 40) * 4, view.width));
+        const size = speed > 1.1 ? 2 : 1;
+        if (row + size <= bottom) dot(column, row, size, size, "rgba(240, 244, 255, 0.8)");
+      }
+      return;
+    }
     for (const { x, y, speed } of showers) {
       const fallen = wrap(y * tall + life.time * 105 * speed, tall);
       const column = view.left + Math.floor(wrap(x * view.width - life.time * 12 * speed, view.width));

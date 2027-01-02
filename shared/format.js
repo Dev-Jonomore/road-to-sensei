@@ -1,6 +1,7 @@
 // shared/format.js: wording shared by the Discord cards and the web page. No rules live here.
 import { ACTIVITIES, DAY, HOUR, NOTES, RANKS, SHOP, isDry, isInSpring } from "./rules.js";
 import { titleOf } from "./skins.js";
+import { wordsAt } from "./weather.js";
 import { ON_HEADS } from "./world.js";
 
 /** 3h 12m, 45m, or "under a minute" */
@@ -61,7 +62,7 @@ export function shopText({ shop, activityId, oil, asleep }) {
 /** What it's worth to be outside. @param s from rules.describe(), while he's out there */
 export function outsideText({ oil, outside }, now) {
   if (isInSpring(outside)) return "As fast as in your room, because the water is hot and nobody says a word.";
-  if (isDry({ outside }, now)) return `As fast as in your room, because a friend's umbrella keeps you dry for another ${hours(outside.umbrella.until - now)}.`;
+  if (isDry({ outside }, now)) return `As fast as in your room, because ${wordsAt(now).helps(hours(outside.umbrella.until - now))}.`;
   return oil.leftMs > 0
     ? "Half as fast as in your room. Your lamp at home waits for you."
     : "As fast as in your room, because your lamp is empty.";
@@ -83,9 +84,9 @@ export const chestText = ({ refusal, leavesLeft, chestHolds }) => (refusal === n
   ? `Leaves for ${amount(chestHolds - leavesLeft)} guests`
   : "It's full");
 
-/** What somebody did at a friend's, to follow their name. @param whose "your" or "Mira's" */
-export function lampDeed({ kind, ms, isOpen, what }, whose) {
-  if (kind === "umbrella") return `left an umbrella over ${whose} head.`;
+/** What somebody did at a friend's, to follow their name. `at` is when: that day's weather counts. @param whose "your" or "Mira's" */
+export function lampDeed({ kind, ms, isOpen, what, at }, whose) {
+  if (kind === "umbrella") return wordsAt(at ?? Date.now()).deed(whose);
   if (kind === "head") return `put ${ON_HEADS[what] ?? "something"} on ${whose} head.`;
   if (kind === "visited") return `came by ${whose} tea shop${isOpen ? " for a cup of tea." : ", but it was closed."}`;
   return kind === "drained" ? `drained ${oilText(ms)} from ${whose} lamp, and blames the cat.` : `poured ${oilText(ms)} into ${whose} lamp.`;

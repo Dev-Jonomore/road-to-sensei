@@ -12,10 +12,11 @@ const percent = (share) => Math.ceil(share * 100) / 100; // the room doesn't sho
  * @param shop from rules.describe(): its tables, its cups, and the leaves that are left
  * @param spots what can be tapped beside everything he works with, see Spots.jsx: chest, shelf, lamp, door
  * @param host  whose shop it is if it isn't yours: { id, name, belt }. Then oil and shop are theirs, and belt stays yours
+ * @param weather "rain", "snow" or "clear" behind the door, from weatherAt()
  * @param onLesson turns on the tutorial, and hears how many steps of it are done
  * @param children what lies on top of the picture
  */
-export function TeaScene({ oil, shop, belt, skin, host, spots = {}, onLesson, children }) {
+export function TeaScene({ oil, shop, belt, skin, host, spots = {}, weather, onLesson, children }) {
   const canvasRef = useRef(null);
   const sceneRef = useRef(null);
   const [boxes, setBoxes] = useState({});
@@ -39,8 +40,8 @@ export function TeaScene({ oil, shop, belt, skin, host, spots = {}, onLesson, ch
 
   const { id: hostId, name: hostName, belt: hostBelt, skin: hostSkin } = host ?? {};
   useEffect(() => sceneRef.current.set({
-    oil: level, leaves, belt, skin, cups, tables, isOpen, host: hostId && { id: hostId, name: hostName, belt: hostBelt, skin: hostSkin }, isLesson,
-  }), [level, leaves, belt, skin, cups, tables, isOpen, hostId, hostName, hostBelt, hostSkin, isLesson]);
+    oil: level, leaves, belt, skin, cups, tables, isOpen, host: hostId && { id: hostId, name: hostName, belt: hostBelt, skin: hostSkin }, isLesson, weather,
+  }), [level, leaves, belt, skin, cups, tables, isOpen, hostId, hostName, hostBelt, hostSkin, isLesson, weather]);
 
   return (
     <div className="scene tea" data-lit={oil.share > 0}>
