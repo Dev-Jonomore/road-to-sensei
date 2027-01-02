@@ -283,7 +283,7 @@ function Dojo({ playerKey, onKey }) {
       )}
       {isTraining && (
         <KataScene
-          kata={kata} dojo={dojo} others={{ players: view.players, sweeps: view.sweeps, myId: view.player.id }} skin={skin} belt={summary.belt} beatOf={music.beatOf} hasSound={music.view.status === "playing"} onClose={() => setTraining(false)}
+          kata={kata} dojo={dojo} others={{ players: view.players, sweeps: view.sweeps, myId: view.player.id }} skin={skin} belt={summary.belt} beatOf={music.beatOf} hasSound={music.view.status === "playing"} weather={weather} onClose={() => setTraining(false)}
         />
       )}
       {drift}

@@ -1,6 +1,7 @@
 // tools/kata/main.js: a round of kata without an account, and every frame one by one. Run `npx vite` and open /tools/kata/.
 //
 // ?skin=robot&belt=black starts as somebody else.
+// ?weather=snow is what falls outside the window, or clear. Without it, it rains.
 // ?clock=hand stops the time: then window.kata.advance(seconds) moves it.
 import { MOVES } from "../../shared/kata.js";
 import { SKINS } from "../../shared/skins.js";
@@ -78,7 +79,7 @@ function start() {
 function open() {
   scene?.stop();
   round = null;
-  scene = createKata(find("canvas"), { skin: find("skin").value, belt: find("belt").value, clock: byHand ? "hand" : undefined });
+  scene = createKata(find("canvas"), { skin: find("skin").value, belt: find("belt").value, weather: query.get("weather") ?? undefined, clock: byHand ? "hand" : undefined });
   window.kata = {
     ready: scene.ready, scene, start, cut: (cut) => round?.cut(cut, now()),
     advance(seconds) { for (let left = seconds; left > 1e-6; left -= 1 / 60) { time += 1000 / 60; tick(); scene.advance(1 / 60); } },
