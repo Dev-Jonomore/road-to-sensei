@@ -102,7 +102,7 @@ assert.equal(d.embeds[0].title, "Your tea shop");
 assert.match(d.embeds[0].description, /^🪙 \*\*[\d,]+ coins\*\*\nOpen\. 10 guests an hour bring 30 coins\. The leaves last for another 6h\./u);
 assert.match(d.embeds[0].description, /2 tables, 2 cups, and a tea chest for 60 guests\. Every guest pays 3 coins\./);
 const ids = buttons(d).map((x) => x.custom_id);
-assert.deepEqual(ids, ["chest", "buy:cup-2", "buy:table-2", "buy:tea-2", "buy:chest-1", "status"]);
+assert.deepEqual(ids, ["chest", "buy:cup-2", "buy:table-2", "buy:tea-2", "buy:chest-1", "serve", "status"]);
 ok("/shop shows it all, with a button for everything there is to buy");
 give(200);
 d = (await press(A, "Keeper", "buy:cup-2")).json;
@@ -147,7 +147,7 @@ ok("closed while he meditates, open again with one tap, and /status tells what t
   assert.match(d.embeds[0].description, /It can't get any better than this\.$/);
   assert.deepEqual(
     buttons(d).map((x) => x.custom_id),
-    ["chest", "train:tea_ceremony", "status"],
+    ["chest", "train:tea_ceremony", "serve", "status"],
   );
   ok("a finished shop has nothing left to buy");
 }
