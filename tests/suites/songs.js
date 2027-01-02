@@ -284,8 +284,10 @@ await Promise.all([
       ),
     );
     assert.deepEqual(v, []);
+    // In front of the dojo he trains, whatever he did before, and the song goes with what he does.
+    await p.waitForSelector(".card .songs >> text=your songs for martial arts");
     await p.click(".card label:has-text('What plays inside')");
-    await p.waitForSelector(".tools .music >> text=Midnight Oil");
+    await p.waitForSelector(".tools .music >> text=Neon Kata");
     await p.click(".card label:has-text('Leave the Light On')");
     await p.waitForSelector(".tools .music >> text=Leave the Light On");
     await p.keyboard.press("Escape");
