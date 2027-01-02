@@ -1,10 +1,11 @@
 // tools/cards/scenes.js: what there is a card picture of, and how each one is drawn. All of it is the game's own drawing
 // code, with its clock stopped. So nothing is painted here, only chosen: which piece of a place, and which moment.
 import { noChance, seed } from "./seed.js"; // first, see there
-import { ACTIVITIES, OUTSIDE } from "../../shared/rules.js";
+import { ACTIVITIES, OUTSIDE, isInYard } from "../../shared/rules.js";
 import { PLACES } from "../../shared/world.js";
 import { BELTS } from "../../src/scene/pixel/belts.js";
 import { createOutside } from "../../src/scene/pixel/outside/outside.js";
+import { loadTrainee } from "../../src/scene/pixel/outside/training.js";
 import { createKata } from "../../src/scene/pixel/kata/kata.js";
 import { brush } from "../../src/scene/pixel/scroll.js";
 import { createStage } from "../../src/scene/pixel/stage.js";
@@ -117,7 +118,7 @@ const shop = {
 };
 
 /**
- * Outside, where somebody sits who comes from Discord.
+ * Outside, where somebody sits who comes from Discord, or trains, in front of the dojo.
  * @param piece what of the place is in the picture, { left, top, size }. at: another seat, if it has to be. seconds: how long he has sat there,
  *   so that nobody who walks by is half in the picture or in front of him
  */
@@ -126,7 +127,7 @@ const outside = (place, weather, { left, top, size, at = PLACES[place].rest, sec
   async open(canvas, skin) {
     seed(4);
     const world = createOutside(canvas, { skin, place, from: at, weather, week: 2, lit: ["fields"], shows: [left, top], clock: "hand", keys: false });
-    await world.ready;
+    await Promise.all([world.ready, ...(isInYard({ place, x: at[0], y: at[1] }) ? Object.keys(BELTS).map((belt) => loadTrainee({ look: skin, belt, mine: true })) : [])]);
     world.advance(seconds);
     return {
       wear(belt) {
@@ -141,7 +142,7 @@ const outside = (place, weather, { left, top, size, at = PLACES[place].rest, sec
 const PIECES = {
   street: { left: 180, top: 170, size: ROOM },
   market: { left: 156, top: 282, size: ROOM, seconds: 12 },
-  dojo: { left: 280, top: 266, size: CLOSE }, // anything wider cuts a straw dummy in half
+  dojo: { left: 246, top: 232, size: CLOSE, seconds: 16.6 }, // anything wider cuts a straw dummy in half
   fields: { left: 10, top: 167, size: ROOM },
   grove: { left: 192, top: 63, size: CLOSE, at: [292, 139], seconds: 7.5 }, // where he sits otherwise is right at the edge of the place
   spring: { left: 142, top: 212, size: CLOSE, at: [OUTSIDE.SPRING.x, OUTSIDE.SPRING.y] },

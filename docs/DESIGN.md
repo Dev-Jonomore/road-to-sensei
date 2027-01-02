@@ -203,7 +203,7 @@ monitor is the same as being away. Everything runs out there, too, so nobody doe
 
 The first three count the same toward your level. The others bring things instead of progress.
 
-**Going for a walk isn't on the list.** While you're outside everything on it waits, and you meditate wherever you sit down, half as
+**Going for a walk isn't on the list.** While you're outside everything on it waits, and you meditate wherever you sit down, or train in front of the dojo, half as
 fast as in your room while it rains or snows, and just as fast on a clear night. A friend can leave you an umbrella, or a blanket in the
 snow, and for 8 hours you're as fast as inside. Or they put a radish on your
 head. That costs you nothing but your dignity.

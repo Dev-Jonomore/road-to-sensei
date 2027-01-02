@@ -197,7 +197,7 @@ await Promise.all(
     );
     assert.deepEqual(bad, []);
     await p.click(".friend >> text=/Leave your (umbrella|blanket)/");
-    await p.waitForSelector(".friend >> text=/Sits (under|beside) a friend's (umbrella|blanket) for another 8h/");
+    await p.waitForSelector(`.friend >> text=/${where === "dojo" ? "Trains" : "Sits"} (under|beside) a friend's (umbrella|blanket) for another 8h/`);
     await p.click('.friend [aria-label="a soup bowl"]');
     await p.waitForSelector(".card", { state: "detached" });
     await p.waitForTimeout(700);

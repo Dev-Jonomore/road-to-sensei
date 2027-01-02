@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { describeCards } from "../shared/cards.js";
-import { amount, duration, friendsShopText, headText, hours, oilText, outsideText, shopSize } from "../shared/format.js";
+import { amount, duration, friendsShopText, headText, hours, oilText, outThere, outsideText, shopSize } from "../shared/format.js";
 import { KATA, describeKata } from "../shared/kata.js";
 import { MIND, describeMind, thoughtAt } from "../shared/mind.js";
 import { SERVE, describeServing } from "../shared/serve.js";
@@ -49,7 +49,7 @@ import { VerseScene } from "./scene/VerseScene.jsx";
 import { prefersStillness } from "./scene/canvas.js";
 
 const QUIET_AFTER_MS = 6000; // without a touch, until only the picture is left
-const SITS_AFTER_MS = 20000; // and until he sits down and meditates, if you left him outside
+const SITS_AFTER_MS = 20000; // and until he sits down and meditates, or trains in front of the dojo, if you left him outside
 
 export function App() {
   const [key, setKey] = useState(readKey);
@@ -222,7 +222,7 @@ function Dojo({ playerKey, onKey }) {
     setMenuOpen(false);
     setServing(true);
   }
-  const isMeditating = !friend && (outside ? isLeft : room === "dojo" && summary.activityId === MIND.ACTIVITY && !summary.asleep);
+  const isMeditating = !friend && (outside ? isLeft && !outThere(outside).isTraining : room === "dojo" && summary.activityId === MIND.ACTIVITY && !summary.asleep);
   const drift = isMeditating && !isPlaying && !machine && <Drift thought={thoughtAt(mind, view.now)} now={view.now} />;
   const deeds = {
     busy, onVisit: visit,
@@ -280,7 +280,7 @@ function Dojo({ playerKey, onKey }) {
       ) : outside ? (
         <OutsideScene
           from={outside} belt={summary.belt} skin={skin} friends={seenOutside(view.players, view.now)} worn={{ ...worn, carries: [...worn.carries, ...finds] }} week={weekOf(view.now)} closed={closedShops(shop, view.players, view.now)} weather={weather} now={view.now}
-          quiet={`${headText(summary.outside?.head) && `On your head: ${headText(summary.outside.head)}. `}${outsideText(summary, view.now)}`}
+          isTraining={outThere(summary.outside).isTraining} quiet={`${headText(summary.outside?.head) && `On your head: ${headText(summary.outside.head)}. `}${outsideText(summary, view.now)}`}
           lit={LIT} beds={leftInBeds()} locals={wantedOutside()} onPull={askBed} onFall={() => setFinds(withoutHarvest)}
           onPulled={(what) => setFinds((before) => (GROWS[what] ? withOneMore(before, GROWS[what]) : [...before]))}
           onOffer={() => { const answer = offer(finds); if (answer.takes) setFinds(withoutHarvest); return answer; }}

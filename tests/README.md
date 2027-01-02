@@ -27,6 +27,9 @@ That builds the page and runs everything, about five minutes. Before the first t
 
 **When one fails,** its last lines are right there. The rest is in `.tests/<suite>/`: `said.txt`, `server.log`, and `shots/` with its
 screenshots. On GitHub the same files are at the bottom of the run, for a week.
+One runner at a time in one folder: each makes its own key for the bot, and the other one's requests are then refused with 401. For two at once take
+two worktrees, or `--jobs`.
+
 To read a red run without an account: `https://api.github.com/repos/Dev-Jonomore/road-to-sensei/actions/runs?branch=NAME`, then the run's `/jobs`, and then
 `https://api.github.com/repos/Dev-Jonomore/road-to-sensei/check-runs/JOB_ID/annotations`.
 

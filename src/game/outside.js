@@ -28,7 +28,7 @@ export const wornOutside = ({ outside }, now) => ({
   carries: outside?.towel ? ["towel"] : [],
 });
 
-/** Who can be seen outside: whoever sits somewhere, and those who train martial arts, in front of the dojo. Only for the eye. */
+/** Who can be seen outside: whoever sits somewhere or trains in the yard, and those who train martial arts inside and only take a walk. Only for the eye. */
 export const seenOutside = (players, now) => players.flatMap(({ id, name, belt, skin, outside, activityId, asleep }) => {
   if (isOutside(outside)) return [{ id, name, belt, skin, place: outside.place, at: [outside.x, outside.y], ...wornOutside({ outside }, now) }];
   return activityId === "martial_arts" && !asleep ? [{ id, name, belt, skin, place: FIRST_PLACE }] : [];

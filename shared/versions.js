@@ -5,6 +5,14 @@
 /** id, date, name, and news: what a player notices, one thing a line. */
 export const VERSIONS = [
   {
+    id: "1.23.0", date: "2027-01-02", name: "Left alone in the yard",
+    news: [
+      "Whoever you leave alone in front of the dojo trains martial arts there, slowly, with the wooden sword",
+      "On the stairs and on the quiet rock it's still meditation, as everywhere else outside",
+      "It's worth as much as sitting out there always was: half as much in the rain, and as much as inside on a clear night or under an umbrella",
+    ],
+  },
+  {
     id: "1.22.0", date: "2027-01-02", name: "Three straw dummies",
     news: [
       "Your own flashcards: three dummies hold three answers, and you cut down the right one. It counts like any other round",

@@ -1,5 +1,5 @@
 // src/components/Status.jsx: who you are, how far along, and your lamp.
-import { amount, atStart, duration, hours, nextBeltText, oilText, rankName, rehearsalText } from "../../shared/format.js";
+import { amount, atStart, duration, hours, nextBeltText, oilText, outThere, rankName, rehearsalText } from "../../shared/format.js";
 import { LAMP, comfortOf } from "../../shared/rules.js";
 import { wordsAt } from "../../shared/weather.js";
 import { titleOf } from "../../shared/skins.js";
@@ -28,8 +28,8 @@ export function Standing({ name, summary: s, now }) {
 /** Where it's as good as in his room, by the names from comfortOf(). */
 const WHERE = {
   spring: () => "In the hot spring you meditate at full speed",
-  clear: () => "Under a clear sky you meditate at full speed",
-  umbrella: ({ umbrella }, now) => `${umbrella.by ? wordsAt(now).mine : "Warm and dry"} you meditate at full speed`,
+  clear: (outside) => `Under a clear sky you ${outThere(outside).does} at full speed`,
+  umbrella: (outside, now) => `${outside.umbrella.by ? wordsAt(now).mine : "Warm and dry"} you ${outThere(outside).does} at full speed`,
 };
 
 export function Lamp({ summary: s, now, busy, onFill }) {
@@ -41,7 +41,7 @@ export function Lamp({ summary: s, now, busy, onFill }) {
       <p className={isEmpty ? "timer out" : "timer"}>{isEmpty ? "No oil left" : hours(oil.leftMs)}</p>
       <p className="detail">
         {s.outside
-          ? `${isEmpty ? "" : "of oil left, for when you're back inside. "}${WHERE[comfort]?.(s.outside, now) ?? "Out here you meditate half as fast"}: +${amount(s.perHour)} an hour.`
+          ? `${isEmpty ? "" : "of oil left, for when you're back inside. "}${WHERE[comfort]?.(s.outside, now) ?? `Out here you ${outThere(s.outside).does} half as fast`}: +${amount(s.perHour)} an hour.`
           : isEmpty
             ? `You still train, but only half as fast: +${amount(s.perHour)} an hour.`
             : `of oil left, until ${clockTime(oil.until)}. With oil you train at full speed, +${amount(s.perHour)} an hour.`}
