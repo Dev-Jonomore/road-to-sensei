@@ -240,7 +240,7 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
     doors = Object.entries(place.doors ?? {}).map(([name, { box, line, opening, shadow, curtain: { thing: cloth, rod, loops = [], tones } }]) => {
       const { cut: [cutX, cutY, wide, tall], at: [x, y] } = place.things[cloth];
       const image = layer(wide, tall);
-      const c = image.getContext("2d");
+      const c = image.getContext("2d", { willReadFrequently: true });
       c.drawImage(art.things, cutX, cutY, wide, tall, 0, 0, wide, tall);
       const colors = tones.map((tone) => (Array.isArray(tone) ? `rgb(${c.getImageData(...tone, 1, 1).data.slice(0, 3)})` : tone));
       for (const loop of loops) c.drawImage(image, loop + 1, rod - 1, 1, 1, loop, rod - 1, 1, 1);
