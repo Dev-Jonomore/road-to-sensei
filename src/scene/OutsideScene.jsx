@@ -1,6 +1,7 @@
 // src/scene/OutsideScene.jsx: the world outside, where you walk around yourself: in front of the dojo, the street and
 // the market. Leave him alone and he sits down where he is and meditates.
 import { useEffect, useRef, useState } from "react";
+import { ALONE } from "../../shared/format.js";
 import { WORDS, saysAt } from "../../shared/weather.js";
 import { PLACES, restIn, saysPulled } from "../../shared/world.js";
 import { localsIn, waitsFor } from "../game/favors.js";
@@ -21,7 +22,7 @@ const THANKS_MS = 1500;
  * @param favors  who out there wants something, and what's left in the carrot beds, from describeFavors()
  * @param dojo    { takeFavor, goOnWithFavor, pullBed } from game/dojo.js
  * @param isLeft  true once nobody has touched anything for a while
- * @param quiet   what the sign says while he sits there
+ * @param quiet   what the sign says while he sits there, or trains. isTraining: which of the two
  * @param onPlace hears { place, x, y } whenever he comes into a place or sits down in one
  * @param onInside hears "dojo" or "tea_house" when he goes in there
  * @param onCard  opens the panel with this name, next to this element. The one called "friend" comes with the friend's id, too.
@@ -32,7 +33,7 @@ const THANKS_MS = 1500;
  * @param onFail  when the pictures didn't load
  * @param children what lies on top of the picture
  */
-export function OutsideScene({ from, belt, skin, friends, worn, week, closed, weather, now, lit, favors, dojo, isLeft, quiet, onPlace, onInside, onCard, onCloseUp, onPulled, onGiven, onFall, onStart, onFail, children }) {
+export function OutsideScene({ from, belt, skin, friends, worn, week, closed, weather, now, lit, favors, dojo, isLeft, quiet, isTraining, onPlace, onInside, onCard, onCloseUp, onPulled, onGiven, onFall, onStart, onFail, children }) {
   const canvasRef = useRef(null);
   const anchorRef = useRef(null);
   const worldRef = useRef(null);
@@ -205,7 +206,7 @@ export function OutsideScene({ from, belt, skin, friends, worn, week, closed, we
       {(sits || sign) && (
         <div className="here" data-news={Boolean(sign?.isNews)}>
           {sits || sign.says
-            ? <p role="status"><b>{sits ? "Meditating" : sign.name}</b><span>{sits ? quiet : saysAt(sign, now)}</span>{!sits && sign.gets && <i>{sign.gets}</i>}</p>
+            ? <p role="status"><b>{sits ? (isTraining ? ALONE : "Meditating") : sign.name}</b><span>{sits ? quiet : saysAt(sign, now)}</span>{!sits && sign.gets && <i>{sign.gets}</i>}</p>
             : null}
           {!sits && sign.choices?.map(({ label, more, act }) => <button key={label} type="button" onClick={act}>{label}{more && <small>{more}</small>}</button>)}
           {!sits && (!sign.says || sign.more)

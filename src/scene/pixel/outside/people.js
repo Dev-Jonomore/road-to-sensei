@@ -158,17 +158,17 @@ export function dye(image, belt, jacket) {
   return copy;
 }
 
-/** A light edge one cell wide, outside of the figure: so you find yourself at once. */
-function addEdge(sheet) {
+/** A light edge one cell wide, outside of the figure: so you find yourself at once. @param frame how big each picture in the sheet is, and its middle */
+export function addEdge(sheet, frame = FRAME) {
   const c = pen(sheet);
   const { data } = c.getImageData(0, 0, sheet.width, sheet.height);
   const solid = (x, y) => y >= 0 && y < sheet.height && data[(y * sheet.width + x) * 4 + 3] > 0;
-  for (let at = 0; at < sheet.width; at += FRAME.width) {
-    const end = at + FRAME.width;
-    for (let y = 0; y < FRAME.height; y += 1) {
+  for (let at = 0; at < sheet.width; at += frame.width) {
+    const end = at + frame.width;
+    for (let y = 0; y < frame.height; y += 1) {
       const filled = [];
       for (let x = at; x < end; x += 1) if (solid(x, y)) filled.push(x);
-      const middle = filled.length ? (filled[0] + filled.at(-1)) / 2 : at + FRAME.middle;
+      const middle = filled.length ? (filled[0] + filled.at(-1)) / 2 : at + frame.middle;
       for (let x = at; x < end; x += 1) {
         if (solid(x, y)) continue;
         const beside = (x + 1 < end && solid(x + 1, y)) || (x > at && solid(x - 1, y)) || solid(x, y + 1);
@@ -233,7 +233,7 @@ export const loadPeople = () => once("people", async () => {
       if (!made.has(key)) {
         const right = dye(plain[look] ?? plain.student, BELTS[belt] ?? BELTS.white, jacket ?? SKINS[look] ?? SKINS.student);
         const left = mirror(right);
-        if (mine) [right, left].forEach(addEdge);
+        if (mine) [right, left].forEach((one) => addEdge(one));
         const tallIn = (frame) => {
           const { data } = pen(right).getImageData(frame * FRAME.width, 0, FRAME.width, FRAME.height);
           return FRAME.foot - Math.floor(data.findIndex((value, i) => i % 4 === 3 && value > 0) / 4 / FRAME.width);

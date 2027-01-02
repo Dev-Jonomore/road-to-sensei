@@ -56,7 +56,8 @@ everyone's names open what the menu opens, too. The two drinks machines, on the 
 out is up to chance and isn't yours yet, that part needs the server. The same goes for the carrots in the fields: you pull them, the farmer wants ten a day, and
 nobody gets anything for it yet. Everything else out there has something to say, or it's still dark.
 
-**Leave him alone out there, or close the page, and he sits down where he is and meditates.** Half as fast as in his room, because
+**Leave him alone out there, or close the page, and he sits down where he is and meditates. In front of the dojo he trains martial arts instead,**
+slowly, with the wooden sword. Not on the stairs that lead up to it, and not on the quiet rock, that one is for meditation. Half as fast as in his room, because
 his lamp is at home. Its oil waits for him, and so does his list. After three days he goes home by himself. So the best place for
 every activity is the one it belongs to, and being outside is for doing things.
 

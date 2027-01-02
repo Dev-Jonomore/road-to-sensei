@@ -1,5 +1,5 @@
 // src/components/Friend.jsx: a friend you've walked up to outside, and what you can do for them, or to them.
-import { duration, giftText, hours } from "../../shared/format.js";
+import { duration, giftText, hours, outThere } from "../../shared/format.js";
 import { OUTSIDE, comfortOf, refusalsOutside } from "../../shared/rules.js";
 import { wordsAt } from "../../shared/weather.js";
 import { ON_HEADS } from "../../shared/world.js";
@@ -16,6 +16,7 @@ export function Friend({ friend, me, summary, now, busy, onUmbrella, onHead, ...
   const { umbrella, head } = refusalsOutside(friend, summary, me, now);
   const words = wordsAt(now);
   const comfort = friend.outside && comfortOf(friend, now);
+  const does = outThere(friend.outside).isTraining ? "Trains" : "Sits";
   const mine = friend.outside?.head?.find(({ by }) => by === me);
   return (
     <section className="friend" aria-labelledby="friend-title">
@@ -24,8 +25,8 @@ export function Friend({ friend, me, summary, now, busy, onUmbrella, onHead, ...
         <>
           <p className="detail">
             {comfort === "spring" ? "Sits in the hot spring with the monkeys, as fast as in a room." : comfort === "umbrella"
-              ? `${friend.outside.umbrella.by ? `Sits ${words.friends}` : words.alone} for another ${hours(friend.outside.umbrella.until - now)}, as fast as in a room.`
-              : comfort ? `Sits ${words.there}, as fast as in a room.` : `Sits ${words.there}, only ${OUTSIDE.SPEED === 0.5 ? "half" : `${OUTSIDE.SPEED} times`} as fast as in a room.`}
+              ? `${friend.outside.umbrella.by ? `${does} ${words.friends}` : words.alone} for another ${hours(friend.outside.umbrella.until - now)}, as fast as in a room.`
+              : comfort ? `${does} ${words.there}, as fast as in a room.` : `${does} ${words.there}, only ${OUTSIDE.SPEED === 0.5 ? "half" : `${OUTSIDE.SPEED} times`} as fast as in a room.`}
           </p>
           {umbrella === null && (
             <button type="button" className="primary" disabled={busy} onClick={onUmbrella}>

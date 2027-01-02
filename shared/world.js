@@ -18,7 +18,7 @@ const EMPTY = "Ten holes. It all grows back overnight, and nobody asks how.";
 export const PLACES = {
   dojo: {
     name: "In front of the dojo",
-    rest: [406, 344],
+    rest: [296, 316],
     spots: {
       dojo_door: { name: "Into the dojo", inside: "dojo" },
       name_board: { name: "The name board", card: "friends" },

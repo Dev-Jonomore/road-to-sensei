@@ -12,7 +12,7 @@
 //
 // STATE: functions never mutate. They return new state, or { ok, code?, state } for actions.
 
-export const RULES_VERSION = "5.5.0"; // bump when a rule, number or activity changes
+export const RULES_VERSION = "5.6.0"; // bump when a rule, number or activity changes
 
 export const MINUTE = 60_000;
 export const HOUR = 60 * MINUTE;
@@ -135,6 +135,9 @@ export const LAMP = Object.freeze({
 // every activity is still the one it belongs to.
 export const OUTSIDE = Object.freeze({
   ACTIVITY: "meditation",
+  // In front of the dojo he trains instead, anywhere up there. Not on the stairs that lead up to it, not on the path into the bamboo, and not on
+  // the quiet rock, where there's nothing to do on purpose. In cells of its picture.
+  YARD: Object.freeze({ place: "dojo", ACTIVITY: "martial_arts", LEFT: 60, BOTTOM: 398, ROCK: Object.freeze({ x: 406, y: 344, REACH: 26 }) }),
   SPEED: 0.5, // the same as without oil
   DRY_SPEED: 1, // on a clear night, under a friend's umbrella, or in the hot spring. The same as with oil in his room, and never more
   // The hot spring in the middle of the bamboo. The ways there change every week, but not where it is. Whoever sits this close is in.
@@ -515,8 +518,13 @@ export function orderOf({ list, finished }) {
   return [...list.slice(toDo), ...list.slice(0, toDo)];
 }
 
-/** What he's doing right now: the first thing on his list, or sitting somewhere outside. */
-export const activityOf = (s) => (s.outside ? OUTSIDE.ACTIVITY : s.list[0]);
+/** Whether whoever is left alone here trains and doesn't meditate. @param at { place, x, y }, or null */
+export const isInYard = (at) => at?.place === OUTSIDE.YARD.place && at.x >= OUTSIDE.YARD.LEFT && at.y < OUTSIDE.YARD.BOTTOM
+  && (at.x - OUTSIDE.YARD.ROCK.x) ** 2 + (at.y - OUTSIDE.YARD.ROCK.y) ** 2 >= OUTSIDE.YARD.ROCK.REACH ** 2;
+/** What he does out there. @param at where he is */
+export const activityAt = (at) => (isInYard(at) ? OUTSIDE.YARD.ACTIVITY : OUTSIDE.ACTIVITY);
+/** What he's doing right now: the first thing on his list, or whatever one does where he is outside. */
+export const activityOf = (s) => (s.outside ? activityAt(s.outside) : s.list[0]);
 
 // The first thing on the list has had its turn, and the next one starts.
 const withNext = (s) => ({ ...s, list: [...s.list.slice(1), s.list[0]], startedAt: s.settledAt, finished: s.finished + 1 });

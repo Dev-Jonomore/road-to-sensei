@@ -16,6 +16,7 @@ What moves in front of the door: the dojo's yard, the street and the market. The
 | `people/umbrella.png` | The umbrella a friend leaves: shut, three pictures of it opening, and open (`UMBRELLA` in `people.js`) |
 | `umbrella.js` | Everything that draws it: the pole, the opening, the drops that run off |
 | `weather.js` | Rain, snow or a clear night: what falls, what lies there, and the moon in the water |
+| `training.js` | Whoever is left alone in front of the dojo trains. The pictures are `../kata/me_*.png` |
 | `snowed.js` | What the snow does with people: how white they are, footprints, breath, and how it flies off |
 | `blanket.js` | What the umbrella is when it snows, and the cat under it |
 | `people/glasses.png` | Grandma's glasses, in her hair and on her nose (`GLASSES` in `people.js`) |
@@ -65,6 +66,8 @@ outside.hand("farmer"); // what he has pulled flies over to her, and she says th
 - **Whoever sits** has the eyes shut, and looks up when somebody comes to see them. With `head: ["radish", "bowl", "cat"]` all of
   that lies on their head. Something new flies in, from whoever stands next to them. When they get up it all falls down, lies there for
   four seconds and melts away: that is only a picture, so clear `head` yourself. The same list does not come back before it has changed.
+- **In front of the dojo nobody sits, they train:** `isInYard()` in `shared/rules.js` says where. One cut every two seconds, a bow now and then, and they turn
+  around when somebody comes to see them. With something on their head, or under an umbrella or a blanket, they sit and hold still, as everywhere else.
 - **The umbrella:** `umbrella: "<id of the friend who left it>"` next to `head`, and it has the color of that friend's jacket. `umbrella: true`
   works, too: then it's a red one, whoever left it. It opens
   when you set it, goes up when something more lies on the head, and shuts with `umbrella: null`. Whoever gets up takes it along, a

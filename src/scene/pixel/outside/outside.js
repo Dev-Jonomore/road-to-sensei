@@ -3,6 +3,7 @@
 // The same manner as the tea room: a small canvas where one unit is one pixel of the art, enlarged by a whole
 // number. Who goes where is in life.js, who is there in crowd.js, which place is next to which in map.js, the way
 // over the ground in walk.js, and the colours in people.js. What a place looks like is in ../places/.
+import { isInYard } from "../../../../shared/rules.js";
 import { createDoor } from "../door.js";
 import { jacketOf, JACKETS } from "../jackets.js";
 import { createBlankets } from "./blanket.js";
@@ -14,6 +15,7 @@ import { createSmallMachine } from "./machine.js";
 import { WAYS, placeIn, wayTo } from "./map.js";
 import { FRAME, HARVEST, ON_HEADS, SKINS, headOf, layer, loadPeople, loadPlace, pileOf } from "./people.js";
 import { createSnowed } from "./snowed.js";
+import { APART, createTraining } from "./training.js";
 import { createUmbrellas } from "./umbrella.js";
 import { createWants } from "./wants.js";
 import { createWeather, snowOn } from "./weather.js";
@@ -175,6 +177,7 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
   const umbrellas = createUmbrellas({ g, dot, still });
   const weather = createWeather({ g, dot, still, kind: sky });
   const snowed = createSnowed({ g, dot, still });
+  const training = createTraining({ g, still });
   const blankets = createBlankets({ g, dot, still });
   const wishes = createWants({ g, dot, still });
   const askAll = () => wishes.ask({ ...Object.fromEntries(real.map(({ id, wants, left }) => [id, { wants, left }])), ...living });
@@ -338,6 +341,11 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
   const lookOf = (p) => (p.mine ? wears.look : p.look);
   const sheetOf = (p) => people.person(p.mine ? { ...wears, mine: true } : p);
 
+  /** Left alone in front of the dojo, with nothing on his head. Under an umbrella there's no room for a sword. */
+  const isTraining = (p) => Boolean(p.sits && (p.mine || p.name) && isInYard({ place: place.name, x: p.x, y: p.y }))
+    && training.isReady(asHeIs(p), Boolean(p.umbrella) && weather.kind !== "clear");
+  const asHeIs = (p) => (p.mine ? { ...p, ...wears } : p);
+
   /** Somebody who is always out here. Friends and you shake it off, and grandma has her parasol. */
   const isNeighbour = (p) => !p.mine && !p.name && !p.settles && p.look !== "grandma";
 
@@ -347,11 +355,15 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
     const [x, y] = [Math.round(p.x) + snowed.shakes(p), Math.round(p.y - p.lift)];
     const [left, top] = [x - FRAME.middle, y - FRAME.foot];
     // The shadow stays on the ground.
-    dot(x - 7, Math.round(p.y) - 1, 15, 3, "rgba(16, 8, 40, 0.45)");
-    dot(x - 5, Math.round(p.y) + 2, 11, 1, "rgba(16, 8, 40, 0.45)");
+    const trains = isTraining(p);
+    const wide = trains ? 13 : 7; // he stands with his feet apart
+    dot(x - wide, Math.round(p.y) - 1, wide * 2 + 1, 3, "rgba(16, 8, 40, 0.45)");
+    dot(x - wide + 2, Math.round(p.y) + 2, wide * 2 - 3, 1, "rgba(16, 8, 40, 0.45)");
     const since = life.time - p.shrugs;
     const kicks = life.time - (p.kicks ?? -9);
-    if (p.sits) drawSeated(sheet, p, left, top);
+    if (trains && life.time - (p.greets ?? -9) < 2.2) g.drawImage(sheet.right, 0, 0, FRAME.width, FRAME.height, left, top, FRAME.width, FRAME.height); // somebody has come to see him
+    else if (trains) training.draw(asHeIs(p), x, y, now());
+    else if (p.sits) drawSeated(sheet, p, left, top);
     else {
       const at = since < life.shrug ? 0 : frameOf(p);
       const head = (rows) => g.drawImage(image, at * FRAME.width, 0, FRAME.width, rows, left, top, FRAME.width, rows);
@@ -364,7 +376,7 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
       carry.draw(p, lookOf(p), at, image, image === sheet.left, [left, top], people.heads, p.walks);
       if (living[p.id]?.glasses) carry.drawGlasses(living[p.id].glasses, at, image === sheet.left, [left, top], people.glasses, now());
     }
-    if (weather.white > 0.5) snowed.drawBreath(p, sheet, lookOf(p));
+    if (weather.white > 0.5 && !trains) snowed.drawBreath(p, sheet, lookOf(p));
     if (p.look === "grandma" && place.things.umbrella) drawUmbrella(p, x, y);
   }
 
@@ -498,6 +510,7 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
   /** How far somebody's highest cell is over their feet, with everything that's piled up there. */
   function heightOf(p) {
     if (!p.sits) return Math.max(FRAME.foot + 1, carriedHeight({ ...p, look: lookOf(p) }), umbrellas.heightOf(p));
+    if (isTraining(p)) return Math.max(training.TALL, umbrellas.heightOf(p));
     const { top, tall } = sheetOf(p).sit;
     const pile = pileOf(p);
     const height = pile.length ? pile.reduce((sum, name) => sum + ON_HEADS[name].rests, FRAME.foot - top + 4) : tall;
@@ -582,7 +595,7 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
     const hides = (who) => Boolean(own.hides?.(who));
     umbrellas.update(life, people, { sheetOf, lookOf, doorwayOf, hides: (who) => weather.kind !== "rain" || hides(who) });
     blankets.update(life, people, { kind: weather.kind, lookOf, doorwayOf, hides, paws: snowed.press });
-    snowed.update(life, { snows: weather.kind === "snow" && isOpen, white: weather.white, isCovered: blankets.isCovered });
+    snowed.update(life, { snows: weather.kind === "snow" && isOpen, white: weather.white, isCovered: (p) => blankets.isCovered(p) || isTraining(p) }); // whoever moves doesn't get white
     snowed.drawPrints(weather.white);
     umbrellas.drawShadows();
 
@@ -673,9 +686,10 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
     const sitting = [];
     for (const friend of inPlace.filter(({ at }) => at)) {
       const [x, y] = friend.at;
+      const apart = isInYard({ place: place.name, x, y }) ? APART : 24;
       const before = life.people.find((p) => p.id === friend.id && p.sits && p.wants === `${x} ${y}`);
       const isFree = ([toX, toY]) => life.ground.isFree(toX, toY)
-        && ![...sitting.map(({ at }) => at), [you.x, you.y]].some((at) => Math.hypot(at[0] - toX, (at[1] - toY) * 1.5) < 24);
+        && ![...sitting.map(({ at }) => at), [you.x, you.y]].some((at) => Math.hypot(at[0] - toX, (at[1] - toY) * 1.5) < apart);
       const at = before ? [before.x, before.y]
         : [0, 26, 52, 78].flatMap((far) => [[x + far, y], [x - far, y], [x, y + far * 0.6], [x, y - far * 0.6]]).find(isFree) ?? life.ground.closest(x, y);
       sitting.push({ ...wearing(friend), sits: true, at, wants: `${x} ${y}` });

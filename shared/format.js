@@ -1,6 +1,6 @@
 // shared/format.js: wording shared by the Discord cards and the web page. No rules live here.
 import { MIND } from "./mind.js";
-import { ACTIVITIES, DAY, FRIENDS, HOUR, NOTES, RANKS, SHOP, comfortOf, weatherAt } from "./rules.js";
+import { ACTIVITIES, DAY, FRIENDS, HOUR, NOTES, RANKS, SHOP, comfortOf, isInYard, weatherAt } from "./rules.js";
 import { titleOf } from "./skins.js";
 import { wordsAt } from "./weather.js";
 import { ON_HEADS } from "./world.js";
@@ -65,6 +65,11 @@ export function shopText({ shop, activityId, oil, asleep }) {
   if (activityId !== SHOP.ACTIVITY || asleep) return "Closed. Guests come while your student is running it.";
   return oil.leftMs === 0 ? "Closed, because there's no oil in the lamp." : "Closed.";
 }
+
+/** What it's called when he trains by himself in front of the dojo. */
+export const ALONE = "Slow kata";
+/** What he does where he is outside. @param outside from any state. @returns { does: "meditate", isTraining } */
+export const outThere = (outside) => (isInYard(outside) ? { does: "train", isTraining: true } : { does: "meditate", isTraining: false });
 
 /** What it's worth to be outside. @param s from rules.describe(), while he's out there */
 export function outsideText({ oil, outside }, now) {

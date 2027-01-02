@@ -3,7 +3,7 @@ import { CABINETS } from "../../shared/arcade.js";
 import * as rules from "../../shared/rules.js";
 import {
   GOAL, UPGRADES, activityName, amount, chestText, deckText, duration, lampDeed, leavesNews, logSentence, nextBeltText, noteText, oilText,
-  friendsShopText, giftText, headText, heartText, kataRecord, nextVerseText, rehearsalText, NEW_ROAD, NO_NOTES, READ_NOTES, outsideText, rankName, shopSize, shopText, sweepsText,
+  ALONE, friendsShopText, giftText, headText, heartText, kataRecord, nextVerseText, rehearsalText, NEW_ROAD, NO_NOTES, READ_NOTES, outThere, outsideText, rankName, shopSize, shopText, sweepsText,
 } from "../../shared/format.js";
 import { CARDS, askOf, describeCards } from "../../shared/cards.js";
 import { CUTS, FAMILIES, KATA, MOVES, SPAR, arrowsOf, cutsInAll, describeKata } from "../../shared/kata.js";
@@ -15,7 +15,7 @@ import { STORY } from "../../shared/story.js";
 import { HAIKU } from "../../shared/verses.js";
 import { VERSIONS, shortVersion } from "../../shared/versions.js";
 import { saysAt, wordsAt } from "../../shared/weather.js";
-import { ON_HEADS, PLACES } from "../../shared/world.js";
+import { ON_HEADS, PLACES, restIn } from "../../shared/world.js";
 import { GameError } from "../errors.js";
 
 const ROW = 1, BUTTON = 2, SELECT = 3, TEXT_INPUT = 4, LABEL = 18; // component types
@@ -88,7 +88,7 @@ export function statusCard(snapshot, origin, headline = "") {
       fields: [
         {
           name: "Training",
-          value: `${activity.emoji} **${activity.name}**, ${activity.doing}${s.outside ? `. You're outside: ${lowerFirst(PLACES[s.outside.place].name)}` : ""}\n`
+          value: `${activity.emoji} **${activity.name}**, ${outThere(s.outside).isTraining ? lowerFirst(ALONE) : activity.doing}${s.outside ? `. You're outside: ${lowerFirst(PLACES[s.outside.place].name)}` : ""}\n`
             + `+${amount(s.perHour)} an hour${slowText(s, now)}\n${planLines(s).join("\n")}`,
         },
         { name: "Lamp", value: lampText(s, now) },
@@ -121,7 +121,7 @@ export function statusCard(snapshot, origin, headline = "") {
   });
 }
 
-/** Whether he's in the room where this happens and busy with it. Meditating outside isn't that. */
+/** Whether he's in the room where this happens and busy with it. Meditating or training outside isn't that. */
 const isAtIt = (s, activityId) => activityId === s.activityId && !s.outside;
 
 const levelText = (s) => [roadText(s), s.startsOverAt && `-# ${rehearsalText(at(s.startsOverAt, "F"))}`].filter(Boolean).join("\n");
@@ -641,6 +641,9 @@ export function outsideCard({ summary: s }, { players, serverTime: now }, origin
   const others = players.filter((p) => p.outside?.place === place);
   const isWarm = rules.isInSpring(s.outside);
   const lookOf = ({ outside }) => [rules.isInSpring(outside) ? "in the hot spring" : rules.isDry({ outside }, now) && (outside.umbrella.by ? wordsAt(now).under : "warm and dry"), outside.head?.length > 0 && `${headText(outside.head)} on the head`].filter(Boolean).join(", ");
+  const { isTraining } = outThere(s.outside);
+  const does = isWarm ? "♨️ You sit in the hot spring, between five monkeys, and meditate" : isTraining ? `🥋 ${ALONE}: you train ${wordsAt(now).there}` : `🧘 You sit down ${wordsAt(now).there} and meditate`;
+  const are = outThere(restIn(place)).isTraining ? ["are", "is"] : ["sit", "sits"];
   const inWords = (p) => `**${clip(plain(p.name), 60)}**${lookOf(p) && ` (${lookOf(p)})`}`;
   const ways = Object.values(spots).filter(({ to, inside, hidden }) => (to || inside) && !hidden);
   const wayOut = ({ name: label, to, inside }) => button(to ? `outside:${to[0]}` : `inside:${inside}`, label);
@@ -651,11 +654,11 @@ export function outsideCard({ summary: s }, { players, serverTime: now }, origin
       color: colorOf(s.activityId),
       description: [
         thing && `**${thing.name}.** ${saysAt(thing, now)}\n`,
-        `${isWarm ? "♨️ You sit in the hot spring, between five monkeys," : `🧘 You sit down ${wordsAt(now).there}`} and meditate, +${amount(s.perHour)} an hour. ${outsideText(s, now)}`,
+        `${does}, +${amount(s.perHour)} an hour. ${outsideText(s, now)}`,
         place === rules.OUTSIDE.SPRING.place && !isWarm && "All you see is what your lamp shows you. But it's said that fireflies come to whoever sits still for a while.",
         s.outside.towel && "There's a towel on your head. You keep it until you go back in, and everybody can see where you've been.",
         s.outside.head?.length > 0 && `On your head: ${headText(s.outside.head)}. It falls off once you get up.`,
-        others.length > 0 && `${others.slice(0, 10).map(inWords).join(", ")} ${others.length > 1 ? "sit" : "sits"} here, too.`,
+        others.length > 0 && `${others.slice(0, 10).map(inWords).join(", ")} ${others.length > 1 ? are[0] : are[1]} here, too.`,
         `Your list waits until you go back in. At the latest that's ${at(until, "f")}.`,
       ].filter(Boolean).join("\n"),
       ...pictureOf(s, origin, now),
@@ -686,9 +689,10 @@ function sitsText({ outside }, now) {
   const comfort = rules.comfortOf({ outside }, now);
   if (comfort === "spring") return "♨️ Sits in the hot spring, in the middle of the bamboo, as fast as in a room.";
   const words = wordsAt(now);
-  if (comfort !== "umbrella") return `${words.emoji} Sits ${words.there} and meditates, ${comfort ? "" : "half "}as fast as in a room.`;
+  const { isTraining } = outThere(outside);
+  if (comfort !== "umbrella") return `${words.emoji} ${isTraining ? `Trains ${words.there}` : `Sits ${words.there} and meditates`}, ${comfort ? "" : "half "}as fast as in a room.`;
   return outside.umbrella.by
-    ? `${words.giftEmoji} Sits ${words.friends}, as fast as in a room. It's theirs until ${at(outside.umbrella.until, "t")}.`
+    ? `${words.giftEmoji} ${isTraining ? "Trains" : "Sits"} ${words.friends}, as fast as in a room. It's theirs until ${at(outside.umbrella.until, "t")}.`
     : `${words.giftEmoji} ${words.alone}, as fast as in a room, until ${at(outside.umbrella.until, "t")}.`;
 }
 
@@ -702,7 +706,7 @@ export function friendCard({ summary: mine, player }, friend, now, headline) {
     content: headline,
     embeds: [{
       title: name,
-      color: colorOf(rules.OUTSIDE.ACTIVITY),
+      color: colorOf(rules.activityAt(outside)),
       description: !outside ? `**${name}** has gone inside.` : [
         sitsText(friend, now),
         outside.head?.length > 0 && `On the head, from the bottom up: ${headText(outside.head)}.`,

@@ -5,11 +5,19 @@
 /** id, date, name, and news: what a player notices, one thing a line. */
 export const VERSIONS = [
   {
-    id: "1.23.0", date: "2027-01-02", name: "Could you help me?",
+    id: "1.24.0", date: "2027-01-02", name: "Could you help me?",
     news: [
       "Some of the people outside want something. There's a picture over their head: go up to them and ask",
       "You have a few minutes, and it doesn't do itself. Done is worth coins and a good name, and too late is nothing but somebody who sulks",
       "Everybody gets other favors, and there are new ones every day. In Discord it's all under /outside",
+    ],
+  },
+  {
+    id: "1.23.0", date: "2027-01-02", name: "Left alone in the yard",
+    news: [
+      "Whoever you leave alone in front of the dojo trains martial arts there, slowly, with the wooden sword",
+      "On the stairs and on the quiet rock it's still meditation, as everywhere else outside",
+      "It's worth as much as sitting out there always was: half as much in the rain, and as much as inside on a clear night or under an umbrella",
     ],
   },
   {

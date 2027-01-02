@@ -37,4 +37,5 @@ sees everybody's belt, and grandma's knitting. A cut up would lie over the teach
 in it: from behind and small one doesn't know oneself.
 
 **Sizes:** every picture is 1200 x 672, and a cell is always a whole number of pixels. A room and most places are 300 x 168 cells. The yard
-and the bamboo are 200 x 112, because there he sits at the edge of the place. The dojo is 150 x 84, the tea room 400 x 224.
+and the bamboo are 200 x 112: in the yard he trains, and there would be half a straw dummy beside him, and in the bamboo he sits at the edge of the
+place. The dojo is 150 x 84, the tea room 400 x 224.

@@ -1,7 +1,9 @@
 // The world outside: out of the dojo, down to the street, over to the market, in through doors, and back to work.
-import { api, BASE as B, join, SHOTS, sleep, warp } from "../lib.js";
+import { api, BASE as B, DIR, join, SHOTS, sleep, warp } from "../lib.js";
 import { chromium, AXE } from "../browser.js";
 import assert from "node:assert";
+const { ALONE } = await import(DIR + "/shared/format.js");
+const { restIn } = await import(DIR + "/shared/world.js");
 const errs = [],
   results = [];
 const at = BigInt(Date.now()) * 1000n;
@@ -17,6 +19,7 @@ const NAMES = [
   "Walker8",
   "Walker9",
   "Walker10",
+  "Walker11",
   "Keeper",
   "Fighter",
   "Thinker",
@@ -220,7 +223,7 @@ await Promise.all([
     await out(p);
     await p.waitForSelector('.outside .tea-name:text-is("Fighter")');
     const names = await p.$$eval(".outside .tea-name", (l) => l.map((e) => e.textContent));
-    assert(names.includes("Fighter") && names.every((n) => ["Fighter", "Poet"].includes(n)), names.join());
+    assert(names.includes("Fighter") && names.every((n) => ["Fighter", "Poet", "Walker11"].includes(n)), names.join());
     let taps = 0;
     for (; taps < 4 && !(await p.$(".card")); taps++) {
       const q = await p.$eval('.outside .tea-name:text-is("Fighter")', (e) => {
@@ -243,7 +246,7 @@ await Promise.all([
     await c.close();
     return `${taps} tap(s)`;
   }),
-  test("left alone, he sits down and meditates, and gets up when you want something", async () => {
+  test("left alone in front of the dojo he trains, and stops when you want something", async () => {
     const { c, p } = await open("Walker5", 1300, 800, {}, fast(2500));
     await p.keyboard.press("o");
     await p.waitForSelector(".outside");
@@ -252,10 +255,10 @@ await Promise.all([
     await sleep(1500);
     await p.keyboard.up("ArrowDown");
     const first = (await state("Walker5")).outside;
-    await p.waitForSelector(".here >> text=Meditating", { timeout: 9000 });
-    assert.match(await p.textContent(".here"), /Half as fast as in your room\. Your lamp at home waits for you\./);
+    await p.waitForSelector(`.here >> text=${ALONE}`, { timeout: 9000 });
+    assert.match(await p.textContent(".here"), /(?:Half as fast as in your room|because the sky is clear tonight)\. Your lamp at home waits for you\./);
     await sleep(500);
-    await p.screenshot({ path: `${SHOT}/t21-sits.png` });
+    await p.screenshot({ path: `${SHOT}/t21-trains.png` });
     const there = await until(async () => {
       const o = (await state("Walker5")).outside;
       return o && o.y !== first?.y && o;
@@ -263,8 +266,8 @@ await Promise.all([
     await p.keyboard.down("ArrowUp");
     await sleep(300);
     await p.keyboard.up("ArrowUp");
-    await p.waitForSelector(".here >> text=Meditating", { state: "detached" });
-    await p.waitForSelector(".here >> text=Meditating", { timeout: 9000 });
+    await p.waitForSelector(`.here >> text=${ALONE}`, { state: "detached" });
+    await p.waitForSelector(`.here >> text=${ALONE}`, { timeout: 9000 });
     await c.close();
     return `at ${there.x}, ${there.y}`;
   }),
@@ -287,7 +290,7 @@ await Promise.all([
     const { c, p } = await open("Walker10", 1300, 800);
     await out(p);
     await until(async () => (await state("Walker10")).outside, "out");
-    assert.deepEqual((await state("Walker10")).outside, { place: "dojo", x: 406, y: 344 }, "while he walks he's seen out of the way");
+    assert.deepEqual((await state("Walker10")).outside, restIn("dojo"), "while he walks he's seen out of the way");
     await p.keyboard.down("ArrowDown");
     await sleep(1200);
     await p.keyboard.up("ArrowDown");
@@ -297,17 +300,17 @@ await Promise.all([
     });
     const there = await until(async () => {
       const { outside: o } = await state("Walker10");
-      return o.x !== 406 && o;
+      return o.x !== restIn("dojo").x && o;
     }, "saved where he sits");
     await p.evaluate(() => {
       delete document.visibilityState;
       document.dispatchEvent(new Event("visibilitychange"));
     });
-    await p.waitForSelector(".here >> text=Meditating");
+    await p.waitForSelector(`.here >> text=${ALONE}`);
     await p.keyboard.down("ArrowLeft");
     await sleep(200);
     await p.keyboard.up("ArrowLeft");
-    await p.waitForSelector(".here >> text=Meditating", { state: "detached" });
+    await p.waitForSelector(`.here >> text=${ALONE}`, { state: "detached" });
     await c.close();
     return `at ${there.x}, ${there.y}`;
   }),
@@ -322,7 +325,7 @@ await Promise.all([
       await p.tap('.tool[aria-label="Go outside"]');
       await p.waitForSelector(".outside");
       await p.waitForSelector(".here", { timeout: 25000 });
-      assert.match(await p.textContent(".here"), /Into the dojo|Meditating/);
+      assert.match(await p.textContent(".here"), new RegExp(`Into the dojo|${ALONE}`));
       await sleep(600);
       const m = await p.evaluate(() => {
         const box = (s) => document.querySelector(s)?.getBoundingClientRect();
@@ -380,6 +383,18 @@ await Promise.all([
     await c.close();
   }),
 ]);
+// By itself: with two more pages at once the walks above take too long.
+await test("on the stairs and on the quiet rock he sits down and meditates", async () => {
+  for (const [name, x, y] of [["stairs", 255, 430], ["rock", 406, 344]]) {
+    await api("POST", "/api/outside", K.Walker11, { outside: { place: "dojo", x, y } });
+    const { c, p } = await open("Walker11", 900, 700, {}, fast(2500));
+    await p.waitForSelector(".here >> text=Meditating", { timeout: 9000 });
+    await sleep(500);
+    await p.screenshot({ path: `${SHOT}/t21-${name}.png` });
+    assert.equal(await activity("Walker11"), "meditation", name);
+    await c.close();
+  }
+});
 console.log(results.join("\n"));
 console.log(errs.length ? "FAIL page errors: " + [...new Set(errs)].join(" | ") : "  ok no errors on any page");
 if (!results.some((r) => r.startsWith("FAIL")) && !errs.length) console.log("ALL PASSED");

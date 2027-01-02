@@ -98,4 +98,23 @@ assert(
     !w.isOutside({ place: "dojo", x: 480, y: 1 }) &&
     !w.isOutside({ place: "toString", x: 1, y: 1 }),
 );
+// 10. in front of the dojo he trains, and on the stairs, on the path into the bamboo and on the quiet rock he meditates
+const spotOf = async (name) => (await import(`${R}/src/scene/pixel/places/dojo/places.js`)).PLACES.spots[name].at;
+const does = (x, y, place = "dojo") => r.activityAt({ place, x, y });
+for (const name of ["yard", "dummy_1", "dummy_2", "dummy_3", "sword_rack", "name_board", "well", "bench", "lookout"]) assert.equal(does(...await spotOf(name)), "martial_arts", name);
+for (const name of ["steps_down", "grove_path", "quiet_rock"]) assert.equal(does(...await spotOf(name)), "meditation", name);
+assert.equal(does(255, 430), "meditation", "on the stairs");
+assert.equal(does(255, 345, "street"), "meditation", "only up there");
+assert(r.isInYard(w.restIn("dojo")), "whoever comes from Discord trains, too");
+const y = r.goOutside(s, w.restIn("dojo"), T);
+const up = r.settle(y, T + 5 * H);
+near(up.progress.martial_arts, 2.5 * B);
+assert.equal(up.progress.meditation ?? 0, 0);
+near(r.oilLeft(up, T + 5 * H), 12 * H);
+assert.equal(r.describe(up, T + 5 * H).activityId, "martial_arts");
+const down = r.settle(r.goOutside(up, { place: "dojo", x: 255, y: 430 }, T + 5 * H), T + 7 * H);
+near(down.progress.martial_arts, 2.5 * B);
+near(down.progress.meditation, B);
+const umb = r.settle({ ...y, outside: { ...y.outside, umbrella: { by: "1", until: T + 2 * H } } }, T + 4 * H);
+near(umb.progress.martial_arts, (2 + 1) * B);
 console.log("rules outside: all good");
