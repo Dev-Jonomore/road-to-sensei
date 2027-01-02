@@ -11,6 +11,8 @@ See it in every state with `npm run art`.
 | `glass.png` | The same size. White where weather shows: the glass of the round window |
 | `lamp.png` | Two frames of 22 x 38: lit, out |
 | `hero.png` | Seven frames of 132 x 136, see below. The belt is in three shades of pure magenta, which `stage.js` turns into the real belt |
+| `hero_robot.png` and six more | The same seven frames for everybody else you can be. Their jacket is in three shades of pure cyan, which `stage.js` turns into the real one. The student's sheet has no such code: its cyan edge is light and stays |
+| `front.png` | 24 frames of 44 x 60: the eight from the front, each at the white belt, half way and at the top, for a screen that asks who you are. Nothing in the game loads it yet |
 | `cat.png` | Four frames of 36 x 44: watches the lamp, watches you, blows, asleep |
 | `cat_drinks.png` | Three frames of 46 x 44: the cat with a straw in the lamp, and the oil on its way up. Wider than the others, because column 33 is where the lamp begins |
 | `tux.png` | JoJo's cat Tux in his box. Four frames of 47 x 25: judges you, side-eyes the other cat, asleep, shocked |
@@ -18,7 +20,12 @@ See it in every state with `npm run art`.
 Frames of `hero.png`: holds his tea, drinks, sits still, has dozed off (his list is done), sword raised, cut, sword low.
 Feet and cushion stand on the bottom row. Column 46 is the middle when he sits.
 
-**A new activity:** add its frames to `hero.png`, then a case in `heroPose()` in `stage.js`. Until then it shows him
+**Who sits there:** `set({ ..., skin: "robot" })`, or `<PixelScene skin="robot" />`. Without it it's the student. `jacket`, three colors from
+light to dark, is only needed for another one than their own in `SKINS` in `street/sprites.js`. `heroes.js` has what the scene knows
+about each of them, and `shared/skins.js` their names in words. Only the sheet of whoever sits there is loaded, and the one before stays until it's here.
+Try them at `/tools/dojo/`.
+
+**A new activity:** add its frames to `hero.png` and the seven other sheets, then a case in `heroPose()` in `stage.js`. Until then it shows him
 sitting still.
 
 **The scroll on the wall** is blank in `room.png`. `scroll.js` brushes the activity's kanji from `shared/rules.js` onto it, one to

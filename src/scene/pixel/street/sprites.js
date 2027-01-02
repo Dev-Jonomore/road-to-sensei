@@ -50,17 +50,18 @@ function load(url) {
   return image.decode().then(() => image);
 }
 
-function dye(image, belt, jacket) {
+/** The sheet in somebody's colors. Without a jacket only the belt is dyed. */
+export function dye(image, belt, jacket) {
   const copy = layer(image.width, image.height);
   const c = pen(copy);
   c.drawImage(image, 0, 0);
   const pixels = c.getImageData(0, 0, copy.width, copy.height);
   const d = pixels.data;
-  const [magenta, cyan] = [belt.map(rgb), jacket.map(rgb)];
+  const [magenta, cyan] = [belt.map(rgb), jacket?.map(rgb)];
   for (let i = 0; i < d.length; i += 4) {
     if (!d[i + 3]) continue;
     if (d[i + 1] <= 12 && d[i] >= 100 && Math.abs(d[i] - d[i + 2]) <= 12) d.set(magenta[shadeOf(d[i])], i);
-    else if (d[i] <= 12 && d[i + 1] >= 100 && Math.abs(d[i + 1] - d[i + 2]) <= 12) d.set(cyan[shadeOf(d[i + 1])], i);
+    else if (cyan && d[i] <= 12 && d[i + 1] >= 100 && Math.abs(d[i + 1] - d[i + 2]) <= 12) d.set(cyan[shadeOf(d[i + 1])], i);
   }
   c.putImageData(pixels, 0, 0);
   return copy;
