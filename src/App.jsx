@@ -187,7 +187,7 @@ function Dojo({ playerKey, onKey }) {
         <TeaScene key={friend.id} host={friend} oil={{ share: friendsOil / friend.holdsMs }} shop={friend.shop} belt={summary.belt} spots={spotsAtFriends}>{hud}</TeaScene>
       ) : outside ? (
         <OutsideScene
-          from={outside} belt={summary.belt} friends={seenOutside(view.players)} quiet={outsideText(summary)}
+          from={outside} belt={summary.belt} friends={seenOutside(view.players)} quiet={outsideText(summary, view.now)}
           isLeft={isLeft && !card && !isMenuOpen}
           onPlace={(at) => { dojo.goOutside(at); setDoor(null); }}
           onInside={(behind) => { setDoor(null); dojo.switchActivity(workBehind(behind, view.state)); }}

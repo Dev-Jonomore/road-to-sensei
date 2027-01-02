@@ -4,7 +4,7 @@ import { GameError, badRequest } from "./errors.js";
 import * as game from "./game.js";
 import { authenticate } from "./keys.js";
 import {
-  parseBoolean, parseChanges, parseList, parseMessage, parseNoteId, parseOutside, parsePlayerId, parseReportedProgress,
+  parseBoolean, parseChanges, parseHeadThing, parseList, parseMessage, parseNoteId, parseOutside, parsePlayerId, parseReportedProgress,
 } from "./validate.js";
 
 const MAX_BODY_LENGTH = 16_384;
@@ -36,6 +36,8 @@ const ROUTES = {
   "POST /api/buy": ({ env, playerId, body }) => game.buy(env, playerId, body.what, body.step, { seen: parseBoolean(body.seen, "seen") }),
   "POST /api/pour": touch(game.pourFor),
   "POST /api/drain": touch(game.drain),
+  "POST /api/umbrella": touch(game.lendUmbrella),
+  "POST /api/head": ({ body, ...request }) => touch(game.putOnHead(parseHeadThing(body.what)))({ body, ...request }),
   "POST /api/visit": ({ env, playerId, body }) => game.visit(env, playerId, parsePlayerId(body.targetId)),
   // What these were called before rules 3.0.0, for bot players that haven't caught up.
   "POST /api/lamp": fill,

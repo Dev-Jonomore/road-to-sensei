@@ -8,7 +8,7 @@ import { GameError, badRequest } from "../errors.js";
 import * as game from "../game.js";
 import { getKey, linkFor, revokeKey, rotateKey } from "../keys.js";
 import { findPlayer, savePlayer, setAlerts } from "../store.js";
-import { parseMessage, parseNoteId, parsePlayerId } from "../validate.js";
+import { parseHeadThing, parseMessage, parseNoteId, parsePlayerId } from "../validate.js";
 import * as render from "./render.js";
 import { editReply, sendLink } from "./rest.js";
 
@@ -24,18 +24,20 @@ const COMMANDS = {
   drain: (c, options) => touchByName(c, "drain", options),
   visit: visitByName,
   outside: (c, { place }) => outside(c, place),
+  umbrella: (c, options) => touchByName(c, "umbrella", options),
+  head: (c, options) => touchByName(c, game.putOnHead(parseHeadThing(options.thing)), options),
 };
 const COMPONENTS = {
   status, train, fill, log: showNotes, read: readNotes, everyone: showEveryones, lamps: showLamps, shop: showShop, chest: fillChest, buy, intro, visit,
   pour: (c, targetId) => openNoteForm(c, "pour", targetId), drain: (c, targetId) => openNoteForm(c, "drain", targetId),
-  outside, inside, look,
+  outside, inside, look, meet, umbrella: lendUmbrella, head: putOnHead,
   list: showList, "list-now": startNow, "list-add": addToList, "list-drop": takeOffList,
   light: fill, targets: showLamps, // on messages from before the light stayed on
 };
 /** What the things outside open, by the names in shared/world.js. */
 const CARDS = { friends: showLamps, training: showList, shop: showShop, lamp: status };
-/** What one player can do to another's lamp. */
-const DEEDS = { pour: game.pourFor, drain: game.drain };
+/** What one player can do to another. */
+const DEEDS = { pour: game.pourFor, drain: game.drain, umbrella: game.lendUmbrella };
 const WORKS_WITHOUT_ACCOUNT = ["play", "botkey"];
 
 /** @returns {Promise<object>} the interaction response to send back */
@@ -146,6 +148,26 @@ async function look(c, value) {
   return thing.card ? CARDS[thing.card](c) : outside(c, place, thing);
 }
 
+/** Goes over to somebody who sits out there. */
+async function meet(c, friendId, snapshot, headline) {
+  const [mine, { players, serverTime }] = await Promise.all([snapshot ?? game.getState(c.env, c.userId), game.listPlayers(c.env, c.userId)]);
+  const friend = players.find(({ id }) => id === parsePlayerId(friendId));
+  if (!friend) throw badRequest("They aren't in the dojo any more.");
+  return show(c, render.friendCard(mine, friend, serverTime, headline));
+}
+
+async function lendUmbrella(c, friendId) {
+  const snapshot = await game.lendUmbrella(c.env, c.ctx, c.userId, parsePlayerId(friendId));
+  return meet(c, friendId, snapshot, render.deedText(snapshot));
+}
+
+/** @param value "<their id>.radish", from the menu on their card */
+async function putOnHead(c, value) {
+  const [friendId, what] = String(value).split(".");
+  const snapshot = await game.putOnHead(parseHeadThing(what))(c.env, c.ctx, c.userId, parsePlayerId(friendId));
+  return meet(c, friendId, snapshot, render.deedText(snapshot));
+}
+
 async function inside(c, door) {
   const snapshot = await game.goInside(c.env, c.userId, door, { seen: true });
   return card(c, snapshot, `You're back inside, and now ${ACTIVITIES[snapshot.summary.activityId].doing}.`);
@@ -232,10 +254,11 @@ async function submitNoteForm(c, deed, targetId, components) {
   return card(c, snapshot, render.deedText(snapshot));
 }
 
+/** @param deed one of DEEDS by its name, or what does it */
 async function touchByName(c, deed, { player, message }) {
   const note = parseMessage(message);
   const target = await resolvePlayer(c, player);
-  const snapshot = await DEEDS[deed](c.env, c.ctx, c.userId, target.id, { message: note, seen: true });
+  const snapshot = await (DEEDS[deed] ?? deed)(c.env, c.ctx, c.userId, target.id, { message: note, seen: true });
   // In a channel it's public: half the fun is everyone seeing it.
   if (c.inServer) return { type: REPLY, data: render.textMessage(render.deedText(snapshot)) };
   return card(c, snapshot, render.deedText(snapshot));

@@ -69,6 +69,11 @@ export const PLACES = {
   },
 };
 
+/** What friends put on the head of whoever sits out there, by the names of their pictures in src/scene/pixel/outside/people.js. */
+export const ON_HEADS = {
+  radish: "a radish", bowl: "a soup bowl", towel: "a towel", tangerine: "a tangerine", leaf: "a leaf", sardine: "a sardine", cat: "the cat",
+};
+
 export const FIRST_PLACE = "dojo"; // where he comes out
 
 export const SIZE = [480, 520]; // of every place, in cells

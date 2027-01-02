@@ -29,10 +29,15 @@ const REFUSALS = {
   NOT_ENOUGH_COINS: "You don't have enough coins for that yet.",
   NO_ROOM_FOR_CUPS: "There's no room for another cup. You need another table first.",
   CAT_IS_FULL: "Your cat has had three lamps today, and it's full.",
+  THEY_ARE_INSIDE: "They've gone inside.",
+  ALREADY_DRY: "Somebody's umbrella keeps them dry already.",
+  UMBRELLA_IS_OUT: "You only have one umbrella, and it's out until tomorrow.",
+  ALREADY_ON_HEAD: "You've already put something up there. It's up to somebody else now.",
+  HEAD_IS_FULL: "One more thing, and all of it falls down.",
 };
 
 /** Turns a refusal code from shared/rules.js into an error the player can read. */
 export function refusal(code, now) {
-  const retryAt = ["NO_OIL_LEFT", "CAT_IS_FULL"].includes(code) ? rules.nextDayAt(now) : null;
+  const retryAt = ["NO_OIL_LEFT", "CAT_IS_FULL", "UMBRELLA_IS_OUT"].includes(code) ? rules.nextDayAt(now) : null;
   return new GameError(409, code, REFUSALS[code] ?? "You can't do that right now.", retryAt ? { retryAt } : {});
 }
