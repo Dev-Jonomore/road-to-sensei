@@ -1,11 +1,12 @@
 // worker/discord/handlers.js: what each command, button, menu and form does. The game itself is in
 // ../game.js, shared with the web API.
 import { oilText } from "../../shared/format.js";
+import { MOVES, openRound } from "../../shared/kata.js";
 import { ACTIVITIES, OUTSIDE, hasFireflies, isInSpring } from "../../shared/rules.js";
 import { isSkin } from "../../shared/skins.js";
 import { STORY } from "../../shared/story.js";
 import { FIRST_PLACE, PLACES, restIn } from "../../shared/world.js";
-import { GameError, badRequest } from "../errors.js";
+import { GameError, badRequest, refusal } from "../errors.js";
 import * as game from "../game.js";
 import { getKey, linkFor, revokeKey, rotateKey } from "../keys.js";
 import { findPlayer, savePlayer, setAlerts } from "../store.js";
@@ -19,7 +20,7 @@ const EPHEMERAL = 64;                                                 // only th
 
 const COMMANDS = {
   play, newkey, status, who: (c) => showWho(c), notes: showNotes, log: showNotes, botkey, alerts,
-  list: (c) => showList(c), shop: (c) => showShop(c), fill: (c) => fill(c),
+  kata: (c) => showKata(c), list: (c) => showList(c), shop: (c) => showShop(c), fill: (c) => fill(c),
   train: (c, { activity }) => train(c, activity),
   pour: (c, options) => touchByName(c, "pour", options),
   drain: (c, options) => touchByName(c, "drain", options),
@@ -33,12 +34,14 @@ const COMPONENTS = {
   who: showWho, "that-is-me": arrive,
   pour: (c, targetId) => openNoteForm(c, "pour", targetId), drain: (c, targetId) => openNoteForm(c, "drain", targetId),
   outside, fireflies: followFireflies, inside, look, meet, umbrella: lendUmbrella, head: putOnHead,
+  kata: showKata, "kata-start": startRound, "kata-ready": takeTurn, "kata-cut": cut,
+  "kata-choose": showOffer, "kata-learn": learn, "kata-moves": showMoves,
   can: pressCan, kick: kickIt, found: showFound,
   list: showList, "list-now": startNow, "list-add": addToList, "list-drop": takeOffList,
   light: fill, targets: showLamps, // on messages from before the light stayed on
 };
 /** What the things outside open, by the names in shared/world.js. */
-const CARDS = { friends: showLamps, training: showList, shop: showShop, lamp: status };
+const CARDS = { friends: showLamps, training: showList, shop: showShop, lamp: status, kata: showKata };
 /** What one player can do to another. */
 const DEEDS = { pour: game.pourFor, drain: game.drain, umbrella: game.lendUmbrella };
 const WORKS_WITHOUT_ACCOUNT = ["play", "botkey"];
@@ -174,7 +177,8 @@ async function look(c, value) {
   const thing = PLACES[place]?.spots?.[spot];
   if (!thing) throw badRequest("That isn't there any more. Try /outside.");
   if (thing.closeUp === "machine") return showMachine(c, place, await goTo(c, place));
-  return thing.card ? CARDS[thing.card](c) : outside(c, place, thing);
+  const opens = CARDS[thing.card ?? thing.closeUp];
+  return opens ? opens(c) : outside(c, place, thing);
 }
 
 // ---------- The drinks machines ----------
@@ -222,6 +226,54 @@ async function putOnHead(c, value) {
 async function inside(c, door) {
   const snapshot = await game.goInside(c.env, c.userId, door, { seen: true });
   return card(c, snapshot, `You're back inside, and now ${ACTIVITIES[snapshot.summary.activityId].doing}.`);
+}
+
+// ---------- Kata: playing martial arts yourself ----------
+
+/** Coming by saves, so that the card counts from now. */
+async function showKata(c, _, snapshot, headline) {
+  return show(c, render.kataCard(snapshot ?? await game.sync(c.env, c.userId), c.origin, headline));
+}
+
+async function showOffer(c) {
+  const snapshot = await game.sync(c.env, c.userId);
+  const card = render.chooseCard(snapshot);
+  return card ? show(c, card) : showKata(c, null, snapshot); // an old button, and it's chosen already
+}
+
+async function learn(c, moveId) {
+  const snapshot = await game.chooseMove(c.env, c.userId, String(moveId));
+  return showKata(c, null, snapshot, `You know **${MOVES[moveId].name}** now.`);
+}
+
+async function showMoves(c) {
+  return show(c, render.movesCard(await game.getState(c.env, c.userId)));
+}
+
+async function startRound(c) {
+  return show(c, render.lookCard(await game.startKata(c.env, c.userId)));
+}
+
+/** "I've got it": nothing changes, the row is only covered up. */
+async function takeTurn(c, roundId) {
+  const snapshot = await game.getState(c.env, c.userId);
+  if (openRound(snapshot.state, snapshot.serverTime)?.id !== roundId) throw refusal("ROUND_IS_OVER", snapshot.serverTime);
+  return show(c, render.turnCard(snapshot));
+}
+
+/** @param value "<round>.<row>.<cuts>.<misses>.L", where the player was when the button was made */
+async function cut(c, value) {
+  const [roundId, row, cuts, misses, direction] = String(value).split(".");
+  const from = { step: `${row}.${cuts}`, misses: Number(misses), cut: direction };
+  const snapshot = await game.cutKata(c.env, c.userId, roundId, from);
+  const { news, worthMs } = snapshot.round;
+  if (news === "over" || news === "done") return show(c, render.roundOverCard(news, worthMs));
+
+  // Told by what changed since the button was made, so the second of two presses says the same as the first.
+  const round = snapshot.state.kata.round;
+  if (round.cuts > 0) return show(c, render.turnCard(snapshot));
+  const headline = round.misses > from.misses ? render.missText(round.misses) : round.row > Number(row) ? "Right. Next one." : "";
+  return show(c, render.lookCard(snapshot, headline));
 }
 
 // ---------- The list, the lamp and the shop ----------

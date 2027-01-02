@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { amount, duration, friendsShopText, headText, hours, oilText, outsideText, shopSize } from "../shared/format.js";
+import { describeKata } from "../shared/kata.js";
 import { SHOP, describe, oilLeft, seasonAt, workBehind } from "../shared/rules.js";
 import { skinOf, titleOf } from "../shared/skins.js";
 import { VERSION, shortVersion } from "../shared/versions.js";
@@ -29,6 +30,7 @@ import { useDojo } from "./game/useDojo.js";
 import { useHotkeys } from "./game/useHotkeys.js";
 import { useIdle } from "./game/useIdle.js";
 import { useMusic } from "./game/useMusic.js";
+import { KataScene } from "./scene/KataScene.jsx";
 import { MachineScene } from "./scene/MachineScene.jsx";
 import { OutsideScene } from "./scene/OutsideScene.jsx";
 import { PixelScene } from "./scene/PixelScene.jsx";
@@ -73,6 +75,7 @@ function Dojo({ playerKey, onKey }) {
   const [door, setDoor] = useState(null); // { place, spot } you're just going out of
   const [card, setCard] = useState(null); // { name, anchor, place, whom } of the small panel that's open
   const [machine, setMachine] = useState(null); // { where, cans } of the drinks machine you're in front of, see game/machine.js
+  const [isTraining, setTraining] = useState(false); // on the mat, in KataScene
   const [finds, setFinds] = useState([]); // what came out of it, the last three. You carry them on your head as you walk on
   const closeCard = useCallback(() => setCard(null), []);
   const isIdle = useIdle(QUIET_AFTER_MS);
@@ -94,7 +97,7 @@ function Dojo({ playerKey, onKey }) {
   const room = summary?.activityId === SHOP.ACTIVITY && !summary.asleep ? "tea room" : "dojo";
   const outside = door ?? summary?.outside;
   const isOutside = Boolean(outside) && !friend;
-  const music = useMusic(summary, friend && { hasOil: friendsOil > 0 }, isOutside ? outside.place : null, isMenuOpen);
+  const music = useMusic(summary, friend && { hasOil: friendsOil > 0 }, isOutside ? outside.place : null, isMenuOpen, isTraining);
   const toggleOutside = () => (outside ? goHome() : goOutside(outOf(room)));
   useHotkeys({
     KeyM: () => setMenuOpen(!isMenuOpen),
@@ -161,6 +164,12 @@ function Dojo({ playerKey, onKey }) {
     lamp: spots.lamp,
     door: { label: "Out to the street", onTap: () => goOutside(outOf("tea room")) },
   };
+  const kata = describeKata(view.state, view.now);
+  function train() {
+    closeCard();
+    setMenuOpen(false);
+    setTraining(true);
+  }
   const deeds = {
     busy, onVisit: visit,
     onPour: (targetId, message) => whileBusy(dojo.pourFor(targetId, message)),
@@ -172,7 +181,7 @@ function Dojo({ playerKey, onKey }) {
     you: <Standing name={view.player.name} summary={summary} />,
     lamp: <Lamp summary={summary} now={view.now} busy={busy} onFill={() => whileBusy(dojo.fillLamp())} />,
     notes: <Pile notes={view.notes} now={view.now} busy={busy} onOlder={dojo.readOlderNotes} onRead={() => whileBusy(dojo.markNotesRead())} />,
-    training: <Scrolls summary={summary} onChoose={(id) => dojo.switchActivity(id)} />,
+    training: <Scrolls summary={summary} onChoose={(id) => dojo.switchActivity(id)} kata={kata} onKata={train} />,
     list: <List summary={summary} now={view.now} onChange={(list) => dojo.setList(list)} onWake={dojo.wakeUp} />,
     found: Object.values(summary.things).some((n) => n > 0) && <Found things={summary.things} />,
     shop: <Shop summary={summary} busy={busy} onFill={() => whileBusy(dojo.fillChest())} onBuy={(what, step) => whileBusy(dojo.buy(what, step))} />,
@@ -215,11 +224,17 @@ function Dojo({ playerKey, onKey }) {
         <OutsideScene
           from={outside} belt={summary.belt} skin={skin} friends={seenOutside(view.players, view.now)} worn={{ ...worn, carries: [...worn.carries, ...finds] }} week={weekOf(view.now)} closed={closedShops(shop, view.players, view.now)}
           quiet={`${headText(summary.outside?.head) && `On your head: ${headText(summary.outside.head)}. `}${outsideText(summary, view.now)}`}
-          isLeft={isLeft && !card && !isMenuOpen && !machine}
+          isLeft={isLeft && !card && !isMenuOpen && !machine && !isTraining}
           onPlace={(at) => { dojo.goOutside(at); setDoor(null); }}
           onInside={(behind) => { setDoor(null); setFinds([]); dojo.switchActivity(workBehind(behind, view.state)); }}
           onCard={(name, anchor, whom) => setCard({ name, anchor, place: "outside", whom })} onStart={closeCard} onFail={goHome}
-          onCloseUp={(name, where) => { closeCard(); setMachine({ where, cans: serverMachine(where, dojo) }); }}
+          onCloseUp={(name, where) => {
+            if (name === "kata") train();
+            else {
+              closeCard();
+              setMachine({ where, cans: serverMachine(where, dojo) });
+            }
+          }}
         >
           {hud}
           {machine && (
@@ -239,6 +254,11 @@ function Dojo({ playerKey, onKey }) {
         >
           {hud}
         </PixelScene>
+      )}
+      {isTraining && (
+        <KataScene
+          kata={kata} dojo={dojo} skin={skin} belt={summary.belt} beatOf={music.beatOf} hasSound={music.view.status === "playing"} onClose={() => setTraining(false)}
+        />
       )}
       {card && <Card isBelow={card.name === "music"} key={card.name} anchor={card.anchor} label={cards[card.name][0]} onClose={closeCard}>{cards[card.name].slice(1)}</Card>}
       {isMenuOpen && (

@@ -4,6 +4,7 @@ import {
   GOAL, UPGRADES, activityName, amount, chestText, duration, lampDeed, leavesNews, logSentence, nextBeltText, noteText, oilText,
   friendsShopText, headText, NO_NOTES, READ_NOTES, outsideText, rankName, shopSize, shopText,
 } from "../../shared/format.js";
+import { CUTS, FAMILIES, KATA, MOVES, arrowsOf, describeKata } from "../../shared/kata.js";
 import { FINDS } from "../../shared/finds.js";
 import { SKINS, skinOf, titleOf } from "../../shared/skins.js";
 import { STORY } from "../../shared/story.js";
@@ -14,7 +15,7 @@ import { GameError } from "../errors.js";
 const ROW = 1, BUTTON = 2, SELECT = 3, TEXT_INPUT = 4, LABEL = 18; // component types
 const PRIMARY = 1, SECONDARY = 2;                                  // button styles
 const FLAME = 0xff9152;                                            // the lamp's orange
-const MAX_OPTIONS = 25, MAX_ROW_BUTTONS = 5, MAX_ACTIVITY_ROWS = 3;
+const MAX_OPTIONS = 25, MAX_ROW_BUTTONS = 5, MAX_ACTIVITY_ROWS = 3, MAX_DESCRIPTION = 4096;
 
 // Every part is always set, because updating a message keeps any part that's left out.
 const message = ({ content = "", embeds = [], components = [] }) =>
@@ -53,6 +54,8 @@ export function statusCard(snapshot, origin, headline = "") {
   const { player, summary: s, serverTime: now } = snapshot;
   const activity = rules.ACTIVITIES[s.activityId];
   const ids = Object.keys(rules.ACTIVITIES);
+  const kata = describeKata(snapshot.state, now);
+  const hasKata = kata.offer !== null || (s.activityId === KATA.ACTIVITY && kata.roundsLeft > 0);
   return message({
     embeds: [{
       title: `${plain(player.name)} · ${titleOf(s).name}, level ${s.level}`,
@@ -89,6 +92,7 @@ export function statusCard(snapshot, origin, headline = "") {
         button("list", "Change the list", { emoji: "📋" }),
         button("shop", "Tea shop", { emoji: "🍵" }),
         button("lamps", "Friends' lamps", { emoji: "🐈" }),
+        ...(hasKata ? [button("kata", "Kata", { emoji: "🥋" })] : []),
       ),
       row(
         ...(leavesNews(s) ? [button("chest", "Fill the tea chest", { emoji: "🍃", style: PRIMARY })] : []),
@@ -187,6 +191,98 @@ export function listCard({ summary: s }) {
       onList.length > 1 && menu("list-drop", "Take off the list", onList),
       row(button("status", "Back")),
     ].filter(Boolean),
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Kata: playing martial arts yourself, see shared/kata.js
+// ---------------------------------------------------------------------------
+
+const CUT_EMOJI = { L: "⬅️", U: "⬆️", D: "⬇️", R: "➡️" }; // in the order the buttons are in
+const NOT_YET = "▫️"; // a cut that's still to do
+
+const kataEmbed = (description, title = "Kata") => ({ title, color: colorOf(KATA.ACTIVITY), description });
+
+/** How the rounds stand, the moves, and the way to everything else. */
+export function kataCard({ state, summary, serverTime: now }, origin, headline) {
+  const { roundsLeft, roundsPerDay, worthMs, moves, offer, nextChoiceAt } = describeKata(state, now);
+  const rounds = roundsLeft === 0
+    ? `Today's three are done. More are just for fun, until ${at(summary.nextDayAt)}.`
+    : `${roundsLeft} ${roundsLeft < roundsPerDay ? "more " : ""}${roundsLeft === 1 ? "round counts" : "rounds count"} today, each worth ${duration(worthMs)}.`;
+  const next = offer ? "There's a new one to choose." : nextChoiceAt && `The next one to choose comes at level ${nextChoiceAt}.`;
+  const known = moves.length === 0 ? "You don't know any moves yet." : `You know ${moves.length} ${moves.length === 1 ? "move" : "moves"}.`;
+  return message({
+    embeds: [{
+      ...kataEmbed([headline, rounds, [known, next].filter(Boolean).join(" ")].filter(Boolean).join("\n\n")),
+      image: { url: origin + rules.ACTIVITIES[KATA.ACTIVITY].art },
+    }],
+    components: [row(
+      button("kata-start", "Start a round", { style: PRIMARY }),
+      ...(offer ? [button("kata-choose", "Choose a new move", { style: PRIMARY })] : []),
+      ...(moves.length > 0 ? [button("kata-moves", "Your moves")] : []),
+      button("status", "Back"),
+    )],
+  });
+}
+
+const moveLine = (id) => `**${MOVES[id].name}**  ${arrowsOf(MOVES[id].cuts)}`;
+
+/** The moves on offer, or null if it isn't time. */
+export function chooseCard({ state, serverTime: now }) {
+  const { offer } = describeKata(state, now);
+  if (!offer) return null;
+  return message({
+    embeds: [kataEmbed(offer.map((id) => `${moveLine(id)}\n${FAMILIES[MOVES[id].family].name}. ${MOVES[id].says}`).join("\n\n"), "Choose a new move")],
+    components: [row(...offer.map((id) => button(`kata-learn:${id}`, MOVES[id].name, { style: PRIMARY })), button("kata", "Back"))],
+  });
+}
+
+/** All the moves you know. With very many, what people say about them has to go. */
+export function movesCard({ state, serverTime: now }) {
+  const { moves } = describeKata(state, now);
+  const full = moves.map((id) => `${moveLine(id)}\n${MOVES[id].says}`).join("\n");
+  const text = full.length <= MAX_DESCRIPTION ? full : moves.map(moveLine).join("\n");
+  return message({
+    embeds: [kataEmbed(clip(text || "You don't know any moves yet.", MAX_DESCRIPTION), "Your moves")],
+    components: [row(button("kata", "Back"))],
+  });
+}
+
+const cutsIn = (moves) => moves.map(([, cuts]) => cuts).join("");
+const rowNumber = (round) => `Row ${round.row + 1} of ${round.rows.length}.`;
+
+export const missText = (misses) => `Not quite. That's ${misses} of ${KATA.MISSES} mistakes.`;
+
+/** The row to remember. */
+export function lookCard({ state: { kata: { round } } }, headline) {
+  const moves = round.rows[round.row];
+  // Only single cuts would just say the arrows again.
+  const names = moves.some(([id]) => id) && moves.map(([id, cuts]) => MOVES[id]?.name ?? arrowsOf(cuts)).join(", then ");
+  return message({
+    embeds: [kataEmbed([headline, `${rowNumber(round)} Look at it, then press the button.`, `# ${arrowsOf(cutsIn(moves))}`, names].filter(Boolean).join("\n"))],
+    components: [row(button(`kata-ready:${round.id}`, "I've got it", { style: PRIMARY }))],
+  });
+}
+
+/** Your turn. Nothing in here may give away what's still to come, the ids of the buttons neither. */
+export function turnCard({ state: { kata: { round } } }) {
+  const wanted = cutsIn(round.rows[round.row]);
+  const shown = [...wanted].map((cut, i) => (i < round.cuts ? CUTS[cut].arrow : NOT_YET)).join(" ");
+  const step = `${round.id}.${round.row}.${round.cuts}.${round.misses}`;
+  return message({
+    embeds: [kataEmbed(`${rowNumber(round)} Your turn.\n# ${shown}`)],
+    components: [row(...Object.entries(CUT_EMOJI).map(([cut, emoji]) => button(`kata-cut:${step}.${cut}`, undefined, { emoji })))],
+  });
+}
+
+/** @param news "over" or "done", from the last cut */
+export function roundOverCard(news, worthMs) {
+  const done = worthMs > 0
+    ? `Well done. That's worth ${duration(worthMs)} of training.`
+    : "Well done. Today's three are already counted, so this one was for the beauty of it.";
+  return message({
+    embeds: [kataEmbed(news === "over" ? "Three mistakes, so that round is over. It costs nothing." : done)],
+    components: [row(button("kata-start", "Once more", { style: PRIMARY }), button("kata", "Back"))],
   });
 }
 

@@ -6,6 +6,7 @@ const MUSIC = "sensei.music";
 const PICKS = "sensei.songs";
 const HEARD = "sensei.heard";
 const INTRO = "sensei.intro";
+const KATA = "sensei.kata";
 
 export const readKey = () => read(KEY);
 
@@ -30,6 +31,11 @@ export const storeHeard = (ids) => write(HEARD, JSON.stringify(ids));
 export const readIntro = () => read(INTRO) === "seen";
 
 export const storeIntro = () => write(INTRO, "seen");
+
+/** Whether somebody has been shown here how a kata goes, or has skipped it. */
+export const readFirstSteps = () => read(KATA) === "seen";
+
+export const storeFirstSteps = () => write(KATA, "seen");
 
 // Saves are marked with the end of their key. Two players can share a browser, even in two tabs at
 // once, and neither should see the other's save.

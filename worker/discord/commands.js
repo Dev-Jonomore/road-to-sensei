@@ -23,6 +23,7 @@ const PLAYER_COMMANDS = [
       choices: Object.entries(ACTIVITIES).map(([value, { name }]) => ({ name, value })),
     }],
   },
+  { name: "kata", description: "Train martial arts yourself. A good round is worth an hour or more" },
   { name: "list", description: "Line up what to do, so you can be away for days" },
   { name: "shop", description: "See your tea shop and your coins, and buy things for it" },
   {

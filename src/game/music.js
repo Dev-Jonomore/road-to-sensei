@@ -357,6 +357,12 @@ export function createMusic() {
       else if (hasChanged) matchLamp();
     },
 
+    /** When a beat of the song for this activity is, in the time of performance.now(), or null if something else is playing. */
+    beatOf(id) {
+      if (!ctx || ctx.state !== "running" || menu || !voice || !ACTIVITIES[id].songs.some((song) => song.id === voice.song)) return null;
+      return performance.now() + (voice.startedAt - ctx.currentTime + (ctx.outputLatency || ctx.baseLatency || 0)) * 1000;
+    },
+
     /** The menu has its own music, if there was any when it opened. */
     openMenu(isOpen) {
       if (isOpen) playMenu();

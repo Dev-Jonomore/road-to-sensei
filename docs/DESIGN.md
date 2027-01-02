@@ -350,11 +350,12 @@ The one that's useful outside of the game too. It's also the quietest: you do it
   The server makes up a new row every time, out of the moves you know.
 - **Only the order counts.** Being on the beat of Neon Kata gives points for style and nothing else, because headphones lag,
   some people play without sound, and DMs have no beat.
-- **A move is a short row of cuts with a name,** as in Copykata, the owner's own game. ←↑→ is a roundhouse, ↓↓↑ a kiai. You don't get
+- **A move is a short row of cuts with a name,** as in Copykata, the owner's own game. →↑← is a roundhouse, ↓↓→ a kiai. You don't get
   all of them: you choose one of three, so after a while no two of you have the same ones.
-- **Lots of moves.** One new move per belt would be one a month. **Draft:** you choose one every ten levels, 24 on the way to
-  Sensei, out of 60 to 80 in five families: hands, feet, throws, sword, breath. Nobody sees them all on the first try, and
-  the engine doesn't mind how many there are: a move is one line in a table.
+- **Lots of moves.** One new move per belt would be one a month, so you choose the first one at level 5 and then one every ten
+  levels, 25 on the way to Sensei. There are 115 in nine families, from hands and feet to manners and housework. Nobody sees them all on the
+  first try, and the engine doesn't mind how many there are: a move is one line in [shared/moves.js](../shared/moves.js).
+- **All of the above is in the game since 1.12,** and the rest of this list isn't yet.
 - **You put your own kata together** from your moves. He trains it while you're gone, and it's what your friends have to get past.
 - **Sparring.** A friend's kata comes at you, and you block by swiping toward the sword. It works while they're away, too.
 - **Your flashcards.** Three straw dummies hold three answers, and you cut down the right one. The wrong ones come from your

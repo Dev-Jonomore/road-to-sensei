@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>A round of kata, to try out</title>
+  <style>
+    @font-face { font-family: "Zen Maru Gothic"; font-weight: 500; src: url("../../node_modules/@fontsource/zen-maru-gothic/files/zen-maru-gothic-latin-500-normal.woff2") format("woff2"); }
+    @font-face { font-family: "Zen Maru Gothic"; font-weight: 700; src: url("../../node_modules/@fontsource/zen-maru-gothic/files/zen-maru-gothic-latin-700-normal.woff2") format("woff2"); }
+    /* The colours and the roundness of src/styles.css. */
+    :root {
+      color-scheme: dark;
+      --wall: #1a141f; --wall-raised: #251c29; --text: #f3e9da; --muted: #b5a6a3; --flame: #ff9152;
+      --body: "Zen Maru Gothic", ui-rounded, "Hiragino Maru Gothic ProN", system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; }
+    [hidden] { display: none !important; }
+    html { background: var(--wall); }
+    body { display: grid; grid-template-rows: auto 1fr; min-height: 100dvh; font: 500 1rem/1.4 var(--body); color: var(--text); -webkit-text-size-adjust: 100%; }
+    button { font: inherit; font-weight: 700; color: inherit; cursor: pointer; border: 0; border-radius: 8px; min-height: 44px; touch-action: manipulation; }
+    :focus-visible { outline: 3px solid var(--flame); outline-offset: 2px; }
+
+    .scene { position: relative; overflow: hidden; width: 100%; max-width: 864px; height: clamp(360px, calc(100dvh - 180px), 820px); margin-inline: auto; background: #090b22; user-select: none; -webkit-user-select: none; }
+    @media (max-width: 600px) { .scene { height: min(150vw, 70dvh); } }
+    .pixels { position: absolute; inset: 0 auto auto 0; image-rendering: pixelated; -webkit-tap-highlight-color: transparent; }
+    .help { position: absolute; inset: auto 0.6rem 0.7rem; text-align: center; font-size: 1rem; line-height: 1.25; pointer-events: none; text-shadow: 0 1px 3px #000, 0 0 8px #000; }
+
+    .panel { display: grid; gap: 0.7rem; align-content: start; width: 100%; max-width: 864px; margin-inline: auto; padding: 0.7rem 0.6rem calc(1rem + env(safe-area-inset-bottom)); }
+    .row { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+    .row button, .row select { min-height: 44px; padding: 0.3rem 0.8rem; border: 0; border-radius: 8px; background: var(--wall-raised); color: var(--text); font: inherit; font-size: 0.9rem; }
+    .row .primary { background: var(--flame); color: #2b1206; }
+  </style>
+</head>
+<body>
+  <div class="scene" id="scene">
+    <canvas class="pixels" id="canvas" role="img" aria-label="The dojo. A training uniform with nobody in it shows cuts, and you do them back."></canvas>
+    <p class="help" id="says" role="status"></p>
+  </div>
+  <div class="panel">
+    <div class="row">
+      <button type="button" class="primary" id="start">Start a round</button>
+      <select id="skin" aria-label="Who"></select>
+      <select id="belt" aria-label="Belt"></select>
+      <select id="level" aria-label="How long the rows are"><option value="3">3, 4, 5 cuts</option><option value="5">5, 6, 7 cuts</option><option value="8">8, 9, 10 cuts</option></select>
+    </div>
+    <div class="row" id="frames" aria-label="Every frame"></div>
+    <p class="help" style="position: static">Arrow keys, or swipe over the picture.</p>
+  </div>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

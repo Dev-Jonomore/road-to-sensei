@@ -1,5 +1,6 @@
 // worker/game.js: everything a player can do. The API and the Discord bot both call these, so the
 // two can't behave differently. The server's clock is the only one used.
+import * as kata from "../shared/kata.js";
 import { FINDS } from "../shared/finds.js";
 import * as rules from "../shared/rules.js";
 import { skinOf, titleOf } from "../shared/skins.js";
@@ -93,6 +94,35 @@ export async function fillChest(env, playerId, { seen = false } = {}) {
   });
 }
 
+// ---------- Playing martial arts yourself: shared/kata.js ----------
+
+/** Chance, from 0 up to, but not, 1. Not Math.random(), because people do look for patterns. */
+const dice = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
+
+const playKata = (env, playerId, play, { seen = false } = {}) => update(env, playerId, (player, now) => {
+  const { ok, code, state, news, worthMs } = play(player.state, now);
+  if (!ok) throw refusal(code, now);
+  return { state, seen, extra: { round: { news, worthMs } } };
+});
+
+/** Starts a round. What to do is in state.kata.round. */
+export const startKata = (env, playerId, options) => playKata(env, playerId, (state, now) => kata.startRound(state, dice, now), options);
+
+/** The page's rounds: played there, checked here. */
+export const finishKata = (env, playerId, id, played, options) =>
+  playKata(env, playerId, (state, now) => kata.finishRound(state, id, played, now), options);
+
+/**
+ * The bot's: one button after the other.
+ * @param misses how many mistakes there were when the button was made. After a miss on the first cut the step is the same
+ *   again, and without this a button that's pressed twice would count two mistakes.
+ */
+export const cutKata = (env, playerId, id, { step, misses, cut }, options) => playKata(env, playerId, (state, now) =>
+  kata.cutOnce(state, id, state.kata.round?.misses === misses ? step : "stale", cut, now), options);
+
+/** Learns one of the moves on offer. */
+export const chooseMove = (env, playerId, id, options) => playKata(env, playerId, (state, now) => kata.chooseMove(state, id, now), options);
+
 /** Buys something for the player's tea shop. @param step which step of it, so a repeated request can't buy two */
 export async function buy(env, playerId, what, step, { seen = false } = {}) {
   return update(env, playerId, (player, now) => {
@@ -101,9 +131,6 @@ export async function buy(env, playerId, what, step, { seen = false } = {}) {
     return { state: result.state, seen };
   });
 }
-
-/** Chance, for the drinks machines. From 0 up to, but not, 1. */
-const dice = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
 
 /** A coin into the drinks machine at `place`, and the can in this slot. @returns the snapshot, and can: { what } */
 export async function buyCan(env, playerId, place, slot, { seen = false } = {}) {

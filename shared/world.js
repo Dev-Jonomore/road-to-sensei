@@ -6,7 +6,7 @@
  * spots: by the same names as in src/scene/pixel/places/, each with
  *   name: on the small sign next to it. says: what you think when you look at it.
  *   card: what it opens, one of "friends", "training", "shop", "lamp". So nothing out here can do more than the menu.
- *   closeUp: what one sees from up close there, only "machine" so far. In DMs it just has something to say.
+ *   closeUp: what one sees from up close there, "machine" or "kata". In DMs it's a card of its own.
  *   hidden: not on the card in DMs, because you have to get there yourself.
  *   to: [place, spot] where the way leads. inside: "dojo" or "tea_house", a door with work behind it.
  */
@@ -18,7 +18,7 @@ export const PLACES = {
       dojo_door: { name: "Into the dojo", inside: "dojo" },
       name_board: { name: "The name board", card: "friends" },
       sword_rack: { name: "The wooden swords", card: "training" },
-      yard: { name: "The training ground", says: "Swept twice a day. Nobody has ever seen by whom." },
+      yard: { name: "The training ground", closeUp: "kata", says: "Swept twice a day. Nobody has ever seen by whom." },
       dummy_1: { name: "The left dummy", says: "It has lost every fight so far, and it doesn't seem to mind." },
       dummy_2: { name: "The middle dummy", says: "Somebody drew a face on the back. It looks like your friend." },
       dummy_3: { name: "The right dummy", says: "They say this one once hit back." },

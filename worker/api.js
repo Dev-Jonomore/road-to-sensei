@@ -6,7 +6,7 @@ import * as game from "./game.js";
 import { authenticate } from "./keys.js";
 import {
   parseBoolean, parseChanges, parseHeadThing, parseList, parseMachinePlace, parseMessage, parseNoteId, parseOutside, parsePlayerId,
-  parseReportedProgress, parseSkin, parseSlot,
+  parseReportedProgress, parseRound, parseSkin, parseSlot,
 } from "./validate.js";
 
 const MAX_BODY_LENGTH = 16_384;
@@ -43,6 +43,10 @@ const ROUTES = {
   "POST /api/kick": ({ env, playerId, body }) => game.kickMachine(env, playerId, parseMachinePlace(body.place), { seen: parseBoolean(body.seen, "seen") }),
   "POST /api/pour": touch(game.pourFor),
   "POST /api/drain": touch(game.drain),
+  // Playing martial arts yourself, see shared/kata.js.
+  "POST /api/kata": ({ env, playerId, body }) => game.startKata(env, playerId, { seen: parseBoolean(body.seen, "seen") }),
+  "POST /api/kata/done": ({ env, playerId, body }) => game.finishKata(env, playerId, String(body.id), parseRound(body), { seen: parseBoolean(body.seen, "seen") }),
+  "POST /api/kata/move": ({ env, playerId, body }) => game.chooseMove(env, playerId, String(body.move), { seen: parseBoolean(body.seen, "seen") }),
   "POST /api/umbrella": touch(game.lendUmbrella),
   "POST /api/head": ({ body, ...request }) => touch(game.putOnHead(parseHeadThing(body.what)))({ body, ...request }),
   "POST /api/visit": ({ env, playerId, body }) => game.visit(env, playerId, parsePlayerId(body.targetId)),
