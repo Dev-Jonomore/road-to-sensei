@@ -1,0 +1,45 @@
+// A save somebody has changed by hand: the page believes it for a moment, the server never.
+import { api, BASE, join, sleep, warp } from "../lib.js";
+import { withMenu as chromium } from "../browser.js";
+import assert from "node:assert";
+const B = BASE + "/";
+const id = String(600000000000000000n + BigInt(Date.now()) * 1000n);
+const key = await join(id, "Cheater");
+warp(7);
+await api("POST", "/api/sync", key, { seen: true });
+const b = await chromium.launch();
+const c = await b.newContext({ reducedMotion: "reduce" });
+const p = await c.newPage();
+const logs = [];
+p.on("console", (m) => logs.push(m.text()));
+await p.goto(B + "#key=" + key);
+await p.waitForSelector(".panel");
+await sleep(500);
+await p.goto(B + "icon.svg");
+await p.evaluate(() => {
+  const s = JSON.parse(localStorage.getItem("sensei.save"));
+  s.state.progress.meditation = 5e6;
+  s.state.oilUntil += 9e9;
+  s.state.today.pouredMs = -9e9;
+  s.changes = [{ list: ["tea_ceremony"], at: s.state.settledAt - 9e9 }];
+  localStorage.setItem("sensei.save", JSON.stringify(s));
+});
+await p.route("**/api/**", async (r) => {
+  await sleep(700);
+  await r.continue();
+});
+await p.goto(B);
+await p.waitForSelector(".panel");
+const fake = await p.textContent(".standing .level");
+await sleep(1900);
+const real = await p.textContent(".standing .level");
+const s = await api("GET", "/api/state", key);
+assert.match(fake, /50|240/);
+assert.match(real, /2/);
+assert(s.state.progress.meditation < 912);
+assert.equal(s.summary.activityId, "meditation");
+assert(s.summary.oil.leftMs < 5.01 * 3600000);
+assert.equal(s.summary.oil.todayMs, 24 * 3600000);
+assert(logs.some((l) => l.includes("differed")));
+console.log(`ok tampered save: page briefly claims "${fake}", then the server corrects it to "${real}". Server never moved.`);
+await b.close();

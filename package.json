@@ -15,7 +15,9 @@
     "cards": "node tools/cards/take.js",
     "warp": "node scripts/time-warp.js",
     "simulate": "node scripts/simulate.js",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "test": "node tests/run.js",
+    "test:rules": "node tests/run.js rules"
   },
   "dependencies": {
     "@fontsource/dotgothic16": "^6.0.1",
@@ -27,9 +29,11 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@vitejs/plugin-react": "^6.4.0",
+    "axe-core": "^4.14.1",
     "eslint": "^10.17.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.15.1",
+    "playwright": "^1.63.0",
     "vite": "^8.4.6",
     "wrangler": "^4.177.0"
   },

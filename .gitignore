@@ -5,6 +5,8 @@ public/arcade/
 # Everybody in every belt, made from the pictures in cards/ by scripts/cards.js, before every build.
 public/art/cards/
 .wrangler/
+# What the tests leave behind, see tests/README.md.
+.tests/
 .dev.vars
 .dev.vars.*
 !.dev.vars.example
