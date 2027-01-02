@@ -561,9 +561,9 @@ kbd { padding: 0.05rem 0.4rem; border-radius: 4px; background: var(--wall-raised
 .connection { font-size: 0.85rem; color: var(--muted); }
 .connection[data-online="false"] { display: flex; align-items: center; gap: 1rem; padding: 0.8rem 1rem; border-radius: 8px; color: var(--text); background: var(--wall-raised); }
 .connection button { flex: none; }
-.train-yourself { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin-top: 0.9rem; color: var(--muted); font-size: 0.9rem; }
-.train-yourself span { flex: 1 0 100%; }
-.train-yourself button { flex: none; }
+.train-yourself, .serve-yourself { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin-top: 0.9rem; color: var(--muted); font-size: 0.9rem; }
+:is(.train-yourself, .serve-yourself) span { flex: 1 0 100%; }
+:is(.train-yourself, .serve-yourself) button { flex: none; }
 .found ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.5rem 1rem; margin: 0; padding: 0; list-style: none; }
 .found li { display: flex; align-items: center; gap: 0.6rem; font-size: 0.9rem; }
 .found i { flex: none; width: 40px; height: 40px; background-repeat: no-repeat; image-rendering: pixelated; }

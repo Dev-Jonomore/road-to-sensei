@@ -116,12 +116,15 @@ function Dojo({ playerKey, onKey }) {
       setLessonStep(null);
       setMachine(null);
       setFinds([]);
+      setNews(false);
+      setCredits(false);
+      setEveryones(false);
     }
   }
   const isPlaying = isTraining || sits !== null || isServing || isAtTheArcade; // a round that's still going on may end first
   const summary = view.state && describe(view.state, view.now);
   const skin = summary && skinOf(summary);
-  const isAtTheDoor = Boolean(summary) && (who === "enters" || (who === "asked" && !summary.skin && view.online !== null && !view.recap && !replaying && (!view.newcomer || sawIntro)));
+  const isAtTheDoor = Boolean(summary) && (who === "enters" || (who === "asked" && !summary.skin && !view.turning && view.online !== null && !view.recap && !replaying && (!view.newcomer || sawIntro)));
   const friend = view.players.find(({ id }) => id === hostId);
   const friendsOil = friend && oilLeft(friend, view.now);
   const room = summary?.activityId === SHOP.ACTIVITY && !summary.asleep ? "tea room" : "dojo";
@@ -354,7 +357,7 @@ function Dojo({ playerKey, onKey }) {
         />
       )}
       {view.newcomer && sawIntro && !replaying && !isAtTheDoor && (
-        <Welcome name={view.player.name} level={summary.level} isAgain={view.newcomer === "again"} onClose={dojo.dismissWelcome} />
+        <Welcome name={view.player.name} level={summary.level} oil={oil} isAgain={view.newcomer === "again"} onClose={dojo.dismissWelcome} />
       )}
       {news && <News onClose={() => setNews(false)} />}
       {credits && <Credits onClose={() => setCredits(false)} />}

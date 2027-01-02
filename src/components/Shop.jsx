@@ -39,7 +39,7 @@ export function Shop({ summary: s, busy, onFill, onBuy, onServe }) {
           ))}
         </ul>
       ) : <p className="hint">It can&apos;t get any better than this.</p>}
-      <p className="train-yourself">
+      <p className="serve-yourself">
         <span>The neighbors would like some tea, and you can pour it yourself. A good round counts as training.</span>
         <button type="button" className="quiet" onClick={onServe}>Serve tea</button>
       </p>
