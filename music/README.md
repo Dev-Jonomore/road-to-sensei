@@ -1,15 +1,17 @@
 # Road to Sensei: the music
 
-Three loops for the dojo: recorded instruments and synths, played from MIDI.
+Nine loops for the dojo, three for each activity: recorded instruments and synths, played from MIDI.
 The game plays them from `src/music/`.
 
-| Track | For | Tempo | Scale |
+| For | Tracks | Tempo | Scale |
 |---|---|---|---|
-| Midnight Oil | meditation | 75 BPM, 48 bars | hirajoshi, with a middle part in kumoi-joshi |
-| Neon Kata | martial arts | 125 BPM, 80 bars | in (miyako-bushi) |
-| Tea Money | tea | 93.75 BPM, 60 bars | yo |
+| meditation | Midnight Oil, Still Water, Lantern River | 75 BPM, 48 bars | hirajoshi |
+| martial arts | Neon Kata, Last Train, Straw Dummies | 125 BPM, 80 bars | in (miyako-bushi) on A |
+| tea | Tea Money, Three Cups, Last Guest | 93.75 BPM, 60 bars | yo on F |
 
-They share one motif of five notes: home, fifth, fourth, sixth, fifth. The koto plays it openly at the start of Midnight Oil. In the other two it is hidden, and the top of each file in `compose/` says where.
+Midnight Oil, Neon Kata and Tea Money share one motif of five notes: home, fifth, fourth, sixth, fifth. The koto plays it openly at the start of Midnight Oil. In the other two it is hidden. The top of each file in `compose/` says what its track is about.
+
+**The three of an activity can follow each other in any order.** They have the same tempo, the same scale and the same length, and each ends on the chord that leads home. A new one has to keep to that.
 
 ## Render
 
@@ -18,7 +20,7 @@ You need ffmpeg and Python 3.12 or newer (tested with 3.13).
 ```
 python -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt
-python render.py                       # all three, about a minute each
+python render.py                       # all nine, about a minute each
 python render.py midnight-oil --stems  # one track, plus drums, bass, melody and texture
 python render.py --game                # also writes what the game plays into src/music/
 ```
@@ -59,10 +61,17 @@ src.connect(ctx.destination);
 src.start(0, src.loopStart);
 ```
 
-All three loops last exactly 153.6 seconds. The four stems of a track add up to the full mix. The game plays two layers, the drums and everything else, so the drums can stop when the lamp goes out. That's in `src/game/music.js`.
+All loops last exactly 153.6 seconds. The four stems of a track add up to the full mix. The game plays two layers, the drums and everything else, so the drums can stop when the lamp goes out. That's in `src/game/music.js`, and so is the way from one song to the next: the new one starts exactly where the old one would have started over, comes in 12 milliseconds early with the end of its own loop so that nothing clicks, and the old one rings out under it for 0.8 seconds.
+
+## Add a song
+
+1. Write it in `compose/<slug>.py` and mix it in `tracks/<slug>.mix.json`. The quickest way is to start from a sibling.
+2. `python render.py <slug> --game`
+3. Add the two MP3s to `src/music/tracks.js`.
+4. Add `{ id, name, level }` to the activity's `songs` in `shared/rules.js`. The level is what unlocks it.
 
 ## What only people can hear
 
 This music was written and mixed by Claude with measurements, not by ear. Pitch, loudness, clicks, the loop point and the balance between instruments were measured. Whether it feels right and what gets on your nerves after an hour, only people can tell, so every note from a listener counts.
 
-- **Rain or vinyl crackle, never both in one track.** Midnight Oil has the rain, Tea Money the crackle.
+- **Rain or vinyl crackle, never both in one track.** Meditation has the rain, tea the crackle.

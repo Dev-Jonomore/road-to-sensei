@@ -1,20 +1,29 @@
-import { useEffect, useState } from "react";
-import { duration, hours } from "../shared/format.js";
-import { describe, seasonAt } from "../shared/rules.js";
+import { useCallback, useEffect, useState } from "react";
+import { amount, duration, friendsShopText, hours, oilText, shopSize } from "../shared/format.js";
+import { SHOP, describe, oilLeft, seasonAt } from "../shared/rules.js";
+import { Card } from "./components/Card.jsx";
 import { Gate } from "./components/Gate.jsx";
+import { Hud, toggleFullScreen } from "./components/Hud.jsx";
 import { Intro } from "./components/Intro.jsx";
 import { List } from "./components/List.jsx";
-import { Music } from "./components/Music.jsx";
+import { Menu } from "./components/Menu.jsx";
+import { MusicSign, Songs } from "./components/Music.jsx";
 import { Credits, Recap, Welcome } from "./components/Notes.jsx";
 import { Notice } from "./components/Notice.jsx";
 import { EveryonesLog, Pile } from "./components/Pile.jsx";
 import { Plates } from "./components/Plates.jsx";
 import { Scrolls } from "./components/Scrolls.jsx";
+import { Shop } from "./components/Shop.jsx";
 import { Lamp, Standing } from "./components/Status.jsx";
 import { readIntro, readKey, storeIntro, storeKey, takeKeyFromUrl } from "./game/storage.js";
 import { useDojo } from "./game/useDojo.js";
+import { useHotkeys } from "./game/useHotkeys.js";
+import { useIdle } from "./game/useIdle.js";
 import { useMusic } from "./game/useMusic.js";
 import { PixelScene } from "./scene/PixelScene.jsx";
+import { TeaScene } from "./scene/TeaScene.jsx";
+
+const QUIET_AFTER_MS = 6000; // without a touch, until only the picture is left
 
 export function App() {
   const [key, setKey] = useState(readKey);
@@ -43,9 +52,20 @@ function Dojo({ playerKey, onKey }) {
   const [sawIntro, setSawIntro] = useState(readIntro);
   const [replaying, setReplaying] = useState(false);
   const [busy, setBusy] = useState(false);
-
+  const [isMenuOpen, setMenuOpen] = useState(false);
+  const [hostId, setHostId] = useState(null); // whose tea shop you're in, if it isn't yours
+  const [card, setCard] = useState(null); // { name, anchor, place } of the small panel that's open
+  const closeCard = useCallback(() => setCard(null), []);
+  const isIdle = useIdle(QUIET_AFTER_MS);
+  useHotkeys({
+    KeyM: () => setMenuOpen(!isMenuOpen),
+    KeyF: toggleFullScreen,
+    Escape: () => (card ? closeCard() : isMenuOpen ? setMenuOpen(false) : setHostId(null)),
+  });
   const summary = view.state && describe(view.state, view.now);
-  const music = useMusic(summary?.activityId, summary?.oil.leftMs > 0);
+  const friend = view.players.find(({ id }) => id === hostId);
+  const friendsOil = friend && oilLeft(friend, view.now);
+  const music = useMusic(summary, friend && { hasOil: friendsOil > 0 });
   const timeLeft = summary?.oil.leftMs > 0 ? hours(summary.oil.leftMs) : null;
   useEffect(() => { document.title = timeLeft ? `${timeLeft} · Road to Sensei` : "Road to Sensei"; }, [timeLeft]);
 
@@ -70,35 +90,102 @@ function Dojo({ playerKey, onKey }) {
     }
   }
 
-  return (
-    <main className="dojo">
-      <PixelScene
-        activityId={summary.activityId} oil={summary.oil} season={seasonAt(view.now)}
-        asleep={summary.asleep} belt={summary.belt}
-      >
-        <Music music={music} />
-      </PixelScene>
-      <div className="panel">
-        <Standing name={view.player.name} summary={summary} />
-        <Lamp summary={summary} now={view.now} busy={busy} onFill={() => whileBusy(dojo.fillLamp())} />
-        <Pile notes={view.notes} now={view.now} onOlder={dojo.readOlderNotes} />
-        <Scrolls summary={summary} onChoose={(id) => dojo.switchActivity(id)} />
-        <List summary={summary} now={view.now} onChange={(list) => dojo.setList(list)} />
-        <Plates
-          me={{ id: view.player.id, name: view.player.name, level: summary.level, rank: summary.rank.name }}
-          summary={summary} players={view.players} now={view.now} busy={busy}
-          onPour={(targetId, message) => whileBusy(dojo.pourFor(targetId, message))}
-          onDrain={(targetId, message) => whileBusy(dojo.drain(targetId, message))}
-        />
-        <Connection view={view} onRetry={dojo.retry} />
-        <p className="extras">
-          <button type="button" onClick={() => setReplaying(true)}>Watch the story</button>
-          <button type="button" onClick={() => setCredits(true)}>Music credits</button>
-          {view.player.isOwner && <button type="button" onClick={() => { dojo.openEveryones(); setEveryones(true); }}>Everyone&apos;s log</button>}
-        </p>
-      </div>
+  const { oil, shop } = summary;
+  const notes = view.notes?.entries.length ?? 0;
+  const place = friend ? friend.id : summary.activityId === SHOP.ACTIVITY && !summary.asleep ? "tea room" : "dojo";
+  const songsFor = friend ? SHOP.ACTIVITY : summary.activityId;
+  if (card && card.place !== place) setCard(null); // what it belongs to is in the other room
+  const open = (name) => ({ currentTarget: anchor }) => setCard(card?.anchor === anchor ? null : { name, anchor, place });
+  const spots = {
+    scroll: { label: "What to do next", onTap: open("training") },
+    you: { label: `${view.player.name}. What to do next`, onTap: open("training") },
+    cat: { label: "Your cat. Your friends' lamps", onTap: open("friends") },
+    lamp: { label: `Your lamp, ${oil.leftMs > 0 ? oilText(oil.leftMs) : "no oil left"}`, onTap: open("lamp") },
+    notes: notes > 0 && { label: "Notes by your lamp", onTap: open("notes") },
+  };
+  const spotsAtFriends = friend && {
+    lamp: { label: `${friend.name}'s lamp, ${friendsOil > 0 ? oilText(friendsOil) : "no oil left"}`, onTap: open("friends") },
+    door: { label: "Go home", onTap: () => setHostId(null) },
+  };
+  function visit(id) {
+    closeCard();
+    setMenuOpen(false);
+    setHostId(id);
+    dojo.visit(id);
+  }
+  const spotsInShop = {
+    shelf: { label: `Your tea shop, ${amount(summary.coins)} coins`, onTap: open("shop") },
+    chest: {
+      label: shop.refusal ? "The tea chest is full" : `Fill the tea chest. Leaves for ${amount(shop.leavesLeft)} guests left`,
+      onTap: () => { if (!shop.refusal && !busy) whileBusy(dojo.fillChest()); },
+    },
+    lamp: spots.lamp,
+    door: view.players.length > 0 && { label: "Out the door, to a friend's", onTap: open("friends") },
+  };
+  const parts = {
+    you: <Standing name={view.player.name} summary={summary} />,
+    lamp: <Lamp summary={summary} now={view.now} busy={busy} onFill={() => whileBusy(dojo.fillLamp())} />,
+    notes: <Pile notes={view.notes} now={view.now} onOlder={dojo.readOlderNotes} />,
+    training: <Scrolls summary={summary} onChoose={(id) => dojo.switchActivity(id)} />,
+    list: <List summary={summary} now={view.now} onChange={(list) => dojo.setList(list)} onWake={dojo.wakeUp} />,
+    shop: <Shop summary={summary} busy={busy} onFill={() => whileBusy(dojo.fillChest())} onBuy={(what, step) => whileBusy(dojo.buy(what, step))} />,
+    music: <Songs music={music} activityId={songsFor} summary={summary} />,
+    friends: (
+      <Plates
+        me={{ id: view.player.id, name: view.player.name, level: summary.level, rank: summary.rank.name }}
+        summary={summary} players={view.players} now={view.now} busy={busy}
+        onPour={(targetId, message) => whileBusy(dojo.pourFor(targetId, message))}
+        onDrain={(targetId, message) => whileBusy(dojo.drain(targetId, message))}
+        onVisit={visit}
+      />
+    ),
+  };
+  const cards = { // what each small panel is called, and what's in it
+    you: ["You", parts.you, parts.training, parts.list], lamp: ["Your lamp", parts.lamp, parts.notes], notes: ["Notes by your lamp", parts.notes],
+    training: ["What to do next", parts.training, parts.list], shop: ["Your tea shop", parts.shop], friends: ["Your friends' lamps", parts.friends],
+    music: ["Music", parts.music],
+  };
+  const hud = (
+    <Hud
+      name={view.player.name} summary={summary} online={view.online} isMenuOpen={isMenuOpen} onMenu={() => { closeCard(); setMenuOpen(!isMenuOpen); }}
+      onYou={open("you")} onLamp={open("lamp")} onShop={open("shop")}
+      visiting={friend && { name: friend.name, text: friendsShopText(friend, friendsOil > 0), size: `${shopSize(friend.shop)}, ${amount(friend.shop.guests)} served so far` }} onLeave={() => setHostId(null)}
+    >
+      <MusicSign music={music} activityId={songsFor} summary={summary} isOpen={card?.name === "music"} onOpen={open("music")} />
+    </Hud>
+  );
 
-      {view.recap && <Recap recap={view.recap} onClose={dojo.dismissRecap} />}
+  return (
+    <main className="dojo" data-menu={isMenuOpen} data-quiet={isIdle && !card && !isMenuOpen} data-card={card !== null}>
+      {friend ? (
+        <TeaScene key={friend.id} host={friend} oil={{ share: friendsOil / friend.holdsMs }} shop={friend.shop} belt={summary.belt} spots={spotsAtFriends}>{hud}</TeaScene>
+      ) : place === "tea room" ? (
+        <TeaScene key="mine" oil={oil} shop={shop} belt={summary.belt} spots={spotsInShop}>{hud}</TeaScene>
+      ) : (
+        <PixelScene
+          activityId={summary.activityId} oil={oil} season={seasonAt(view.now)} asleep={summary.asleep} belt={summary.belt}
+          notes={notes} spots={spots}
+        >
+          {hud}
+        </PixelScene>
+      )}
+      {card && <Card isBelow={card.name === "music"} key={card.name} anchor={card.anchor} label={cards[card.name][0]} onClose={closeCard}>{cards[card.name].slice(1)}</Card>}
+      {isMenuOpen && (
+        <Menu onClose={() => setMenuOpen(false)}>
+          {[parts.you, parts.lamp, parts.notes, parts.training, parts.list, parts.shop, parts.friends, parts.music]}
+          <Connection view={view} onRetry={dojo.retry} />
+          <p className="extras">
+            <button type="button" onClick={() => setReplaying(true)}>Watch the story</button>
+            <button type="button" onClick={() => setCredits(true)}>Music credits</button>
+            {view.player.isOwner && <button type="button" onClick={() => { dojo.openEveryones(); setEveryones(true); }}>Everyone&apos;s log</button>}
+          </p>
+          <p className="hint keys"><kbd>M</kbd> opens and closes this menu, <kbd>F</kbd> fills the screen. In the tea room you walk with the arrow keys, and <kbd>E</kbd> does it.</p>
+        </Menu>
+      )}
+
+      {view.recap && (
+        <Recap recap={view.recap} summary={summary} onClose={dojo.dismissRecap} onFillChest={() => whileBusy(dojo.fillChest())} />
+      )}
       {((view.newcomer && !sawIntro) || replaying) && (
         <Intro
           music={music} ask={!replaying}
@@ -117,7 +204,7 @@ function Connection({ view, onRetry }) {
   if (view.online === false) {
     return (
       <footer className="connection" data-online="false">
-        <p>Offline. You keep training here, and the dojo catches up when you&apos;re back. Filling your lamp has to wait.</p>
+        <p>Offline. You keep training here, and the dojo catches up when you&apos;re back. Filling your lamp and your tea chest, and buying things, have to wait.</p>
         <button type="button" className="quiet" onClick={onRetry}>Try now</button>
       </footer>
     );

@@ -54,6 +54,10 @@ Pixel art. A quiet dojo above a neon city: warm lamplight inside, cold neon outs
 follows Japan's seasons. Things on the page are things in the room: activities are hanging scrolls, and players are the
 wooden name plates a dojo hangs on its wall.
 
+**The page is the picture.** It fills the window, and you do things by tapping what's in it: the lamp, the cat, yourself. All the
+buttons and numbers are in a menu that opens with a button or with M. After a few seconds without a touch even the small signs
+in the corners fade, so you can push the page to your other monitor and have something nice to look at.
+
 **The lamp is the timer.** Its six panes go dark one by one as the midnight oil runs down, and its light shrinks with
 them. It never goes out. When someone takes oil, you see the cat drink it through a straw, and then look at you as if nothing
 had happened.
@@ -64,13 +68,21 @@ The student's belt changes color with their level, from white to black.
 
 Japanese instruments over techno and cyberpunk electronics, soft enough to leave on for hours.
 
-There are three loops so far, one for each activity: **Midnight Oil** for meditation, **Neon Kata** for martial arts and
-**Tea Money** for tea. All three share one tune of five notes. Notes, instruments and credits are in
-[music/](../music/README.md).
+Every activity has three songs, and they come with your level in it: the first one right away, the second at level 5, the
+third at level 15. They run into each other without a break, in any order.
 
-- It's off until you turn it on, and then it stays on. The button is in the corner of the picture.
+| | Level 1 | Level 5 | Level 15 |
+|---|---|---|---|
+| Meditation | Midnight Oil | Still Water | Lantern River |
+| Martial arts | Neon Kata | Last Train | Straw Dummies |
+| Tea | Tea Money | Three Cups | Last Guest |
+
+Shuffled, a song may come twice in a row but not three times. Or you pick one, and it stays. Each device remembers that for
+each activity. Notes, instruments and credits are in [music/](../music/README.md).
+
+- It's off until you turn it on, and then it stays on. The sign at the top of the picture opens the songs.
 - **The drums follow the oil.** When it runs out they stop, and they come back once there's more.
-- **Rain or crackle, never both.** Midnight Oil has the rain, Tea Money the crackle of an old record.
+- **Rain or crackle, never both.** Meditation has the rain, tea the crackle of an old record.
 - It's the one thing DMs can't do: bots can't play sound there.
 
 **Draft:** once there's a world to walk around in, a loop for each region instead of each activity.
@@ -102,30 +114,32 @@ Every belt brings a new name. From foot soldier up, that's the order people real
 
 More about both is [further down](#sensei-and-ronin).
 
-**For 1.0: 200 levels, maybe more.** More levels, not slower ones. At today's pace, someone who checks in three times a day
-needs about 100 days for 200. They still gain about 2 a day later on, and a new belt comes every two weeks. A long path
-also suits a long list: 4 days away is a sixth of 25 days, and next to nothing of 100.
+**Coming: six months to Sensei,** with 200 levels or more. A long path also suits a long list: 4 days away is a sixth of 25 days,
+and next to nothing of 180. And Sensei is a big moment, but not the end. There are more names after it.
 
 Until then level 50 is the top, and the path isn't in the game yet. The fastest anyone can get there is about 22 days, and
 progress past it still counts.
 
 ## Next: a to-do list, and what each activity gives you
 
-This is the direction, not the final word: the story may still change it. **The list, the oil and the nine names are in the
-game now**, with a day of tea until there's a shop to run. The rest isn't. Everything marked **Draft** is a number or an idea
+This is the direction, not the final word: the story may still change it. **The list, the oil, the nine names and the numbers
+of the tea shop are in the game now.** The rest isn't. Everything marked **Draft** is a number or an idea
 from a simulation, there to be argued with.
 
 ### The list
 
 You line up things to do, and your student does them one after the other, page open or closed. Every activity has a limit
-of its own. When it's reached, the next thing on the list starts. So the limits add up: you can be away for days, and
-something happens the whole time. Whenever you come by, it starts from the top again.
+of its own. When it's reached, or when what he needs for it is gone, the next thing on the list starts. So the limits add up:
+you can be away for days, and something happens the whole time. Whenever you come by, it starts from the top again.
+
+**Coming by is a moment:** opening the page, coming back to it, or doing something. A page that just stays open on your other
+monitor is the same as being away. Everything runs out there, too, so nobody does just one thing all the time.
 
 | Activity | Stops when | You gain |
 |---|---|---|
 | Meditation | its time is up | Inner peace and wisdom |
 | Martial Arts | its time is up | Strength and skill, with room for more stats |
-| Your tea shop | your oil runs out, that's closing time | Coins and a good name |
+| Your tea shop | the tea leaves are gone | Coins and a good name |
 | Drinking tea at someone's shop | they close, or you've had enough | Inner peace |
 | The hot tub | the coins you set aside are gone | Inner peace |
 | Shopping | the backpack is full, or the money you set aside is spent | Random things |
@@ -212,8 +226,37 @@ own, one for every belt and the last one for coming home.
 Besides the student there are a duelist, a robot with a paper lantern for a head, a cyber samurai, a cook, a ninja, a black cat
 and a grandma.
 
-**Starting over:** once you've come home, you can begin again as somebody else. Whoever you finished hangs on the wall of your
-dojo. There are eight frames from the first day, so you can see who's still missing.
+**You pick on the first day, and that's who you are.** As the sensei you can start a new adventure as somebody else and keep the
+old one: you leave the lamp on, and the next one walks in. The intro plays again, only this time it's your old character who takes
+the last train. Whoever you finished hangs on the wall of your dojo. There are eight frames from the first day, so you can see
+who's still missing.
+
+Starting from zero is a button of its own, with an "are you sure". It isn't `/newkey`, which only swaps your link.
+
+### What opens when
+
+Not everything is there from the start. Every belt opens something, and there are only as many activities as there are really
+different ones: if it's just earning coins to buy a better one, it's the same game again.
+
+| Belt | Opens |
+|---|---|
+| White | Meditation, martial arts, the tea shop |
+| Yellow | The market |
+| Orange | Quests |
+| Green | Calligraphy |
+| Blue | The road |
+| Purple | Swordsmithing |
+| Brown, black | Still open |
+
+**Draft,** except that quests start with Kenshi. Something for the cyberpunk side is still missing, a stock market at least.
+Fishing and cooking go together, and the hot tub and tea at a friend's are both resting.
+
+- **Quests** hang on a board in the market. You take one down, alone or with a friend, and it takes as long as it says. There's a
+  chance of something great, and you see how good it is before you leave. A friend raises it. Somebody who turns the signpost
+  around lowers it. Nobody comes home with nothing. In the worst case it's a radish.
+- **Calligraphy** instead of studying: you practice, or you just doodle. What you paint hangs in your dojo where everyone sees
+  it. The prank: the cat walks over it while the ink is still wet.
+- **Swordsmithing** is best with a friend. Smiths really worked in pairs, one hits and the other one right in between.
 
 ### Stats
 
@@ -222,7 +265,7 @@ toward. They never go down. The same time gives everyone the same number of poin
 stats.
 
 - **A good name** comes from serving tea and from fair trades. Whoever has one gets better prices.
-- **Focus** comes from studying, fishing and washing up.
+- **Focus** comes from calligraphy, fishing and washing up.
 
 **Your crest shows them.** Everybody gets a family crest like the ones in old Japan, with a petal for every stat that grows with
 what you do. It sits next to your name and hangs on your shop's curtain, so you can see what somebody is like without a number.
@@ -269,37 +312,40 @@ tub.
 - **The hot tub** brings inner peace too. It's free for a while, then it costs coins.
 - **Close friends can merge their shops.**
 
+**Visiting works already.** Tap the cat or your own door, pick a friend, and you walk in, take a seat and get your tea, as long as
+their student is running the shop. Their lamp hangs there too, so you can pour oil in right away. They find a note that you came
+by, one a day at most. In DMs it's `/visit`. Helping, and trouble, come later.
+
 **Your oil is your opening hours.** So there's one timer instead of two, and whoever drains it closes your shop early.
 
-**The room exists already,** and you can walk around in it: [try it](https://road-to-sensei.roadtosensei.workers.dev/tools/tea/).
-The prices in there are made up. How it works is in its [README](../src/scene/pixel/tea/README.md).
+**While your student runs it, you see the room,** with your own tables and cups, and the curtain down when it's closed. He works
+by himself until you tap somewhere. The guests you see are only for the eye: what they pay is worked out the same way whether
+you watch or not. How the room works is in its [README](../src/scene/pixel/tea/README.md).
 
-**Draft: what a shop can do.** Every table seats two and has room for two cups, so a full house is six guests. A cup is good
-for five guests an hour, and what they pay depends on your tea.
+**What a shop can do.** Every table seats two and has room for two cups, so a full house is six guests. A cup is good for five
+guests an hour. Guests come while your student runs the shop, as long as there's oil in the lamp and leaves in the chest.
 
-| | At first | | | Full house |
-|---|---|---|---|---|
-| Tables, each with a tea of its own | 1 | 1 | 2, for 900 coins | 3, for 6,000 more |
-| Cups | 1 | 2 | 4 | 6 |
-| Coins from every guest | 2 | 3 | 3 | 4 |
-| Coins a day, with one full lamp | 120 | 360 | 720 | 1,440 |
+| | At first | What you can buy |
+|---|---|---|
+| Cups | 1 | A second one for 60 coins, then 200, 350, 1,800 and 2,600. Each needs room at a table |
+| Tables | 1 | 2 for 700, 3 for 4,500 |
+| Coins from every guest, after paying for the leaves | 2 | 3 for 240, 4 for 2,400 |
+| Tea chest, in guests it has leaves for | 60 | 150 for 150, 360 for 900, 720 for 3,000 |
 
-What a guest pays is what's left after paying for the leaves.
+**You fill the tea chest yourself,** the way you fill your lamp. It costs nothing, because what a guest pays is already without
+the leaves. When they're gone he goes on with the next thing on the list, and once you've filled the chest he's back in the shop.
+So the leaves are how long the shop can do without you, and a fuller shop needs a bigger chest. Once there's a market and the tea
+fields are lit, you'll get the leaves there.
 
-**Draft: the leaves.** You keep them in a tea chest. The first one holds enough for 60 guests, a whole day for a shop with one
-cup. A full house gets through that in two hours, so you need a bigger one: 150, then 360. You buy leaves at the market, pick
-them yourself in the tea fields, or get some from a friend.
+**How long it takes,** from `npm run simulate`, with tea first on the list:
 
-**Draft: how long it takes,** simulated with one full lamp a day for the shop, and enough leaves:
-
-| | 4 cups | Full house | Coins a day after that |
+| | 4 cups | Full house | Full house with 9 cats at your lamp every day |
 |---|---|---|---|
-| Alone | day 6 | day 22 | 1,440 |
-| You play three rounds a day yourself | day 5 | day 18 | 1,800 |
-| Someone takes a cup every single day | day 6 | day 27 | 1,440 |
-| First you help out in a full house for three days | day 3 | day 19 | 1,440 |
-| Two friends with a merged shop | day 2 | day 8 | 2,160 each |
-| Alone, but open day and night | day 3 | day 11 | 2,880 |
+| Once a day, 5 days in 7 | day 9 | day 27 | day 34 |
+| Three times a day | day 4 | day 11 | day 17 |
+| Never away | day 2 | day 8 | day 14 |
+
+After that a full house brings 120 coins an hour.
 
 **Draft: friends.**
 
@@ -381,14 +427,12 @@ you go and look for somebody, players and bots alike, as in an agent town.
 
 Until then everyone talks in Discord.
 
-### Fishing, the arcade, studying
+### Fishing, the arcade
 
 For later, in no particular order.
 
 - **Fishing:** sardines turn into lamp oil. The cat wants them too.
 - **The arcade in the city:** small games as cabinets, with everybody's best score on them.
-- **Studying** only counts while you really do it. You set 25 minutes and put the phone away, your student sits at his desk the
-  whole time, and you both come out smarter. If a friend is studying too, you share the desk.
 
 ### Sensei and Ronin
 
@@ -426,7 +470,7 @@ at a time, having more friends doesn't make you stronger.
 
 The list, the oil and the nine names are done. Then:
 
-1. The tea shops, in the room that's already there. That's where the coins come from.
+1. Making the tea yourself, and a round of serving that counts. Then friends who help, and cups that go missing.
 2. Walking around outside.
 3. The skins and the crest.
 4. Shopping and trading.

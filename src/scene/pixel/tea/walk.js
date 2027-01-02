@@ -17,7 +17,9 @@ function insidePolygon(points, x, y) {
   return inside;
 }
 
-export function createGround({ floor, gap, blocked }) {
+/** @returns { furnish, isBlocked, isFree, ... }. Call furnish() with the boxes of what can come and go, the tables */
+export function createGround({ floor, gap, blocked: walls }) {
+  let blocked = walls;
   const gapLeft = Math.min(...gap.map(([x]) => x));
   const gapRight = Math.max(...gap.map(([x]) => x));
   const gapTop = Math.min(...gap.map(([, y]) => y)) - 2;
@@ -36,13 +38,16 @@ export function createGround({ floor, gap, blocked }) {
   const costs = new Float32Array(COLUMNS * ROWS);
   const xOf = (node) => LEFT + (node % COLUMNS) * STEP;
   const yOf = (node) => TOP + Math.floor(node / COLUMNS) * STEP;
-  for (let node = 0; node < costs.length; node += 1) {
-    const x = xOf(node);
-    const y = yOf(node);
-    if (!isFree(x, y)) continue;
-    const tight = [[6, 0], [-6, 0], [0, 4], [0, -4]].filter(([dx, dy]) => !isFree(x + dx, y + dy)).length;
-    costs[node] = 1 + tight * 0.8;
+  function furnish(boxes) {
+    blocked = [...walls, ...boxes];
+    for (let node = 0; node < costs.length; node += 1) {
+      const x = xOf(node);
+      const y = yOf(node);
+      const tight = [[6, 0], [-6, 0], [0, 4], [0, -4]].filter(([dx, dy]) => !isFree(x + dx, y + dy)).length;
+      costs[node] = isFree(x, y) ? 1 + tight * 0.8 : 0;
+    }
   }
+  furnish([]);
 
   function nearestNode(x, y) {
     let best = -1;
@@ -145,5 +150,5 @@ export function createGround({ floor, gap, blocked }) {
     return [xOf(node), yOf(node)];
   }
 
-  return { isFree, isBlocked, closest, route };
+  return { furnish, isFree, isBlocked, closest, route };
 }

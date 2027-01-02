@@ -51,7 +51,7 @@ function fillText({ refusal, fillMs, holdsMs }, untilMore) {
 }
 
 /** Drawn on a 9 x 14 grid, to sit with the pixel scene. */
-function Flask({ share }) {
+export function Flask({ share }) {
   const rows = Math.ceil(Math.min(1, share) * 7);
   return (
     <svg viewBox="0 0 9 14" width="18" height="28" shapeRendering="crispEdges" aria-hidden="true">

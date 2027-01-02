@@ -1,0 +1,179 @@
+{
+  "title": "Last Guest",
+  "scale": "yo on F (F G Bb C D), heard as B flat major",
+  "bars": 60,
+  "beats_per_bar": 4,
+  "kick": "kick",
+  "master": {
+    "loudness_lufs": -18.5,
+    "true_peak_dbtp": -1.5,
+    "wobble_cents": 2.5,
+    "mono_below_hz": 130,
+    "eq": [["highpass", 30], ["lowpass", 12500]],
+    "stems": {"drums": {"saturate_db": -10}, "melody": {"saturate_db": -9}}
+  },
+  "rooms": {
+    "dojo": {"seconds": 0.7, "wait_ms": 6, "bloom_ms": 4, "reflections": 10, "highpass_hz": 220, "lowpass_hz": 5500},
+    "night": {"seconds": 3.2, "wait_ms": 34, "bloom_ms": 45, "highpass_hz": 280, "lowpass_hz": 3800}
+  },
+  "tracks": {
+    "koto": {
+      "stem": "melody",
+      "level_db": -3,
+      "pan": -0.18,
+      "spread": 0.06,
+      "choke": "same",
+      "play": [
+        {"samples": "koto", "to": "D#4", "gain_db": -3, "release_ms": 2600, "soft_lowpass_hz": [1500, 9000]},
+        {"samples": "koto", "from": "E4", "to": "C5", "release_ms": 2600, "soft_lowpass_hz": [1500, 9000]},
+        {
+          "samples": "gayageum",
+          "keys": ["C#5", "D5", "D#5"],
+          "gain_db": -1,
+          "release_ms": 2600,
+          "soft_lowpass_hz": [1500, 7000]
+        },
+        {"samples": "koto", "from": "E5", "gain_db": -2, "release_ms": 2600, "soft_lowpass_hz": [1500, 7000]},
+        {
+          "samples": "gayageum",
+          "from": "F3",
+          "to": "D4",
+          "gain_db": -2,
+          "attack_ms": 150,
+          "release_ms": 2400,
+          "soft_lowpass_hz": [1200, 5000]
+        }
+      ],
+      "eq": [["highpass", 130], ["bell", 500, -4, 0.7], ["bell", 3000, 1, 0.8], ["lowpass", 10000]],
+      "saturate_db": -8,
+      "lean": 0.1,
+      "echo": {"beats": 0.75, "each_db": -8, "level_db": -15, "highpass_hz": 400, "lowpass_hz": 2200},
+      "send_db": {"dojo": -14, "night": -12}
+    },
+    "gayageum": {
+      "stem": "melody",
+      "level_db": -3.5,
+      "pan": 0.3,
+      "spread": 0.06,
+      "choke": "same",
+      "play": [{"samples": "gayageum", "release_ms": 1900, "soft_lowpass_hz": [1000, 6000]}],
+      "eq": [["highpass", 85], ["bell", 380, -4.5, 0.7], ["bell", 1800, 2, 0.7], ["lowpass", 6000]],
+      "send_db": {"dojo": -15, "night": -14}
+    },
+    "bamboo flute": {
+      "stem": "melody",
+      "level_db": 1.5,
+      "pan": 0.24,
+      "play": [
+        {
+          "samples": "bamboo_flute",
+          "attack_ms": 45,
+          "release_ms": 130,
+          "slur_from_ms": 250,
+          "early_ms": 25,
+          "vibrato_cents": 26
+        }
+      ],
+      "eq": [["highpass", 350], ["bell", 900, -2.5, 0.7], ["bell", 2600, -3, 0.8], ["lowpass", 5500]],
+      "echo": {"beats": 1.5, "each_db": -9, "level_db": -19, "highpass_hz": 600, "lowpass_hz": 2200},
+      "send_db": {"dojo": -16, "night": -5}
+    },
+    "glass bell": {
+      "stem": "melody",
+      "level_db": -18.5,
+      "pan": 0.45,
+      "play": [{"samples": "glass_bell", "release_ms": 300, "soft_lowpass_hz": [1500, 6500]}],
+      "eq": [["highpass", 450], ["lowpass", 5500]],
+      "send_db": {"dojo": -16, "night": -14}
+    },
+    "pad": {
+      "stem": "texture",
+      "level_db": -13,
+      "play": [{"samples": "pad_warm", "attack_ms": 320, "release_ms": 900, "early_ms": 130, "loose_cents": 2}],
+      "eq": [["highpass", 230], ["bell", 420, -3, 0.7], ["lowpass", 2200]],
+      "duck_db": 3,
+      "duck_ms": 320,
+      "send_db": {"night": -16}
+    },
+    "bass": {
+      "stem": "bass",
+      "level_db": -6,
+      "choke": "all",
+      "play": [{"samples": "bass_analog", "layer": "bright", "attack_ms": 6, "release_ms": 80, "loose_cents": 1}],
+      "eq": [["highpass", 36], ["lowpass", 520]],
+      "saturate_db": -12,
+      "lean": 0.3,
+      "duck_db": 7,
+      "duck_ms": 160
+    },
+    "kick": {
+      "stem": "drums",
+      "level_db": -6.5,
+      "play": [
+        {"samples": "lofi_kit/kick_lofi", "keys": [36], "ring": true},
+        {"samples": "analog_kit/kick_techno_short", "keys": [36], "ring": true, "gain_db": -9}
+      ],
+      "eq": [["highpass", 36], ["bell", 300, -4, 0.9], ["lowpass", 5000]],
+      "send_db": {"dojo": -26}
+    },
+    "snare": {
+      "stem": "drums",
+      "level_db": -5,
+      "pan": 0.05,
+      "play": [
+        {"samples": "lofi_kit/snare_lofi", "keys": [38], "ring": true},
+        {"samples": "lofi_kit/rimshot_lofi", "keys": [37], "ring": true, "gain_db": -3}
+      ],
+      "eq": [["highpass", 140], ["bell", 1100, -2, 0.8], ["bell", 3500, -2, 0.8], ["lowpass", 7500]],
+      "send_db": {"dojo": -14, "night": -25}
+    },
+    "hats": {
+      "stem": "drums",
+      "level_db": -12.5,
+      "pan": -0.24,
+      "choke": "all",
+      "play": [
+        {"samples": "lofi_kit/hat_closed_lofi", "keys": [42], "ring": true},
+        {"samples": "lofi_kit/hat_pedal_lofi", "keys": [44], "ring": true, "gain_db": -6},
+        {"samples": "lofi_kit/hat_open_lofi", "keys": [46], "ring": true, "gain_db": -5}
+      ],
+      "eq": [["highpass", 600], ["lowpass", 9000]],
+      "send_db": {"dojo": -20}
+    },
+    "shaker": {
+      "stem": "drums",
+      "level_db": -1,
+      "pan": 0.38,
+      "play": [
+        {"samples": "shaker/shaker_down", "keys": [70], "ring": true},
+        {"samples": "shaker/shaker_up", "keys": [82], "ring": true}
+      ],
+      "eq": [["highpass", 900], ["lowpass", 8500]],
+      "send_db": {"dojo": -18}
+    },
+    "bamboo knock": {
+      "stem": "drums",
+      "level_db": -16,
+      "pan": 0.15,
+      "play": [{"samples": "shishi_odoshi", "keys": [77], "ring": true, "loose_cents": 20}],
+      "eq": [["highpass", 180], ["lowpass", 5000]],
+      "send_db": {"dojo": -12, "night": -9}
+    },
+    "vinyl": {
+      "stem": "texture",
+      "level_db": 13.5,
+      "play": [
+        {
+          "samples": "vinyl_crackle",
+          "anywhere": true,
+          "loose_cents": 0,
+          "crossfade": true,
+          "attack_ms": 1500,
+          "release_ms": 1500
+        }
+      ],
+      "eq": [["highpass", 300], ["lowpass", 7000]],
+      "saturate_db": -40
+    }
+  }
+}

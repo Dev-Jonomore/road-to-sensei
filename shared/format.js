@@ -1,5 +1,5 @@
 // shared/format.js: wording shared by the Discord cards and the web page. No rules live here.
-import { ACTIVITIES, RANKS } from "./rules.js";
+import { ACTIVITIES, HOUR, RANKS, SHOP } from "./rules.js";
 
 /** 3h 12m, 45m, or "under a minute" */
 export function duration(ms, { inDays = true } = {}) {
@@ -34,10 +34,50 @@ export const nextBeltText = ({ nextBelt }) => (nextBelt
   ? `The ${nextBelt.id} belt comes at level ${nextBelt.level}, and with it a new name: ${rankName(RANKS.find(({ belt }) => belt === nextBelt.id))}.`
   : "");
 
-/** What somebody did to a lamp, to follow their name. @param whose "your" or "Mira's" */
-export const lampDeed = ({ kind, ms }, whose) => (kind === "drained"
-  ? `drained ${oilText(ms)} from ${whose} lamp, and blames the cat.`
-  : `poured ${oilText(ms)} into ${whose} lamp.`);
+/** What there is to buy for the tea shop. `brings` says what the next step of it does. */
+export const UPGRADES = {
+  cup: { name: "Another cup", brings: () => `${SHOP.GUESTS_PER_CUP} more guests an hour` },
+  table: { name: "Another table", brings: () => `room for ${SHOP.CUPS_PER_TABLE} more cups` },
+  tea: { name: "Better tea", brings: ({ has }) => `every guest pays ${has} coins` },
+  chest: { name: "A bigger tea chest", brings: ({ has }) => `leaves for ${has} guests` },
+};
+
+/** What the shop is doing right now. @param s from rules.describe() */
+export function shopText({ shop, activityId, oil, asleep }) {
+  if (shop.guestsPerHour > 0) {
+    return `Open. ${shop.guestsPerHour} guests an hour bring ${shop.coinsPerHour} coins. The leaves last for another ${hours((shop.leavesLeft / shop.guestsPerHour) * HOUR)}.`;
+  }
+  if (shop.leavesLeft === 0) return "Closed, because the tea leaves are gone. Fill the chest to open it again.";
+  if (activityId !== SHOP.ACTIVITY || asleep) return "Closed. Guests come while your student is running it.";
+  return oil.leftMs === 0 ? "Closed, because there's no oil in the lamp." : "Closed.";
+}
+
+/** What keeps the shop closed after some time away, if it's the leaves. Otherwise nothing. @param s from rules.describe() */
+export const leavesNews = ({ shop, list }) => (shop.leavesLeft === 0 && list.some(({ id }) => id === SHOP.ACTIVITY)
+  ? "The tea leaves are gone, so your shop is closed."
+  : "");
+
+/** What's under the button that fills the tea chest. */
+export const chestText = ({ refusal, leavesLeft, chestHolds }) => (refusal === null
+  ? `Leaves for ${amount(chestHolds - leavesLeft)} guests`
+  : "It's full");
+
+/** What somebody did at a friend's, to follow their name. @param whose "your" or "Mira's" */
+export function lampDeed({ kind, ms, isOpen }, whose) {
+  if (kind === "visited") return `came by ${whose} tea shop${isOpen ? " for a cup of tea." : ", but it was closed."}`;
+  return kind === "drained" ? `drained ${oilText(ms)} from ${whose} lamp, and blames the cat.` : `poured ${oilText(ms)} into ${whose} lamp.`;
+}
+
+/** How a friend's tea shop is doing. @param friend an entry of GET /api/players @param clean escapes names for wherever they'll be shown */
+export function friendsShopText({ name, activityId, asleep, shop }, hasOil, clean = (text) => text) {
+  if (shop.guestsPerHour > 0 && hasOil) return `Open. ${shop.guestsPerHour} guests come every hour.`;
+  if (asleep) return `Closed. ${clean(name)} is asleep.`;
+  if (activityId !== SHOP.ACTIVITY) return `Closed. ${clean(name)} is ${ACTIVITIES[activityId].doing}.`;
+  return hasOil ? "Closed. The tea leaves are gone." : "Closed. There's no oil in the lamp.";
+}
+
+/** What's in a tea shop, as in "1 table and 2 cups". */
+export const shopSize = ({ tables, cups }) => `${tables} ${tables === 1 ? "table" : "tables"} and ${cups} ${cups === 1 ? "cup" : "cups"}`;
 
 /** What somebody did to your lamp, to follow their name. @param note an entry of the log */
 export const noteText = (note) => (note.kind === "blew_out" ? "blew out your lamp." : lampDeed(note, "your")); // that was before the light stayed on
@@ -55,6 +95,7 @@ export function logSentence(entry, clean = (text) => text) {
     }
     case "drained":
     case "helped":
+    case "visited":
       return `${actor} ${lampDeed(entry, `${clean(entry.target.name)}'s`)}`;
     case "blew_out": // from before the light stayed on
       return `${actor} blew out ${clean(entry.target.name)}'s lamp.`;

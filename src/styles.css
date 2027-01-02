@@ -55,20 +55,110 @@ progress::-webkit-progress-bar { background: rgb(0 0 0 / 0.35); }
 progress::-webkit-progress-value { background: var(--accent); transition: width 1s linear; }
 progress::-moz-progress-bar { background: var(--accent); }
 
-/* ---------- Layout ---------- */
+/* ---------- Layout: the picture is the page, and the menu goes next to it or over it ---------- */
 
-.dojo { display: grid; min-height: 100dvh; }
-.scene { height: clamp(300px, max(47svh, 54vw), 480px); }
-.panel {
-  display: grid; gap: 2rem; align-content: start; width: 100%; max-width: 34rem; margin-inline: auto;
-  padding: 1.25rem max(1.1rem, env(safe-area-inset-right)) calc(2rem + env(safe-area-inset-bottom)) max(1.1rem, env(safe-area-inset-left));
+.dojo { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); height: 100dvh; overflow: hidden; }
+.dojo .scene { height: 100dvh; }
+.dojo[data-quiet="true"] .scene { cursor: none; }
+.menu {
+  position: absolute; inset: 0 0 0 auto; z-index: 3; width: min(31rem, 100%); overflow-y: auto; overscroll-behavior: contain;
+  background: var(--wall); box-shadow: -1px 0 0 var(--line), -12px 0 40px rgb(0 0 0 / 0.5); animation: slide-in 0.22s ease-out;
 }
-/* Side by side on computers, and on phones held sideways. */
-@media (min-width: 920px), (min-width: 740px) and (max-height: 500px) {
-  .dojo { grid-template-columns: minmax(0, 1fr) minmax(24rem, 31rem); }
-  .dojo .scene { position: sticky; top: 0; height: 100dvh; } /* .dojo, or the rule for .scene further down wins */
-  .panel { padding: 2.25rem 2.25rem 3rem; box-shadow: -1px 0 0 var(--line); }
-  .dojo .notice { left: auto; width: 29rem; } /* over the text, so you can see how the cats take it */
+.menu:focus-visible, .card:focus-visible { outline: none; } /* they take the focus so that the keyboard goes on from there */
+.menu-head {
+  position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between;
+  padding: max(0.5rem, env(safe-area-inset-top)) max(0.75rem, env(safe-area-inset-right)) 0.5rem max(1.25rem, env(safe-area-inset-left));
+  background: var(--wall); color: var(--muted); box-shadow: 0 1px 0 var(--line);
+}
+.panel {
+  display: grid; gap: 2rem; align-content: start; width: 100%;
+  padding: 1.5rem max(1.25rem, env(safe-area-inset-right)) calc(2rem + env(safe-area-inset-bottom)) max(1.25rem, env(safe-area-inset-left));
+}
+.close { display: grid; place-content: center; width: 2.75rem; height: 2.75rem; padding: 0; background: none; color: var(--muted); }
+.close:hover { color: var(--text); }
+kbd { padding: 0.05rem 0.4rem; border-radius: 4px; background: var(--wall-raised); box-shadow: inset 0 0 0 1px var(--line); font: 400 0.9em var(--digits); }
+@keyframes slide-in { from { translate: 2rem; opacity: 0; } }
+/* Where there's room for both, the picture moves over. */
+@media (min-width: 1000px) {
+  .dojo[data-menu="true"] { grid-template-columns: minmax(0, 1fr) 31rem; }
+  .menu { position: static; width: auto; height: 100dvh; box-shadow: -1px 0 0 var(--line); }
+}
+
+/* ---------- On the picture: signs in the corners, and what can be tapped ---------- */
+
+.hud { position: absolute; inset: 0; z-index: 1; pointer-events: none; transition: opacity 0.6s; }
+.hud > * { pointer-events: auto; }
+.dojo[data-quiet="true"] :is(.hud, .spot) { opacity: 0; }
+.dojo[data-quiet="true"] .hud > * { pointer-events: none; }
+.hud button, .music { border-radius: 8px; background: rgb(18 12 26 / 0.72); }
+.hud button:hover, .music:hover { background: rgb(18 12 26 / 0.92); }
+.sign-you {
+  position: absolute; top: max(0.75rem, env(safe-area-inset-top)); left: max(0.75rem, env(safe-area-inset-left));
+  display: grid; gap: 0.1rem; max-width: min(15rem, 46vw); padding: 0.5rem 0.8rem 0.6rem; text-align: left; font-weight: 400;
+}
+.sign-you b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sign-you span { color: var(--muted); font-size: 0.85rem; }
+.sign-you progress { margin-top: 0.3rem; height: 4px; }
+.sign-you progress::-webkit-progress-value { background: var(--text); }
+.sign-you progress::-moz-progress-bar { background: var(--text); }
+.offline { position: absolute; top: 5.6rem; left: max(0.75rem, env(safe-area-inset-left)); padding: 0.3rem 0.8rem; border-radius: 8px; background: var(--flame); color: #2b1206; font-size: 0.85rem; font-weight: 700; }
+.sign-visit {
+  position: absolute; top: calc(max(0.75rem, env(safe-area-inset-top)) + 5.1rem); left: max(0.75rem, env(safe-area-inset-left));
+  display: grid; gap: 0.6rem; justify-items: start; max-width: min(15rem, 62vw); padding: 0.7rem 0.8rem 0.8rem; border-radius: 8px; background: rgb(18 12 26 / 0.72);
+}
+.sign-visit p { display: grid; gap: 0.15rem; }
+.sign-visit b { overflow-wrap: anywhere; }
+.sign-visit span { color: var(--muted); font-size: 0.85rem; }
+.hud .sign-visit button { min-height: 44px; padding: 0.4rem 1rem; background: var(--flame); color: #2b1206; font-weight: 700; }
+.hud:has(.sign-visit) .offline { top: auto; bottom: 4.5rem; }
+.tools { position: absolute; top: max(0.75rem, env(safe-area-inset-top)); right: max(0.75rem, env(safe-area-inset-right)); display: flex; gap: 0.5rem; }
+.tools .music { position: relative; top: auto; right: auto; justify-content: center; min-width: 44px; }
+.tool { display: flex; align-items: center; justify-content: center; gap: 0.5rem; min-width: 44px; min-height: 44px; padding: 0.4rem 0.8rem; font-size: 0.9rem; }
+.tool svg { fill: currentColor; }
+.stock { position: absolute; bottom: max(0.75rem, env(safe-area-inset-bottom)); left: max(0.75rem, env(safe-area-inset-left)); display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.stock button { display: flex; align-items: center; gap: 0.5rem; min-height: 44px; padding: 0.35rem 0.8rem; }
+.stock b { font: 400 1.15rem/1 var(--digits); font-variant-numeric: tabular-nums; }
+.stock img { image-rendering: pixelated; }
+.stock .coins { margin-left: 0.4rem; }
+.stock [data-low="true"] > b { color: var(--flame); }
+@media (max-width: 700px) { .tools .music span { display: none; } .tools .music, .tool { padding-inline: 0.75rem; } }
+@media (max-width: 380px) { .menu-button span { display: none; } .sign-you { max-width: 42vw; } }
+
+/* Who's who in the tea room. Real text over the canvas, so every script works. */
+.tea-name {
+  position: absolute; top: 0; left: 0; max-width: 10rem; overflow: hidden; padding: 0.1rem 0.5rem; border-radius: 5px; background: rgb(18 12 26 / 0.72);
+  color: #ffe9c9; font-size: 0.8rem; text-overflow: ellipsis; white-space: nowrap; pointer-events: none;
+}
+.spot { position: absolute; padding: 0; background: none; transition: opacity 0.6s; }
+/* A small glint in the corner says: this one can be tapped. */
+.spot::before {
+  content: ""; position: absolute; top: 4px; right: 4px; width: 3px; height: 3px; background: #fff6d8;
+  box-shadow: 3px 0 #ffd23c, -3px 0 #ffd23c, 0 3px #ffd23c, 0 -3px #ffd23c; animation: glint 3.2s steps(1) infinite;
+}
+.spot:nth-of-type(2n)::before { animation-delay: -1.1s; }
+.spot:nth-of-type(3n)::before { animation-delay: -2.2s; }
+@keyframes glint { 0%, 46% { opacity: 1; } 47%, 52% { opacity: 0.35; } 53%, 100% { opacity: 0; } }
+.spot[data-spot="you"]::before { top: 8%; right: 16%; }
+.spot span {
+  position: absolute; bottom: calc(100% + 8px); left: 50%; translate: -50%; width: max-content; max-width: 15rem; padding: 0.35rem 0.7rem;
+  border-radius: 6px; background: rgb(18 12 26 / 0.92); color: var(--text); font-size: 0.85rem; font-weight: 500; opacity: 0; pointer-events: none;
+}
+.spot[data-spot="you"] span { bottom: auto; top: 30%; }
+.spot[data-spot="scroll"] span { left: 0; translate: 0; }
+.spot:is([data-spot="lamp"], [data-spot="tux"]) span { left: auto; right: 0; translate: 0; }
+.spot:focus-visible span { opacity: 1; }
+@media (hover: hover) { .spot:hover span { opacity: 1; transition: opacity 0.15s 0.15s; } }
+.dojo[data-card="true"] .spot span { opacity: 0; }
+
+.card {
+  position: fixed; left: var(--left); top: var(--top); z-index: 2; display: grid; gap: 1.5rem; align-content: start; width: min(25rem, calc(100vw - 1.5rem));
+  max-height: calc(100dvh - 1.5rem); overflow-y: auto; overscroll-behavior: contain; padding: 1.25rem; border-radius: 12px;
+  background: rgb(26 20 31 / 0.96); box-shadow: inset 0 0 0 1px var(--line), 0 14px 44px rgb(0 0 0 / 0.55); animation: pop-up 0.16s ease-out;
+}
+.card > .close { position: absolute; top: 0.4rem; right: 0.4rem; z-index: 1; }
+@keyframes pop-up { from { opacity: 0; scale: 0.97; } }
+@media (max-width: 700px) {
+  .card { left: 0.75rem; top: auto; bottom: max(0.75rem, env(safe-area-inset-bottom)); max-height: 72dvh; }
 }
 
 /* ---------- Scene ---------- */
@@ -77,14 +167,17 @@ progress::-moz-progress-bar { background: var(--accent); }
 .layer { position: absolute; inset: 0; width: 100%; height: 100%; }
 /* One pixel of the art is a whole number of screen pixels, see pixel/stage.js. */
 .pixels { position: absolute; inset: 0 auto auto 0; image-rendering: pixelated; }
+.tea { background: #150c1c; }
+.tea .pixels { cursor: pointer; }
+.tea .pixels:focus-visible { outline-offset: -3px; }
 .music {
   position: absolute; top: max(0.75rem, env(safe-area-inset-top)); right: 0.75rem; display: flex; align-items: center; gap: 0.55rem; min-height: 44px;
-  padding: 0.4rem 0.9rem 0.4rem 0.75rem; background: rgb(18 12 26 / 0.72); color: var(--muted); font-size: 0.9rem;
+  padding: 0.4rem 0.9rem 0.4rem 0.75rem; color: var(--muted); font-size: 0.9rem;
 }
-.music:hover { background: rgb(18 12 26 / 0.9); }
 .music svg { fill: currentColor; }
-.music[aria-pressed="true"] { color: var(--text); }
-.music[aria-pressed="true"] svg { fill: var(--flame); }
+.music:is([aria-pressed="true"], [data-on="true"]) { color: var(--text); }
+.music:is([aria-pressed="true"], [data-on="true"]) svg { fill: var(--flame); }
+.music[data-new="true"]::after { content: ""; position: absolute; top: 7px; right: 7px; width: 7px; height: 7px; border-radius: 50%; background: var(--flame); }
 .sign text { font-family: "DotGothic16", sans-serif; }
 .hanging text { font-family: var(--brush); }
 
@@ -170,9 +263,40 @@ progress::-moz-progress-bar { background: var(--accent); }
 .plan b { color: var(--text); }
 .plan button { display: grid; place-content: center; width: 2.75rem; height: 2.75rem; padding: 0; background: none; color: var(--muted); }
 .plan button:hover { color: var(--text); }
-.plan .asleep { color: var(--muted); }
+.plan .asleep, .plan .done b { color: var(--muted); }
+.plan .done::before { opacity: 0.4; }
+.plan .wake { width: auto; padding: 0.6rem 1rem; color: var(--text); }
 .plan .asleep::before { background: none; box-shadow: inset 0 0 0 2px var(--muted); }
 .adds { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.5rem; }
+
+/* ---------- The tea shop ---------- */
+
+.coins { display: inline-flex; align-items: center; gap: 0.35rem; white-space: nowrap; }
+.coins i { width: 24px; height: 24px; background-size: 192px 24px; image-rendering: pixelated; }
+.coins b { font: 400 1.15rem/1 var(--digits); font-variant-numeric: tabular-nums; }
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.shop-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
+.shop-head .coins b { font-size: 1.5rem; }
+.shop-head ~ .fill { margin-block: 0.75rem 0.5rem; }
+.offers { list-style: none; margin: 0.6rem 0 0; padding: 0; }
+.offers li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.45rem 0; border-top: 1px solid var(--line); }
+.offers span { color: var(--muted); }
+.offers li > span b { display: block; color: var(--text); }
+.offers button { flex: none; min-width: 6.5rem; padding: 0.6rem 0.8rem; background: var(--flame); color: #2b1206; }
+.offers button .coins { color: inherit; justify-content: center; }
+.offers button:disabled { background: var(--wall-raised); color: var(--muted); opacity: 1; }
+.offers button:disabled i { opacity: 0.55; }
+.till { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.5rem; }
+
+/* ---------- Songs ---------- */
+
+.songs ul { margin-top: 0.75rem; }
+.songs label { display: flex; align-items: baseline; gap: 0.6rem; min-height: 2.75rem; padding: 0.55rem 0; cursor: pointer; }
+.songs li + li { border-top: 1px solid var(--line); }
+.songs input { flex: none; width: 1.1rem; height: 1.1rem; margin: 0; translate: 0 0.15rem; accent-color: var(--accent); }
+.songs span { margin-left: auto; color: var(--muted); font-size: 0.85rem; text-align: right; }
+.songs label:has(:disabled) { cursor: default; }
+.songs label:has(:disabled) b { color: var(--muted); font-weight: 500; }
 
 /* ---------- Name plates ---------- */
 
@@ -184,9 +308,10 @@ progress::-moz-progress-bar { background: var(--accent); }
 }
 .plate b { overflow-wrap: anywhere; }
 .plate span { font-size: 0.85rem; color: #4d3822; }
-.plate-deeds { display: flex; gap: 0.4rem; margin-top: 0.5rem; }
+.plate-deeds { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.5rem; }
 .plate button { flex: 1; padding: 0.55rem 0.5rem; background: var(--ink); color: var(--paper); }
 .plate button:hover:not(:disabled) { background: #483729; }
+.plate .visit { flex-basis: 100%; }
 .plate-state::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: #7d6446; }
 .plate[data-lit="true"] .plate-state::before { background: #ff6a1f; box-shadow: 0 0 5px 1px #ff8b4a; }
 .hint { margin-top: 0.75rem; font-size: 0.9rem; }
@@ -248,7 +373,7 @@ progress::-moz-progress-bar { background: var(--accent); }
 .problem { min-height: 1.5em; color: #96330a; font-weight: 500; }
 
 .notice {
-  position: fixed; inset: auto 1rem calc(1rem + env(safe-area-inset-bottom)); z-index: 5; display: flex; align-items: center; gap: 1rem; max-width: 30rem; margin-inline: auto;
+  position: fixed; inset: auto 1rem calc(4.5rem + env(safe-area-inset-bottom)); z-index: 5; display: flex; align-items: center; gap: 1rem; max-width: 30rem; margin-inline: auto;
   padding: 0.8rem 0.9rem 0.8rem 1.1rem; border-radius: 4px; background: var(--paper); color: var(--ink); box-shadow: 0 10px 34px rgb(0 0 0 / 0.55);
 }
 .notice > :first-child { flex: 1; }

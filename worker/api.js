@@ -31,8 +31,11 @@ const ROUTES = {
     return game.changeList(env, playerId, () => list, { seen: parseBoolean(body.seen, "seen") });
   },
   "POST /api/fill": fill,
+  "POST /api/chest": ({ env, playerId, body }) => game.fillChest(env, playerId, { seen: parseBoolean(body.seen, "seen") }),
+  "POST /api/buy": ({ env, playerId, body }) => game.buy(env, playerId, body.what, body.step, { seen: parseBoolean(body.seen, "seen") }),
   "POST /api/pour": touch(game.pourFor),
   "POST /api/drain": touch(game.drain),
+  "POST /api/visit": ({ env, playerId, body }) => game.visit(env, playerId, parsePlayerId(body.targetId)),
   // What these were called before rules 3.0.0, for bot players that haven't caught up.
   "POST /api/lamp": fill,
   "POST /api/blow-out": touch(game.drain),
@@ -72,10 +75,10 @@ async function checkHealth(env) {
 }
 
 function describeRules() {
-  const { RULES_VERSION, TIMING, SYNC, LAMP, LIST, FRIENDS, PROGRESSION, RANKS, BELTS, ACTIVITIES } = rules;
+  const { RULES_VERSION, TIMING, SYNC, LAMP, LIST, FRIENDS, SHOP, PROGRESSION, RANKS, BELTS, ACTIVITIES } = rules;
   return {
     rulesVersion: RULES_VERSION, serverTime: Date.now(), activities: ACTIVITIES, ranks: RANKS, belts: BELTS,
-    lamp: LAMP, list: LIST, friends: FRIENDS, progression: PROGRESSION, timing: TIMING, sync: SYNC,
+    lamp: LAMP, list: LIST, friends: FRIENDS, shop: SHOP, progression: PROGRESSION, timing: TIMING, sync: SYNC,
   };
 }
 

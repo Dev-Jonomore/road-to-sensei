@@ -14,16 +14,18 @@ export function parseList(value) {
 }
 
 /** Changes made to the list while offline. @returns {{ list, agoMs }[]} */
-export function parseChanges(value = []) {
+export function parseChanges(value) {
+  if (value === undefined) return undefined; // then the call itself is the visit
   if (!Array.isArray(value) || value.length > rules.SYNC.MAX_CHANGES) {
     throw badRequest(`changes must be a list of at most ${rules.SYNC.MAX_CHANGES}.`);
   }
   return value.map((item) => {
-    const list = parseList(item?.list);
-    if (!Number.isFinite(item.secondsAgo) || item.secondsAgo < 0 || item.secondsAgo > MAX_AGO_S) {
+    if (!Number.isFinite(item?.secondsAgo) || item.secondsAgo < 0 || item.secondsAgo > MAX_AGO_S) {
       throw badRequest("A change needs secondsAgo, a number of seconds from 0 up.");
     }
-    return { list, agoMs: Math.round(item.secondsAgo * 1000) };
+    const agoMs = Math.round(item.secondsAgo * 1000);
+    if (item.list !== undefined) return { list: parseList(item.list), agoMs };
+    return item.activityId === undefined ? { agoMs } : { activityId: item.activityId, agoMs }; // the rules skip one they don't know
   });
 }
 

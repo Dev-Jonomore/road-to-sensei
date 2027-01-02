@@ -3,6 +3,8 @@
 const KEY = "sensei.key";
 const SAVE = "sensei.save";
 const MUSIC = "sensei.music";
+const PICKS = "sensei.songs";
+const HEARD = "sensei.heard";
 const INTRO = "sensei.intro";
 
 export const readKey = () => read(KEY);
@@ -13,6 +15,16 @@ export const storeKey = (key) => write(KEY, key);
 export const readMusic = () => read(MUSIC) === "on";
 
 export const storeMusic = (on) => write(MUSIC, on ? "on" : "off");
+
+/** Which song plays for each activity, { [activity id]: song id }. What isn't in there is shuffled. */
+export const readPicks = () => readJson(PICKS, {});
+
+export const storePicks = (picks) => write(PICKS, JSON.stringify(picks));
+
+/** The ids of the songs that have played here, so a new one can say that it's new. */
+export const readHeard = () => readJson(HEARD, []);
+
+export const storeHeard = (ids) => write(HEARD, JSON.stringify(ids));
 
 /** Whether the intro was watched or skipped here. */
 export const readIntro = () => read(INTRO) === "seen";
@@ -49,6 +61,16 @@ export function keyFrom(text) {
 
 // Storage can be blocked or full. The game still works then, it just can't remember.
 const memory = new Map();
+
+/** Something saved as JSON, or the fallback if it isn't there or somebody has edited it into something else. */
+function readJson(name, fallback) {
+  try {
+    const value = JSON.parse(read(name));
+    return value !== null && typeof value === "object" && Array.isArray(value) === Array.isArray(fallback) ? value : fallback;
+  } catch {
+    return fallback;
+  }
+}
 
 function read(name) {
   try {

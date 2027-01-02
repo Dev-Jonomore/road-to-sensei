@@ -17,6 +17,7 @@ const shift = (table, columns) => `UPDATE ${table} SET ${columns.map((c) => `${c
 
 runSql([
   shift("players", ["activity_since", "started_at", "settled_at", "seen_at", "created_at", "oil_until", "counted_at"]),
+  `UPDATE players SET more = json_set(more, '$.lastSeenAt', json_extract(more, '$.lastSeenAt') - ${ms}) WHERE json_extract(more, '$.lastSeenAt') IS NOT NULL;`,
   shift("lamp_fills", ["lit_at", "ends_at"]),
   shift("dojo_log", ["at"]),
 ].join(" "), { remote: process.argv.includes("--remote") });

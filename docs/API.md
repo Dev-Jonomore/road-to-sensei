@@ -13,17 +13,20 @@ Authorization: Bearer <key>
 | `GET /api/rules` | | Every rule and number, and the activities. Needs no key |
 | `GET /api/health` | | Whether the server and its database are there, and which `migrations/` it has. Needs no key |
 | `GET /api/state` | | Where you stand. Changes nothing |
-| `POST /api/sync` | `{ "seen": true }` | Saves your training up to now. `seen` marks the recap as read |
+| `POST /api/sync` | `{ "seen": true }` | Saves your training up to now. `seen` marks the recap as read. For a page that stays open there's `changes`, see [below](#coming-by) |
 | `POST /api/activity` | `{ "activityId": "tea_ceremony" }` | Does this now, and the rest of your list after it |
 | `POST /api/list` | `{ "list": ["meditation", "martial_arts"] }` | Replaces your whole list. `listFits` says how long it can be |
 | `POST /api/fill` | `{}` | Fills up your lamp, as far as today's oil goes |
+| `POST /api/chest` | `{}` | Fills up your tea chest |
+| `POST /api/buy` | `{ "what": "cup", "step": 1 }` | Buys something for your tea shop: `cup`, `table`, `tea` or `chest`. Take `step` from `summary.shop.next`, so a repeated request can't buy two |
 | `POST /api/pour` | `{ "targetId": "...", "message": "..." }` | Pours up to 2 hours of your oil into someone else's lamp. The note is optional |
 | `POST /api/drain` | `{ "targetId": "...", "message": "..." }` | Sends your cat, which drinks up to 2 hours of someone's oil. The note is optional |
-| `GET /api/players` | | Everyone else. `oilUntil` is when their oil runs out, `holdsMs` how much their lamp holds |
+| `GET /api/players` | | Everyone else. `oilUntil` is when their oil runs out, `holdsMs` how much their lamp holds, `shop` their tea shop. It's open while `guestsPerHour` is over 0 |
+| `POST /api/visit` | `{ "targetId": "..." }` | Comes by a friend's tea shop. Answers with `visited`, the same as their entry in `players`. They find one note a day about it, and nothing else changes |
 | `GET /api/log` | | The notes by your lamp, newest first: what the others did to it. For more, add `?before=` with `nextBefore` |
 | `GET /api/admin/log` | | What everyone did. Only for the dojo's owner |
 
-Everything except `rules`, `players` and `log` answers with the same shape:
+Everything except `rules`, `players`, `visit` and `log` answers with the same shape:
 
 ```json
 {
@@ -33,12 +36,19 @@ Everything except `rules`, `players` and `log` answers with the same shape:
     "level": 5, "into": 152, "size": 752, "rank": { "id": "deshi", "name": "Deshi", "means": "pupil" },
     "belt": "yellow", "nextBelt": { "id": "orange", "level": 9 },
     "activityId": "meditation", "perHour": 130,
-    "list": [{ "id": "meditation", "startsAt": 0, "endsAt": 0 }], "listFits": 3, "asleep": false,
+    "list": [{ "id": "tea_ceremony", "finished": true }, { "id": "meditation", "startsAt": 0, "endsAt": 0, "runsOut": false }],
+    "listFits": 3, "asleep": false,
     "oil": { "leftMs": 0, "until": 0, "holdsMs": 43200000, "todayMs": 0, "fillMs": 0, "refusal": null },
-    "drainsLeft": 3, "nextDayAt": 0
+    "drainsLeft": 3, "nextDayAt": 0,
+    "coins": 240.5,
+    "shop": {
+      "cups": 1, "tables": 1, "pays": 2, "chestHolds": 60, "leavesLeft": 42.5, "refusal": null,
+      "guestsPerHour": 5, "coinsPerHour": 10, "guests": 17.5,
+      "next": { "cup": { "step": 1, "has": 2, "price": 60, "refusal": null } }
+    }
   },
   "recap": {
-    "since": 0, "progress": { "meditation": 600 },
+    "since": 0, "progress": { "meditation": 600 }, "shop": { "coins": 40, "guests": 20 },
     "lamp": [{ "kind": "drained", "by": { "id": "...", "name": "..." }, "ms": 7200000, "message": "", "at": 0 }]
   },
   "state": {}
@@ -51,15 +61,39 @@ clock, so compare them with `serverTime` and not with your own.
 In `oil`, `leftMs` is what's in your lamp, `todayMs` what you can still pour today, and `fillMs` what `/api/fill` would pour in
 now. `refusal` says why it wouldn't.
 
+In `shop`, `guestsPerHour` is 0 while it's closed, and `next` has what each thing would be after buying it. It's `null` once
+there's nothing left to buy. `leavesLeft` is how many more guests your tea chest is good for, and `refusal` says why it can't be
+filled right now.
+
+`list` is in your order. What's `finished` has had its turn or can't be done right now, like the tea shop without leaves.
+`runsOut` means that it ends before its limit, because what it needs will be gone.
+
 When something is refused, the status is 4xx and the body says why. `retryAt` is there when waiting would help:
 
 ```json
 { "error": { "code": "CAT_IS_FULL", "message": "Your cat has had three lamps today, and it's full.", "retryAt": 0 } }
 ```
 
-Syncing every 5 minutes is plenty. Between requests you keep going until everything on your list has reached its limit: at
-full speed while there's oil in your lamp, and at half speed without. Every `POST` counts as a visit and starts
-your list from the top again. A `GET` doesn't.
+Syncing every 5 minutes is plenty. Between requests you keep going until everything on your list has had its turn: at full
+speed while there's oil in your lamp, and at half speed without. When your tea leaves are gone, the next thing on the list
+starts.
+
+### Coming by
+
+Every `POST` counts as coming by and starts your list from the top again. A `GET` doesn't.
+
+A page that just stays open doesn't count either, so it sends `changes` with every sync: what its player did since the last one,
+and how long ago. An empty list means that nothing happened.
+
+```json
+{ "seen": true, "changes": [
+  { "secondsAgo": 90 },
+  { "activityId": "tea_ceremony", "secondsAgo": 60 },
+  { "list": ["meditation", "martial_arts"], "secondsAgo": 5 }
+] }
+```
+
+The first one only came by, the second one is `POST /api/activity`, and the third one `POST /api/list`.
 
 `POST /api/lamp` and `POST /api/blow-out` are what `fill` and `drain` were called before. They still work.
 

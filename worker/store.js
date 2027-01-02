@@ -16,18 +16,18 @@ const OLD_LAMP = `CASE WHEN p.oil_until IS NULL THEN (
 
 /**
  * Loads one player, or null.
- * @returns {{ row, state, savedProgress, seenProgress, lampNews } | null} state is as of the last save,
- *   so run it through the rules before showing it.
+ * @returns {{ row, state, savedProgress, seenProgress, seenShop, lampNews } | null} state is as of the last
+ *   save, so run it through the rules before showing it.
  */
 export async function loadPlayer(db, id, now) {
   const [players, progress, news] = await db.batch([
     db.prepare(`SELECT p.*, ${OLD_LAMP} FROM players p WHERE p.id = ?1`).bind(id),
     db.prepare("SELECT * FROM activity_progress WHERE player_id = ?1").bind(id),
-    // What others did to this player's lamp that they haven't seen yet, for the recap.
+    // What others did at this player's that they haven't seen yet, for the recap.
     db.prepare(
       `SELECT l.at, l.kind, l.detail, a.id AS actor_id, a.name AS actor_name
        FROM dojo_log l JOIN players p ON p.id = l.target_id JOIN players a ON a.id = l.actor_id
-       WHERE l.target_id = ?1 AND l.kind IN ('drained', 'helped') AND l.at > p.seen_at
+       WHERE l.target_id = ?1 AND l.kind IN ('drained', 'helped', 'visited') AND l.at > p.seen_at
        ORDER BY l.at, l.id`,
     ).bind(id),
   ]);
@@ -38,6 +38,7 @@ export async function loadPlayer(db, id, now) {
     state: toState(row, progress.results, now),
     savedProgress: Object.fromEntries(progress.results.map((p) => [p.activity_id, p.progress])),
     seenProgress: Object.fromEntries(progress.results.map((p) => [p.activity_id, p.seen_progress])),
+    seenShop: { earned: 0, guests: 0, ...JSON.parse(row.more).seenShop },
     lampNews: news.results.map(({ at, kind, detail, actor_id, actor_name }) => ({
       at, kind, by: { id: actor_id, name: actor_name }, ...JSON.parse(detail),
     })),
@@ -59,8 +60,10 @@ function toState(row, rows, now) {
   const progress = Object.fromEntries(rows.map((p) => [p.activity_id, p.progress]));
   const { oilUntil, extra } = row.oil_until === null ? takeOver(row, now) : { oilUntil: row.oil_until, extra: 0 };
   if (extra > 0) progress[list[0]] = (progress[list[0]] ?? 0) + extra;
+  const fresh = rules.createState(row.settled_at);
+  const more = JSON.parse(row.more);
   return {
-    ...rules.createState(row.settled_at),
+    ...fresh,
     list,
     listSince: row.activity_since,
     startedAt: row.started_at,
@@ -68,6 +71,8 @@ function toState(row, rows, now) {
     progress,
     oilUntil,
     today: { at: row.counted_at, pouredMs: row.poured_ms, drains: row.drains },
+    lastSeenAt: more.lastSeenAt ?? fresh.lastSeenAt,
+    shop: { ...fresh.shop, ...more.shop },
   };
 }
 
@@ -83,17 +88,23 @@ function listOf(row) {
  * @param seen true if the player is looking at the result, which clears their recap
  */
 export function saveStatements(db, player, after, { now, seen = false }) {
-  const { row, state: before, savedProgress, seenProgress } = player;
+  const { row, state: before, savedProgress, seenProgress, seenShop } = player;
+  const { earned, guests } = after.shop;
+  const more = {
+    ...JSON.parse(row.more), lastSeenAt: after.lastSeenAt, shop: after.shop, seenShop: seen ? { earned, guests } : seenShop,
+  };
   const statements = [
     db.prepare(
       `UPDATE players SET rev = CASE WHEN rev = ?2 THEN rev + 1 ELSE 0 END,
          activity_id = ?3, list = ?4, activity_since = ?5, started_at = ?6, finished = ?7,
-         settled_at = ?8, seen_at = ?9, oil_until = ?10, counted_at = ?11, poured_ms = ?12, drains = ?13
+         settled_at = ?8, seen_at = ?9, oil_until = ?10, counted_at = ?11, poured_ms = ?12, drains = ?13,
+         more = ?14
        WHERE id = ?1`,
     ).bind(
       row.id, row.rev, after.list[0], JSON.stringify(after.list), after.listSince, after.startedAt, after.finished,
       after.settledAt, seen ? now : row.seen_at,
       after.oilUntil, after.today.at, after.today.pouredMs, after.today.drains,
+      JSON.stringify(more),
     ),
   ];
 
@@ -124,6 +135,12 @@ export function logStatement(db, { at, kind, actorId, targetId = null, detail = 
   return db.prepare("INSERT INTO dojo_log (at, kind, actor_id, target_id, detail) VALUES (?1, ?2, ?3, ?4, ?5)")
     .bind(at, kind, actorId, targetId, JSON.stringify(detail));
 }
+
+/** Writes down that somebody came by, unless they already did since then. */
+export const logVisit = (db, { at, since, actorId, targetId, isOpen }) => db.prepare(
+  `INSERT INTO dojo_log (at, kind, actor_id, target_id, detail) SELECT ?1, 'visited', ?2, ?3, ?4
+   WHERE NOT EXISTS (SELECT 1 FROM dojo_log WHERE target_id = ?3 AND at > ?5 AND actor_id = ?2 AND kind = 'visited')`,
+).bind(at, actorId, targetId, JSON.stringify({ isOpen, message: "" }), since).run();
 
 /**
  * Newest first. Pass the last entry's id as `before` for the next page.

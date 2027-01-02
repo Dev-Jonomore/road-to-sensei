@@ -36,6 +36,7 @@ export const SKINS = {
   knitter: ["#8a5a9a", "#633c74", "#3d2449"],
 };
 export const FRAME = { width: 36, height: 44, middle: 18, foot: 42, count: 9 };
+const NEIGHBOUR = ["#58b8b0", "#2f8f8c", "#1c6068"]; // the curtain next door, until it takes the color of a friend
 const EDGE = { left: "#46e2ff", right: "#ffce28" }; // the neon on one side, the lamp on the other, as in the tea room
 
 export const layer = (width, height) => Object.assign(document.createElement("canvas"), { width, height });
@@ -104,6 +105,7 @@ export async function loadSprites() {
   const names = Object.keys(all);
   const images = await Promise.all(names.map((name) => load(all[name])));
   const plain = Object.fromEntries(names.map((name, i) => [name, images[i]]));
+  plain.things = dye(plain.things, BELTS.white, NEIGHBOUR);
   const made = new Map();
   const mask = layer(plain.walk.width, plain.walk.height);
   pen(mask).drawImage(plain.walk, 0, 0);

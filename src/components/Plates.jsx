@@ -6,7 +6,7 @@ import { FRIENDS, MINUTE, oilLeft } from "../../shared/rules.js";
 import { Dialog } from "./Dialog.jsx";
 
 /** @param summary the player's own, from rules.describe() */
-export function Plates({ me, summary, players, now, busy, onPour, onDrain }) {
+export function Plates({ me, summary, players, now, busy, onPour, onDrain, onVisit }) {
   const [deed, setDeed] = useState(null); // { kind, player } while the note for it is open
   const everyone = [...players, { ...me, isMe: true }].sort((a, b) => b.level - a.level);
   const { drainsLeft, oil, nextDayAt } = summary;
@@ -23,8 +23,9 @@ export function Plates({ me, summary, players, now, busy, onPour, onDrain }) {
               <b>{player.name}</b>
               <span>{player.rank}, level {player.level}</span>
               <span className="plate-state">{player.isMe ? "You" : `${left > 0 ? oilText(left) : "No oil"}${player.asleep ? ", asleep" : ""}`}</span>
-              {(canPour || canDrain) && (
+              {!player.isMe && (
                 <span className="plate-deeds">
+                  {player.shop && <button type="button" className="visit" onClick={() => onVisit(player.id)}>Visit the tea shop</button>}
                   {canPour && <button type="button" disabled={busy} onClick={() => setDeed({ kind: "pour", player })}>Pour</button>}
                   {canDrain && <button type="button" disabled={busy} onClick={() => setDeed({ kind: "drain", player })}>Drain</button>}
                 </span>
