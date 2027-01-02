@@ -1,6 +1,6 @@
 // shared/kata.js: playing martial arts yourself. Somebody shows you a row of cuts, and you do them back. The page and the bot
 // both play by this file, and the server checks it. The moves are in moves.js, everything else about training is in rules.js.
-import { HOUR, PROGRESSION, ROUNDS, beltsEarned, checkIn, creditRound, levelOf, roundWorthMs, roundsLeft } from "./rules.js";
+import { HOUR, ROUNDS, beltsEarned, checkIn, creditRound, levelOf, roadOf, roundWorthMs, roundsLeft } from "./rules.js";
 import { FAMILIES, MOVES } from "./moves.js";
 
 export const KATA = Object.freeze({
@@ -33,14 +33,14 @@ export const movesOf = ({ kata }) => kata.moves.filter((id) => Object.hasOwn(MOV
 /** How many moves somebody has earned by now. A finished style keeps its own. */
 function choicesEarned(state) {
   const upTo = (level) => (level >= KATA.FIRST_CHOICE ? 1 : 0) + Math.floor(level / KATA.LEVELS_PER_CHOICE);
-  return state.stylesMastered * upTo(PROGRESSION.MAX_LEVEL) + upTo(levelOf(state));
+  return state.stylesMastered * upTo(roadOf(state).top) + upTo(levelOf(state));
 }
 
 /** The level at which there's the next one to choose. */
 function nextChoiceAt(state) {
   const level = levelOf(state);
   const next = level < KATA.FIRST_CHOICE ? KATA.FIRST_CHOICE : (Math.floor(level / KATA.LEVELS_PER_CHOICE) + 1) * KATA.LEVELS_PER_CHOICE;
-  return next <= PROGRESSION.MAX_LEVEL ? next : null;
+  return next <= roadOf(state).top ? next : null;
 }
 
 /** Numbers from 0 to 1 that look like chance, but are always the same ones for the same seed. */

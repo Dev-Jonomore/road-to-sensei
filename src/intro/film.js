@@ -3,7 +3,7 @@
 //
 // There are two canvases on top of each other. Shots 1, 2, 7 and the sign are pictures. In shots 3 to 6
 // the game's own scene plays underneath, and the one on top is empty or adds to it.
-import { ACTIVITIES, BELTS } from "../../shared/rules.js";
+import { ACTIVITIES, roadOf } from "../../shared/rules.js";
 import { STORY } from "../../shared/story.js";
 import { createStage, viewOf } from "../scene/pixel/stage.js";
 import lights0 from "./1-0.png";
@@ -22,6 +22,8 @@ import belts from "./5.png";
 import drinking from "./6.png";
 import fork from "./7.png";
 import sign from "./sign.png";
+
+const { belts: BELTS } = roadOf({});
 
 const SIZE = { width: 216, height: 205, left: 11, top: 3 }; // the pictures, and where the room starts in them
 const ROOM = 194; // the square of it that always shows

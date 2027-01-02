@@ -111,6 +111,16 @@ const daysText = (ms) => {
   return ms < DAY - HOUR / 2 ? duration(ms) : `${days} ${days === 1 ? "day" : "days"}`;
 };
 
+/** What everybody is told once the real road has begun. */
+export const NEW_ROAD = {
+  title: "Day one",
+  says: "The rehearsal is over, and the real road has begun. Everybody is at level 1 again, you too, with a full lamp. It's half a year to "
+    + "Sensei from here, and a belt every 30 levels.",
+  keeps: "You're still who you were. What's on your mind is still there, and whatever you know by heart.",
+};
+/** And before that. @param when such as "Sunday, 12:00 PM" */
+export const rehearsalText = (when) => `This is still the rehearsal. Everybody begins again at level 1 on ${when}, and then the real road starts.`;
+
 /** How far somebody is with a text they learn by heart. @param one { stage, isByHeart, next } from describeMind() */
 export function heartText({ stage, isByHeart, next }, now) {
   if (isByHeart) return next > now ? `by heart, back in ${daysText(next - now)}` : "by heart, and due again";

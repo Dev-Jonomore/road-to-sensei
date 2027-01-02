@@ -16,8 +16,8 @@ const OLD_LAMP = `CASE WHEN p.oil_until IS NULL THEN (
 
 /**
  * Loads one player, or null.
- * @returns {{ row, state, savedProgress, seenProgress, seenShop, lampNews } | null} state is as of the last
- *   save, so run it through the rules before showing it.
+ * @returns {{ row, state, savedProgress, seenProgress, seenShop, lampNews, isNewRoad } | null} state is as of the last
+ *   save, so run it through the rules before showing it. isNewRoad: everybody has started over, and this player hasn't been told yet
  */
 export async function loadPlayer(db, id, now) {
   const [players, progress, news] = await db.batch([
@@ -33,12 +33,15 @@ export async function loadPlayer(db, id, now) {
   ]);
   const row = players.results[0];
   if (!row) return null;
+  const state = toState(row, progress.results, now), more = JSON.parse(row.more);
+  const startsOver = state.season < rules.seasonOf(now); // then nothing from before counts as seen
   return {
     row,
-    state: toState(row, progress.results, now),
+    state,
+    isNewRoad: rules.seasonOf(now) > rules.seasonOf(row.created_at) && !more.sawRoad && row.seen_at !== row.created_at, // somebody who never came has nothing to start over
     savedProgress: Object.fromEntries(progress.results.map((p) => [p.activity_id, p.progress])),
-    seenProgress: Object.fromEntries(progress.results.map((p) => [p.activity_id, p.seen_progress])),
-    seenShop: { earned: 0, guests: 0, ...JSON.parse(row.more).seenShop },
+    seenProgress: startsOver ? {} : Object.fromEntries(progress.results.map((p) => [p.activity_id, p.seen_progress])),
+    seenShop: { earned: 0, guests: 0, ...(startsOver ? {} : more.seenShop) },
     lampNews: news.results.map(({ at, kind, detail, actor_id, actor_name }) => ({
       at, kind, by: { id: actor_id, name: actor_name }, ...JSON.parse(detail),
     })),
@@ -67,6 +70,7 @@ function toState(row, rows, now) {
   const more = JSON.parse(row.more);
   return {
     ...fresh,
+    season: more.season ?? rules.seasonOf(row.created_at),
     list,
     listSince: row.activity_since,
     startedAt: row.started_at,
@@ -87,6 +91,12 @@ function toState(row, rows, now) {
   };
 }
 
+/** What somebody had the moment before the reset. */
+function rehearsalOf(state) {
+  const { progress, shop, kata, things } = rules.settle(state, rules.SEASON.STARTS_AT - 1);
+  return { progress, shop, kata, things };
+}
+
 /** Leaves out any activity that was removed from the rules while it was on someone's list. */
 function listOf(row) {
   const list = JSON.parse(row.list).filter(rules.isActivity);
@@ -99,10 +109,14 @@ function listOf(row) {
  * @param seen true if the player is looking at the result, which clears their recap
  */
 export function saveStatements(db, player, after, { now, seen = false }) {
-  const { row, state: before, savedProgress, seenProgress, seenShop } = player;
+  const { row, state: before, seenProgress, seenShop } = player;
   const { earned, guests } = after.shop;
+  // The reset, see SEASON in the rules. What was before is kept, should anybody ever want it back.
+  const startsOver = after.season !== before.season;
+  const savedProgress = startsOver ? {} : player.savedProgress;
+  const old = JSON.parse(row.more);
   const more = {
-    ...JSON.parse(row.more), lastSeenAt: after.lastSeenAt, shop: after.shop, outside: after.outside, movedAt: after.movedAt, skin: after.skin,
+    ...old, ...(startsOver && { rehearsal: rehearsalOf(before) }), season: after.season, sawRoad: old.sawRoad || (seen && after.season > 0), lastSeenAt: after.lastSeenAt, shop: after.shop, outside: after.outside, movedAt: after.movedAt, skin: after.skin,
     cans: after.cans, things: after.things, kata: after.kata, mind: after.mind,
     umbrellas: after.today.umbrellas, rounds: after.today.rounds, seenShop: seen ? { earned, guests } : seenShop,
   };
@@ -121,6 +135,7 @@ export function saveStatements(db, player, after, { now, seen = false }) {
     ),
   ];
 
+  if (startsOver) statements.push(db.prepare("DELETE FROM activity_progress WHERE player_id = ?1").bind(row.id));
   for (const [activityId, progress] of Object.entries(after.progress)) {
     const seenNow = seen ? progress : seenProgress[activityId] ?? 0;
     if (progress === savedProgress[activityId] && seenNow === seenProgress[activityId]) continue;
@@ -133,7 +148,7 @@ export function saveStatements(db, player, after, { now, seen = false }) {
   }
 
   const rank = rules.rankOf(after);
-  if (rank.id !== rules.rankOf(before).id) {
+  if (!startsOver && rank.id !== rules.rankOf(before).id) {
     statements.push(logStatement(db, { at: now, kind: "ranked_up", actorId: row.id, detail: { rankId: rank.id, skin: after.skin } }));
   }
   return statements;

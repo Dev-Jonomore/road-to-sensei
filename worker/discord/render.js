@@ -3,7 +3,7 @@ import { CABINETS } from "../../shared/arcade.js";
 import * as rules from "../../shared/rules.js";
 import {
   GOAL, UPGRADES, activityName, amount, chestText, duration, lampDeed, leavesNews, logSentence, nextBeltText, noteText, oilText,
-  friendsShopText, headText, heartText, nextVerseText, NO_NOTES, READ_NOTES, outsideText, rankName, shopSize, shopText,
+  friendsShopText, headText, heartText, nextVerseText, rehearsalText, NEW_ROAD, NO_NOTES, READ_NOTES, outsideText, rankName, shopSize, shopText,
 } from "../../shared/format.js";
 import { CUTS, FAMILIES, KATA, MOVES, arrowsOf, describeKata } from "../../shared/kata.js";
 import { MIND, describeMind, piecesOf, progressOf, thoughtAt } from "../../shared/mind.js";
@@ -120,7 +120,9 @@ export function statusCard(snapshot, origin, headline = "") {
 /** Whether he's in the room where this happens and busy with it. Meditating outside isn't that. */
 const isAtIt = (s, activityId) => activityId === s.activityId && !s.outside;
 
-function levelText(s) {
+const levelText = (s) => [roadText(s), s.startsOverAt && `-# ${rehearsalText(at(s.startsOverAt, "F"))}`].filter(Boolean).join("\n");
+
+function roadText(s) {
   if (s.isDone) {
     return `**You've made it to the black belt, and they call you ${titleOf(s).name}.** The road opens in a later update. Everything `
       + "you earn until then still counts.";
@@ -142,8 +144,11 @@ function lampText({ oil, outside, nextDayAt }, now) {
 
 function recapText({ state, summary, recap, serverTime }) {
   if (!rules.isRecapDue(state, recap, serverTime)) return "";
+  const dayOne = recap.isNewRoad && `**${NEW_ROAD.title}**\n${NEW_ROAD.says} ${NEW_ROAD.keeps}\n`;
+  if (!rules.wasAway(state, recap, serverTime)) return dayOne.trim();
   const earned = Object.entries(recap.progress);
   return [
+    dayOne,
     `**While you were away** (${duration(serverTime - recap.since)})`,
     ...earned.map(([id, n]) => `${rules.ACTIVITIES[id]?.emoji ?? "•"} ${activityName(id)} +${amount(n)}`),
     earned.length === 0 && "No training happened.",

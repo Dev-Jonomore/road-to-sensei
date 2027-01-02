@@ -199,7 +199,7 @@ function Dojo({ playerKey, onKey }) {
   const weather = weatherAt(view.now);
   const worn = wornOutside(summary, view.now);
   const parts = {
-    you: <Standing name={view.player.name} summary={summary} />,
+    you: <Standing name={view.player.name} summary={summary} now={view.now} />,
     lamp: <Lamp summary={summary} now={view.now} busy={busy} onFill={() => whileBusy(dojo.fillLamp())} />,
     notes: <Pile notes={view.notes} now={view.now} busy={busy} onOlder={dojo.readOlderNotes} onRead={() => whileBusy(dojo.markNotesRead())} />,
     training: <Scrolls summary={summary} onChoose={(id) => dojo.switchActivity(id)} kata={kata} onKata={train} onMind={() => sitDown()} />,

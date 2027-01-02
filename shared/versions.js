@@ -5,6 +5,14 @@
 /** id, date, name, and news: what a player notices, one thing a line. */
 export const VERSIONS = [
   {
+    id: "1.17.0", date: "2027-01-02", name: "The real road",
+    news: [
+      "On Sunday, January 3, at noon in Chicago everybody begins again at level 1. Everything up to then is the rehearsal",
+      "From there it's half a year to Sensei, with a belt every 30 levels. It never turns into a crawl: from level 71 on a level takes a day",
+      "Who you are stays, and so does what's on your mind. Levels, coins, the tea shop, moves and what you found start over",
+    ],
+  },
+  {
     id: "1.16.0", date: "2027-01-02", name: "On your mind",
     news: [
       "Meditate yourself: a text comes with words missing, and you pick the ones that belong. It's worth as much as a round of kata, and the two share the three rounds that count each day",

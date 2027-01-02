@@ -296,7 +296,7 @@ async function update(env, playerId, change) {
  * They reload themselves when they see a new version, and without these two they'd break before that.
  */
 function snapshot(env, player, state, now) {
-  const { row, seenProgress, seenShop, lampNews } = player;
+  const { row, seenProgress, seenShop, lampNews, isNewRoad } = player;
   const gained = Object.entries(state.progress).map(([id, n]) => [id, n - (seenProgress[id] ?? 0)]);
   return {
     version: env.VERSION.id, // an open page reloads itself when this changes
@@ -312,6 +312,7 @@ function snapshot(env, player, state, now) {
       progress: Object.fromEntries(gained.filter(([, n]) => n >= 1)), // less would be listed as +0
       shop: { coins: state.shop.earned - seenShop.earned, guests: state.shop.guests - seenShop.guests },
       lamp: lampNews,
+      isNewRoad, // everybody has begun again at level 1, and this player hasn't seen that yet
       blowOuts: [],
     },
   };

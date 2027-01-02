@@ -97,10 +97,11 @@ async function checkHealth(env) {
 }
 
 function describeRules() {
-  const { RULES_VERSION, TIMING, SYNC, LAMP, LIST, OUTSIDE, FRIENDS, NOTES, SHOP, MACHINE, PROGRESSION, RANKS, BELTS, ACTIVITIES } = rules;
+  const { RULES_VERSION, TIMING, SYNC, LAMP, LIST, OUTSIDE, FRIENDS, NOTES, SHOP, MACHINE, PROGRESSION, RANKS, ACTIVITIES, SEASON } = rules;
+  const { top, belts } = rules.roadOf({ season: rules.seasonOf(Date.now()) });
   return {
-    version: VERSION, rulesVersion: RULES_VERSION, serverTime: Date.now(), activities: ACTIVITIES, ranks: RANKS, belts: BELTS,
-    lamp: LAMP, list: LIST, outside: OUTSIDE, friends: FRIENDS, notes: NOTES, shop: SHOP, machine: MACHINE, progression: PROGRESSION, timing: TIMING, sync: SYNC,
+    version: VERSION, rulesVersion: RULES_VERSION, serverTime: Date.now(), activities: ACTIVITIES, ranks: RANKS, belts,
+    lamp: LAMP, list: LIST, outside: OUTSIDE, friends: FRIENDS, notes: NOTES, shop: SHOP, machine: MACHINE, progression: { ...PROGRESSION, MAX_LEVEL: top }, season: SEASON, timing: TIMING, sync: SYNC,
   };
 }
 

@@ -12,7 +12,7 @@
 //
 // STATE: functions never mutate. They return new state, or { ok, code?, state } for actions.
 
-export const RULES_VERSION = "4.8.0"; // bump when a rule, number or activity changes
+export const RULES_VERSION = "5.0.0"; // bump when a rule, number or activity changes
 
 export const MINUTE = 60_000;
 export const HOUR = 60 * MINUTE;
@@ -182,18 +182,28 @@ export const SHOP = Object.freeze({
   }),
 });
 
-// There are two roads. For now everyone is on the short one, so that belts come quickly while we try things out. The real one
-// takes half a year and starts with the reset, when all of us begin again at level 1. Until then it would only take
-// belts away from people who have earned them. To start it: ROAD = "real".
-const ROADS = Object.freeze({
-  short: { top: 50, belts: [1, 4, 9, 15, 22, 30, 40, 50] },
-  real: { top: 240, belts: [1, 30, 60, 90, 120, 150, 180, 210] }, // a belt every 30 levels, and at 240 you can be Sensei
+// The first days were a rehearsal, on a short road where belts came quickly. At this moment everybody begins again at level 1, on
+// the real one, which takes half a year. Nobody has to press anything: see onTheRoad(), which settle() calls once it's time.
+// Before that it can still be moved. Once it has passed, leave it alone, or people would change roads in the middle.
+export const SEASON = Object.freeze({
+  STARTS_AT: Date.UTC(2027, 0, 3, 18), // Sunday, January 3, noon in Chicago
 });
-const ROAD = "short"; // scripts/simulate.js looks for this line
+const BELT_IDS = ["white", "yellow", "orange", "green", "blue", "purple", "brown", "black"];
+const roadWith = (top, levels) => Object.freeze({ top, belts: Object.freeze(BELT_IDS.map((id, i) => Object.freeze({ id, level: levels[i] }))) });
+const ROADS = Object.freeze([
+  roadWith(50, [1, 4, 9, 15, 22, 30, 40, 50]),           // the rehearsal
+  roadWith(240, [1, 30, 60, 90, 120, 150, 180, 210]),    // a belt every 30 levels, and at 240 you can be Sensei
+]);
+/**
+ * The road somebody is on: { top, belts: [{ id, level }, ...] }. Belts are the next thing to work toward, and the black one stays
+ * when a style is finished. Their colors are in src/scene/pixel/belts.js.
+ */
+export const roadOf = ({ season = 0 }) => ROADS[season];
+/** And the one for whoever starts at this moment. */
+export const seasonOf = (at) => (at >= SEASON.STARTS_AT ? 1 : 0);
 
 export const PROGRESSION = Object.freeze({
   BASE_PER_HOUR: 130,   // progress per hour at full speed; the unit everything else is relative to
-  MAX_LEVEL: ROADS[ROAD].top, // completes a style
   // Total progress to reach level L in the first style, with n = L - 1:
   //   LINEAR * n + QUADRATIC * n * n
   // The first level takes 4 and a half hours, and each one a little longer than the last, until a level takes a whole
@@ -206,11 +216,6 @@ export const PROGRESSION = Object.freeze({
   // Students also grow linearly, so runs neither collapse nor stall.
   STYLE_COST_STEP: 0.375,
 });
-
-// Belts, by level within a style. They're the next thing to work toward. The black belt stays when a
-// style is finished. The colors are in src/scene/pixel/belts.js.
-export const BELTS = Object.freeze(["white", "yellow", "orange", "green", "blue", "purple", "brown", "black"]
-  .map((id, i) => ({ id, level: ROADS[ROAD].belts[i] })));
 
 // Playing yourself: a good round is worth this much training on top, in whatever you played, and more with every belt.
 // How to play is in files of their own: kata.js for martial arts, mind.js for meditation.
@@ -264,6 +269,7 @@ export const MACHINE = Object.freeze({
 
 export function createState(now) {
   return {
+    season: seasonOf(now),      // which road he's on, see SEASON
     list: [DEFAULT_ACTIVITY],   // what to do, in order. The first is going on now
     listSince: now,             // when the player last changed it; the latest change wins
     startedAt: now,             // when the limit of the first one began to count
@@ -354,15 +360,15 @@ export function progressForLevel(level, stylesMastered = 0) {
   return (growingUpTo(Math.min(n, GROWING)) + PROGRESSION.STEADY * Math.max(0, n - GROWING)) * styleCost(stylesMastered);
 }
 
-/** Inverse of progressForLevel, capped at MAX_LEVEL. */
-export function levelFromProgress(progress, stylesMastered = 0) {
-  const { LINEAR: a, QUADRATIC: b, STEADY, MAX_LEVEL } = PROGRESSION;
+/** Inverse of progressForLevel, up to the top of the road. */
+export function levelFromProgress(progress, stylesMastered = 0, top = ROADS.at(-1).top) {
+  const { LINEAR: a, QUADRATIC: b, STEADY } = PROGRESSION;
   const p = progress / styleCost(stylesMastered), steady = p - growingUpTo(GROWING);
   let level = 1 + (steady >= 0 ? GROWING + Math.floor(steady / STEADY) : Math.floor((Math.sqrt(a * a + 4 * b * p) - a) / (2 * b)));
   // Correct for rounding right at a threshold.
   if (progress >= progressForLevel(level + 1, stylesMastered)) level += 1;
   else if (progress < progressForLevel(level, stylesMastered)) level -= 1;
-  return Math.max(1, Math.min(MAX_LEVEL, level));
+  return Math.max(1, Math.min(top, level));
 }
 
 /** Progress in the current style. Every activity counts toward the same level. */
@@ -372,16 +378,16 @@ export function styleProgress(state) {
 }
 
 export function levelOf(state) {
-  return levelFromProgress(styleProgress(state), state.stylesMastered);
+  return levelFromProgress(styleProgress(state), state.stylesMastered, roadOf(state).top);
 }
 
 export function beltOf(state) {
   if (state.stylesMastered > 0) return "black";
-  return BELTS.filter((belt) => levelOf(state) >= belt.level).at(-1).id;
+  return roadOf(state).belts.filter((belt) => levelOf(state) >= belt.level).at(-1).id;
 }
 
 /** How many belts came after the white one. */
-export const beltsEarned = (state) => BELTS.findIndex(({ id }) => id === beltOf(state));
+export const beltsEarned = (state) => BELT_IDS.indexOf(beltOf(state));
 
 /** What a good round is worth to this player, in time spent training. */
 export const roundWorthMs = (state) => ROUNDS.WORTH_MS + ROUNDS.PER_BELT_MS * beltsEarned(state);
@@ -411,13 +417,13 @@ export function rankOf(state) {
 /** The belt after this one, or null when it's black. */
 export function nextBeltOf(state) {
   if (state.stylesMastered > 0) return null;
-  return BELTS.find((belt) => belt.level > levelOf(state)) ?? null;
+  return roadOf(state).belts.find((belt) => belt.level > levelOf(state)) ?? null;
 }
 
 /** Derived from progress, so it needs no storage. Never drops: a finished style's recruits stay. */
 export function studentCount(state) {
   if (state.stylesMastered === 0) return 0;
-  const perStyle = Math.floor(PROGRESSION.MAX_LEVEL / STUDENTS.LEVELS_PER_RECRUIT);
+  const perStyle = Math.floor(roadOf(state).top / STUDENTS.LEVELS_PER_RECRUIT);
   return STUDENTS.FIRST_RECRUITS
     + (state.stylesMastered - 1) * perStyle
     + Math.floor(levelOf(state) / STUDENTS.LEVELS_PER_RECRUIT);
@@ -515,9 +521,23 @@ export function hourlyRates(state) {
  * equals many short ones.
  */
 export function settle(state, now) {
+  if ((state.season ?? 0) < seasonOf(now)) return settle(onTheRoad(state), now);
   let s = state;
   while (s.settledAt < now) s = pass(s, now); // a clock step backwards credits nothing
   return s;
+}
+
+/**
+ * The reset. Who he is, what's on his mind, where he is and what he was going to do stay. Everything else starts over: levels, belts,
+ * the shop, the moves, what he found. The server keeps what was before, see worker/store.js.
+ */
+function onTheRoad(s) {
+  const at = Math.max(s.settledAt, SEASON.STARTS_AT);
+  const fresh = createState(at);
+  return {
+    ...fresh, seed: s.seed, skin: s.skin, mind: { ...s.mind, round: null }, list: orderOf(s).slice(0, listFits(fresh)),
+    outside: s.outside && { place: s.outside.place, x: s.outside.x, y: s.outside.y },
+  };
 }
 
 /** One step of settle(): up to the next change, or to now if nothing changes before that. */
@@ -564,7 +584,7 @@ function nextRecruitProgress(state) {
   if (state.stylesMastered === 0) return Infinity;
   const step = STUDENTS.LEVELS_PER_RECRUIT;
   const level = (Math.floor(levelOf(state) / step) + 1) * step;
-  return level > PROGRESSION.MAX_LEVEL ? Infinity : progressForLevel(level, state.stylesMastered);
+  return level > roadOf(state).top ? Infinity : progressForLevel(level, state.stylesMastered);
 }
 
 /** Call whenever the player comes by or does something. Banks progress and starts the list from the top again. */
@@ -580,8 +600,7 @@ export function checkIn(state, now) {
 
 /** How many things fit on this player's list. */
 export function listFits(state) {
-  const belt = BELTS.findIndex(({ id }) => id === beltOf(state));
-  return LIST.FITS_AT_FIRST + LIST.PER_BELT * belt;
+  return LIST.FITS_AT_FIRST + LIST.PER_BELT * beltsEarned(state);
 }
 
 // The list with one activity moved or added to the front. The last one falls off if it doesn't fit.
@@ -678,7 +697,7 @@ export function planOf(state) {
 
 /** How much oil this player's lamp holds, in hours of burning. */
 export function tankOf(state) {
-  return LAMP.TANKS.filter(({ belt }) => BELTS.findIndex(({ id }) => id === belt) <= beltsEarned(state)).at(-1).holdsMs;
+  return LAMP.TANKS.filter(({ belt }) => BELT_IDS.indexOf(belt) <= beltsEarned(state)).at(-1).holdsMs;
 }
 
 const roomIn = (state, now) => Math.max(0, tankOf(state) - oilLeft(state, now));
@@ -925,20 +944,23 @@ export function kickMachine(state, place, { dice, finds }, now) {
 
 /**
  * Whether "While you were away..." should open by itself.
- * @param recap { since, lamp } from the server
+ * @param recap { since, lamp, isNewRoad } from the server
  */
-export function isRecapDue(state, recap, now) {
+export const isRecapDue = (state, recap, now) => Boolean(recap.isNewRoad) || wasAway(state, recap, now);
+
+/** Whether there's anything to tell about the time in between. */
+export function wasAway(state, recap, now) {
   if (recap.lamp.length > 0) return true;
   const started = styleProgress(state) > 0; // someone who has never trained has missed nothing
   return started && now - recap.since >= TIMING.RECAP_AFTER_MS;
 }
 
 // Where `progress` stands between two levels.
-function levelProgress(progress, stylesMastered = 0) {
-  const level = levelFromProgress(progress, stylesMastered);
+function levelProgress(progress, stylesMastered, { top }) {
+  const level = levelFromProgress(progress, stylesMastered, top);
   const start = progressForLevel(level, stylesMastered);
   const size = progressForLevel(level + 1, stylesMastered) - start;
-  return { level, into: progress - start, size, maxed: level === PROGRESSION.MAX_LEVEL };
+  return { level, into: progress - start, size, maxed: level === top };
 }
 
 /**
@@ -951,12 +973,13 @@ export function describe(state, now) {
   const holdsMs = tankOf(s);
   const todayMs = oilForToday(s, now);
   return {
-    ...levelProgress(styleProgress(s), s.stylesMastered),
+    ...levelProgress(styleProgress(s), s.stylesMastered, roadOf(s)),
     rank: rankOf(s),
     skin: s.skin,
     belt: beltOf(s),
     nextBelt: nextBeltOf(s),
     isDone: canPrestige(s), // the top for now
+    startsOverAt: seasonOf(now) < ROADS.length - 1 ? SEASON.STARTS_AT : null, // when everybody begins again at level 1, as long as that's still to come
     activityId: activityOf(s),
     outside: s.outside && { ...s.outside, until: s.startedAt + OUTSIDE.LIMIT_MS }, // and when he'd go home by himself
     list: planOf(s),
@@ -965,7 +988,7 @@ export function describe(state, now) {
     activities: Object.keys(ACTIVITIES).map((id) => ({
       id,
       progress: s.progress[id] ?? 0,
-      ...levelProgress(s.progress[id] ?? 0),
+      ...levelProgress(s.progress[id] ?? 0, 0, roadOf(s)),
     })),
     perHour: hourlyRates(s).training,
     oil: {
@@ -1020,7 +1043,7 @@ function describeShop(s) {
 // carries everything past the threshold forward, so nobody loses anything by waiting.
 
 export function canPrestige(state) {
-  return styleProgress(state) >= progressForLevel(PROGRESSION.MAX_LEVEL, state.stylesMastered);
+  return styleProgress(state) >= progressForLevel(roadOf(state).top, state.stylesMastered);
 }
 
 /**
@@ -1036,7 +1059,7 @@ export function prestige(state, now) {
     ok: true,
     state: {
       ...s,
-      spentProgress: s.spentProgress + progressForLevel(PROGRESSION.MAX_LEVEL, s.stylesMastered),
+      spentProgress: s.spentProgress + progressForLevel(roadOf(s).top, s.stylesMastered),
       stylesMastered: s.stylesMastered + 1,
     },
   };
