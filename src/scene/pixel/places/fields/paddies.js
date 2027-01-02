@@ -37,7 +37,7 @@ function paintMoon() {
 }
 
 /** @param tools { g, place, art, view, life, dot, now, still } */
-export function createPaddies({ g, place, art, view, life, dot, now, still }) {
+export function createPaddies({ g, place, art, view, life, dot, now, still, weather }) {
   const moon = paintMoon();
   const isWater = (() => {
     const colors = new Set(place.water_colors.map((hex) => parseInt(hex.slice(1), 16)));
@@ -62,9 +62,25 @@ export function createPaddies({ g, place, art, view, life, dot, now, still }) {
       count += 1;
     }
     c.putImageData(pixels, 0, 0);
+    const shore = layer(width, height); // the same without any snow, to cut the next one
+    shore.getContext("2d").drawImage(cover, 0, 0);
     const middle = [x0 + Math.round(sumX / count), y0 + Math.round(sumY / count)];
-    return { i, box: [x0, y0, x1, y1], width, height, cover, wet, middle, reach: [Math.max(6, width / 2 - 19), Math.max(5, height / 2 - 20)], waves: [], at: middle };
+    return { i, box: [x0, y0, x1, y1], width, height, cover, shore, wet, middle, reach: [Math.max(6, width / 2 - 19), Math.max(5, height / 2 - 20)], waves: [], at: middle };
   });
+
+  /** There's more snow on the banks now, or less. */
+  let lies = weather.steps;
+  function freshen() {
+    if (lies === weather.steps) return;
+    lies = weather.steps;
+    for (const { box: [x0, y0], width, height, cover, shore } of fields) {
+      const c = cover.getContext("2d");
+      c.globalCompositeOperation = "copy";
+      c.drawImage(shore, 0, 0);
+      c.globalCompositeOperation = "source-in";
+      c.drawImage(art.ground, x0, y0, width, height, 0, 0, width, height);
+    }
+  }
 
   const isIn = ({ box: [x0, y0, x1, y1], width, wet }, x, y) => x >= x0 && x < x1 && y >= y0 && y < y1 && wet[(Math.round(y) - y0) * width + Math.round(x) - x0] === 1;
 
@@ -149,6 +165,7 @@ export function createPaddies({ g, place, art, view, life, dot, now, still }) {
       return Boolean(field);
     },
     draw(windows) {
+      freshen();
       const me = life.me();
       for (const field of fields) {
         const [x0, y0, x1, y1] = field.box;

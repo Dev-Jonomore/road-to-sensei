@@ -283,6 +283,32 @@ export function createSnowed({ g, dot, still }) {
     return image;
   }
 
+  /** On hat and shoulders of somebody who walks: only a little. */
+  function drawDust(who, image, frame, [left, top], white) {
+    const step = Math.ceil(white * 4);
+    const key = `dust ${who.look} ${who.flip && who.face === "side"} ${frame} ${step}`;
+    if (!made.has(key)) made.set(key, paintDust(image, frame, step / 4));
+    g.drawImage(made.get(key), left, top);
+  }
+
+  function paintDust(from, frame, part) {
+    const { width, height, foot } = FRAME;
+    const image = layer(width, height);
+    const c = image.getContext("2d");
+    const { data } = from.getContext("2d").getImageData(frame * width, 0, width, height);
+    const tops = Array.from({ length: width }, (_, x) => { for (let y = 0; y < height; y += 1) if (data[(y * width + x) * 4 + 3]) return y; return height; });
+    const crown = Math.min(...tops);
+    tops.forEach((y, x) => {
+      if (y > foot - 15 || chance(x * 3.7) > part) return;
+      const deep = y < crown + 3 || chance(x * 9.1) > 0.5 ? 2 : 1;
+      c.fillStyle = WHITE[4];
+      c.fillRect(x, y, 1, 1);
+      c.fillStyle = WHITE[3];
+      if (deep > 1) c.fillRect(x, y + 1, 1, 1);
+    });
+    return image;
+  }
+
   // ---- in the air -----------------------------------------------------------------------------
 
   function drawClumps() {
@@ -320,7 +346,7 @@ export function createSnowed({ g, dot, still }) {
   }
 
   return {
-    update, press, drawPrints, drawOn, drawOnEars, powder, drawClumps, drawBreath, isSnowman,
+    update, press, drawPrints, drawOn, drawOnEars, drawDust, powder, drawClumps, drawBreath, isSnowman,
     /** How far he is to the side while he shakes. */
     shakes({ id }) {
       const t = time - (all.get(id)?.shook ?? -9);

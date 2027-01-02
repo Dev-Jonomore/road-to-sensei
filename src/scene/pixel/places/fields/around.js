@@ -1,5 +1,6 @@
 // src/scene/pixel/places/fields/around.js: who lives here: the scarecrow and its crows, the farmer, her dog, and the frogs.
 import { BELTS } from "../../belts.js";
+import { clothOf } from "../../outside/blanket.js";
 import { SKINS, dye, layer } from "../../outside/people.js";
 
 const wrap = (value, size) => ((value % size) + size) % size;
@@ -13,6 +14,7 @@ const LATER = 20; // cells he walks on until the head turns after him. One waits
 const NODS = [["farmer_wakes", 2.6], ["farmer_sleeps", 1.5], ["farmer_nods", 0.5], ["farmer_deep", 3.4], ["farmer_nods", 0.16]];
 const GUEST = 30; // so near somebody wakes her
 const DOG = 46;
+const HERS = [5, 7, 8, 9, 10, 10, 11, 11, 11, 12, 12, 12, 11]; // her blanket, half the width of each row
 // The frogs
 const SHY = 32;
 const AWAY = 120;
@@ -20,7 +22,7 @@ const LEAP = 0.52;
 const STAYS = 5; // seconds under water, at least
 
 /** @param water from paddies.js */
-export function createAround({ g, place, art, life, dot, now, wears, still }, piece, water) {
+export function createAround({ g, place, art, life, dot, now, wears, weather, still }, piece, water) {
   const sizeOf = (name) => place.things[name].cut.slice(2);
   const standing = (name, [x, y], more) => {
     const [wide, tall] = sizeOf(name);
@@ -35,7 +37,7 @@ export function createAround({ g, place, art, life, dot, now, wears, still }, pi
   function coatOf() {
     const { look, jacket } = wears();
     const colors = jacket ?? SKINS[look] ?? SKINS.student;
-    const key = String(colors);
+    const key = `${colors} ${weather.steps}`; // its snow comes and goes
     if (coat?.key !== key) {
       const { cut: [x, y, wide, tall] } = place.things.scarecrow;
       const plain = layer(wide, tall);
@@ -89,6 +91,11 @@ export function createAround({ g, place, art, life, dot, now, wears, still }, pi
     let t = wrap(now(), NODS.reduce((sum, [, long]) => sum + long, 0));
     const [name] = isAwake ? NODS[0] : NODS.find(([, long]) => { t -= long; return t < 0; });
     standing(name, place.farmer);
+    // Her own blanket, when it snows. It's pulled up from the knees.
+    const rows = Math.round(HERS.length * weather.white);
+    if (!rows) return;
+    const [x, y] = [place.farmer[0] - 16, place.farmer[1] - HERS.length + 2];
+    g.drawImage(clothOf("red", HERS), 0, HERS.length - rows, 33, rows, x, y + HERS.length - rows, 33, rows);
   }
 
   function drawDog() {

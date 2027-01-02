@@ -86,6 +86,17 @@ const wrapOf = (jacket, rows) => once(`wrap ${jacket} ${rows}`, COLUMNS, rows, (
   }
 });
 
+/** The same for somebody who isn't one of the eight. @param halves half the width of each row, from the neck down */
+export const clothOf = (color, halves) => once(`cloth ${color} ${halves}`, 33, halves.length, (put) => {
+  const jacket = WOOL[color];
+  halves.forEach((half, y) => {
+    for (let x = -half; x <= half; x += 1) {
+      const isEdge = Math.abs(x) === half || y === halves.length - 1;
+      put(16 + x, y, 1, 1, isEdge ? INK : y === halves.length - 2 ? seam(x, jacket) : y < 1 ? jacket[0] : x > half - 3 ? jacket[1] : quilt(x + 40, y + 3, jacket));
+    }
+  });
+});
+
 /** Down the back of somebody who walks. "front" is what one sees of it behind him, its inside. `swing` moves the lower end. */
 const capeOf = (jacket, face, rows, swing) => once(`cape ${jacket} ${face} ${rows} ${swing}`, COLUMNS, rows, (put) => {
   const [light, middle, dark] = jacket;

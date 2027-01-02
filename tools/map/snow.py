@@ -9,10 +9,11 @@ just run it again.
 
 What it finds by itself: trees and fields by their green, water and warm light by their color (no snow there), the way by
 walk.png: trodden in the middle, white at the edges. What it has to be told is in `snow.json`, all in pixels of the ground:
-`roofs` are outlines, `ledges` are [x0, x1, y, rows], `awnings` are boxes, `steps` are [x0, y0, x1, y1, how far it lies in from both sides, rows
+`roofs` are outlines (`thatch` when they are of straw), `ledges` are [x0, x1, y, rows], `awnings` are boxes, `steps` are [x0, y0, x1, y1, how far it lies in from both sides, rows
 of one step], `terraces` are stones nobody walks on, `walls` are boxes that stand upright, `bare` are boxes that stay dry,
-`mats` are [box, how far it comes in], `rocks` are [x, y, half the width, half the height] of a flat top, `bamboo` are boxes where stalks grow, `fields` are boxes with rows of plants in them.
-Of the things, `dry` stand under a roof, of `roofed` ones only the highest part gets any, `crowns` have leaves, and `deep` is
+`mats` are [box, how far it comes in], `rocks` are [x, y, half the width, half the height] of a flat top, `beds` are boxes of soil, `shaded` are boxes of green where it lies in the shade of a tree, `melted` are [x, y, half the width, half the height] around a fire, `bamboo` are boxes where stalks grow, `fields` are boxes with rows of plants in them.
+Of the things, `dry` stand under a roof, `cold` are bright but not lit, `fruit` hangs in them and gets a cap of its own, `rims` are the
+ledges of a thing, in its own pixels, for what would get snow on the sky behind it, of `roofed` ones only the highest part gets any, `crowns` have leaves, and `deep` is
 how deep it lies.
 """
 import json
@@ -89,14 +90,19 @@ def run_above(here):
     return run_below(here[::-1])[::-1]
 
 
-def roof(s, points):
+def roof(s, points, thatch=False):
     """Deep snow. The rows of tiles stay as waves in it, and at the eaves it ends in a soft line with the tiles below."""
-    here = inside(s.solid.shape, points) & ~ndimage.binary_dilation(s.glows | (s.rgb[..., 0] > s.rgb[..., 2] + 34), iterations=1) & ~s.green
+    here = inside(s.solid.shape, points)
+    if not thatch:
+        here &= ~ndimage.binary_dilation(s.glows | (s.rgb[..., 0] > s.rgb[..., 2] + 34), iterations=1) & ~s.green
     here = ndimage.binary_opening(ndimage.binary_closing(here, iterations=1), iterations=1)
     below, above = run_below(here), run_above(here)
     bare = 2 + s.soft * 3.4 + (s.wide > 0.62) * 3
     wave = ndimage.uniform_filter(s.light, (1, 3))
     tone = 4.2 + (wave > 46) * 0.9 - (wave < 16) * 1.5 - (s.wide < 0.33) * 0.5 + (s.fine - 0.5) * 0.7
+    if thatch: # straw: it slides in long soft waves
+        drift = s.soft * 0.8 + np.roll(s.wide, 5, 0) * 0.9 + (np.sin((np.mgrid[0:s.solid.shape[0], 0:s.solid.shape[1]][0] + s.wide * 14) * 0.62) + 1) * 0.35
+        tone = 2.9 + drift + (wave > ndimage.uniform_filter(s.light, 9) + 9) * 0.6
     tone = np.where(above < 3, 5, tone)
     s.lay(here & (below >= bare), tone)
     s.lay(here & (below >= bare) & (below < bare + 1), 1)
@@ -173,7 +179,42 @@ def ledge(s, x0, x1, y, rows):
                 s.tone[y + row, x] = 5 if row == 0 else 2 if row == deep - 1 and deep > 1 else 4
 
 
-def cap(s, x0, y0, x1, y1, deep, highest=False):
+def bed(s, x0, y0, x1, y1):
+    """Loose soil: nearly all of it is white, a few clods look out, and its side stays dark."""
+    for y in range(y0, y1 - 2):
+        for x in range(x0 + 1, x1 - 1):
+            if y < y0 + 2:
+                s.tone[y, x] = 5
+            elif y < y1 - 5 and (s.soft[y, x] + s.fine[y, x] * 0.5 > 0.42 or y < y0 + 4):
+                s.tone[y, x] = int(np.clip(round(3.1 + s.soft[y, x] * 1.8 - (s.fine[y, x] < 0.3)), 2, 5))
+            elif y >= y1 - 5:
+                s.tone[y, x] = -1 if s.soft[y, x] < 0.62 or y > y1 - 4 else 2
+
+
+def melt(s, x, y, wide, tall):
+    """Around a fire the ground is bare, and wet where the white ends."""
+    rows, columns = np.mgrid[0:s.tone.shape[0], 0:s.tone.shape[1]]
+    far = ((columns - x) / wide) ** 2 + ((rows - y) / tall) ** 2 + (s.soft - 0.5) * 0.5
+    s.tone[far < 1] = -1
+    s.tone[(far >= 1) & (far < 1.18) & (s.tone > 2)] = 2
+
+
+def fruit(s, x0, y0, x1, y1):
+    """A persimmon that hangs there in the winter has a white hat."""
+    red, green, blue = (s.rgb[y0:y1, x0:x1, i] for i in range(3))
+    ripe = s.solid[y0:y1, x0:x1] & (red > 130) & (red > blue + 90)
+    names, many = ndimage.label(ripe)
+    for i, (rows, columns) in enumerate(ndimage.find_objects(names), 1):
+        if rows.stop - rows.start < 4 or columns.stop - columns.start < 4:
+            continue
+        for x in range(columns.start, columns.stop):
+            tops = np.nonzero(names[:, x] == i)[0]
+            if len(tops) and tops[0] < rows.start + 3:
+                s.tone[y0 + tops[0] - 1, x0 + x] = 5
+                s.tone[y0 + tops[0], x0 + x] = 4
+
+
+def cap(s, x0, y0, x1, y1, deep, highest=False, cold=False):
     """Snow on what stands free: on everything that looks up, unless it's too steep."""
     part = s.solid[y0:y1, x0:x1]
     for x in range(x1 - x0):
@@ -183,7 +224,7 @@ def cap(s, x0, y0, x1, y1, deep, highest=False):
             beside = [next((d for d in range(-3, 4) if 0 <= x + side < x1 - x0 and 0 <= y + d < y1 - y0 and part[y + d, x + side]), None) for side in (-1, 1)]
             if beside == [None, None]:
                 continue
-            if s.glows[max(0, y0 + y - 2):y0 + y + 3, max(0, x0 + x - 5):x0 + x + 6].any():
+            if not cold and s.glows[max(0, y0 + y - 2):y0 + y + 3, max(0, x0 + x - 5):x0 + x + 6].any():
                 continue # the shine around a lantern
             under = run = 0
             while y + run < y1 - y0 and part[y + run, x]:
@@ -193,7 +234,7 @@ def cap(s, x0, y0, x1, y1, deep, highest=False):
                 continue
             for row in range(max(1, under)):
                 at = (y0 + y + row, x0 + x)
-                if s.glows[at]:
+                if s.glows[at] and not cold:
                     break
                 s.tone[at] = 5 if row == 0 else 2 if row == under - 1 and under > 1 else 4
 
@@ -203,7 +244,8 @@ def read_place(name):
     cut = {key: [int(v) for v in numbers.split(",")] for key, numbers in re.findall(r"(\w+): \{ cut: \[([\d, ]+)\]", text)}
     waters = re.search(r"waters?: (\[.*\]),", text)
     boxes = json.loads(waters.group(1)) if waters else []
-    return cut, boxes if boxes and isinstance(boxes[0], list) else [boxes] if boxes else []
+    wet = re.search(r"water_colors: (\[.*\]),", text)
+    return cut, boxes if boxes and isinstance(boxes[0], list) else [boxes] if boxes else [], json.loads(wet.group(1)) if wet else []
 
 
 def pieces(folder, told):
@@ -227,7 +269,7 @@ def main(name):
     ground = Snow(np.array(Image.open(folder / "ground.png").convert("RGBA")), 7)
     shape = ground.solid.shape
     walk = np.array(Image.open(folder / "walk.png").convert("RGBA"))[..., 3] > 0
-    cuts, waters = read_place(name)
+    cuts, waters, wet = read_place(name)
     fields, dry, more = np.zeros(shape, bool), np.zeros(shape, bool), np.zeros(shape, bool)
     for area in told.get("walls", []):
         dry |= box(shape, *area)
@@ -249,7 +291,7 @@ def main(name):
     field(ground, fields & ~paved & ~roofs & ~dry)
     way(ground, walk, paved & ~roofs)
     for points in told.get("roofs", []):
-        roof(ground, points)
+        roof(ground, points, told.get("thatch", False))
     for x0, y0, x1, y1 in told.get("awnings", []):
         for x in range(x0, x1):
             deep = int((y1 - y0) * 0.5 + (ground.soft[y0, x] - 0.5) * 9)
@@ -265,11 +307,20 @@ def main(name):
         seat = ((columns - x + 1) / (wide * 0.72)) ** 2 + ((rows - y - tall * 0.3) / (tall * 0.72)) ** 2 < 1
         ground.lay(top & ~seat, 4.3 + ground.fine * 0.8)
         ground.lay(top & ~seat & np.roll(seat, -1, 0), 3)
+    for area in told.get("shaded", []): # so that what stands in front of it can be seen
+        here = box(shape, *area) & ground.green & (ground.tone > 2)
+        ground.tone[here] -= 2
+    for area in told.get("beds", []):
+        bed(ground, *area)
     for line in told.get("steps", []):
         ground.tone[line[1]:line[3], line[0]:line[2]] = -1
         steps(ground, *line)
     for line in told.get("ledges", []):
         ledge(ground, *line)
+    for area in told.get("melted", []):
+        melt(ground, *area)
+    for color in wet: # water by its color, as paddies.js finds it
+        ground.tone[(ground.rgb == [int(color[i:i + 2], 16) for i in (1, 3, 5)]).all(2)] = -1
     for x0, y0, x1, y1 in told.get("bare", []):
         ground.tone[y0:y1, x0:x1] = -1
     for x0, y0, x1, y1 in waters:
@@ -278,11 +329,17 @@ def main(name):
 
     things = Snow(np.array(Image.open(folder / "things.png").convert("RGBA")), 11)
     for thing, (x, y, wide, tall) in cuts.items():
-        if thing in told.get("dry", []) or re.match("seller_|sitter|.*cat$|train|curtain|.*_inside$|fuse|.*screen|light_", thing):
+        if thing in told.get("dry", []) or re.match("seller_|sitter|.*cat$|train|curtain|.*_inside$|fuse|.*screen|light_|farmer_|crow_|dog_|mole_|frog|stove|.*_up$", thing):
+            continue
+        if thing in told.get("rims", {}):
+            for x0, x1, top, rows in told["rims"][thing]:
+                ledge(things, x + x0, x + x1, y + top, rows)
             continue
         if thing in told.get("crowns", []):
             trees(things, box(things.solid.shape, x, y, x + wide, y + tall) & things.solid, things.solid if "bamboo" in thing else None)
-        cap(things, x, y, x + wide, y + tall, told.get("deep", {}).get(thing, 2), thing in told.get("roofed", []))
+        cap(things, x, y, x + wide, y + tall, told.get("deep", {}).get(thing, 2), thing in told.get("roofed", []), thing in told.get("cold", []))
+        if thing in told.get("fruit", []):
+            fruit(things, x, y, x + wide, y + tall)
     Image.fromarray(things.picture()).save(folder / "things_snow.png", optimize=True)
     print(name, f"{(ground.tone >= 0).mean():.0%} white")
 

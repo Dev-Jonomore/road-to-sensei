@@ -112,7 +112,8 @@ export function createAlive(tools) {
   };
 
   return {
-    isDry: true,
+    isDry: true, // no rain, or the moons would break all the time
+    snows: true,
     night,
     pull: pulling.pull,
     hides: (p) => pulling.hides(p) || around.hides(p),

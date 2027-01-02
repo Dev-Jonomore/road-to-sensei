@@ -3,7 +3,7 @@
 // outside.js asks whatever a place `brings` for these, each of them may be missing:
 //   tick(step), things(): more to sort in from the back to the front, [foot line, paint]. hides(person): is drawn in here.
 //   night(): instead of the dark from night.png. aim(x, y): where he really goes when somebody taps there.
-//   nameAt(person): where the name goes of somebody it draws itself. hear(event), isDry: no rain from the sky.
+//   nameAt(person): where the name goes of somebody it draws itself. hear(event), isDry: no rain from the sky, and no snow either, unless it says snows.
 import { ON_HEADS } from "../../outside/people.js";
 import { chance } from "../../outside/weather.js";
 import { createFireflies } from "./fireflies.js";

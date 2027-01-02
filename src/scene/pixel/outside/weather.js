@@ -101,6 +101,8 @@ export function createWeather({ g, dot, still, kind: first = "rain" }) {
     get kind() { return kind; },
     /** How much snow is there, 0 to 1. */
     get white() { return amount.snow; },
+    /** The same in steps: it changes whenever the pictures in `art` do. */
+    get steps() { return steps; },
     get clear() { return amount.clear; },
     /** Did this drop leave the sky while it rained? */
     falls: (what, t) => (what === kind ? before === kind || t >= since : what === before && t < since),

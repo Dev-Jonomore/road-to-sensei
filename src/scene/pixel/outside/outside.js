@@ -334,6 +334,9 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
   const lookOf = (p) => (p.mine ? wears.look : p.look);
   const sheetOf = (p) => people.person(p.mine ? { ...wears, mine: true } : p);
 
+  /** Somebody who is always out here. Friends and you shake it off, and grandma has her parasol. */
+  const isNeighbour = (p) => !p.mine && !p.name && !p.settles && p.look !== "grandma";
+
   function drawPerson(p) {
     const sheet = sheetOf(p);
     const image = p.face === "side" && p.flip ? sheet.left : sheet.right;
@@ -352,6 +355,7 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
       if (since < life.shrug) drawShrug(image, left, top, since);
       else if (kicks < 0.42) g.drawImage(image, (kicks < 0.34 ? 4 : 3) * FRAME.width, 0, FRAME.width, FRAME.height, left, top - (kicks > 0.1 && kicks < 0.3 ? 2 : 1), FRAME.width, FRAME.height);
       else g.drawImage(image, at * FRAME.width, 0, FRAME.width, FRAME.height, left, top, FRAME.width, FRAME.height);
+      if (weather.white && isNeighbour(p)) snowed.drawDust(p, image, at, [left, top], weather.white);
       blankets.drawCape(p, at, [left, top], false, head);
       carry.draw(p, lookOf(p), at, image, image === sheet.left, [left, top], people.heads, p.walks);
       if (living[p.id]?.glasses) carry.drawGlasses(living[p.id].glasses, at, image === sheet.left, [left, top], people.glasses, now());
@@ -566,10 +570,11 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
     machine?.drawOnGround();
     wishes.update(life);
     falls.update(life, people, sheetOf, place.width);
+    const isOpen = !own.isDry || Boolean(own.snows); // to the snow
     const hides = (who) => Boolean(own.hides?.(who));
     umbrellas.update(life, people, { sheetOf, lookOf, doorwayOf, hides: (who) => weather.kind !== "rain" || hides(who) });
     blankets.update(life, people, { kind: weather.kind, lookOf, doorwayOf, hides, paws: snowed.press });
-    snowed.update(life, { snows: weather.kind === "snow" && !own.isDry, white: weather.white, isCovered: blankets.isCovered });
+    snowed.update(life, { snows: weather.kind === "snow" && isOpen, white: weather.white, isCovered: blankets.isCovered });
     snowed.drawPrints(weather.white);
     umbrellas.drawShadows();
 
@@ -611,10 +616,8 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
       [...umbrellas.parts(bottom), ...falls.parts(bottom), ...inFront.map((who) => [who.y, () => drawPerson(who)])].sort(([a], [b]) => a - b).forEach(([, paint]) => paint());
     }
     snowed.drawClumps();
-    if (!still && !own.isDry) {
-      drawRain();
-      weather.drawFlakes(view);
-    }
+    if (!still && !own.isDry) drawRain();
+    if (!still && isOpen) weather.drawFlakes(view);
     drawArrows();
     drawMarks();
     drawBubbles();
