@@ -12,7 +12,7 @@
 //
 // STATE: functions never mutate. They return new state, or { ok, code?, state } for actions.
 
-export const RULES_VERSION = "4.0.0"; // bump when a rule, number or activity changes
+export const RULES_VERSION = "4.1.0"; // bump when a rule, number or activity changes
 
 export const MINUTE = 60_000;
 export const HOUR = 60 * MINUTE;
@@ -44,6 +44,11 @@ export const ACTIVITIES = Object.freeze({
     distracted: "You had your eyes closed the whole time.",
     yieldMultiplier: 1,
     limitMs: 3 * DAY,
+    songs: [
+      { id: "midnight-oil", name: "Midnight Oil", level: 1 },
+      { id: "still-water", name: "Still Water", level: 5 },
+      { id: "lantern-river", name: "Lantern River", level: 15 },
+    ],
   },
   martial_arts: {
     name: "Martial Arts",
@@ -55,6 +60,11 @@ export const ACTIVITIES = Object.freeze({
     distracted: "You were in the middle of a kata and saw nothing.",
     yieldMultiplier: 1,
     limitMs: 1 * DAY,
+    songs: [
+      { id: "neon-kata", name: "Neon Kata", level: 1 },
+      { id: "last-train", name: "Last Train", level: 5 },
+      { id: "straw-dummies", name: "Straw Dummies", level: 15 },
+    ],
   },
   tea_ceremony: {
     name: "Tea Shop",
@@ -66,6 +76,11 @@ export const ACTIVITIES = Object.freeze({
     distracted: "You were busy with your guests.",
     yieldMultiplier: 1,
     limitMs: 1 * DAY,
+    songs: [
+      { id: "tea-money", name: "Tea Money", level: 1 },
+      { id: "three-cups", name: "Three Cups", level: 5 },
+      { id: "last-guest", name: "Last Guest", level: 15 },
+    ],
   },
 });
 export const DEFAULT_ACTIVITY = "meditation";
