@@ -174,12 +174,6 @@ export function createStreet(canvas, { skin = "student", belt = "yellow", jacket
       const draws = createDoor({ box, curtain: { image, at: [x, y + rod], halves, rows }, inside: true, spill: 30, shadow: name === "tea_house" });
       return { slide: life.doors[name], box, line, opening, draws, rod: () => g.drawImage(image, 0, 0, wide, rod, x, y, wide, rod) };
     });
-    // In the picture the curtain hangs on the wall itself. The posts go on up where it was.
-    const wall = layer(WIDTH, HEIGHT);
-    const c = wall.getContext("2d");
-    c.drawImage(art.ground, 0, 0);
-    for (const { box: [x, y, wide] } of doors) for (const post of [x - 4, x + wide]) c.drawImage(art.ground, post, 214, 4, 15, post, y, 4, 15);
-    art = { ...art, ground: wall };
   }
 
   /** Whoever is in the shop is seen through the door only. */
@@ -352,7 +346,9 @@ export function createStreet(canvas, { skin = "student", belt = "yellow", jacket
     g.translate(-view.left, -view.top);
     drawWater();
     drawSigns();
-    doors.forEach(({ slide, draws }) => {
+    doors.forEach(({ slide, box, draws }) => {
+      // In the picture the curtain hangs on the wall itself. The posts go on up where it was.
+      for (const post of [box[0] - 4, box[0] + box[2]]) g.drawImage(art.ground, post, 214, 4, 15, post, box[1], 4, 15);
       draws.back(g, slide);
       draws.light(g, slide);
     });

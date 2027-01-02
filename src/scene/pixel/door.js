@@ -22,7 +22,7 @@ const INSIDE = {
   wall: ["#a05238", "#7a3a32", "#58282c", "#3e1a28"], floor: ["#c67042", "#a05238", "#7a3a32", "#58282c"], seam: "#371427",
   plank: "#c86144", under: "#2b1221", cup: "#f0cda0", shade: "#b69c86", flame: "#fdef8a", lantern: "#fdc655", rib: "#de8449",
 };
-const LIGHT = "255, 150, 66";
+const LIGHT = "255, 138, 42";
 
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 const soft = (t) => t * t * (3 - 2 * t);
@@ -64,7 +64,7 @@ export function createSlide({ lit = 1, hangs = 1 } = {}) {
 
 const sheet = (width, height) => {
   const canvas = Object.assign(document.createElement("canvas"), { width, height });
-  const c = canvas.getContext("2d", { willReadFrequently: true });
+  const c = canvas.getContext("2d");
   const dot = (x, y, wide, tall, color) => {
     c.fillStyle = color;
     c.fillRect(x, y, wide, tall);
@@ -215,11 +215,11 @@ export function createDoor({ box: [left, top, width, height], curtain, stays = 1
       g.globalCompositeOperation = "lighter";
       for (let row = 0; row < spill; row += 1) {
         const comes = clamp(power * 2.2 - (row / spill) * 1.2, 0, 1); // the far rows come last
-        const alpha = comes * (1 - row / spill) * 0.5;
+        const alpha = comes * (1 - row / spill) * 0.42;
         if (alpha <= 0.01) continue;
         const wide = gap * (0.9 + (row / spill) * 0.5) + (chance(row) - 0.5) * 5 * (row / spill);
-        g.fillStyle = `rgba(${LIGHT}, ${(alpha / 2).toFixed(3)})`;
-        for (const part of [1, 0.6]) {
+        g.fillStyle = `rgba(${LIGHT}, ${(alpha / 3).toFixed(3)})`;
+        for (const part of [1.1, 0.85, 0.55]) {
           const reach = Math.round(wide * part);
           if (reach > 0) g.fillRect(middle - reach, top + height + row, reach * 2, 1);
         }
@@ -234,9 +234,9 @@ export function createDoor({ box: [left, top, width, height], curtain, stays = 1
         g.drawImage(image, half, 0, half, height, left + half + gap, top, half, height);
       };
       within(g, () => {
-        both(dark);
+        if (slide.lit < 1) both(dark);
         g.globalAlpha = slide.lit;
-        both(lit);
+        if (slide.lit > 0) both(lit);
         g.globalAlpha = 1;
         if (shadow) drawShadow(g, slide, time, both);
       });
@@ -247,6 +247,11 @@ export function createDoor({ box: [left, top, width, height], curtain, stays = 1
       if (!cloth) return;
       const tall = Math.round(cloth.height * slide.hangs);
       const [x, y] = curtain.at;
+      if (Math.abs(slide.curtain) < 0.03) { // it hangs still
+        if (tall) g.drawImage(cloth, 0, 0, cloth.width, tall, x, y, cloth.width, tall);
+        return;
+      }
+      const folds = `rgba(20, 2, 24, ${(clamp(slide.curtain, 0, 1) * 0.4).toFixed(2)})`;
       for (let row = 0; row < tall; row += 1) {
         const pushed = slide.curtain * (0.3 + 0.7 * ((row + 1) / cloth.height));
         curtain.halves.forEach(([from, wide], i) => {
@@ -254,7 +259,7 @@ export function createDoor({ box: [left, top, width, height], curtain, stays = 1
           const at = x + from + (i ? wide - narrow : 0);
           g.drawImage(cloth, from, row, wide, 1, at, y + row, narrow, 1);
           // It lies in folds then.
-          g.fillStyle = `rgba(20, 2, 24, ${(clamp(slide.curtain, 0, 1) * 0.4).toFixed(2)})`;
+          g.fillStyle = folds;
           for (let fold = 2; fold < narrow - 1; fold += 3) g.fillRect(at + fold, y + row, 1, 1);
         });
       }
