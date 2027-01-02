@@ -4,6 +4,7 @@
 // ?seed=7 plays the same thirty days again. ?clock=hand stops the time: then window.exchange.advance(seconds) moves it.
 import { EXCHANGE, GOODS, IDS, bell, newExchange, newTrader, placeSlip, settleSlip, slipCost, value } from "../../src/exchange/rules.js";
 import { chase, fillSlip, hold, reader } from "../../src/exchange/habits.js";
+import { createLesson } from "../../src/exchange/lesson.js";
 import { THINGS, createExchange } from "../../src/scene/pixel/exchange/exchange.js";
 import { planNights, tell } from "./night.js";
 import { calm, leave, melt, move, slide, step } from "./motion.js";
@@ -67,17 +68,20 @@ const rows = Object.fromEntries(IDS.map((id) => {
     row.append(made);
     return made;
   };
-  const look = press("", `show ${name}`, () => showGood(id), "look");
+  const look = press("", `show ${name}`, () => {
+    showGood(id);
+    lesson?.hear("look");
+  }, "look");
   const picture = make("canvas", { width: 46, height: 46 }), text = make("span"), has = make("span", { className: "has", textContent: 0 });
   const price = make("span", { className: "price" }), change = make("small");
   text.append(make("span", { className: "name", textContent: name }), price, " ", change);
   look.append(picture, text, has);
   const [x, y, wide, tall] = THINGS[id], w = Math.min(46, wide), h = Math.min(46, tall);
   art.decode().then(() => picture.getContext("2d").drawImage(art, x, y, w, h, (46 - w) >> 1, (46 - h) >> 1, w, h));
-  const less = [5, 1].map((n) => press(`-${n}`, `sell ${n} ${name}`, () => order(id, -n)));
+  const less = [5, 1].map((n) => press(`-${n}`, `sell ${n} ${name}`, () => order(id, -n), "less"));
   const slip = make("output");
   row.append(slip);
-  const more = [1, 5].map((n) => press(`+${n}`, `buy ${n} ${name}`, () => order(id, n)));
+  const more = [1, 5].map((n) => press(`+${n}`, `buy ${n} ${name}`, () => order(id, n), "more"));
   find("goods").append(row);
   return [id, { row, look, has, price, change, slip, less, more, open: true }];
 }));
@@ -206,6 +210,8 @@ function order(id, by) {
   const warning = back && ["", "", "the cat looks up. make up your mind.", "the cat picks up the bucket."][changes];
   say(why || warning || costs());
   draw();
+  const on = game.me.slip.orders[id] ?? 0;
+  if (on) lesson?.hear(on > 0 ? "buy" : "sell");
 }
 function costs() {
   const cost = slipCost(game.state, game.me);
@@ -282,6 +288,7 @@ function nextDay() {
   draw();
   if (game.state.day > DAYS) return later(1, finish);
   game.others = game.others.map((other, i) => fillSlip(game.state, other, OTHERS[i].habit(game.state, other)));
+  lesson?.hear("bell");
   later(0.55, () => {
     busy = false;
     melt(find("word"), game.state.day === DAYS ? "ring the last bell" : "ring the bell");
@@ -289,6 +296,7 @@ function nextDay() {
 }
 
 function finish() {
+  lesson?.close();
   game.over = true;
   busy = false;
   const all = [ME, ...OTHERS].map((who, i) => ({ ...who, values: game.worth[i], coins: game.worth[i].at(-1) }));
@@ -354,12 +362,39 @@ function backToWork() {
 
 let closed = [], ending = null; // who won comes slowly. A tap, and it's all there
 document.addEventListener("click", (event) => {
-  if (!ending || event.target.closest?.("#music")) return;
+  if (!ending || event.target.closest?.("#music, #how")) return;
   event.stopPropagation();
   for (const one of ending.moves) one?.finish();
   ending = null;
   scene.skip();
 }, true);
+
+// ---------- How it works ----------
+const TAUGHT = "exchange.lesson"; // the first time it starts by itself
+let lesson = null;
+function teach() {
+  if (game.over) start();
+  lesson = createLesson((now) => {
+    const box = find("lesson"), wasOpen = !box.hidden;
+    document.body.dataset.lesson = now?.step ?? ""; // what to tap is lit up, see index.html
+    if (!now) {
+      lesson = null;
+      localStorage.setItem(TAUGHT, "seen");
+      leave(box, () => { box.hidden = !lesson; });
+      return;
+    }
+    box.hidden = false;
+    if (!wasOpen) move(box, [{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }]);
+    melt(find("step"), now.title);
+    melt(find("told"), now.text);
+    find("next").hidden = !now.hasNext;
+    melt(find("skip"), now.isOver ? "got it" : "skip");
+    find("skip").classList.toggle("primary", now.isOver);
+  });
+}
+find("how").addEventListener("click", teach);
+find("next").addEventListener("click", () => lesson?.hear("next"));
+find("skip").addEventListener("click", () => lesson?.close());
 
 // ---------- Time ----------
 let waiting = [], fuse = null;
@@ -430,6 +465,7 @@ for (const id of IDS) if (GOODS[id].rare) rows[id].row.hidden = !(rows[id].open 
 await Promise.all([scene.ready, art.decode(), document.fonts.load('500 16px "Zen Maru Gothic"'), document.fonts.load('700 16px "Zen Maru Gothic"')]);
 start();
 document.body.classList.add("ready");
+if (localStorage.getItem(TAUGHT) !== "seen") teach();
 if (byHand) step(60);
 else {
   let last = performance.now();
