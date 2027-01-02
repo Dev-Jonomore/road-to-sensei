@@ -289,7 +289,7 @@ export function createTeaRoom(canvas, { onEvent, onTap, onLayout, things = {}, o
     const left = x - FRAME.middle;
     const top = y - FRAME.foot;
     const part = (from, height, sink = 0) => g.drawImage(image, at * FRAME.width, from, FRAME.width, height, left, top + from + sink, FRAME.width, height);
-    if (p.soaks) part(0, 48, wrap(life.time, 4) > 2 ? 1 : 0);
+    if (p.soaks) part(0, 48, p.look !== "cat" && wrap(life.time, 4) > 2 ? 1 : 0); // the cat sits on the rim and doesn't float
     else if ((p.sits || p.dozes) && wrap(life.time + p.id.length, 3.6) > 2) {
       // Breathing: what is above the waist sinks by one cell.
       const waist = FRAME.foot - 14;

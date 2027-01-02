@@ -623,6 +623,7 @@ export function createLife(emit) {
   /** What somebody with a job does next, or null. */
   function plan(p) {
     if (p.soaks) return p.job === "soak" || p.steered ? null : rise(p);
+    if (p.sits && !p.steered && p.job !== "guest") return rise(p); // he got another job on the way to his seat
     if (p.sits || p.job === "guest") return asGuest(p);
     if (p.job === "visit") return p.arrives ? arrive(p) : null;
     if (p.job === "soak") return soak(p);

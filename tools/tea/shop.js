@@ -27,7 +27,7 @@ const LOOKS = [
 ];
 export const ME = "me";
 const FRIEND = "friend";
-// What the other seven do while everybody is here. Without oil they doze off, and those with a seat drink one tea after the other.
+// What the other seven do while everybody is here. Those with a seat drink one tea after the other, until the lamp is out: then all doze off.
 const JOBS = [
   { job: "make", at: [110, 97] }, { job: "serve", at: [196, 97] }, { job: "wash", at: [70, 97] }, { job: "soak", at: [230, 97] },
   { job: "soak", at: [250, 97] }, { job: "guest", stays: true, table: 0, side: 0 }, { job: "guest", stays: true, table: 1, side: 1 },
@@ -78,7 +78,7 @@ export function createShop(room, onChange, { skin = "student", everybody = false
   function friends() {
     if (!shop.everybody) return [];
     return Object.keys(SKINS).filter((look) => look !== shop.skin)
-      .map((look, i) => ({ id: look, name: SKINS[look].name.replace("The ", ""), look, jacket: jacketOf(look), belt: BELTS[i], ...JOBS[i] }));
+      .map((look, i) => ({ id: look, name: SKINS[look].name.replace("The ", ""), look, jacket: jacketOf(look), belt: BELTS[i], ...JOBS[i], ...(shop.oil === null && JOBS[i].job === "guest" ? { job: "help" } : {}) }));
   }
 
   function setPeople() {
@@ -198,7 +198,10 @@ export function createShop(room, onChange, { skin = "student", everybody = false
     time += seconds;
     if (shop.oil !== null) {
       shop.oil -= seconds / NUMBERS.oilSeconds;
-      if (shop.oil <= 0) shop.oil = null;
+      if (shop.oil <= 0) {
+        shop.oil = null;
+        setPeople();
+      }
     }
     const look = room.look();
     if (shop.soaking) soak(seconds);
@@ -312,6 +315,7 @@ export function createShop(room, onChange, { skin = "student", everybody = false
     fillLamp() {
       shop.oil = 1;
       room.set({ oil: 1 });
+      setPeople();
     },
     /** For films and pictures: as if you had been here for a while. */
     skipTo({ tables, cups, coins = shop.coins, oil = shop.oil, leaves = Array(tables).fill(NUMBERS.portions) }) {
