@@ -86,16 +86,15 @@ each activity. Notes, instruments and credits are in [music/](../music/README.md
 - **Rain or crackle, never both.** Meditation has the rain, tea the crackle of an old record.
 - It's the one thing DMs can't do: bots can't play sound there.
 
-**Outside there's one song for everything,** Leave the Light On. With a white belt it's a single flute in an empty street.
-Every belt brings somebody who plays along, and a Sensei has the whole band:
+**Outside there's one song for nearly everything,** Leave the Light On, with the whole band. Only the market has one of its own:
+Exact Change, the same five notes in major, with somebody haggling in the middle. They go on out there while you're in, so you
+come out into the middle of them. Whoever prefers their own songs outside can keep them.
 
-| White | Yellow | Orange | Green | Blue | Purple | Brown | Black | Sensei |
-|---|---|---|---|---|---|---|---|---|
-| flute | koto | bass | drums | shamisen | a warm synth | big drums | glass bells, the city | second flute, everybody |
+**The menu starts small.** While it's open you hear the theme again, but at first it's a single flute in an empty street. Then a
+koto comes along, a bass, drums, a shamisen, and if you stay, in the end they're all there. Close it, and your own song goes on.
 
-It goes on out there while you're in, so you come out into the middle of it. Whoever prefers their own songs outside can keep
-them. The market gets a song of its own next. **Draft:** the intro is the theme backwards: everybody plays, and with every
-light that goes out somebody stops, until only the flute is left. That's where you come in.
+**Draft:** the intro is the theme backwards: everybody plays, and with every light that goes out somebody stops, until only the
+flute is left. That's where you come in.
 
 ## The path
 

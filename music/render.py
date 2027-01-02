@@ -597,12 +597,22 @@ def together(played, names=None, master=None, room_db=None, log=print):
     return {**played, "stems": dry, "lift": lift}
 
 
-def line_ups(mix):
-    """For a song that grows: [(belt, who's playing by then, the settings for that mix), ...]"""
-    playing = []
-    for entry in mix["belts"]:
-        playing = playing + entry["joins"]
-        yield entry["belt"], playing, entry
+def growing(played, join_s=0.5):
+    """The same song with a band that grows: the first one plays alone, and whoever comes next stays until the end."""
+    mix, t = played["mix"], np.arange(played["frames"]) / SR
+    seconds, bar = played["frames"] / SR, played["beat"] * mix["beats_per_bar"]
+    starts = [(entry["from_bar"] - 1) * bar for entry in mix["grows"]] + [seconds]
+
+    def one(n, entry):
+        playing = [name for earlier in mix["grows"][:n + 1] for name in earlier["joins"]]
+        done = together(played, playing, {k: entry[k] for k in ("loudness_lufs",) if k in entry}, entry.get("room_db"))
+        since, left = (t - starts[n] + seconds / 2) % seconds - seconds / 2, (starts[n + 1] - t + seconds / 2) % seconds - seconds / 2
+        if starts[n + 1] - starts[n] > seconds / 2:
+            raise SystemExit("one line-up can't play for more than half of the song")
+        fade = np.clip(since / join_s + 0.5, 0, 1) * np.clip(left / join_s + 0.5, 0, 1)
+        return sum(done["stems"].values()) * fade[:, None]
+
+    return sum(at_once([(n, one, (n, entry)) for n, entry in enumerate(mix["grows"])]).values())
 
 
 def loudness(x):
@@ -736,35 +746,28 @@ def main():
     args = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     args.add_argument("slugs", nargs="*", help="track names, for example midnight-oil")
     args.add_argument("--stems", action="store_true", help="also write drums, bass, melody and texture")
-    args.add_argument("--game", action="store_true", help="also write what the game plays, into src/music: the drums, and everything else. Or a mix for every belt")
+    args.add_argument("--game", action="store_true", help="also write what the game plays, into src/music: the drums, and everything else. Or one for outside, where there's no lamp")
     args = args.parse_args()
     out = HERE / "out"
     out.mkdir(exist_ok=True)
     for slug in args.slugs or sorted(p.stem for p in (HERE / "tracks").glob("*.mid")):
         print(slug)
         played = play_all(slug)
-        if "belts" in played["mix"]:  # one song that grows: a whole mix for every belt
-            def one(belt, playing, entry):
-                done = together(played, playing, {k: entry[k] for k in ("loudness_lufs",) if k in entry}, entry.get("room_db"))
-                total = sum(done["stems"].values())
-                write_mp3(out / f"{slug}-{belt}.mp3", total, "128k")
-                print(f"  {belt}: {len(playing)} tracks, {loudness(total):.1f} LUFS, true peak {true_peak(total):.1f} dBTP")
-                return done if len(playing) == len(played["solo"]) else None
-
-            done = [d for d in at_once([(up[0], one, up) for up in line_ups(played["mix"])]).values() if d][0]
-            total = sum(done["stems"].values())
-            if args.game:
-                for entry in played["mix"]["belts"]:
-                    shutil.copy(out / f"{slug}-{entry['belt']}.mp3", GAME)
-        else:
-            done = together(played)
-            total = sum(done["stems"].values())
+        done = together(played)
+        total = sum(done["stems"].values())
         info = describe(slug, done, total)
         write_mp3(out / f"{slug}.mp3", total)
+        grown = growing(played) if "grows" in played["mix"] else None
+        if grown is not None:
+            write_mp3(out / f"{slug}-grows.mp3", grown)
         if args.stems:
             for stem, audio in done["stems"].items():
                 write_mp3(out / f"{slug}.{stem}.mp3", audio)
-        if args.game and "belts" not in played["mix"]:  # two layers, so the drums can stop when the lamp goes out
+        if args.game and "one_file" in played["mix"]:
+            write_mp3(GAME / f"{slug}.mp3", total, "160k")
+            if grown is not None:
+                write_mp3(GAME / f"{slug}-grows.mp3", grown, "160k")
+        elif args.game:  # two layers, so the drums can stop when the lamp goes out
             drums = done["stems"]["drums"]
             write_mp3(GAME / f"{slug}.mp3", total - drums, "160k")
             write_mp3(GAME / f"{slug}-drums.mp3", drums, "128k")
