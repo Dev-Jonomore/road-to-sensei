@@ -7,6 +7,7 @@ const query = new URLSearchParams(window.location.search);
 const find = (id) => document.getElementById(id);
 const PRAISE = { circle: "fine!", double: "good!", flower: "really good. that's a flower!" };
 const nameOf = (text) => WORDS.find(([word]) => word === text).slice(1).join(", ");
+const oneLine = window.matchMedia("(min-width: 601px) and (not ((orientation: landscape) and (max-height: 540px)))");
 const sideways = window.matchMedia("(orientation: landscape) and (max-height: 540px)");
 
 const brush = createBrush(find("sheet"), {
@@ -15,28 +16,56 @@ const brush = createBrush(find("sheet"), {
   onEvent({ type, mark, reads, what }) {
     if (type === "stroke" && mode === "draw") {
       say("");
-      find("buttons").children[1].className = "primary"; // now there's something to hang up
+      buttons[1].made.className = "primary"; // now there's something to hang up
     }
     if (type === "mark") say(PRAISE[mark] ?? (reads ? `that says ${nameOf(reads)}` : "the cat can't read that"));
     if (type === "cat" && what === "steps in") say("");
   },
 });
 let mode = "draw"; // or "word", "marked", "wall"
-let busy = false;
 let at = -1; // the word in WORDS
 
-const say = (text) => { find("line").textContent = text; };
+/** New words come while the old ones go. The parent has the class "melts". */
+function write(place, text) {
+  if (place.textContent === text) return;
+  const old = place.cloneNode(true);
+  for (const name of ["id", "role"]) old.removeAttribute(name);
+  old.ariaHidden = "true";
+  place.after(old);
+  old.animate([{ opacity: getComputedStyle(place).opacity }, { opacity: 0 }], { duration: 180, fill: "forwards" }).onfinish = () => old.remove();
+  place.textContent = text;
+  place.animate([{ opacity: 0 }, { opacity: 1 }], 180);
+}
+const say = (text) => write(find("line"), text);
+
+// Four buttons that stay where they are. What they say and do changes, and some of them are gone for a while.
+const buttons = Array.from({ length: 4 }, () => {
+  const made = Object.assign(document.createElement("button"), { type: "button", className: "gone" });
+  const words = Object.assign(document.createElement("span"), { className: "melts" });
+  words.append(document.createElement("span"));
+  made.append(words);
+  const button = { made, text: words.firstChild, act: null };
+  made.addEventListener("click", () => button.act?.());
+  return button;
+});
+find("buttons").append(...buttons.map(({ made }) => made));
 const show = (next) => {
   mode = next;
-  find("buttons").replaceChildren(...BUTTONS[mode].map(([label, act, primary]) => {
-    const made = Object.assign(document.createElement("button"), { type: "button", textContent: label, className: primary ? "primary" : "" });
-    made.addEventListener("click", async () => {
-      if (busy) return;
-      busy = true;
-      try { await act(); } finally { busy = false; }
-    });
-    return made;
-  }));
+  const wanted = BUTTONS[mode];
+  const first = wanted.length === 4 ? 0 : oneLine.matches ? 1 : 2; // two of them: in the middle, or the lower ones
+  buttons.forEach((button, i) => {
+    const [label, act, primary] = wanted[i - first] ?? [];
+    button.act = act ?? null;
+    if (act && button.made.className === "gone") button.text.textContent = label; // nobody sees the old words
+    button.made.className = act ? (primary ? "primary" : "") : "gone";
+    if (act) write(button.text, label);
+  });
+};
+const hide = () => {
+  for (const button of buttons) {
+    button.act = null;
+    button.made.classList.add("gone");
+  }
 };
 
 const walk = () => { if (brush.cat()) say("wet ink sticks to paws"); };
@@ -58,9 +87,8 @@ function done() {
 }
 async function hang() {
   say("");
-  find("buttons").replaceChildren();
-  await brush.hang();
-  show("wall");
+  hide();
+  show(await brush.hang() ? "wall" : mode);
 }
 async function save() {
   const url = URL.createObjectURL(await brush.picture());
