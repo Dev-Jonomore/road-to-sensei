@@ -6,7 +6,7 @@ import * as game from "./game.js";
 import { authenticate } from "./keys.js";
 import {
   parseBoolean, parseChanges, parseHeadThing, parseList, parseMachinePlace, parseMessage, parseNoteId, parseOutside, parsePlayerId,
-  parseReportedProgress, parseRound, parseSkin, parseSlot,
+  parseReportedProgress, parseRound, parseSkin, parseSlot, parseThought, parseVerse,
 } from "./validate.js";
 
 const MAX_BODY_LENGTH = 16_384;
@@ -47,6 +47,13 @@ const ROUTES = {
   "POST /api/kata": ({ env, playerId, body }) => game.startKata(env, playerId, { seen: parseBoolean(body.seen, "seen") }),
   "POST /api/kata/done": ({ env, playerId, body }) => game.finishKata(env, playerId, String(body.id), parseRound(body), { seen: parseBoolean(body.seen, "seen") }),
   "POST /api/kata/move": ({ env, playerId, body }) => game.chooseMove(env, playerId, String(body.move), { seen: parseBoolean(body.seen, "seen") }),
+  // Meditating yourself, and what's on your mind, see shared/mind.js.
+  "POST /api/mind": ({ env, playerId, body }) => game.startVerse(env, playerId, body.verse === undefined ? null : String(body.verse), {
+    isShort: parseBoolean(body.isShort, "isShort"), seen: parseBoolean(body.seen, "seen"),
+  }),
+  "POST /api/mind/done": ({ env, playerId, body }) => game.finishVerse(env, playerId, String(body.id), parseVerse(body), { seen: parseBoolean(body.seen, "seen") }),
+  "POST /api/mind/add": ({ env, playerId, body }) => game.addThought(env, playerId, parseThought(body), { seen: parseBoolean(body.seen, "seen") }),
+  "POST /api/mind/forget": ({ env, playerId, body }) => game.forgetThought(env, playerId, String(body.id), { seen: parseBoolean(body.seen, "seen") }),
   "POST /api/umbrella": touch(game.lendUmbrella),
   "POST /api/head": ({ body, ...request }) => touch(game.putOnHead(parseHeadThing(body.what)))({ body, ...request }),
   "POST /api/visit": ({ env, playerId, body }) => game.visit(env, playerId, parsePlayerId(body.targetId)),
@@ -90,10 +97,11 @@ async function checkHealth(env) {
 }
 
 function describeRules() {
-  const { RULES_VERSION, TIMING, SYNC, LAMP, LIST, OUTSIDE, FRIENDS, NOTES, SHOP, MACHINE, PROGRESSION, RANKS, BELTS, ACTIVITIES } = rules;
+  const { RULES_VERSION, TIMING, SYNC, LAMP, LIST, OUTSIDE, FRIENDS, NOTES, SHOP, MACHINE, PROGRESSION, RANKS, ACTIVITIES, SEASON } = rules;
+  const { top, belts } = rules.roadOf({ season: rules.seasonOf(Date.now()) });
   return {
-    version: VERSION, rulesVersion: RULES_VERSION, serverTime: Date.now(), activities: ACTIVITIES, ranks: RANKS, belts: BELTS,
-    lamp: LAMP, list: LIST, outside: OUTSIDE, friends: FRIENDS, notes: NOTES, shop: SHOP, machine: MACHINE, progression: PROGRESSION, timing: TIMING, sync: SYNC,
+    version: VERSION, rulesVersion: RULES_VERSION, serverTime: Date.now(), activities: ACTIVITIES, ranks: RANKS, belts,
+    lamp: LAMP, list: LIST, outside: OUTSIDE, friends: FRIENDS, notes: NOTES, shop: SHOP, machine: MACHINE, progression: { ...PROGRESSION, MAX_LEVEL: top }, season: SEASON, timing: TIMING, sync: SYNC,
   };
 }
 

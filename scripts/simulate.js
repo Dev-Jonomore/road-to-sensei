@@ -1,21 +1,13 @@
-// scripts/simulate.js: how long the road to Sensei takes. Usage: npm run simulate [-- short|real] [-- seed]
+// scripts/simulate.js: how long the road to Sensei takes. Usage: npm run simulate [-- seed]
 // Run it after changing any number in shared/rules.js.
 // Every game number comes from rules.js. The constants here describe PLAYER BEHAVIOUR only.
-import { readFile } from "node:fs/promises";
+import * as rules from "../shared/rules.js";
 
-// There are two roads, and the game is on one of them. Here you can walk either: it's the same file with that one word changed.
-const args = process.argv.slice(2);
-const ROAD = args.find((arg) => arg === "short" || arg === "real") ?? "real";
-const source = await readFile(new URL("../shared/rules.js", import.meta.url), "utf8");
-const line = /^const ROAD = "\w+";/m;
-if (!line.test(source)) throw new Error("shared/rules.js has no line that says which road it is");
-const rules = await import(`data:text/javascript,${encodeURIComponent(source.replace(line, `const ROAD = "${ROAD}";`))}`);
-
-const DAYS = ROAD === "real" ? 420 : 60;
-const SEED = Number(args.find((arg) => /^\d+$/.test(arg)) ?? 1);
-const SPREAD_SEEDS = ROAD === "real" ? 15 : 60; // runs used for the "range across seeds" table
+const DAYS = 420;
+const SEED = Number(process.argv[2] ?? 1);
+const SPREAD_SEEDS = 15; // runs used for the "range across seeds" table
 const SHOP_DAYS = 90, SHOP_SEEDS = 60;
-const START = rules.nextDayAt(Date.UTC(2027, 0, 1)); // any fixed instant; aligned to a daily reset
+const START = rules.nextDayAt(rules.SEASON.STARTS_AT); // any fixed instant on the real road; aligned to a daily reset
 const MILESTONE_DAYS = [1, 3, 7, 14, 30, 60, 90, 120, 150, 180, 240, 300, 360, 420].filter((day) => day <= DAYS);
 const { HOUR, DAY } = rules;
 const ACTIVITY_IDS = Object.keys(rules.ACTIVITIES);
@@ -126,8 +118,8 @@ function simulate(name, { drains, pours }, seed, rounds = ROUNDS[name]) {
 const fmt = (n) => (n === undefined ? "-" : n.toFixed(1));
 const perPlayer = (cell) => Object.fromEntries(names.map((name) => [name, cell(name)]));
 
-const TOP = rules.PROGRESSION.MAX_LEVEL;
-console.log(`rules ${rules.RULES_VERSION}, the ${ROAD} road, level ${TOP}, seed ${SEED}\n`);
+const { top: TOP, belts: BELTS } = rules.roadOf({ season: rules.seasonOf(START) });
+console.log(`rules ${rules.RULES_VERSION}, level ${TOP}, seed ${SEED}\n`);
 
 const alone = perPlayer((name) => simulate(name, FRIENDS.Nobody, SEED));
 console.log("LEVEL, with nobody at the lamp");
@@ -135,7 +127,7 @@ console.table(Object.fromEntries(MILESTONE_DAYS.map((d) => [`day ${d}`, perPlaye
 
 console.log("DAY EACH BELT CAME, and the day he could be Sensei");
 console.table(Object.fromEntries([
-  ...rules.BELTS.map(({ id, level }) => [`${id}, level ${level}`, perPlayer((name) => fmt(alone[name].beltOn[id]))]),
+  ...BELTS.map(({ id, level }) => [`${id}, level ${level}`, perPlayer((name) => fmt(alone[name].beltOn[id]))]),
   [`level ${TOP}`, perPlayer((name) => fmt(alone[name].masteredOn[0]))],
 ]));
 

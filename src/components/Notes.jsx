@@ -1,5 +1,5 @@
 // src/components/Notes.jsx: the paper notes that open over the page.
-import { GOAL, activityName, amount, chestText, duration, lampDeed, leavesNews } from "../../shared/format.js";
+import { GOAL, NEW_ROAD, activityName, amount, chestText, duration, lampDeed, leavesNews } from "../../shared/format.js";
 import { ACTIVITIES, LAMP } from "../../shared/rules.js";
 import { VERSIONS, shortVersion } from "../../shared/versions.js";
 import { Coins } from "./Coins.jsx";
@@ -9,17 +9,22 @@ import { Dialog } from "./Dialog.jsx";
 export function Recap({ recap, summary, onClose, onFillChest }) {
   const earned = Object.entries(recap.progress);
   return (
-    <Dialog title="While you were away..." onClose={onClose}>
-      <p className="away">{duration(recap.until - recap.since)} passed.</p>
-      {earned.length > 0 ? (
-        <ul className="earned">
-          {earned.map(([id, n]) => <li key={id}><span>{activityName(id)}</span><b>+{amount(n)}</b></li>)}
-        </ul>
-      ) : <p>No training happened.</p>}
-      {recap.shop.coins >= 1 && <p className="till">{amount(Math.round(recap.shop.guests))} guests left you <Coins amount={Math.round(recap.shop.coins)} /></p>}
-      {leavesNews(summary) && <p>{leavesNews(summary)}</p>}
-      {recap.lamp.map((news) => <LampNews key={`${news.at} ${news.by.id}`} news={news} />)}
-      {recap.lamp.every(({ kind }) => kind === "visited") && earned.length > 0 && <p>Nobody touched your lamp.</p>}
+    <Dialog title={recap.isNewRoad ? NEW_ROAD.title : "While you were away..."} onClose={onClose}>
+      {recap.isNewRoad && <><p>{NEW_ROAD.says}</p><p>{NEW_ROAD.keeps}</p></>}
+      {recap.wasAway && (
+        <>
+          <p className="away">{duration(recap.until - recap.since)} passed.</p>
+          {earned.length > 0 ? (
+            <ul className="earned">
+              {earned.map(([id, n]) => <li key={id}><span>{activityName(id)}</span><b>+{amount(n)}</b></li>)}
+            </ul>
+          ) : <p>No training happened.</p>}
+          {recap.shop.coins >= 1 && <p className="till">{amount(Math.round(recap.shop.guests))} guests left you <Coins amount={Math.round(recap.shop.coins)} /></p>}
+          {leavesNews(summary) && <p>{leavesNews(summary)}</p>}
+          {recap.lamp.map((news) => <LampNews key={`${news.at} ${news.by.id}`} news={news} />)}
+          {recap.lamp.every(({ kind }) => kind === "visited") && earned.length > 0 && <p>Nobody touched your lamp.</p>}
+        </>
+      )}
       <div className="choices">
         {leavesNews(summary) && (
           <button type="button" className="primary" onClick={() => { onClose(); onFillChest(); }}>

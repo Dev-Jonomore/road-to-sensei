@@ -100,17 +100,17 @@ flute is left. That's where you come in.
 
 Every belt brings a new name. From foot soldier up, that's the order people really had back then.
 
-| Belt | Level now | After the reset | At home | On the road |
+| Belt | Level | In the rehearsal | At home | On the road |
 |---|---|---|---|---|
 | White | 1 | 1 | Minarai, apprentice | |
-| Yellow | 4 | 30 | Deshi, pupil | |
-| Orange | 9 | 60 | Kenshi, sword fighter | |
-| Green | 15 | 90 | Ashigaru, foot soldier | |
-| Blue | 22 | 120 | Samurai, one who serves | Ronin |
-| Purple | 30 | 150 | Hatamoto, guard of the shogun | Shugyosha, on a journey to get better |
-| Brown | 40 | 180 | Daimyo, lord | Yojinbo, bodyguard for hire |
-| Black | 50 | 210 | Shogun, ruler of the land | Kengo, the sword fighter everyone has heard of |
-| | | 240 | Sensei, teacher | |
+| Yellow | 30 | 4 | Deshi, pupil | |
+| Orange | 60 | 9 | Kenshi, sword fighter | |
+| Green | 90 | 15 | Ashigaru, foot soldier | |
+| Blue | 120 | 22 | Samurai, one who serves | Ronin |
+| Purple | 150 | 30 | Hatamoto, guard of the shogun | Shugyosha, on a journey to get better |
+| Brown | 180 | 40 | Daimyo, lord | Yojinbo, bodyguard for hire |
+| Black | 210 | 50 | Shogun, ruler of the land | Kengo, the sword fighter everyone has heard of |
+| | 240 | | Sensei, teacher | |
 
 - **From Samurai on the road is open.** You can take the last train whenever you like and go after the old sensei. People
   really did that: they left their school and wandered the country alone to get better. It's called *musha shugyo*.
@@ -126,11 +126,16 @@ More about both is [further down](#sensei-and-ronin).
 ### Six months to Sensei
 
 **A belt every 30 levels, and at 240 you can be Sensei.** That takes half a year for somebody who never leaves the page and plays three
-good rounds a day. The road is finished in `shared/rules.js`, but it's asleep.
+good rounds a day.
 
-**It starts with the reset,** once the three activities of the white belt are done: meditating, martial arts and the tea
-shop. Then everyone begins again at level 1. Until then we stay on the short road to level 50, for two reasons. New belts
-should come quickly while we try things out, and the real road would take belts away from people who have earned them.
+**It starts on Sunday, January 3, 2027, at noon in Chicago.** At that moment everyone begins again at level 1, whoever is there and
+whoever isn't. What came before was a rehearsal, on a short road to level 50, so that belts came quickly while we tried things out.
+
+- **Nobody has to press anything.** The moment is a number in `shared/rules.js`, `SEASON.STARTS_AT`, and the page, the server and the
+  bot all go by it. Until then it can be moved.
+- **What stays:** who you are, your key, your alerts, what's on your mind and what you know by heart.
+- **What starts over:** levels, belts, coins and the tea shop, moves, and what you found.
+- **A copy is kept.** What everybody had the moment before is in `players.more` as `rehearsal`, should we ever want it back.
 
 **It never turns into a crawl.** The first level takes 4 and a half hours, and each one a little longer than the last, until
 one takes a whole day of oil. That's level 71, after about 5 weeks. From there on every level takes exactly a day, all
@@ -225,7 +230,7 @@ The light stays on. What runs out is the oil, and that's what everyone is after.
 - **A bigger tank:** 16 hours with the green belt, 20 with the purple one, 24 with the black one. Once there are coins, you'll
   buy them instead.
 
-Days to level 50 on the short road, without playing yourself:
+Days to level 50 on the short road of the rehearsal, without playing yourself:
 
 | | Once a day, 5 days in 7 | Three times a day | Never away |
 |---|---|---|---|
@@ -335,12 +340,20 @@ each student a natural lean, anywhere from 30/70 to 70/30, fixes that. You'd fin
 
 The one that's useful outside of the game too. It's also the quietest: you do it by yourself.
 
-- **Leave yourself a note:** something you're learning by heart, something you should be doing, something coming up. While
-  your student meditates, it drifts by like a thought. In DMs it's on the card.
-- **Learning by heart:** it comes back with one more word missing every time, and you tap the one that goes there. At some
-  point all of them are gone, and you know it.
+- **On your mind:** something you want to know by heart, something you should be doing, something coming up. A reminder drifts by
+  like a thought every few minutes while your student meditates. In DMs it's on the card.
+- **Learning by heart:** you sit down in front of a flame, and the text comes with words missing. You pick the one that belongs, out of
+  three. It comes three times a round, and between two times you breathe with the flame, in for 4 beats of Midnight Oil and out for 6.
+  With every good round more words are missing. After six all of them are gone, and if you get through that once more, you know it.
+- **What you know comes back,** after 1, 3, 7, 21 and then every 60 days, because that's how it stays. A slip costs you one step, not all of it.
+- **The mind wanders.** Something silly drifts over the page now and then, and it's gone if you tap it. It never gets into the text:
+  that may be dear to somebody. The wrong words come from the same text, too, if it has enough of them.
+- **Without a text of your own you get old haiku,** 14 so far, in our own English. They and the silly thoughts are a line each in
+  [shared/verses.js](../shared/verses.js), so adding some is easy.
+- **It pays like martial arts,** and shares the three rounds a day with it. The third mistake ends a round and costs nothing.
 - **Nobody but you ever sees your notes.** Not the others, and not the log.
-- **One note at first,** more with a better mat.
+- **Three notes at first,** and one more with every belt.
+- **All of this is in the game since 1.16.** Not yet: a reminder that comes as a DM on its day, for whoever wants that.
 
 ### Martial arts
 
@@ -408,11 +421,11 @@ the leaves. When they're gone he goes on with the next thing on the list, and on
 So the leaves are how long the shop can do without you, and a fuller shop needs a bigger chest. Once there's a market and the tea
 fields are lit, you'll get the leaves there.
 
-**How long it takes,** from `npm run simulate -- short`, with tea first on the list:
+**How long it takes,** from `npm run simulate`, with tea first on the list:
 
 | | 4 cups | Full house | Full house with 9 cats at your lamp every day |
 |---|---|---|---|
-| Once a day, 5 days in 7 | day 9 | day 27 | day 34 |
+| Once a day, 5 days in 7 | day 9 | day 29 | day 47 |
 | Three times a day | day 4 | day 11 | day 17 |
 | Never away | day 2 | day 8 | day 14 |
 
@@ -566,8 +579,7 @@ More questions are waiting on the map: [WORLD.md](WORLD.md#still-blank).
 
 **After some playtesting**
 
-- Everyone's progress gets reset once the three activities of the white belt are done, and then [the real road](#six-months-to-sensei)
-  begins. Everyone should know that before they start playing.
+- What the first weeks on [the real road](#six-months-to-sensei) feel like. If a number has to change, what everybody has earned stays.
 
 **For the list**
 

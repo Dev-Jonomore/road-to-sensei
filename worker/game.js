@@ -2,6 +2,7 @@
 // two can't behave differently. The server's clock is the only one used.
 import * as kata from "../shared/kata.js";
 import { FINDS } from "../shared/finds.js";
+import * as mind from "../shared/mind.js";
 import * as rules from "../shared/rules.js";
 import { skinOf, titleOf } from "../shared/skins.js";
 import { GameError, badRequest, refusal } from "./errors.js";
@@ -94,34 +95,50 @@ export async function fillChest(env, playerId, { seen = false } = {}) {
   });
 }
 
-// ---------- Playing martial arts yourself: shared/kata.js ----------
+// ---------- Playing yourself: shared/kata.js for martial arts, shared/mind.js for meditation ----------
 
 /** Chance, from 0 up to, but not, 1. Not Math.random(), because people do look for patterns. */
 const dice = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
 
-const playKata = (env, playerId, play, { seen = false } = {}) => update(env, playerId, (player, now) => {
+/** @param play (state, now) => what those two answer: { ok, state, news, worthMs } or { ok: false, code } */
+const playRound = (env, playerId, play, { seen = false } = {}) => update(env, playerId, (player, now) => {
   const { ok, code, state, news, worthMs } = play(player.state, now);
   if (!ok) throw refusal(code, now);
   return { state, seen, extra: { round: { news, worthMs } } };
 });
 
 /** Starts a round. What to do is in state.kata.round. */
-export const startKata = (env, playerId, options) => playKata(env, playerId, (state, now) => kata.startRound(state, dice, now), options);
+export const startKata = (env, playerId, options) => playRound(env, playerId, (state, now) => kata.startRound(state, dice, now), options);
 
 /** The page's rounds: played there, checked here. */
 export const finishKata = (env, playerId, id, played, options) =>
-  playKata(env, playerId, (state, now) => kata.finishRound(state, id, played, now), options);
+  playRound(env, playerId, (state, now) => kata.finishRound(state, id, played, now), options);
 
 /**
  * The bot's: one button after the other.
  * @param misses how many mistakes there were when the button was made. After a miss on the first cut the step is the same
  *   again, and without this a button that's pressed twice would count two mistakes.
  */
-export const cutKata = (env, playerId, id, { step, misses, cut }, options) => playKata(env, playerId, (state, now) =>
+export const cutKata = (env, playerId, id, { step, misses, cut }, options) => playRound(env, playerId, (state, now) =>
   kata.cutOnce(state, id, state.kata.round?.misses === misses ? step : "stale", cut, now), options);
 
 /** Learns one of the moves on offer. */
-export const chooseMove = (env, playerId, id, options) => playKata(env, playerId, (state, now) => kata.chooseMove(state, id, now), options);
+export const chooseMove = (env, playerId, id, options) => playRound(env, playerId, (state, now) => kata.chooseMove(state, id, now), options);
+
+/** Starts a round of meditation. @param verse what to meditate on, or null for what comes next. @param options { isShort, seen } */
+export const startVerse = (env, playerId, verse, { isShort, ...options } = {}) =>
+  playRound(env, playerId, (state, now) => mind.startVerse(state, verse, { isShort }, dice, now), options);
+
+/** The page's rounds: played there, checked here. */
+export const finishVerse = (env, playerId, id, played, options) => playRound(env, playerId, (state, now) => mind.finishVerse(state, id, played, now), options);
+
+/** The bot's: one button after the other. @param step "pass.gap.misses", where the player was when it was made */
+export const pickWord = (env, playerId, id, step, choice, options) => playRound(env, playerId, (state, now) => mind.pickWord(state, id, step, choice, now), options);
+
+/** @param thought { text, isVerse, until } */
+export const addThought = (env, playerId, thought, options) => playRound(env, playerId, (state, now) => mind.addThought(state, thought, dice, now), options);
+
+export const forgetThought = (env, playerId, id, options) => playRound(env, playerId, (state, now) => mind.forgetThought(state, id, now), options);
 
 /** Buys something for the player's tea shop. @param step which step of it, so a repeated request can't buy two */
 export async function buy(env, playerId, what, step, { seen = false } = {}) {
@@ -279,7 +296,7 @@ async function update(env, playerId, change) {
  * They reload themselves when they see a new version, and without these two they'd break before that.
  */
 function snapshot(env, player, state, now) {
-  const { row, seenProgress, seenShop, lampNews } = player;
+  const { row, seenProgress, seenShop, lampNews, isNewRoad } = player;
   const gained = Object.entries(state.progress).map(([id, n]) => [id, n - (seenProgress[id] ?? 0)]);
   return {
     version: env.VERSION.id, // an open page reloads itself when this changes
@@ -295,6 +312,7 @@ function snapshot(env, player, state, now) {
       progress: Object.fromEntries(gained.filter(([, n]) => n >= 1)), // less would be listed as +0
       shop: { coins: state.shop.earned - seenShop.earned, guests: state.shop.guests - seenShop.guests },
       lamp: lampNews,
+      isNewRoad, // everybody has begun again at level 1, and this player hasn't seen that yet
       blowOuts: [],
     },
   };

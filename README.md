@@ -89,6 +89,6 @@ Pages that are already open reload themselves within 5 minutes of a deploy.
 
 ## Not built yet
 
-The long road to Sensei is finished but still asleep: it [starts with the reset](docs/DESIGN.md#six-months-to-sensei), once the
-three activities of the white belt are done. What a Sensei or a Ronin does comes after that.
+The real road to Sensei [starts on January 3, 2027](docs/DESIGN.md#six-months-to-sensei). What a Sensei or a Ronin does comes before anybody
+gets there.
 Trading, wars, truces and festivals are later phases.

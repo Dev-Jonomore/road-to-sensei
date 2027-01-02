@@ -3,12 +3,14 @@ import { CABINETS } from "../../shared/arcade.js";
 import * as rules from "../../shared/rules.js";
 import {
   GOAL, UPGRADES, activityName, amount, chestText, duration, lampDeed, leavesNews, logSentence, nextBeltText, noteText, oilText,
-  friendsShopText, headText, NO_NOTES, READ_NOTES, outsideText, rankName, shopSize, shopText,
+  friendsShopText, headText, heartText, nextVerseText, rehearsalText, NEW_ROAD, NO_NOTES, READ_NOTES, outsideText, rankName, shopSize, shopText,
 } from "../../shared/format.js";
 import { CUTS, FAMILIES, KATA, MOVES, arrowsOf, describeKata } from "../../shared/kata.js";
+import { MIND, describeMind, piecesOf, progressOf, thoughtAt } from "../../shared/mind.js";
 import { FINDS } from "../../shared/finds.js";
 import { SKINS, skinOf, titleOf } from "../../shared/skins.js";
 import { STORY } from "../../shared/story.js";
+import { HAIKU } from "../../shared/verses.js";
 import { VERSIONS, shortVersion } from "../../shared/versions.js";
 import { saysAt, weatherAt, wordsAt } from "../../shared/weather.js";
 import { ON_HEADS, PLACES } from "../../shared/world.js";
@@ -25,7 +27,8 @@ const message = ({ content = "", embeds = [], components = [] }) =>
 
 /** Escapes names and notes, so they can't format a message or mention anyone. */
 export const plain = (text) => text.replace(/[!-/:-@[-`{-~]/g, "\\$&"); // all ASCII punctuation
-const clip = (text, max) => (text.length > max ? `${text.slice(0, max - 1)}…` : text);
+// Never half an emoji: Discord wouldn't take that.
+const clip = (text, max) => (text.length > max ? `${text.slice(0, max - 1).replace(/[\ud800-\udbff]$/, "")}…` : text);
 const quote = (note) => (note ? `\n> ${plain(note)}` : "");
 
 /** A time Discord shows in each reader's own time zone. "R" is relative, "t" a clock time. */
@@ -58,12 +61,26 @@ export function statusCard(snapshot, origin, headline = "") {
   const ids = Object.keys(rules.ACTIVITIES);
   const kata = describeKata(snapshot.state, now);
   const hasKata = kata.offer !== null || (s.activityId === KATA.ACTIVITY && kata.roundsLeft > 0);
+  const mind = describeMind(snapshot.state, now);
+  const isMeditating = s.activityId === MIND.ACTIVITY;
+  // Private, like the rest of this card: in a server it's only ever an ephemeral message.
+  const thought = isMeditating && thoughtAt(mind, now);
+  const deeds = [
+    button("fill", "Fill your lamp", {
+      emoji: "🏮", style: s.oil.leftMs > 0 ? SECONDARY : PRIMARY, disabled: s.oil.refusal !== null,
+    }),
+    button("list", "Change the list", { emoji: "📋" }),
+    button("shop", "Tea shop", { emoji: "🍵" }),
+    button("lamps", "Friends' lamps", { emoji: "🐈" }),
+    ...(hasKata ? [button("kata", "Kata", { emoji: "🥋" })] : []),
+    ...(isMeditating && mind.roundsLeft > 0 ? [button("mind", "Meditate", { emoji: "🧘" })] : []),
+  ];
   return message({
     embeds: [{
       title: `${plain(player.name)} · ${titleOf(s).name}, level ${s.level}`,
       thumbnail: { url: origin + portraitOf(skinOf(s), s.belt) },
       color: colorOf(s.activityId),
-      description: [headline, recapText(snapshot), levelText(s)].filter(Boolean).join("\n\n"),
+      description: [headline, recapText(snapshot), levelText(s), thought && thoughtLine(thought)].filter(Boolean).join("\n\n"),
       fields: [
         {
           name: "Training",
@@ -87,15 +104,8 @@ export function statusCard(snapshot, origin, headline = "") {
           style: isAtIt(s, id) ? PRIMARY : SECONDARY,
           disabled: isAtIt(s, id),
         })))),
-      row(
-        button("fill", "Fill your lamp", {
-          emoji: "🏮", style: s.oil.leftMs > 0 ? SECONDARY : PRIMARY, disabled: s.oil.refusal !== null,
-        }),
-        button("list", "Change the list", { emoji: "📋" }),
-        button("shop", "Tea shop", { emoji: "🍵" }),
-        button("lamps", "Friends' lamps", { emoji: "🐈" }),
-        ...(hasKata ? [button("kata", "Kata", { emoji: "🥋" })] : []),
-      ),
+      // With a move to choose while he meditates it's one more than fits in a row.
+      ...chunk(deeds, MAX_ROW_BUTTONS).map((group) => row(...group)),
       row(
         ...(leavesNews(s) ? [button("chest", "Fill the tea chest", { emoji: "🍃", style: PRIMARY })] : []),
         ...(s.skin ? [] : [button("who", "Who are you?", { emoji: "🚪", style: PRIMARY })]),
@@ -110,7 +120,9 @@ export function statusCard(snapshot, origin, headline = "") {
 /** Whether he's in the room where this happens and busy with it. Meditating outside isn't that. */
 const isAtIt = (s, activityId) => activityId === s.activityId && !s.outside;
 
-function levelText(s) {
+const levelText = (s) => [roadText(s), s.startsOverAt && `-# ${rehearsalText(at(s.startsOverAt, "F"))}`].filter(Boolean).join("\n");
+
+function roadText(s) {
   if (s.isDone) {
     return `**You've made it to the black belt, and they call you ${titleOf(s).name}.** The road opens in a later update. Everything `
       + "you earn until then still counts.";
@@ -132,8 +144,11 @@ function lampText({ oil, outside, nextDayAt }, now) {
 
 function recapText({ state, summary, recap, serverTime }) {
   if (!rules.isRecapDue(state, recap, serverTime)) return "";
+  const dayOne = recap.isNewRoad && `**${NEW_ROAD.title}**\n${NEW_ROAD.says} ${NEW_ROAD.keeps}\n`;
+  if (!rules.wasAway(state, recap, serverTime)) return dayOne.trim();
   const earned = Object.entries(recap.progress);
   return [
+    dayOne,
     `**While you were away** (${duration(serverTime - recap.since)})`,
     ...earned.map(([id, n]) => `${rules.ACTIVITIES[id]?.emoji ?? "•"} ${activityName(id)} +${amount(n)}`),
     earned.length === 0 && "No training happened.",
@@ -205,12 +220,21 @@ const NOT_YET = "▫️"; // a cut that's still to do
 
 const kataEmbed = (description, title = "Kata") => ({ title, color: colorOf(KATA.ACTIVITY), description });
 
+/** How many rounds still count today, for kata and for meditation. */
+const roundsText = ({ roundsLeft, roundsPerDay, worthMs }, nextDayAt) => (roundsLeft === 0
+  ? `Today's three are done. More are just for fun, until ${at(nextDayAt)}.`
+  : `${roundsLeft} ${roundsLeft < roundsPerDay ? "more " : ""}${roundsLeft === 1 ? "round counts" : "rounds count"} today, whatever you play, each worth ${duration(worthMs)}.`);
+
+/** After a good round. */
+const wellDone = (worthMs) => (worthMs > 0
+  ? `Well done. That's worth ${duration(worthMs)} of training.`
+  : "Well done. Today's three are already counted, so this one was for the beauty of it.");
+
 /** How the rounds stand, the moves, and the way to everything else. */
 export function kataCard({ state, summary, serverTime: now }, origin, headline) {
-  const { roundsLeft, roundsPerDay, worthMs, moves, offer, nextChoiceAt } = describeKata(state, now);
-  const rounds = roundsLeft === 0
-    ? `Today's three are done. More are just for fun, until ${at(summary.nextDayAt)}.`
-    : `${roundsLeft} ${roundsLeft < roundsPerDay ? "more " : ""}${roundsLeft === 1 ? "round counts" : "rounds count"} today, each worth ${duration(worthMs)}.`;
+  const kata = describeKata(state, now);
+  const { moves, offer, nextChoiceAt } = kata;
+  const rounds = roundsText(kata, summary.nextDayAt);
   const next = offer ? "There's a new one to choose." : nextChoiceAt && `The next one to choose comes at level ${nextChoiceAt}.`;
   const known = moves.length === 0 ? "You don't know any moves yet." : `You know ${moves.length} ${moves.length === 1 ? "move" : "moves"}.`;
   return message({
@@ -279,13 +303,118 @@ export function turnCard({ state: { kata: { round } } }) {
 
 /** @param news "over" or "done", from the last cut */
 export function roundOverCard(news, worthMs) {
-  const done = worthMs > 0
-    ? `Well done. That's worth ${duration(worthMs)} of training.`
-    : "Well done. Today's three are already counted, so this one was for the beauty of it.";
   return message({
-    embeds: [kataEmbed(news === "over" ? "Three mistakes, so that round is over. It costs nothing." : done)],
+    embeds: [kataEmbed(news === "over" ? "Three mistakes, so that round is over. It costs nothing." : wellDone(worthMs))],
     components: [row(button("kata-start", "Once more", { style: PRIMARY }), button("kata", "Back"))],
   });
+}
+
+// ---------------------------------------------------------------------------
+// Meditating yourself, and what's on your mind, see shared/mind.js. The texts are private: these cards are only ever for their owner.
+// ---------------------------------------------------------------------------
+
+const mindEmbed = (description, title = "On your mind") => ({ title, color: colorOf(MIND.ACTIVITY), description });
+const firstLine = (text) => text.split("\n")[0];
+// A reminder is about the end of a day. Noon of that day is the same date nearly everywhere.
+const dayOf = (until) => at(until - rules.DAY / 2, "D");
+const thoughtLine = ({ text, until }) => `💭 ${plain(clip(firstLine(text), 120))}${until === null ? "" : `, ${dayOf(until)}`}`;
+
+/** How the rounds stand, what's there, and what you can do with it. */
+export function mindCard({ state, summary, serverTime: now }, headline) {
+  const mind = describeMind(state, now);
+  const { thoughts, holds, haiku, next } = mind;
+  const verses = thoughts.filter(({ isVerse }) => isVerse);
+  const reminders = thoughts.filter(({ isVerse }) => !isVerse);
+  const lines = (most) => [
+    verses.length > 0 && "**To know by heart**",
+    ...verses.map((one) => `• ${plain(clip(firstLine(one.text), Math.min(most, 80)))} · ${heartText(one, now)}`),
+    reminders.length > 0 && "**Reminders**",
+    ...reminders.map((one) => `• ${plain(clip(one.text.replace(/\n+/g, " "), most))}`
+      + (one.until === null ? "" : ` · ${dayOf(one.until)}${one.isOver ? ", gone by" : ""}`)),
+  ];
+  const describe = (most) => [
+    headline,
+    roundsText(mind, summary.nextDayAt),
+    thoughts.length > 0 ? lines(most).filter(Boolean).join("\n") : "Nothing of your own on your mind yet.",
+    `${thoughts.length} of ${holds} places taken. You know ${haiku.known} of ${haiku.all} haiku by heart.`,
+    `Next round: “${plain(clip(firstLine(next.text), 80))}”, ${next.by ? `a haiku by ${next.by}` : "one of yours"}.`,
+  ].filter(Boolean).join("\n\n");
+  const full = describe(MIND.LONGEST);
+
+  // Your own, then the haiku somebody has started or knows.
+  const about = [
+    ...verses.map((one) => ({ id: one.id, text: one.text, says: heartText(one, now) })),
+    ...Object.entries(HAIKU).filter(([id]) => state.mind.learned[id]).map(([id, { text, by }]) => {
+      return { id, text, says: `by ${by}, ${heartText(progressOf(state, id), now)}` };
+    }),
+  ];
+  const menu = (custom_id, placeholder, choices) => choices.length > 0 && row({
+    type: SELECT,
+    custom_id,
+    placeholder,
+    options: choices.slice(0, MAX_OPTIONS).map(({ id, text, says }) =>
+      ({ label: clip(firstLine(text), 100), value: id, ...(says && { description: clip(says, 100) }) })),
+  });
+  return message({
+    embeds: [mindEmbed(full.length <= MAX_DESCRIPTION ? full : clip(describe(80), MAX_DESCRIPTION))],
+    components: [
+      row(
+        button("mind-start", "Meditate", { style: PRIMARY }),
+        ...(thoughts.length < holds ? [button("mind-add:verse", "Learn something"), button("mind-add:reminder", "Remind me")] : []),
+        button("status", "Back"),
+      ),
+      menu("mind-start:choose", "Meditate on...", about),
+      menu("mind-forget", "Let go of...", thoughts),
+    ].filter(Boolean),
+  });
+}
+
+export const mindMissText = (misses) => `Not that one. That's ${misses} of ${MIND.MISSES}.`;
+
+/** The text with its gaps, and three words for the one it's about. Nothing here may give away a word that's still to come. */
+export function verseCard({ state: { mind: { round } } }, headline) {
+  const gaps = round.passes[round.pass];
+  const text = piecesOf(round.text, gaps).map(({ gap, open, word, close, n }) => {
+    let shown = plain(word);
+    if (n < round.gap) shown = `**${shown}**`;
+    else if (n === round.gap) shown = plain("__ ? __");
+    else if (n > round.gap) shown = plain("____"); // all as long as each other
+    return gap + plain(open) + shown + plain(close);
+  }).join("");
+  const step = `${round.id}.${round.pass}.${round.gap}.${round.misses}`;
+  const footer = [`${gaps[0][2] > 1 ? "Part" : "Word"} ${round.gap + 1} of ${gaps.length}`, round.by].filter(Boolean).join(" · ");
+  return message({
+    embeds: [{ ...mindEmbed([headline, text].filter(Boolean).join("\n\n"), "Meditation"), footer: { text: footer } }],
+    components: [row(...gaps[round.gap][1].map((word, choice) => button(`mind-pick:${step}.${choice}`, clip(word, 80))))],
+  });
+}
+
+/** @param news "over" or "done", from the last word. @param played the round as it was: { verse, text, by } */
+export function verseOverCard(news, worthMs, { state, serverTime: now }, { verse, text, by }) {
+  const isDone = news === "done";
+  const description = isDone
+    ? [plain(text), by && `*${plain(by)}*`, wellDone(worthMs), nextVerseText(progressOf(state, verse), now)]
+    : ["Your mind has wandered off. It happens to everybody, and it costs nothing."];
+  return message({
+    embeds: [mindEmbed(description.filter(Boolean).join("\n\n"), "Meditation")],
+    components: [row(button(isDone ? "mind-start" : `mind-start:${verse}`, "Once more", { style: PRIMARY }), button("mind", "On your mind"))],
+  });
+}
+
+/** The form for something new. @param kind "verse" to learn by heart, or "reminder" */
+export function thoughtModal(kind) {
+  const isVerse = kind === "verse";
+  const field = (label, description, component) => ({ type: LABEL, label, description, component: { type: TEXT_INPUT, ...component } });
+  return {
+    custom_id: `mind-add:${isVerse ? "verse" : "reminder"}`,
+    title: isVerse ? "Learn something" : "Remind me",
+    components: [
+      field(isVerse ? "What to learn by heart" : "What to remind you of",
+        isVerse ? `${MIND.FEWEST_WORDS} to ${MIND.MOST_WORDS} words. Only you ever see it.` : "Only you ever see it.",
+        { custom_id: "text", style: 2, required: true, min_length: 1, max_length: MIND.LONGEST }),
+      ...(isVerse ? [] : [field("In how many days?", "Leave it empty if it isn't about a day.", { custom_id: "days", style: 1, required: false, max_length: 4 })]),
+    ],
+  };
 }
 
 // ---------------------------------------------------------------------------

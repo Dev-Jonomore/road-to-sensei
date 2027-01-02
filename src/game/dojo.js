@@ -57,7 +57,15 @@ export function createDojo(key) {
   /** Whether the player sees what an answer says. While a note covers the page or the page is hidden, it waits. */
   const isLooking = () => !view.recap && !view.newcomer && document.visibilityState === "visible";
 
-  const tick = () => base && show({ now: clock.now(), state: predict() });
+  let isOnTheRoad = false; // once the server was asked about it
+  function tick() {
+    if (!base) return;
+    const state = predict();
+    show({ now: clock.now(), state });
+    if (state.season === base.season || isOnTheRoad) return;
+    isOnTheRoad = true; // everybody has just started over, see SEASON in the rules
+    sync();
+  }
 
   function persist() {
     if (!base || !running) return;
@@ -77,7 +85,13 @@ export function createDojo(key) {
     version ??= answer.version;
     show({ player: answer.player, now: clock.now(), state: predict(), online: true, syncedAt: answer.serverTime });
     persist();
+    if (answer.recap.isNewRoad && !wasToldOfRoad && isLooking()) {
+      wasToldOfRoad = true;
+      showRecap(answer);
+    }
   }
+  let wasToldOfRoad = false;
+  const showRecap = ({ state, recap, serverTime: until }) => show({ recap: { ...recap, until, wasAway: rules.wasAway(state, recap, until) }, notice: null });
 
   /** Runs a request, and turns failures into something the page can show. @returns the answer or null */
   async function attempt(send) {
@@ -141,7 +155,7 @@ export function createDojo(key) {
     // Someone new hasn't missed anything yet, and gets the welcome note instead.
     if (answer.player.isNew) show({ newcomer: true });
     else if (rules.isRecapDue(answer.state, answer.recap, answer.serverTime)) {
-      show({ recap: { ...answer.recap, until: answer.serverTime }, notice: null });
+      showRecap(answer);
     } else {
       sync({ seen: true });
     }
@@ -308,6 +322,13 @@ export function createDojo(key) {
     /** @param played { id, answers, misses } */
     finishKata: (played) => actUpClose("/api/kata/done", played),
     chooseMove: (move) => actUpClose("/api/kata/move", { move }),
+    /** A round of meditation: what to do is in state.mind.round of the answer. @param verse what to meditate on, or nothing for what's next */
+    startVerse: (verse) => actUpClose("/api/mind", { verse }),
+    /** @param played { id, answers, misses } */
+    finishVerse: (played) => actUpClose("/api/mind/done", played),
+    /** @param thought { text, isVerse, until } */
+    addThought: (thought) => actUpClose("/api/mind/add", thought),
+    forgetThought: (id) => actUpClose("/api/mind/forget", { id }),
     /** Who else is here, right now. */
     refresh: refreshDojo,
     fillChest: () => act("/api/chest", {}),
