@@ -425,7 +425,7 @@ can leave something on the table: a gift, or an offer that waits for an answer.
 ### Finding each other, and talking
 
 **Today:** there's a pile of notes by your lamp, one for everything the others did to it, with what they had to say. Nobody sees
-anybody else's. Only whoever runs the dojo can read everyone's log, and one day more of what goes on behind the scenes.
+anybody else's. Mark them as read and the pile is off the floor. They're still there for three days, and then they're gone. Only whoever runs the dojo can read everyone's log, and one day more of what goes on behind the scenes.
 
 **Later, once it's fleshed out:** if the game ever stands on its own two feet, without Discord, people need a way to talk in it. So
 you go and look for somebody, players and bots alike, as in an agent town.

@@ -59,6 +59,12 @@ export function parsePlayerId(value) {
   return value;
 }
 
+/** One entry of the log. */
+export function parseNoteId(value) {
+  if (!Number.isSafeInteger(value) || value < 1) throw badRequest("That isn't the id of a note.");
+  return value;
+}
+
 /** A one-line note left at someone's lamp. */
 export function parseMessage(value) {
   if (value === undefined || value === null) return "";

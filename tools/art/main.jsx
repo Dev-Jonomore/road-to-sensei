@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { ACTIVITIES, HOUR, LAMP } from "../../shared/rules.js";
+import { SKINS } from "../../shared/skins.js";
 import { VIEW, viewBox } from "../../src/scene/canvas.js";
 import { BELTS } from "../../src/scene/pixel/belts.js";
 import { PixelScene } from "../../src/scene/PixelScene.jsx";
@@ -26,6 +27,7 @@ function ArtDesk() {
   const [left, setLeft] = useState(60); // percent of the oil that's left
   const [until, setUntil] = useState(0); // a drop in this means somebody's cat was there
   const [belt, setBelt] = useState("white");
+  const [skin, setSkin] = useState("student");
   const [asleep, setAsleep] = useState(false);
   const [drawn, setDrawn] = useState(false); // the earlier scene, drawn as SVG; guides and Save as SVG are for that one
   const [guides, setGuides] = useState(false);
@@ -35,6 +37,7 @@ function ArtDesk() {
   const scene = {
     season,
     belt,
+    skin,
     asleep,
     oil: { share: left / 100, until },
   };
@@ -53,6 +56,7 @@ function ArtDesk() {
         </label>
         <button type="button" className="quiet" disabled={drawn} onClick={() => { setLeft(Math.max(0, left - 17)); setUntil(until - HOUR); }}>Send the cat</button>
         <Choice label="Belt" value={belt} onChange={setBelt} options={Object.keys(BELTS)} />
+        <Choice label="Skin" value={skin} onChange={setSkin} options={Object.keys(SKINS)} />
         <label className="check">
           <input type="checkbox" checked={asleep} onChange={(event) => setAsleep(event.target.checked)} />
           Asleep
@@ -85,6 +89,16 @@ function ArtDesk() {
         {Object.entries(ACTIVITIES).map(([id, { name }]) => (
           <figure key={id}>
             <div className="frame" style={{ width: 390, height: 300 }}><View activityId={id} {...scene} /></div>
+            <figcaption>{name}</figcaption>
+          </figure>
+        ))}
+      </div>
+
+      <h2>Everybody</h2>
+      <div className="screens">
+        {Object.entries(SKINS).map(([id, { name }]) => (
+          <figure key={id}>
+            <div className="frame" style={{ width: 390, height: 300 }}><PixelScene activityId={activityId} {...scene} skin={id} /></div>
             <figcaption>{name}</figcaption>
           </figure>
         ))}

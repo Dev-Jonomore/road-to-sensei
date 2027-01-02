@@ -112,7 +112,7 @@ function Dojo({ playerKey, onKey }) {
   }
 
   const { oil, shop } = summary;
-  const notes = view.notes?.entries.length ?? 0;
+  const notes = view.notes?.entries.filter((note) => !note.readAt).length ?? 0; // the read ones are off the floor
   const place = friend ? friend.id : outside ? "outside" : room;
   const songsFor = friend ? SHOP.ACTIVITY : summary.activityId;
   if (card && card.place !== place) setCard(null); // what it belongs to is in the other room
@@ -149,7 +149,7 @@ function Dojo({ playerKey, onKey }) {
   const parts = {
     you: <Standing name={view.player.name} summary={summary} />,
     lamp: <Lamp summary={summary} now={view.now} busy={busy} onFill={() => whileBusy(dojo.fillLamp())} />,
-    notes: <Pile notes={view.notes} now={view.now} onOlder={dojo.readOlderNotes} />,
+    notes: <Pile notes={view.notes} now={view.now} busy={busy} onOlder={dojo.readOlderNotes} onRead={() => whileBusy(dojo.markNotesRead())} />,
     training: <Scrolls summary={summary} onChoose={(id) => dojo.switchActivity(id)} />,
     list: <List summary={summary} now={view.now} onChange={(list) => dojo.setList(list)} onWake={dojo.wakeUp} />,
     shop: <Shop summary={summary} busy={busy} onFill={() => whileBusy(dojo.fillChest())} onBuy={(what, step) => whileBusy(dojo.buy(what, step))} />,

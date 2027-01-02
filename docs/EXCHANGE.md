@@ -1,6 +1,6 @@
 # The exchange
 
-A design to build from, a **Draft** until it's in the game. Every number is in [src/exchange/rules.js](../src/exchange/rules.js) and tested with `node scripts/simulate-exchange.js`. To feel it: `npx vite`, then open `/tools/exchange/`.
+A design to build from, a **Draft** until it's in the game. Every number is in [src/exchange/rules.js](../src/exchange/rules.js) and tested with `node scripts/simulate-exchange.js`. To feel it: `npx vite`, then open `/tools/exchange/`. The first time it explains itself in five steps, each of them over once you've done it, and you can skip it at any point. Those are in [src/exchange/lesson.js](../src/exchange/lesson.js), and "how it works" brings them back.
 
 The first futures exchange in the world was for rice: Osaka, 1730. It was open for as long as a fuse burned, and whoever went on trading after that got water thrown at him. Ours stands in the night market, with neon candles on a big screen, and the black cat holds the bucket. It opens with the **brown belt**: the lords' rice was sold there, and a Daimyo is a lord.
 
