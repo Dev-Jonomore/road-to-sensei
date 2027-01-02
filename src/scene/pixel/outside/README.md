@@ -23,7 +23,7 @@ const outside = createOutside(canvas, { // the canvas fills its parent, class "p
   skin: "robot", // student, duelist, robot, mechanic, cook, ninja, cat, knitter
   belt: "green", // a key of belts.js
   friends: [{ id: "1", name: "Aki", belt: "blue", place: "market", at: [300, 400] }], // sits there. Without `at` he walks around
-  closed: ["neighbour_door"], // this shop's curtain is taken in and its paper is dark. set({ closed: [] }) opens it again
+  closed: ["neighbour_door"], // this shop's curtain is down over the whole door and its paper is dark. set({ closed: [] }) opens it again
   onEvent({ type, where, place }) {
     return type === "leaves" && where === "tea_house"; // true: it stays dark, because you show the next screen
   },
@@ -42,7 +42,7 @@ outside.set({ skin: "ninja" }); // also in the middle of a step
 - **Spots with a `zone`** lead on: whoever steps in leaves, by tap or by key. Where to is in `shared/world.js`. Without a `to`, an
   `inside` or a `card` it's still closed: he looks into the dark, shrugs and turns around.
 - **Doors** open for whoever is on his way in or out, and stay shut for whoever walks past. Nobody steps into one that isn't open
-  yet. Each time one starts to move there's `{ type: "door", where: "tea_house", opens: true }`, for a sound. It has no `who`.
+  yet. At a closed shop the curtain rolls up first, and comes down again once the door has shut. Each time one starts to move there's `{ type: "door", where: "tea_house", opens: true }`, for a sound. It has no `who`.
 - **Nobody steps aside.** You walk around the others, and they walk around you. In a narrow spot people squeeze past each other
   after a moment, so nobody is ever stuck.
 - **Whoever sits** has the eyes shut, and looks up when somebody comes to see them. With `head: ["radish", "bowl", "cat"]` all of

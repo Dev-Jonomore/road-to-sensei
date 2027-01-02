@@ -24,11 +24,11 @@ enlarged, and a phone 234 x 507, five times enlarged.
 | `market/` | The night market by the water, at the right end of the street | `street_road`, `arcade_door`, `station_steps` |
 
 **A door** that slides open is a line in `doors` in `places.js`, by the name of its spot: see `street/places.js`. `closed` in
-`../outside/` takes its curtain in.
+`../outside/` lets its curtain down.
 
 ## The street
 
-- **The house next door** has its curtain in the code color of the jackets (`curtain_2`), so it can take the color of a friend.
+- **The house next door** has its curtain in the code color of the jackets (`curtain_2`; the big one of a closed shop takes its tones from there), so it can take the color of a friend.
   It's teal until then.
 - **`field_path` and `dark_path`** are for places that don't exist yet.
 

@@ -67,10 +67,9 @@ export const PLACES = {
   "front": {"foot": 200},
   "shoes": [[124, 205], [138, 205], [152, 205], [166, 205], [110, 205], [180, 205]],
   "blocked": [[34, 77, 74, 90], [104, 77, 188, 92], [119, 104, 171, 128], [32, 164, 49, 173], [241, 164, 259, 173]],
-  // The door stands in the frame: `opening` is where feet are in it, `near` where it stays open for somebody, and `rows` are
-  // the ones of curtain.png that hang there. All of them would hide the door.
+  // The door stands in the frame: `opening` is where feet are in it, `near` where it stays open for somebody.
   "door": {"box": [120, 173, 52, 23], "sill": [119, 196, 54, 3], "opening": [112, 175, 178, 202], "near": [112, 173, 178, 210]},
-  "curtain": {"at": [120, 172], "halves": [[0, 26], [26, 26]], "rows": [1, 2, 3, 4, 5, 6, 18, 19, 20]},
+  "curtain": {"tones": ["#b32a3c", "#861a30", "#5f1029"], "over": 0},
 };
 
 // Where a student holds what he carries, as a pixel of his 44 x 60 frame.
