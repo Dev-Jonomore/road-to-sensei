@@ -8,14 +8,16 @@
 import catUrl from "./cat.png";
 import drinksUrl from "./cat_drinks.png";
 import glassUrl from "./glass.png";
-import heroUrl from "./hero.png";
 import lampUrl from "./lamp.png";
 import roomUrl from "./room.png";
 import tuxUrl from "./tux.png";
 import { BELTS } from "./belts.js";
+import { HEROES } from "./heroes.js";
 import { PAPER, brush } from "./scroll.js";
+import { SKINS, dye } from "./outside/people.js";
 
 const FRAME_MS = 100; // ten pictures a second are plenty for pixel art, and kind to a page left open all night
+const MELT_MS = 250; // how long the old picture melts into the new one when somebody else sits down
 const ROOM = { x: -85, width: 364, height: 274, ceiling: "#1d0f22" };
 const WINDOW = { x: 44, y: 14, size: 105 };
 const BEACON = { x: 125, y: 40, width: 2, height: 3, off: "#15143f" };
@@ -27,14 +29,8 @@ const LAMP = { width: 22, height: 38, floor: 166 };
 const PILE = { width: 17, height: 9, floor: 190 }; // notes on the mat, between the cushion and Tux
 const PANES = [[3, 3, 7, 9], [12, 3, 7, 9], [3, 14, 7, 8], [12, 14, 7, 8], [3, 24, 7, 9], [12, 24, 7, 9]]; // in the order they go dark
 
-// Frames of hero.png. `waist` is the row where the body bends when it breathes.
-const TEA = { at: 0, waist: 107 };
-const SIP = { at: 1, waist: 107 };
-const CALM = { at: 2, waist: 105 };
-const ASLEEP = { at: 3, waist: 101 };
-const RAISED = { at: 4, waist: 82 };
-const CUT = { at: 5 };
-const LOW = { at: 6, waist: 97 };
+// Frames of hero.png and of everybody else's sheet.
+const [TEA, SIP, CALM, ASLEEP, RAISED, CUT, LOW] = [0, 1, 2, 3, 4, 5, 6];
 // Frames of cat.png. The third one blows, from when the lamp could go out.
 const [WATCHES_LAMP, WATCHES_YOU, , CURLED_UP] = [0, 1, 2, 3];
 // Frames of tux.png.
@@ -93,14 +89,17 @@ const thingsIn = (view) => ({
  * @param canvas the visible canvas; its parent decides the size
  * @param still  true draws single pictures instead of moving ones
  * @param clock  () => milliseconds, for the intro, which decides for itself what time it is
+ * @param soft   true lets another activity, belt or word on the scroll melt in too, not only another skin
  * @param onLayout hears { name: [x, y, width, height] } in CSS pixels of the canvas, for everything in the picture that
  *   can be tapped, whenever its size changes
- * @returns { set(state), pet(), stop() }. state: { activityId, word, season, belt, oil, notes, drained, asleep, away }, where word is
- *   what the scroll says and oil is the share left in the lamp from 1 to 0. At 0 the light is small, but it is on.
+ * @returns { set(state), pet(), draw(), stop() }. draw() is for whoever moves the clock by hand.
+ *   state: { activityId, word, season, belt, skin, jacket, oil, notes, drained, asleep, away }, where word is what the scroll says and oil is the share left in the lamp from 1 to 0. At 0 the light is small, but it is on.
  *   drained goes with a new, lower oil: somebody took some, and the cat is seen doing it. asleep is for when everything
- *   on the list is done. notes is how many lie in front of the lamp. away leaves out the student and Tux
+ *   on the list is done. notes is how many lie in front of the lamp. away leaves out the student and Tux.
+ *   skin is who sits there, a name from HEROES, the student if it's missing. jacket is three colors, light, middle and
+ *   dark, and the skin's own if it's missing. The student always keeps his
  */
-export function createStage(canvas, { still = false, clock = () => performance.now(), onLayout } = {}) {
+export function createStage(canvas, { still = false, clock = () => performance.now(), soft = false, onLayout } = {}) {
   const g = canvas.getContext("2d");
   const weather = layer(WINDOW.size, WINDOW.size);
   let art = null;
@@ -108,7 +107,10 @@ export function createStage(canvas, { still = false, clock = () => performance.n
   let view = { left: 0, top: 0, width: 1, height: 1 };
   let sip = null; // { from, oil } since the cat drank from the lamp, oil is what was in it before
   let grudgeUntil = 0;
-  let hero = null; // { belt, lit, dark }
+  const sheets = new Map(); // skin → its sheet on the way; only of those who sat here
+  let worn = null; // { skin, sheet } of who sits there. Somebody new only takes over once their sheet is here
+  let hero = null; // { look, lit, dark }: that sheet in the colors of `look`
+  let melt = null; // { from, picture } while an old picture melts into the new one
   let scroll = { word: "", ink: null }; // the old word stays up until the new one is brushed
   let stopped = false;
   let frame = 0;
@@ -121,6 +123,7 @@ export function createStage(canvas, { still = false, clock = () => performance.n
     const width = canvas.parentElement.clientWidth * ratio;
     const height = canvas.parentElement.clientHeight * ratio;
     if (!width || !height) return;
+    melt = null;
     // The whole number that shows closest to the full height of the room, without losing the
     // student or the lamp on a narrow screen.
     let zoom = Math.max(1, Math.floor(Math.min(height / 145, width / 126)));
@@ -138,8 +141,9 @@ export function createStage(canvas, { still = false, clock = () => performance.n
 
   // ---- colours -------------------------------------------------------------
 
-  /** The same sprites away from the lamp: cooler, darker, and without its warm edge. Cats' eyes stay. */
-  function unlit(image, eyes = false) {
+  /** The same sprites away from the lamp: cooler, darker, and without its warm edge. Cats' eyes stay, and so do
+   *  `lights`, colors that shine by themselves. */
+  function unlit(image, eyes = false, lights = []) {
     const copy = layer(image.width, image.height);
     const c = copy.getContext("2d", { willReadFrequently: true });
     c.drawImage(image, 0, 0);
@@ -147,8 +151,10 @@ export function createStage(canvas, { still = false, clock = () => performance.n
     const d = pixels.data;
     const solid = Array.from({ length: d.length / 4 }, (_, k) => d[k * 4 + 3] > 0);
     const row = copy.width;
+    const shining = new Set(lights.map((hex) => parseInt(hex.slice(1), 16)));
     for (let i = 0; i < d.length; i += 4) {
       const k = i / 4;
+      if (shining.has((d[i] << 16) | (d[i + 1] << 8) | d[i + 2])) continue;
       const warm = d[i] > 195 && d[i + 1] > d[i] * 0.6 && d[i + 2] < 92;
       const atEdge = [1, -1, 2, row, -row].some((step) => !solid[k + step]);
       if (warm && eyes && !atEdge) continue;
@@ -161,21 +167,46 @@ export function createStage(canvas, { still = false, clock = () => performance.n
     return copy;
   }
 
-  /** hero.png has its belt in three shades of pure magenta. Here they become the real belt. */
-  function dress(belt) {
-    const shades = (BELTS[belt] ?? BELTS.white).map((hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16)));
-    const lit = layer(art.hero.width, art.hero.height);
-    const c = lit.getContext("2d", { willReadFrequently: true });
-    c.drawImage(art.hero, 0, 0);
-    const pixels = c.getImageData(0, 0, lit.width, lit.height);
-    const d = pixels.data;
-    for (let i = 0; i < d.length; i += 4) {
-      if (d[i + 1] > 12 || d[i] < 100 || Math.abs(d[i] - d[i + 2]) > 12) continue;
-      const shade = shades[d[i] > 224 ? 0 : d[i] > 160 ? 1 : 2];
-      d.set(shade, i);
+  /** The sheets have the belt in three shades of pure magenta and the jacket in pure cyan. Here they become the real ones. */
+  function dress() {
+    if (hero && worn.skin !== wanted()) return; // the new belt and jacket are for whoever is on their way
+    const { skin, sheet } = worn;
+    const { dyed = true, lights, blink } = HEROES[skin];
+    const jacket = dyed ? state.jacket ?? SKINS[skin] : null;
+    const look = [skin, state.belt, jacket].join();
+    if (hero?.look === look) return;
+    const lit = dye(sheet, BELTS[state.belt] ?? BELTS.white, jacket);
+    if (blink) {
+      const c = lit.getContext("2d");
+      c.fillStyle = blink.off; // drawHero() puts the light back
+      for (const [x, y] of blink.cells) c.fillRect(blink.at * HERO.width + x, y, 1, 1);
     }
-    c.putImageData(pixels, 0, 0);
-    hero = { belt, lit, dark: unlit(lit) };
+    hero = { look, lit, dark: unlit(lit, false, lights) };
+  }
+
+  const wanted = () => (Object.hasOwn(HEROES, state.skin ?? "") ? state.skin : "student");
+
+  /** Gets somebody's sheet and lets them sit down, unless it's somebody else's turn by then. */
+  async function seat(skin, anyway = false) {
+    if (worn?.skin === skin) return;
+    if (!sheets.has(skin)) sheets.set(skin, load(HEROES[skin].url));
+    try {
+      const sheet = await sheets.get(skin);
+      if (stopped || (skin !== wanted() && !anyway) || worn?.skin === skin) return;
+      meltFromHere();
+      worn = { skin, sheet };
+      if (still) draw(clock());
+    } catch {
+      sheets.delete(skin); // whoever sits there stays, and the next set() tries again
+    }
+  }
+
+  /** What is on the canvas now melts into whatever is drawn next. */
+  function meltFromHere() {
+    if (still || !worn || !art) return;
+    const picture = layer(canvas.width, canvas.height);
+    picture.getContext("2d").drawImage(canvas, 0, 0);
+    melt = { from: clock(), picture };
   }
 
   const glows = new Map();
@@ -265,32 +296,39 @@ export function createStage(canvas, { still = false, clock = () => performance.n
   const breath = (seconds, every) => (wrap(seconds, every) > every * 0.55 ? 1 : 0);
 
   function heroPose(seconds) {
-    if (state.asleep) return { ...ASLEEP, sink: breath(seconds, 6), x: 92 };
+    if (state.asleep) return { at: ASLEEP, sink: breath(seconds, 6), x: 92 };
     if (state.activityId === "martial_arts") {
       const t = wrap(seconds, 6.2);
-      if (t < 2.4) return { ...RAISED, sink: breath(t, 2.4), x: 80 };
-      if (t < 3.1) return { ...CUT, x: 80, swoosh: t < 2.6 };
-      if (t < 5.4) return { ...LOW, sink: breath(t - 3.1, 2.3), x: 80 };
-      return { ...RAISED, x: 80 };
+      if (t < 2.4) return { at: RAISED, sink: breath(t, 2.4), x: 80 };
+      if (t < 3.1) return { at: CUT, x: 80, swoosh: t < 2.6 };
+      if (t < 5.4) return { at: LOW, sink: breath(t - 3.1, 2.3), x: 80 };
+      return { at: RAISED, x: 80 };
     }
     if (state.activityId === "tea_ceremony") {
       const sipping = wrap(seconds, 13) > 10.4;
-      return { ...(sipping ? SIP : TEA), sink: breath(seconds, 4), x: 92, steam: !sipping };
+      return { at: sipping ? SIP : TEA, sink: breath(seconds, 4), x: 92, steam: !sipping };
     }
-    return { ...CALM, sink: breath(seconds, 5.4), x: 92 };
+    return { at: CALM, sink: breath(seconds, 5.4), x: 92 };
   }
 
   function drawHero(seconds, warmth) {
     const pose = heroPose(seconds);
+    const { waist, steam, snore, swoosh, blink } = HEROES[worn.skin];
     const x = pose.x - HERO.middle;
     const y = HERO.floor - HERO.height;
-    drawSprite(hero, pose.at, HERO, x, y, warmth, pose.waist, pose.sink);
+    drawSprite(hero, pose.at, HERO, x, y, warmth, waist[pose.at] ?? 0, pose.sink);
+    if (blink?.at === pose.at) {
+      // Comes and goes slowly, in steps.
+      g.globalAlpha = Math.round(4 * (0.5 - 0.5 * Math.cos((seconds / 4.5) * 2 * Math.PI))) / 4;
+      for (const [cx, cy] of blink.cells) g.drawImage(worn.sheet, pose.at * HERO.width + cx, cy, 1, 1, x + cx, y + cy + pose.sink, 1, 1);
+      g.globalAlpha = 1;
+    }
     if (pose.swoosh) {
-      // The way the sword just came: from behind his head, over it, down to the front.
+      // The way the weapon just came: from behind his head, over it, down to the front.
       for (let dy = -74; dy < -12; dy += 1) {
         for (let dx = -40; dx < 74; dx += 1) {
           const far = Math.hypot(dx, dy);
-          const share = (Math.atan2(dy, dx) + 2) / 1.66;
+          const share = (Math.atan2(dy, dx) + 2) / (swoosh + 2);
           if (share < 0 || share > 1 || far > 72 || far < 71 - share * 8) continue;
           g.fillStyle = `rgba(235, 248, 255, ${[0.16, 0.32, 0.5, 0.68][Math.min(3, Math.floor(share * 4))]})`;
           g.fillRect(x + 52 + dx, y + 76 + dy, 1, 1);
@@ -301,15 +339,15 @@ export function createStage(canvas, { still = false, clock = () => performance.n
       for (let i = 0; i < 4; i += 1) {
         const t = wrap(seconds / 3.2 + i / 4, 1);
         g.fillStyle = `rgba(236, 240, 244, ${(0.85 * (1 - t)).toFixed(2)})`;
-        g.fillRect(x + 56 + Math.round(Math.sin(t * 7 + i * 2) * 1.6 + t * 5), y + 79 - Math.round(t * 18), 2 - Math.round(t), 2);
+        g.fillRect(x + steam[0] + Math.round(Math.sin(t * 7 + i * 2) * 1.6 + t * 5), y + steam[1] - Math.round(t * 18), 2 - Math.round(t), 2);
       }
     }
-    if (pose.at === ASLEEP.at) {
+    if (pose.at === ASLEEP) {
       for (let i = 0; i < 2; i += 1) {
         const t = wrap(seconds / 4.5 + i / 2, 1);
         const size = 3 + Math.round(t * 2);
-        const zx = x + 72 + Math.round(t * 10 + Math.sin(t * 9) * 1.5);
-        const zy = y + 52 - Math.round(t * 20);
+        const zx = x + snore[0] + Math.round(t * 10 + Math.sin(t * 9) * 1.5);
+        const zy = y + snore[1] - Math.round(t * 20);
         g.fillStyle = `rgba(190, 205, 245, ${(t < 0.1 ? t * 8 : 0.9 * (1 - t)).toFixed(2)})`;
         g.fillRect(zx, zy, size, 1);
         g.fillRect(zx, zy + size - 1, size, 1);
@@ -373,8 +411,8 @@ export function createStage(canvas, { still = false, clock = () => performance.n
   // ---- one picture -----------------------------------------------------------
 
   function draw(ms) {
-    if (!art) return;
-    if (hero?.belt !== state.belt) dress(state.belt);
+    if (!art || !worn) return;
+    dress();
     if (sip && ms - sip.from > SIP_MS + INNOCENT_MS) sip = null;
     const seconds = still ? 1 : ms / 1000;
     const oil = oilAt(ms);
@@ -406,16 +444,28 @@ export function createStage(canvas, { still = false, clock = () => performance.n
     g.globalCompositeOperation = "source-over";
     drawLamp(x, oil, warmth, seconds);
     drawCat(catX(view), seconds, ms, warmth);
-    if (state.away) return;
-    drawHero(seconds, warmth);
-    drawPile(warmth);
-    drawTux(seconds, ms, warmth);
+    if (!state.away) {
+      drawHero(seconds, warmth);
+      drawPile(warmth);
+      drawTux(seconds, ms, warmth);
+    }
+    if (!melt) return;
+    const left = 1 - (ms - melt.from) / MELT_MS;
+    if (left <= 0) {
+      melt = null;
+      return;
+    }
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.globalAlpha = Math.min(1, left);
+    g.drawImage(melt.picture, 0, 0);
+    g.globalAlpha = 1;
   }
 
   function write(word) {
     scroll = { ...scroll, word };
     brush(word).then((ink) => {
       if (stopped || scroll.word !== word) return;
+      if (soft && scroll.ink) meltFromHere();
       scroll = { word, ink };
       if (still) draw(clock());
     });
@@ -423,7 +473,7 @@ export function createStage(canvas, { still = false, clock = () => performance.n
 
   function loop(ms) {
     if (stopped) return;
-    if (ms - drawnAt >= FRAME_MS) {
+    if (melt || ms - drawnAt >= FRAME_MS) {
       drawnAt = ms;
       draw(clock());
     }
@@ -431,10 +481,18 @@ export function createStage(canvas, { still = false, clock = () => performance.n
   }
 
   const observer = new ResizeObserver(fit);
-  Promise.all([roomUrl, glassUrl, lampUrl, heroUrl, catUrl, drinksUrl, tuxUrl].map(load)).then(([room, glass, lamp, heroSheet, cat, drinks, tux]) => {
+  /** Whoever made this stage says right after that who sits there, so this waits a moment. If their sheet never comes, the student does. */
+  async function seatFirst() {
+    await null;
+    await seat(wanted());
+    if (!worn) await seat(wanted()); // somebody else was picked meanwhile
+    if (!worn) await seat("student", true);
+  }
+
+  Promise.all([...[roomUrl, glassUrl, lampUrl, catUrl, drinksUrl, tuxUrl].map(load), seatFirst()]).then(([room, glass, lamp, cat, drinks, tux]) => {
     if (stopped) return;
     const both = (image) => ({ lit: image, dark: unlit(image, true) });
-    art = { room, glass, lamp, hero: heroSheet, cats: both(cat), drinks: both(drinks), tux: both(tux) };
+    art = { room, glass, lamp, cats: both(cat), drinks: both(drinks), tux: both(tux) };
     observer.observe(canvas.parentElement);
     fit();
     if (!still) frame = requestAnimationFrame(loop);
@@ -447,12 +505,16 @@ export function createStage(canvas, { still = false, clock = () => performance.n
         sip = { from: clock(), oil: state.oil };
         grudgeUntil = sip.from + GRUDGE_MS;
       }
+      if (soft && ["activityId", "belt", "asleep", "away"].some((key) => next[key] !== state[key])) meltFromHere();
+      if (String(next.jacket) !== String(state.jacket)) meltFromHere();
       state = next;
+      seat(wanted());
       if (next.word && next.word !== scroll.word) write(next.word);
       if (still) draw(clock());
     },
     /** Tux wakes up and has a look at whoever did that. */
     pet() { grudgeUntil = Math.max(grudgeUntil, clock() + 3500); },
+    draw() { draw(clock()); },
     stop() {
       stopped = true;
       cancelAnimationFrame(frame);
