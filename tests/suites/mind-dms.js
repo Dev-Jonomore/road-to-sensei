@@ -312,7 +312,7 @@ sql(
 );
 m = await P("mind");
 assert(text(m).includes(`You know ${ALL} of ${ALL} haiku by heart.`), text(m));
-assert.equal(menu(m, "mind-start:choose").options.length, 15);
+assert.equal(menu(m, "mind-start:choose").options.length, Math.min(25, ALL + 1), "Discord takes no more than 25");
 
 // Forgetting, and an old button for something that's gone
 m = await P("mind-forget", [tv.id]);

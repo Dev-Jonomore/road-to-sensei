@@ -51,6 +51,7 @@ const sit = async (p) => {
 };
 /** plays what's on the screen with the answers from the server's round. @param wrong so many wrong picks first */
 const play = async (p, who, { wrong = 0, shot } = {}) => {
+  await p.waitForSelector(".mind .words button"); // the server has answered, so there is a round to ask for
   const r = (await state(who)).mind.round;
   for (const [n, gaps] of r.passes.entries()) {
     const go = p.locator(".mind .words .quiet");

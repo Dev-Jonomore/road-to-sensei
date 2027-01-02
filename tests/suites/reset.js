@@ -149,7 +149,7 @@ r = await press(ID.Btn, "Btn", "chest");
 assert.equal(r.json.type, 7);
 assert.match(text(r), /Day one/);
 r = await command(ID.Btn, "Btn", "play", {}, { guild: true });
-assert(!/Day one/.test(text(r)));
+assert.equal(r.json.type, 5, "the link comes in a moment, and nothing is in its way");
 ok("a button from before noon says it as well");
 {
   const d = await (await b.newContext()).newPage();
