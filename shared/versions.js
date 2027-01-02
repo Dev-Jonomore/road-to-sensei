@@ -8,6 +8,7 @@ export const VERSIONS = [
     id: "1.20.1", date: "2027-01-02", name: "From closer up",
     news: [
       "When you train martial arts, your picture in Discord is taken in the dojo now",
+      "Screen readers find the top of the page now",
     ],
   },
   {

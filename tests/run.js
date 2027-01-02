@@ -212,22 +212,21 @@ if (suites.length) {
     const again = await runSuite(one.name);
     say(again);
     results.push(again);
-    if (again.result === 0) shaky.push(one.name);
+    if (again.result === 0) shaky.push(one);
   }
 }
 
 const failed = results.filter(({ result }) => result !== 0).map(({ name }) => name);
 const summary = [
   `${results.length - failed.length} of ${results.length} passed.`,
-  shaky.length ? `Only on the second try: ${shaky.join(", ")}.` : null,
+  shaky.length ? `Only on the second try: ${shaky.map(({ name }) => name).join(", ")}.` : null,
   failed.length ? `Failed: ${failed.join(", ")}. What they said is in .tests/, one folder each.` : null,
 ].filter(Boolean).join(" ");
 console.log(`\n${summary}`);
 if (process.env.GITHUB_ACTIONS) { // as notes on the run, which anybody can read without an account: see README.md
-  for (const { name, result, said } of results) {
-    if (result !== 0) console.log(`::error title=${name}::${said.trim().split("\n").slice(-30).join("\n").slice(0, 3500).replaceAll("%", "%25").replaceAll("\n", "%0A")}`);
-  }
-  if (shaky.length) console.log(`::warning title=Only on the second try::${shaky.join(", ")}`);
+  const note = (kind, title, said) => console.log(`::${kind} title=${title}::${said.trim().split("\n").slice(-30).join("\n").slice(0, 3500).replaceAll("%", "%25").replaceAll("\n", "%0A")}`);
+  for (const { name, result, said } of results) if (result !== 0) note("error", name, said);
+  for (const { name, said } of shaky) note("warning", `${name} only passed on the second try`, said);
 }
 if (process.env.GITHUB_STEP_SUMMARY) {
   fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${summary}\n\n${results.filter(({ result }) => result !== 0).map(({ name, said }) => `**${name}**\n\`\`\`\n${said.trim().split("\n").slice(-30).join("\n")}\n\`\`\`\n`).join("\n")}`);

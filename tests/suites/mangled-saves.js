@@ -35,11 +35,11 @@ await Promise.all([
     });
     await p2.reload();
     await sleep(450);
-    const early = await p2.evaluate(() => document.querySelector("h1")?.textContent ?? "(waiting)");
+    const early = await p2.evaluate(() => document.querySelector(".standing h2")?.textContent ?? "(waiting)");
     await p2.waitForSelector(".panel");
     await sleep(1900);
     assert.notEqual(early, "Anna");
-    assert.equal(await p2.textContent("h1"), "Zoe");
+    assert.equal(await p2.textContent(".standing h2"), "Zoe");
     assert.equal((await api("GET", "/api/state", z)).summary.activityId, "meditation");
     console.log(`ok two players, one browser: Zoe's tab first shows "${early}", never Anna, and Anna's offline switch isn't sent as Zoe's`);
   })(),
@@ -62,7 +62,7 @@ await Promise.all([
       await p.goto(B);
       await p.waitForSelector(".panel");
     }
-    assert.equal(await p.textContent("h1"), "Anna");
+    assert.equal(await p.textContent(".standing h2"), "Anna");
     console.log("ok five kinds of mangled save: the page still opens");
   })(),
   (async () => {

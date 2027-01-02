@@ -356,6 +356,7 @@ await Promise.all([
       });
       assert(found.length === 0, `${what}: ${found.join(" | ")}`);
     };
+    assert.equal(await p.locator("h1").count(), 1, "one main heading, also with the menu closed"); // axe lets a big picture pass as a dialog
     await axe("outside");
     await hold(p, "ArrowDown", '.here:has-text("The training ground")');
     await p.keyboard.press("e");

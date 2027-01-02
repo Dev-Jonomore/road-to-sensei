@@ -239,6 +239,7 @@ function Dojo({ playerKey, onKey }) {
 
   return (
     <main className="dojo" data-menu={isMenuOpen} data-quiet={isIdle && !card && !isMenuOpen} data-card={card !== null}>
+      <h1 className="unseen">Road to Sensei</h1>
       {friend ? (
         <TeaScene key={friend.id} host={friend} oil={{ share: friendsOil / friend.holdsMs }} shop={friend.shop} belt={summary.belt} skin={skin} spots={spotsAtFriends} weather={weather}>{hud}</TeaScene>
       ) : outside ? (

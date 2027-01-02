@@ -8,7 +8,7 @@ import { clockTime, dayAndTime } from "../time.js";
 export function Standing({ name, summary: s, now }) {
   return (
     <section className="standing">
-      <h1>{name}</h1>
+      <h2>{name}</h2>
       <p className="level">Level <b>{s.level}</b></p>
       <p className="rank">{atStart(rankName(titleOf(s)))}, {s.belt} belt</p>
       <p className="count">{s.isDone ? `${amount(s.into)} banked` : `${amount(s.into)} / ${amount(s.size)}`}</p>

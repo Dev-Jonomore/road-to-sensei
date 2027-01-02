@@ -209,11 +209,11 @@ await Promise.all([
   }),
   test("opening another link in the same tab changes player", async () => {
     const { page, c } = await open(P.Hash1);
-    assert.equal(await page.textContent("h1"), "Hash1");
+    assert.equal(await page.textContent(".standing h2"), "Hash1");
     await page.evaluate((k) => {
       location.hash = "key=" + k;
     }, P.Hash2.key);
-    await page.waitForFunction(() => document.querySelector("h1")?.textContent === "Hash2");
+    await page.waitForFunction(() => document.querySelector(".standing h2")?.textContent === "Hash2");
     assert.equal(page.url(), B);
     await c.close();
   }),
