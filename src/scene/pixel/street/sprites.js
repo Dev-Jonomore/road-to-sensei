@@ -35,7 +35,19 @@ export const SKINS = {
   cat: ["#4fb3e8", "#2f7fb8", "#1d4e7c"],
   knitter: ["#8a5a9a", "#633c74", "#3d2449"],
 };
-export const FRAME = { width: 36, height: 44, middle: 18, foot: 42, count: 9 };
+/** Frames 9 and 10, sitting. `top`: the row on which the lowest row of a thing on the head lies. `middle`: the column of the
+ *  head's middle. `waist`: for a breath, draw the rows above it one cell lower, over the rest. */
+export const SIT = {
+  student: { top: 20, middle: 18, waist: 35 },
+  duelist: { top: 15, middle: 18, waist: 35 },
+  robot: { top: 17, middle: 18, waist: 36 },
+  mechanic: { top: 19, middle: 18, waist: 35 },
+  cook: { top: 16, middle: 18, waist: 34 },
+  ninja: { top: 18, middle: 18, waist: 35 },
+  cat: { top: 22, middle: 20, waist: 36 },
+  knitter: { top: 20, middle: 18, waist: 36 },
+};
+export const FRAME = { width: 36, height: 44, middle: 18, foot: 42, count: 11 };
 const NEIGHBOUR = ["#58b8b0", "#2f8f8c", "#1c6068"]; // the curtain next door, until it takes the color of a friend
 const EDGE = { left: "#46e2ff", right: "#ffce28" }; // the neon on one side, the lamp on the other, as in the tea room
 

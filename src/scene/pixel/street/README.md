@@ -13,7 +13,7 @@ file server, no build needed.
 | `places.js` | Where everything is, by name. One unit is one pixel of `ground.png` |
 | `ground.png`, `things.png`, `night.png` | The picture, what covers people (rails, lamps, curtain, lit signs), and the dark |
 | `walk.png` | Green is where the middle between two feet can stand |
-| the other PNGs | One person each: nine frames of 36 x 44, feet at (18, 42). Front, back, side, each stands, step, other step |
+| the other PNGs | One person each: nine frames of 36 x 44, feet at (18, 42). Front, back, side, each stands, step, other step. The eight have two more: 9 sits with eyes shut, 10 looks up (`SIT` in `sprites.js`) |
 
 ```js
 const street = createStreet(canvas, { // the canvas fills its parent, class "pixels"
@@ -36,5 +36,5 @@ street.set({ look: "ninja" }); // also in the middle of a step
 - **The others make room.** Grandmother, the kid and the friend step aside or turn around, you never wait for them.
 - **The door next door** has its curtain in the code color of the jackets (`curtain_2`), so it can take the color of a friend.
   `sprites.js` dyes it teal until then.
-- **Another skin:** a PNG of nine frames, its line in `PEOPLE` and its jacket in `SKINS` in `sprites.js`.
+- **Another skin:** a PNG of eleven frames, its line in `PEOPLE`, its jacket in `SKINS` and its line in `SIT` in `sprites.js`.
 - **To light the lamp one day:** `night.png` is the dark, drawn over everything. Without it the field is simply lit.
