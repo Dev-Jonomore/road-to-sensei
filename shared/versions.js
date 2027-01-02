@@ -5,6 +5,15 @@
 /** id, date, name, and news: what a player notices, one thing a line. */
 export const VERSIONS = [
   {
+    id: "1.22.0", date: "2027-01-02", name: "Three straw dummies",
+    news: [
+      "Your own flashcards: three dummies hold three answers, and you cut down the right one. It counts like any other round",
+      "Paste a set from Quizlet or write your own. Nobody sees it until you share it, and the dojo has a small deck for everybody",
+      "What you know stays away for longer and longer. What you don't know comes back, as in life",
+      "In the menu, on the mat, in front of the dojo, and in Discord with /cards",
+    ],
+  },
+  {
     id: "1.21.1", date: "2027-01-02", name: "The door waits",
     news: [
       "On Sunday the front door waits for the story. It was open a moment too early",

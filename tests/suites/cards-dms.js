@@ -26,7 +26,6 @@ const code = (a) => a.error?.code ?? a.code;
 const QUIZLET = "mitochondria\tthe powerhouse of the cell\nribosome\tmakes *proteins*\nnucleus\tkeeps the DNA\n\njust a line";
 
 // The tables aren't there yet: the first one who asks makes them
-const before = db().prepare("SELECT count(*) n FROM sqlite_master WHERE name IN ('decks', 'deck_progress')").get().n;
 sql("DROP TABLE IF EXISTS deck_progress");
 sql("DROP TABLE IF EXISTS decks");
 let m = await command(ID.Ann, "Ann", "cards");
@@ -34,7 +33,7 @@ assert.match(text(m), /\*\*First words of Japanese\*\*, from the dojo: 30 cards,
 assert.match(text(m), /0 of 5 places on your shelf taken\. Nobody sees your cards/);
 assert.deepEqual(ids(m), ["deck", "deck-add", "kata", "status"]);
 assert.equal(db().prepare("SELECT count(*) n FROM sqlite_master WHERE name IN ('decks', 'deck_progress')").get().n, 2);
-ok(`/cards, empty, and the tables make themselves (the migration had made ${before})`);
+ok("/cards before you have a deck, and the tables make themselves");
 
 m = await P("deck-add");
 assert.equal(m.json.type, 9);

@@ -92,10 +92,10 @@ const alerts = async (n) => {
 // The kata card
 let m = await C("kata");
 show(m);
-assert.deepEqual(labels(m), ["Start a round", "Your moves", "Back", "Spar", "Your kata"]);
+assert.deepEqual(labels(m), ["Start a round", "Your moves", "Back", "Spar", "Your kata", "Flashcards"]);
 assert(!text(m).includes("broom"));
 m = await P("kata", undefined, "Cy");
-assert.deepEqual(labels(m), ["Start a round", "Back", "Spar"]);
+assert.deepEqual(labels(m), ["Start a round", "Back", "Spar", "Flashcards"]);
 ok("the kata card has Spar, and Your kata once a move is known");
 
 // The spar card

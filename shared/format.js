@@ -135,7 +135,7 @@ export const NEW_ROAD = {
   title: "Day one",
   says: "The rehearsal is over, and the real road has begun. Everybody started again at level 1, with a full lamp. It's half a year to "
     + "Sensei from here, and a belt every 30 levels.",
-  keeps: "What's on your mind is still there, and whatever you know by heart.",
+  keeps: "What's on your mind is still there, and whatever you know by heart. So are your flashcards.",
   /** For whoever comes by later. Training doesn't wait for anybody. */
   early: (level) => (level > 1 ? `The training didn't wait for you, by the way. You're at level ${level} already.` : null),
 };

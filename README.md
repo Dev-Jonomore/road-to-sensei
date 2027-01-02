@@ -57,7 +57,7 @@ database stores the game.
 | `worker/discord/` | The bot: commands, buttons, messages |
 | `src/` | The React page. `src/game/` is the game without React, `src/scene/` is the picture |
 | `arcade/` | The games in the arcade, one HTML file each, see its [README](arcade/README.md). Their pictures are in `src/arcade/` |
-| `migrations/` | The database tables |
+| `migrations/` | The database tables. Flashcards make theirs, see `worker/decks.js` |
 | `tests/` | The tests, and the pretend Discord they use, see [tests/README.md](tests/README.md). GitHub runs them on every push |
 | `scripts/` | Registering commands, time warp, pacing simulation, secret check |
 | `tools/art/` | The art desk, for working on the scene. Not part of the game |

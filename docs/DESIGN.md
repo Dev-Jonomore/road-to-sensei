@@ -378,10 +378,11 @@ The one that's useful outside of the game too. It's also the quietest: you do it
 - **Or one move at a time, from memory,** without the hurry. That's how it goes in DMs, and on the page it's a tick away.
 - **Your first bout with somebody each day is the one that counts.** It leaves them a note, and whoever lost last has the broom until the
   next day. Walking away is losing. Nothing else is at stake, and there's no table of who's the best.
-- **All of the above is in the game since 1.18,** and the rest of this list isn't yet.
 - **Your flashcards.** Three straw dummies hold three answers, and you cut down the right one. The wrong ones come from your
-  other cards, so you only type in the question and the answer, or paste a whole set from Quizlet. They're private until you share them.
-- **Better gear and better places** cost coins. Better moves come with levels.
+  other cards, so you only type in the question and the answer, or paste a whole set from Quizlet. They're private until you share them. A
+  card you know stays away for 1, 3, 7, 21 and then 60 days, and what you don't know comes again at the end of the round. Whoever has no deck
+  yet takes the dojo's own, the first words of Japanese. The rules are in [shared/cards.js](../shared/cards.js).
+- **All of the above is in the game,** and this isn't yet: **better gear and better places** cost coins. Better moves come with levels.
 
 **Whatever you can't pick up by watching has a tutorial you can skip.** You learn it by doing it, in three steps or so, with an
 arrow over what to tap. In DMs the same steps are a few lines of text above the buttons. The tea room doesn't need one: your student
@@ -577,7 +578,7 @@ The list, the oil and the nine names are done. Then:
 2. Walking around outside. Done. Next, things to do out there: [WORLD.md](WORLD.md#what-to-do-out-there).
 3. Who you are: done. Then the crest.
 4. Shopping and trading.
-5. Playing yourself: kata, notes and tea are done. Flashcards are left.
+5. Playing yourself: kata, sparring, flashcards, meditation and tea are done. Haggling comes with shopping.
 6. The Ronin's road.
 
 ## Still open

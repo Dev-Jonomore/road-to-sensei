@@ -2,8 +2,8 @@
 // answer, so they have tables of their own.
 import { CARDS, FIRST_WORDS, progressOf } from "../shared/cards.js";
 
-// The same as in migrations/0005_decks.sql. A new version of the game is online before anybody has run a migration, so the first one who
-// needs the tables makes them.
+// Not in migrations/: a new version of the game is online before anybody has run one, so the first one who needs these tables makes them.
+// To change one later, write a migration that begins with this, or the next one who asks finds the old one.
 const TABLES = [
   `CREATE TABLE IF NOT EXISTS decks (
      id TEXT PRIMARY KEY, owner_id TEXT NOT NULL REFERENCES players (id), name TEXT NOT NULL,
