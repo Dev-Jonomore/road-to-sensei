@@ -395,6 +395,28 @@ await test("on the stairs and on the quiet rock he sits down and meditates", asy
     await c.close();
   }
 });
+await test("somebody who went for a walk in Discord is there when the page opens, too, and when it comes back", async () => {
+  await api("POST", "/api/outside", K.Walker11, { outside: { place: "dojo", x: 300, y: 300 } });
+  const { c, p } = await open("Walker11", 900, 700);
+  await p.waitForSelector('.outside[data-place="dojo"]');
+  await p.goto("about:blank");
+  await sleep(300);
+  await api("POST", "/api/outside", K.Walker11, { outside: { place: "market", x: 200, y: 420 } });
+  await p.goto(`${B}/#key=${K.Walker11}`);
+  await p.waitForSelector('.outside[data-place="market"]');
+  const isVisible = (state) =>
+    p.evaluate((now) => {
+      Object.defineProperty(document, "visibilityState", { configurable: true, get: () => now });
+      document.dispatchEvent(new Event("visibilitychange"));
+    }, state);
+  await isVisible("hidden");
+  await sleep(500);
+  await api("POST", "/api/outside", K.Walker11, { outside: { place: "street", x: 97, y: 250 } });
+  await isVisible("visible");
+  await p.waitForSelector('.outside[data-place="street"]');
+  assert.deepEqual((await state("Walker11")).outside, { place: "street", x: 97, y: 250 });
+  await c.close();
+});
 console.log(results.join("\n"));
 console.log(errs.length ? "FAIL page errors: " + [...new Set(errs)].join(" | ") : "  ok no errors on any page");
 if (!results.some((r) => r.startsWith("FAIL")) && !errs.length) console.log("ALL PASSED");

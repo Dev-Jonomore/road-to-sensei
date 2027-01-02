@@ -31,6 +31,7 @@ export function createDojo(key) {
     notes: null,         // { entries, nextBefore }, what the others did to the lamp
     everyones: null,     // the same for the whole dojo, once the owner asks for it
     recap: null,         // open until dismissed
+    moved: 0,            // goes up when he was somewhere else outside than this page thought, say because he went for a walk in Discord
     newcomer: null,      // "first" on the very first visit and "again" after the reset, until the welcome note is closed
     turning: false,      // everybody has just begun again, and the page hasn't said so yet. The door waits for the story
     notice: null,        // { text, retryAt } or { news }, something that was done to the lamp
@@ -153,8 +154,11 @@ export function createDojo(key) {
   }
 
   async function catchUp() {
+    const thought = base && predict().outside;
     const answer = await sync();
     if (!answer) return;
+    const { outside } = answer.state;
+    if (thought && outside && ["place", "x", "y"].some((one) => thought[one] !== outside[one])) show({ moved: view.moved + 1 });
     refreshDojo();
     if (!isLooking()) return; // a note is still open from last time
     // Someone new hasn't missed anything yet, and gets the welcome note instead.

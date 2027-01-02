@@ -53,10 +53,12 @@ async function ready(p) {
     await sleep(250);
   }
 }
-/** Puts him somewhere else, without the walk. */
+/** Puts him somewhere else, without the walk. The page saves where he is when it closes, so that comes first. */
 async function jump(p, key, place, x, y) {
+  await p.goto("about:blank");
+  await sleep(300);
   await api("POST", "/api/outside", key, { outside: { place, x, y } });
-  await p.reload();
+  await p.goto(`${BASE}/#key=${key}`);
   await ready(p);
 }
 const KINDS = { glasses: 0, soup: 14, coin: 28, carrot: 42, train: 56, fish: 70, umbrella: 84, heart: 98, angry: 112, noodle: 126 };

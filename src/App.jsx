@@ -278,6 +278,7 @@ function Dojo({ playerKey, onKey }) {
         <TeaScene key={friend.id} host={friend} oil={{ share: friendsOil / friend.holdsMs }} shop={friend.shop} belt={summary.belt} skin={skin} spots={spotsAtFriends} weather={weather}>{hud}</TeaScene>
       ) : outside ? (
         <OutsideScene
+          key={view.moved}
           from={outside} belt={summary.belt} skin={skin} friends={seenOutside(view.players, view.now)} worn={{ ...worn, carries: [...worn.carries, ...finds] }} week={weekOf(view.now)} closed={closedShops(shop, view.players, view.now)} weather={weather} now={view.now}
           isTraining={outThere(summary.outside).isTraining} quiet={`${headText(summary.outside?.head) && `On your head: ${headText(summary.outside.head)}. `}${outsideText(summary, view.now)}`}
           lit={LIT} favors={describeFavors(view.state, view.now)} dojo={dojo} onFall={() => setFinds(withoutHarvest)}
