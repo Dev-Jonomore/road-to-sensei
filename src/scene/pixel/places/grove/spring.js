@@ -1,4 +1,5 @@
 // src/scene/pixel/places/grove/spring.js: the hot spring in the middle, the monkeys in it, and whoever gets in with them.
+import { isInSpring } from "../../../../../shared/rules.js";
 import { FRAME, ON_HEADS, layer } from "../../outside/people.js";
 import { inSteps } from "./grow.js";
 import { PIECES } from "./pieces.js";
@@ -60,18 +61,17 @@ export function createSpring({ g, place, art, life, people, sheetOf, dot, now, h
   const cutOf = (name) => { const [x, y, w, h] = PIECES[name]; return [x, y + place.below, w, h]; };
   const monkeys = MONKEYS.map((monkey, i) => ({ ...monkey, seed: i * 2.7 + 1, x: middleX + monkey.at[0], y: middleY + monkey.at[1] }));
   const baths = new Map(); // who is in, or on the way: { part, waits, seat, skin }
-  const spot = place.spots.hot_spring.at;
   const [x0, y0, x1, y1] = place.clearing;
   const isHere = ({ x, y }) => x > x0 && x < x1 && y > y0 && y < y1;
   let cameAt = null; // when he came into the clearing
   let looksUntil = 0;
 
-  /** He gets in when he has walked up to it, and friends are in when they sit in front of it. */
-  const wants = (p) => (p.mine ? Boolean(p.bathes) : p.sits && Math.hypot(p.x - spot[0], p.y - spot[1]) < 34);
+  /** He gets in when he has walked up to it. And everybody who sits in front of it is in. */
+  const wants = (p) => Boolean(p.bathes || (p.sits && isInSpring({ place: place.name, x: p.x, y: p.y })));
 
   function tick(step) {
     const me = life.me();
-    if (me.bathes && Math.hypot(me.x - spot[0], me.y - spot[1]) > 3) me.bathes = false;
+    if (me.bathes && Math.hypot(me.x - me.bathes[0], me.y - me.bathes[1]) > 3) me.bathes = null; // he walks away
     if (!isHere(me)) cameAt = null;
     else if (cameAt === null) {
       cameAt = life.time;
@@ -79,12 +79,13 @@ export function createSpring({ g, place, art, life, people, sheetOf, dot, now, h
     }
     for (const p of life.people) {
       const isIn = wants(p);
+      p.soaks = isIn;
       let bath = baths.get(p.id);
       if (isIn && !bath) {
         const taken = [...baths.values()].map(({ seat }) => seat);
         const seat = SEATS.findIndex((_, i) => !taken.includes(i) && (p.mine ? i === 0 : i > 0));
         if (seat < 0) continue;
-        bath = { part: p.mine ? 0 : 1, waits: 0, seat };
+        bath = { part: p.mine && life.time > 0.5 ? 0 : 1, waits: 0, seat };
         baths.set(p.id, bath);
         if (p.mine) looksUntil = life.time + WAITS + IN;
       }
@@ -264,6 +265,15 @@ export function createSpring({ g, place, art, life, people, sheetOf, dot, now, h
     isHere,
     /** Whoever is drawn in here and not with the others. */
     hides: (p) => (baths.get(p.id)?.part ?? 0) > 0,
+    /** Where the name of somebody in the water goes, right over his towel. */
+    nameAt(p) {
+      const bath = baths.get(p.id);
+      if (!(bath?.part > 0.5)) return null;
+      const sheet = sheetOf(p);
+      const [x, y] = isCat(p) ? RIM : SEATS[bath.seat];
+      const high = isCat(p) ? FRAME.foot - sheet.sit.top : CHIN[sheet.look] - sheet.sit.top + ON_HEADS.towel.cut[3];
+      return [middleX + x, middleY + y - high];
+    },
     /** Where somebody is right now, for his lamp. */
     placeOf(p) {
       const part = ease(Math.max(0, Math.min(1, baths.get(p.id)?.part ?? 0)));

@@ -9,7 +9,7 @@ your lamp, and come back before the midnight oil runs out. Or before a friend's 
 
 You can play on a web page or entirely in DMs with the bot. Both do the same things.
 
-**Status: Phase 1, ready to playtest.**
+**It's live, and in the middle of being built.** Which version, and what each one brought: [shared/versions.js](shared/versions.js).
 
 ## Try it on your computer
 

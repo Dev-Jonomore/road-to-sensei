@@ -22,6 +22,7 @@ runSql([
   shift("players", ["activity_since", "started_at", "settled_at", "seen_at", "created_at", "oil_until", "counted_at"]),
   shiftInside("players", "more", "lastSeenAt"),
   shiftInside("players", "more", "movedAt"),
+  shiftInside("players", "more", "outside.umbrella.until"),
   shift("lamp_fills", ["lit_at", "ends_at"]),
   shift("dojo_log", ["at"]),
   shiftInside("dojo_log", "detail", "readAt"),

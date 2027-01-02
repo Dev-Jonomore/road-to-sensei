@@ -66,4 +66,8 @@ They're play styles for testing, not modes in the game.
 2. Run `npm run lint`.
 3. Open a pull request and say what it changes. Pictures help.
 
+**Every release has a number.** Whoever merges into `main` adds it at the top of
+[`shared/versions.js`](shared/versions.js), with what's new in a player's words, and puts the same number in `package.json`.
+Something new to do or see is `1.8.0`, something mended is `1.7.1`. The page and `/news` show it by themselves.
+
 This repository is public. Never commit `.dev.vars`, a bot token or anyone's personal link.

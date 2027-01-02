@@ -1,7 +1,7 @@
 // worker/discord/commands.js: slash command definitions. After changing this file, or the list of
 // activities, run `npm run register`.
 import { ACTIVITIES, FRIENDS } from "../../shared/rules.js";
-import { PLACES } from "../../shared/world.js";
+import { ON_HEADS, PLACES } from "../../shared/world.js";
 
 const SUBCOMMAND = 1, STRING = 3, BOOLEAN = 5, USER = 6; // Discord option types
 const SERVER_AND_DMS = { integration_types: [0], contexts: [0, 1] };
@@ -37,10 +37,21 @@ const PLAYER_COMMANDS = [
   { name: "fill", description: "Fill your lamp. You train twice as fast while there's oil in it" },
   { name: "pour", description: "Pour some of your oil into a friend's lamp", options: forSomeone("Whose lamp to fill up") },
   { name: "drain", description: "Send the cat to someone's lamp. They lose time, never progress", options: forSomeone("Whose oil") },
+  { name: "umbrella", description: "Leave your umbrella with a friend who sits outside. It makes them as fast as in their room", options: forSomeone("Who sits in the rain") },
+  {
+    name: "head",
+    description: "Put something on the head of a friend who sits outside. One thing from each of you, and it stacks",
+    options: [
+      forSomeone("Whose head")[0],
+      { type: STRING, name: "thing", description: "What to put up there", required: true, choices: Object.entries(ON_HEADS).map(([value, name]) => ({ name, value })) },
+      forSomeone("Whose head")[1],
+    ],
+  },
   { name: "notes", description: "Read the notes by your lamp: who was there, and what they had to say" },
+  { name: "news", description: "See what's new in the game" },
   {
     name: "alerts",
-    description: "Choose whether you get a DM when someone was at your lamp",
+    description: "Choose whether you get a DM when someone was at your lamp, or at you",
     options: [{ type: BOOLEAN, name: "on", description: "True for DMs, False for none", required: true }],
   },
 ];

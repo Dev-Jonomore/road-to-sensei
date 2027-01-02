@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
-import { amount, duration, friendsShopText, hours, oilText, outsideText, shopSize } from "../shared/format.js";
+import { amount, duration, friendsShopText, headText, hours, oilText, outsideText, shopSize } from "../shared/format.js";
 import { SHOP, describe, oilLeft, seasonAt, workBehind } from "../shared/rules.js";
+import { VERSION, shortVersion } from "../shared/versions.js";
+import { weekOf } from "../shared/world.js";
 import { Card } from "./components/Card.jsx";
+import { Friend } from "./components/Friend.jsx";
 import { Gate } from "./components/Gate.jsx";
 import { Hud, toggleFullScreen } from "./components/Hud.jsx";
 import { Intro } from "./components/Intro.jsx";
@@ -9,14 +12,14 @@ import { Lesson } from "./components/Lesson.jsx";
 import { List } from "./components/List.jsx";
 import { Menu } from "./components/Menu.jsx";
 import { MusicSign, Songs } from "./components/Music.jsx";
-import { Credits, Recap, Welcome } from "./components/Notes.jsx";
+import { Credits, News, Recap, Welcome } from "./components/Notes.jsx";
 import { Notice } from "./components/Notice.jsx";
 import { EveryonesLog, Pile } from "./components/Pile.jsx";
 import { Plates } from "./components/Plates.jsx";
 import { Scrolls } from "./components/Scrolls.jsx";
 import { Shop } from "./components/Shop.jsx";
 import { Lamp, Standing } from "./components/Status.jsx";
-import { outOf, seenOutside } from "./game/outside.js";
+import { closedShops, outOf, seenOutside, wornOutside } from "./game/outside.js";
 import { readIntro, readKey, storeIntro, storeKey, takeKeyFromUrl } from "./game/storage.js";
 import { useDojo } from "./game/useDojo.js";
 import { useHotkeys } from "./game/useHotkeys.js";
@@ -53,6 +56,7 @@ export function App() {
 function Dojo({ playerKey, onKey }) {
   const { view, dojo } = useDojo(playerKey);
   const [credits, setCredits] = useState(false);
+  const [news, setNews] = useState(false);
   const [everyones, setEveryones] = useState(false);
   const [sawIntro, setSawIntro] = useState(readIntro);
   const [replaying, setReplaying] = useState(false);
@@ -61,7 +65,7 @@ function Dojo({ playerKey, onKey }) {
   const [lessonStep, setLessonStep] = useState(null); // how many steps of the tutorial are done, while you're in one
   const [hostId, setHostId] = useState(null); // whose tea shop you're in, if it isn't yours
   const [door, setDoor] = useState(null); // { place, spot } you're just going out of
-  const [card, setCard] = useState(null); // { name, anchor, place } of the small panel that's open
+  const [card, setCard] = useState(null); // { name, anchor, place, whom } of the small panel that's open
   const closeCard = useCallback(() => setCard(null), []);
   const isIdle = useIdle(QUIET_AFTER_MS);
   const isLeft = useIdle(SITS_AFTER_MS);
@@ -146,6 +150,12 @@ function Dojo({ playerKey, onKey }) {
     lamp: spots.lamp,
     door: { label: "Out to the street", onTap: () => goOutside(outOf("tea room")) },
   };
+  const deeds = {
+    busy, onVisit: visit,
+    onPour: (targetId, message) => whileBusy(dojo.pourFor(targetId, message)),
+    onDrain: (targetId, message) => whileBusy(dojo.drain(targetId, message)),
+  };
+  const met = card?.name === "friend" ? view.players.find(({ id }) => id === card.whom) : null; // whoever you walked up to outside
   const parts = {
     you: <Standing name={view.player.name} summary={summary} />,
     lamp: <Lamp summary={summary} now={view.now} busy={busy} onFill={() => whileBusy(dojo.fillLamp())} />,
@@ -157,17 +167,20 @@ function Dojo({ playerKey, onKey }) {
     friends: (
       <Plates
         me={{ id: view.player.id, name: view.player.name, level: summary.level, rank: summary.rank.name }}
-        summary={summary} players={view.players} now={view.now} busy={busy}
-        onPour={(targetId, message) => whileBusy(dojo.pourFor(targetId, message))}
-        onDrain={(targetId, message) => whileBusy(dojo.drain(targetId, message))}
-        onVisit={visit}
+        summary={summary} players={view.players} now={view.now} {...deeds}
+      />
+    ),
+    friend: met && (
+      <Friend
+        friend={met} me={view.player.id} summary={summary} now={view.now} {...deeds}
+        onUmbrella={() => whileBusy(dojo.lendUmbrella(met.id))} onHead={(what) => { closeCard(); whileBusy(dojo.putOnHead(met.id, what)); }} // so you see it land
       />
     ),
   };
   const cards = { // what each small panel is called, and what's in it
     you: ["You", parts.you, parts.training, parts.list], lamp: ["Your lamp", parts.lamp, parts.notes], notes: ["Notes by your lamp", parts.notes],
     training: ["What to do next", parts.training, parts.list], shop: ["Your tea shop", parts.shop], friends: ["Your friends' lamps", parts.friends],
-    music: ["Music", parts.music],
+    music: ["Music", parts.music], friend: [met?.name, parts.friend],
   };
   const hud = (
     <Hud
@@ -187,11 +200,12 @@ function Dojo({ playerKey, onKey }) {
         <TeaScene key={friend.id} host={friend} oil={{ share: friendsOil / friend.holdsMs }} shop={friend.shop} belt={summary.belt} spots={spotsAtFriends}>{hud}</TeaScene>
       ) : outside ? (
         <OutsideScene
-          from={outside} belt={summary.belt} friends={seenOutside(view.players)} quiet={outsideText(summary)}
+          from={outside} belt={summary.belt} friends={seenOutside(view.players, view.now)} worn={wornOutside(summary, view.now)} week={weekOf(view.now)} closed={closedShops(shop, view.players, view.now)}
+          quiet={`${headText(summary.outside?.head) && `On your head: ${headText(summary.outside.head)}. `}${outsideText(summary, view.now)}`}
           isLeft={isLeft && !card && !isMenuOpen}
           onPlace={(at) => { dojo.goOutside(at); setDoor(null); }}
           onInside={(behind) => { setDoor(null); dojo.switchActivity(workBehind(behind, view.state)); }}
-          onCard={(name, anchor) => setCard({ name, anchor, place: "outside" })} onStart={closeCard} onFail={goHome}
+          onCard={(name, anchor, whom) => setCard({ name, anchor, place: "outside", whom })} onStart={closeCard} onFail={goHome}
         >
           {hud}
         </OutsideScene>
@@ -211,6 +225,7 @@ function Dojo({ playerKey, onKey }) {
           {[parts.you, parts.lamp, parts.notes, parts.training, parts.list, parts.shop, parts.friends, parts.music]}
           <Connection view={view} onRetry={dojo.retry} />
           <p className="extras">
+            <button type="button" onClick={() => setNews(true)}>New in {shortVersion(VERSION)}</button>
             <button type="button" onClick={() => setReplaying(true)}>Watch the story</button>
             <button type="button" onClick={() => setCredits(true)}>Music credits</button>
             {canLearn && <button type="button" onClick={() => { setLessonStep(0); setMenuOpen(false); }}>How to make tea</button>}
@@ -230,6 +245,7 @@ function Dojo({ playerKey, onKey }) {
         />
       )}
       {view.newcomer && sawIntro && !replaying && <Welcome name={view.player.name} onClose={dojo.dismissWelcome} />}
+      {news && <News onClose={() => setNews(false)} />}
       {credits && <Credits onClose={() => setCredits(false)} />}
       {everyones && <EveryonesLog log={view.everyones} now={view.now} onOlder={dojo.readOlderEveryones} onClose={() => setEveryones(false)} />}
       {view.notice && <Notice notice={view.notice} onClose={dojo.dismissNotice} />}

@@ -18,8 +18,6 @@ const BACK = [1, 0, 3, 2];
 const ON = SIDES.map(([x, y]) => y * COLUMNS + x); // the same from one id to the next
 const ENDS = [8, 12]; // how many dead ends there may be
 const ROOM = { side: 11, below: 4, above: 7 }; // what the middle between the feet keeps from the walls
-const WEEK = 7 * 24 * 60 * 60 * 1000;
-const MONDAY = Date.UTC(2026, 11, 28);
 
 /** What lies in the dead ends. The first seven are there every week, the others when there is room. half, deep: how much ground it takes. */
 export const FINDS = {
@@ -49,9 +47,6 @@ export const CLEARING = {
   bucket: [MX + 136, MY + 76],
   tunnel: [MX + 132, MY],
 };
-
-/** The number of this week, for as long as nobody says another one. */
-export const weekOf = (date = new Date()) => Math.floor((date.getTime() - MONDAY) / WEEK) + 1;
 
 /** Small and always the same: the numbers of one week. */
 export function dice(seed) {

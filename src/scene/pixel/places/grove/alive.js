@@ -3,7 +3,7 @@
 // outside.js asks whatever a place `brings` for these, each of them may be missing:
 //   tick(step), things(): more to sort in from the back to the front, [foot line, paint]. hides(person): is drawn in here.
 //   night(): instead of the dark from night.png. aim(x, y): where he really goes when somebody taps there.
-//   hear(event), isDry: no rain from the sky.
+//   nameAt(person): where the name goes of somebody it draws itself. hear(event), isDry: no rain from the sky.
 import { ON_HEADS } from "../../outside/people.js";
 import { createFireflies } from "./fireflies.js";
 import { createLight } from "./light.js";
@@ -143,8 +143,9 @@ export function createAlive(tools) {
     tick,
     aim,
     hides: spring.hides,
+    nameAt: spring.nameAt,
     hear({ type, where, who }) {
-      if (type === "arrived" && where === "hot_spring" && who === "me") life.me().bathes = true;
+      if (type === "arrived" && where === "hot_spring" && who === "me") life.me().bathes = [life.me().x, life.me().y];
     },
     things: () => [
       ...(finds.signpost ? [[finds.signpost.at[1], () => {

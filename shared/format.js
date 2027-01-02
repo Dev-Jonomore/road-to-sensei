@@ -1,5 +1,6 @@
 // shared/format.js: wording shared by the Discord cards and the web page. No rules live here.
-import { ACTIVITIES, DAY, HOUR, NOTES, RANKS, SHOP } from "./rules.js";
+import { ACTIVITIES, DAY, HOUR, NOTES, RANKS, SHOP, isDry, isInSpring } from "./rules.js";
+import { ON_HEADS } from "./world.js";
 
 /** 3h 12m, 45m, or "under a minute" */
 export function duration(ms, { inDays = true } = {}) {
@@ -53,9 +54,19 @@ export function shopText({ shop, activityId, oil, asleep }) {
 }
 
 /** What it's worth to be outside. @param s from rules.describe(), while he's out there */
-export const outsideText = ({ oil }) => (oil.leftMs > 0
-  ? "Half as fast as in your room. Your lamp at home waits for you."
-  : "As fast as in your room, because your lamp is empty.");
+export function outsideText({ oil, outside }, now) {
+  if (isInSpring(outside)) return "As fast as in your room, because the water is hot and nobody says a word.";
+  if (isDry({ outside }, now)) return `As fast as in your room, because a friend's umbrella keeps you dry for another ${hours(outside.umbrella.until - now)}.`;
+  return oil.leftMs > 0
+    ? "Half as fast as in your room. Your lamp at home waits for you."
+    : "As fast as in your room, because your lamp is empty.";
+}
+
+/** "a radish, a sardine and the cat", from the bottom up. @param head from state.outside. Skips what only a newer version knows */
+export function headText(head) {
+  const names = (head ?? []).map(({ what }) => ON_HEADS[what]).filter(Boolean);
+  return names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0] ?? "";
+}
 
 /** What keeps the shop closed after some time away, if it's the leaves. Otherwise nothing. @param s from rules.describe() */
 export const leavesNews = ({ shop, list }) => (shop.leavesLeft === 0 && list.some(({ id }) => id === SHOP.ACTIVITY)
@@ -68,7 +79,9 @@ export const chestText = ({ refusal, leavesLeft, chestHolds }) => (refusal === n
   : "It's full");
 
 /** What somebody did at a friend's, to follow their name. @param whose "your" or "Mira's" */
-export function lampDeed({ kind, ms, isOpen }, whose) {
+export function lampDeed({ kind, ms, isOpen, what }, whose) {
+  if (kind === "umbrella") return `left an umbrella over ${whose} head.`;
+  if (kind === "head") return `put ${ON_HEADS[what] ?? "something"} on ${whose} head.`;
   if (kind === "visited") return `came by ${whose} tea shop${isOpen ? " for a cup of tea." : ", but it was closed."}`;
   return kind === "drained" ? `drained ${oilText(ms)} from ${whose} lamp, and blames the cat.` : `poured ${oilText(ms)} into ${whose} lamp.`;
 }
@@ -105,6 +118,8 @@ export function logSentence(entry, clean = (text) => text) {
     case "drained":
     case "helped":
     case "visited":
+    case "umbrella":
+    case "head":
       return `${actor} ${lampDeed(entry, `${clean(entry.target.name)}'s`)}`;
     case "blew_out": // from before the light stayed on
       return `${actor} blew out ${clean(entry.target.name)}'s lamp.`;
