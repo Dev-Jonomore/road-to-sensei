@@ -123,9 +123,14 @@ export async function listPlayers(env, viewerId) {
   };
 }
 
-/** The shared dojo log, newest first. */
-export async function getLog(env, { before, limit = LOG_PAGE_SIZE } = {}) {
-  const entries = await readLog(env.DB, { before, limit: limit + 1 });
+/** The notes by a player's lamp: what the others did to it, newest first. */
+export const getNotes = (env, playerId, options) => readPage(env, { ...options, targetId: playerId });
+
+/** Everything everyone did, newest first. Only for the owner, so check that first. */
+export const getEveryonesLog = (env, options) => readPage(env, options);
+
+async function readPage(env, { before, limit = LOG_PAGE_SIZE, targetId }) {
+  const entries = await readLog(env.DB, { before, limit: limit + 1, targetId });
   const more = entries.length > limit;
   const page = entries.slice(0, limit);
   return { entries: page, nextBefore: more ? page.at(-1).id : null };
@@ -163,7 +168,10 @@ function snapshot(env, player, state, now) {
   return {
     version: env.VERSION.id, // an open page reloads itself when this changes
     serverTime: now,
-    player: { id: row.id, name: row.name, isNew: row.seen_at === row.created_at }, // new until the first visit
+    player: {
+      id: row.id, name: row.name, isNew: row.seen_at === row.created_at, // new until the first visit
+      isOwner: isOwner(env, row.id),
+    },
     state: { ...state, activityId: state.list[0] }, // in the shape shared/rules.js works on
     summary: rules.describe(state, now), // the same, worked out for display
     recap: {
@@ -175,5 +183,10 @@ function snapshot(env, player, state, now) {
     },
   };
 }
+
+/** Whoever runs this dojo. They can see everyone's log and make keys for bot players. */
+export const isOwner = (env, playerId) => playerId === env.OWNER_DISCORD_ID;
+
+export const ownerOnly = () => new GameError(403, "OWNER_ONLY", "Only the dojo's owner can do that.");
 
 const unknownPlayer = () => new GameError(404, "PLAYER_NOT_FOUND", "That player isn't in the dojo.");

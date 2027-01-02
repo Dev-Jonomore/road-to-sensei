@@ -21,7 +21,8 @@ Authorization: Bearer <key>
 | `POST /api/pour` | `{ "targetId": "...", "message": "..." }` | Pours up to 2 hours of your oil into someone else's lamp. The note is optional |
 | `POST /api/drain` | `{ "targetId": "...", "message": "..." }` | Sends your cat, which drinks up to 2 hours of someone's oil. The note is optional |
 | `GET /api/players` | | Everyone else. `oilUntil` is when their oil runs out, `holdsMs` how much their lamp holds |
-| `GET /api/log` | | The dojo log, newest first. For more, add `?before=` with `nextBefore` |
+| `GET /api/log` | | The notes by your lamp, newest first: what the others did to it. For more, add `?before=` with `nextBefore` |
+| `GET /api/admin/log` | | What everyone did. Only for the dojo's owner |
 
 Everything except `rules`, `players` and `log` answers with the same shape:
 

@@ -132,14 +132,17 @@ export function logStatement(db, { at, kind, actorId, targetId = null, detail = 
     .bind(at, kind, actorId, targetId, JSON.stringify(detail));
 }
 
-/** Newest first. Pass the last entry's id as `before` for the next page. */
-export async function readLog(db, { before, limit }) {
+/**
+ * Newest first. Pass the last entry's id as `before` for the next page.
+ * @param targetId only what was done to this player. Without it, everything
+ */
+export async function readLog(db, { before, limit, targetId = null }) {
   const { results } = await db.prepare(
     `SELECT l.id, l.at, l.kind, l.detail,
        a.id AS actor_id, a.name AS actor_name, t.id AS target_id, t.name AS target_name
      FROM dojo_log l JOIN players a ON a.id = l.actor_id LEFT JOIN players t ON t.id = l.target_id
-     WHERE l.id < ?1 ORDER BY l.id DESC LIMIT ?2`,
-  ).bind(before ?? Number.MAX_SAFE_INTEGER, limit).all();
+     WHERE l.id < ?1 ${targetId ? "AND l.target_id = ?3 ORDER BY l.at DESC, l.id DESC" : "ORDER BY l.id DESC"} LIMIT ?2`,
+  ).bind(before ?? Number.MAX_SAFE_INTEGER, limit, ...(targetId ? [targetId] : [])).all();
   return results.map((r) => ({
     id: r.id,
     at: r.at,

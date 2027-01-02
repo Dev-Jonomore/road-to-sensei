@@ -212,14 +212,32 @@ progress::-moz-progress-bar { background: var(--accent); }
 .plate[data-lit="true"] .plate-state::before { background: #ff6a1f; box-shadow: 0 0 5px 1px #ff8b4a; }
 .hint { margin-top: 0.75rem; font-size: 0.9rem; }
 
-/* ---------- Log ---------- */
+/* ---------- The pile of notes by the lamp, and everyone's log ---------- */
 
+.pile { isolation: isolate; display: grid; padding: 0.2rem 0.3rem; }
+.slip {
+  position: relative; display: grid; gap: 0.3rem; padding: 0.75rem 0.95rem 0.7rem; border-radius: 2px; color: var(--ink);
+  background: linear-gradient(170deg, #f1e6d0, var(--paper)); box-shadow: 0 1px 2px rgb(0 0 0 / 0.5), 0 4px 10px rgb(0 0 0 / 0.3);
+  rotate: -0.8deg; overflow-wrap: anywhere;
+}
+.slip:nth-child(3n + 2) { rotate: 1deg; margin-left: 0.9rem; }
+.slip:nth-child(3n) { rotate: -0.3deg; margin-right: 1.1rem; }
+.slip + .slip { margin-top: -0.3rem; }
+.slip time { color: var(--ink-soft); font-size: 0.8rem; }
+/* The rest of a pile nobody is reading right now: two edges of paper under the newest one. */
+.pile[data-more="true"] { margin-bottom: 1rem; }
+.pile[data-more="true"]::before, .pile[data-more="true"]::after {
+  content: ""; grid-area: 1 / 1; z-index: -1; border-radius: 2px; background: var(--paper-shade); box-shadow: 0 1px 2px rgb(0 0 0 / 0.5);
+  rotate: 1.3deg; translate: 0.15rem 0.35rem;
+}
+.pile[data-more="true"]::after { rotate: -2deg; translate: -0.1rem 0.5rem; z-index: -2; background: #c9b48f; }
+.pile[data-more="true"] .slip { grid-area: 1 / 1; }
+.slip q, .log q, .hit q { display: block; font-style: normal; overflow-wrap: anywhere; }
 .log { display: grid; gap: 0.9rem; }
-.log time { font-size: 0.8rem; color: var(--muted); }
+.log time, .log q { color: var(--ink-soft); }
+.log time { font-size: 0.8rem; }
 .log p { overflow-wrap: anywhere; }
-.log q, .hit q { display: block; margin-top: 0.15rem; font-style: normal; overflow-wrap: anywhere; }
-.log q { color: var(--muted); }
-.log + button { margin-top: 1rem; }
+.log q, .hit q { margin-top: 0.15rem; }
 
 .connection { font-size: 0.85rem; color: var(--muted); }
 .connection[data-online="false"] { display: flex; align-items: center; gap: 1rem; padding: 0.8rem 1rem; border-radius: 8px; color: var(--text); background: var(--wall-raised); }

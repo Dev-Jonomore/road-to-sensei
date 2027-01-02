@@ -27,7 +27,7 @@ const PLAYER_COMMANDS = [
   { name: "fill", description: "Fill your lamp. You train twice as fast while there's oil in it" },
   { name: "pour", description: "Pour some of your oil into a friend's lamp", options: forSomeone("Whose lamp to fill up") },
   { name: "drain", description: "Send the cat to someone's lamp. They lose time, never progress", options: forSomeone("Whose oil") },
-  { name: "log", description: "Read the dojo log" },
+  { name: "notes", description: "Read the notes by your lamp: who was there, and what they had to say" },
   {
     name: "alerts",
     description: "Choose whether you get a DM when someone was at your lamp",
