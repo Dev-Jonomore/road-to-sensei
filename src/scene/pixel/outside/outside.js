@@ -7,7 +7,7 @@ import { jacketOf, JACKETS } from "../jackets.js";
 import { CROWD, STOPS } from "./crowd.js";
 import { createLife } from "./life.js";
 import { MAP, WAYS, wayTo } from "./map.js";
-import { FRAME, SKINS, layer, loadPeople, loadPlace } from "./people.js";
+import { FRAME, ON_HEADS, SKINS, layer, loadPeople, loadPlace } from "./people.js";
 
 const STEP = 1 / 60;
 const FINGER = 14; // screen points around the finger in which a place still counts
@@ -60,8 +60,8 @@ function readPlace(name) {
  * @param canvas  the visible canvas; its parent decides the size
  * @param options { place, from, skin, belt, jacket, friends, still, onEvent(event), keys, clock }
  *   place, from: where he starts, and the spot he comes out of there, or the point [x, y] where he sits
- *   friends: [{ id, name, belt, place, at }], the real people who are out there. With `at`, [x, y], they sit there, and
- *   without it they walk around
+ *   friends: [{ id, name, belt, place, at, head }], the real people who are out there. With `at`, [x, y], they sit there,
+ *   and without it they walk around. head: what's piled up on the head of one who sits, by the names in ON_HEADS in people.js
  *   still: nothing moves but him
  *   onEvent hears { type, who, where, whom, place }, see README.md. When it answers "leaves" with true, the picture
  *   stays dark, because you show the next screen.
@@ -239,8 +239,10 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
     return face + [1, 0, 2, 0][life.stride(p)];
   }
 
+  const sheetOf = (p) => people.person(p.mine ? { ...wears, mine: true } : p);
+
   function drawPerson(p) {
-    const sheet = people.person(p.mine ? { ...wears, mine: true } : p);
+    const sheet = sheetOf(p);
     const image = p.face === "side" && p.flip ? sheet.left : sheet.right;
     const [x, y] = [Math.round(p.x), Math.round(p.y - p.lift)];
     const [left, top] = [x - FRAME.middle, y - FRAME.foot];
@@ -248,18 +250,31 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
     dot(x - 7, Math.round(p.y) - 1, 15, 3, "rgba(16, 8, 40, 0.45)");
     dot(x - 5, Math.round(p.y) + 2, 11, 1, "rgba(16, 8, 40, 0.45)");
     const since = life.time - p.shrugs;
-    if (p.sits) drawSeated(sheet.seated, left, top, p.x);
+    if (p.sits) drawSeated(sheet, p, left, top);
     else if (since < life.shrug) drawShrug(image, left, top, since);
     else g.drawImage(image, frameOf(p) * FRAME.width, 0, FRAME.width, FRAME.height, left, top, FRAME.width, FRAME.height);
     if (p.look === "grandma" && place.things.umbrella) drawUmbrella(p, x, y);
   }
 
-  /** Cross-legged and quiet: only the chest goes up and down, everybody's in their own time. */
-  function drawSeated(image, left, top, seed) {
-    const waist = 37;
-    const sinks = wrap(now() + seed, 5.4) > 3 ? 1 : 0;
-    g.drawImage(image, 0, waist, FRAME.width, FRAME.height - waist, left, top + waist, FRAME.width, FRAME.height - waist);
-    g.drawImage(image, 0, 0, FRAME.width, waist, left, top + sinks, FRAME.width, waist);
+  /**
+   * Cross-legged and quiet: only the chest goes up and down, everybody's in their own time. Whoever has company looks up.
+   * p.head is what lies on the head, from the bottom to the top, by the names in ON_HEADS.
+   */
+  function drawSeated({ right, sit: { top: crown, middle, waist, ears } }, p, left, top) {
+    const breath = (seconds) => (wrap(now() + p.x, seconds) > seconds * 0.55 ? 1 : 0);
+    const sinks = breath(5.4);
+    const from = (life.time - (p.greets ?? -9) < 2.2 ? 10 : 9) * FRAME.width;
+    g.drawImage(right, from, 0, FRAME.width, FRAME.height, left, top, FRAME.width, FRAME.height);
+    if (sinks) g.drawImage(right, from, 0, FRAME.width, waist, left, top + 1, FRAME.width, waist);
+    let y = top + crown + sinks + 1;
+    for (const [i, name] of (p.head ?? []).entries()) {
+      const { cut: [x0, y0, wide, tall], rests, waist: hips } = ON_HEADS[name];
+      const x = left + middle - Math.floor(wide / 2);
+      g.drawImage(people.heads, x0, y0, wide, tall, x, y - tall, wide, tall);
+      if (hips && breath(3.1)) g.drawImage(people.heads, x0, y0, wide, hips, x, y - tall + 1, wide, hips);
+      y -= rests;
+      if (i === 0 && ears) g.drawImage(right, from, 0, FRAME.width, crown, left, top + sinks, FRAME.width, crown);
+    }
   }
 
   /** Both arms go up by two cells and down again. */
@@ -350,6 +365,13 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
     }
   }
 
+  /** How far somebody's highest cell is over their feet, with everything that's piled up there. */
+  function heightOf(p) {
+    if (!p.sits) return FRAME.foot + 1;
+    const { top, tall } = sheetOf(p).sit;
+    return p.head?.length ? p.head.reduce((height, name) => height + ON_HEADS[name].rests, FRAME.foot - top + 4) : tall;
+  }
+
   /** Names are real text over the canvas, as in the tea room: people are called what they like, in any script. */
   function drawNames() {
     const seen = new Set();
@@ -363,7 +385,7 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
         holder.append(label);
       }
       if (label.textContent !== p.name) label.textContent = p.name;
-      const [x, y] = [(Math.round(p.x) - view.left) * view.scale, (Math.round(p.y - p.lift) - FRAME.foot - (p.sits ? -1 : 3) - view.top) * view.scale];
+      const [x, y] = [(Math.round(p.x) - view.left) * view.scale, (Math.round(p.y - p.lift) - heightOf(p) - 2 - view.top) * view.scale];
       label.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
     }
     for (const [id, label] of names) {
@@ -477,7 +499,7 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
 
   /** The real people first, each in a place somebody keeps free for them, then everybody who is always there. */
   function gather() {
-    const wearing = (friend) => ({ id: friend.id, name: friend.name, look: "student", belt: friend.belt, jacket: JACKETS[jacketOf(friend.id)] });
+    const wearing = (friend) => ({ id: friend.id, name: friend.name, look: "student", belt: friend.belt, jacket: JACKETS[jacketOf(friend.id)], head: friend.head });
     const inPlace = real.filter((friend) => friend.place === place.name);
     const here = inPlace.filter((friend) => !friend.at);
     const you = life.me();
@@ -506,7 +528,7 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
     for (const { id, mine, sits } of life.people) if (!mine && !wanted.some((p) => p.id === id && Boolean(p.sits) === Boolean(sits))) life.remove(id);
     for (const one of wanted) {
       const there = life.people.find((p) => p.id === one.id);
-      if (there) Object.assign(there, { name: one.name, belt: one.belt, ...(one.sits && { x: one.at[0], y: one.at[1], wants: one.wants }) });
+      if (there) Object.assign(there, { name: one.name, belt: one.belt, head: one.head, ...(one.sits && { x: one.at[0], y: one.at[1], wants: one.wants }) });
       else if (one.sits) life.add(one);
       else {
         const stop = free(one.stops);

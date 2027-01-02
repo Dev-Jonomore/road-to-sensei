@@ -3,6 +3,7 @@
 // The same two code colours as in the tea room: pure cyan is the jacket, pure magenta the belt, three shades each.
 import { BELTS } from "../belts.js";
 
+const HEADS = new URL("./people/heads.png", import.meta.url).href;
 const PEOPLE = {
   student: new URL("./people/student.png", import.meta.url).href,
   duelist: new URL("./people/duelist.png", import.meta.url).href,
@@ -29,7 +30,31 @@ export const SKINS = {
   cat: ["#4fb3e8", "#2f7fb8", "#1d4e7c"],
   knitter: ["#8a5a9a", "#633c74", "#3d2449"],
 };
-export const FRAME = { width: 36, height: 44, middle: 18, foot: 42, count: 9 };
+/** Frames 9 and 10, sitting with eyes shut and looking up. `top`: the row on which the lowest row of a thing on the head lies. `middle`: the column of the
+ *  head's middle. `waist`: for a breath, draw the rows above it one cell lower, over the rest. `ears`: what's above `top` is in front of the
+ *  first thing. */
+export const SIT = {
+  student: { top: 20, middle: 18, waist: 35 },
+  duelist: { top: 15, middle: 18, waist: 35 },
+  robot: { top: 17, middle: 18, waist: 36 },
+  mechanic: { top: 19, middle: 18, waist: 35 },
+  cook: { top: 16, middle: 18, waist: 34 },
+  ninja: { top: 18, middle: 18, waist: 35 },
+  cat: { top: 22, middle: 20, waist: 36, ears: true },
+  knitter: { top: 20, middle: 18, waist: 36 },
+};
+/** What friends put on the head of somebody who sits, in `heads.png`. The first thing's lowest row lies on `SIT.top`, its middle on
+ *  `SIT.middle`. `rests`: how many rows higher the next one's lowest row lies. The cat breathes like the people, at its `waist`. */
+export const ON_HEADS = {
+  radish: { cut: [0, 3, 15, 6], rests: 4 },
+  bowl: { cut: [16, 2, 11, 7], rests: 5 },
+  towel: { cut: [28, 3, 11, 6], rests: 5 },
+  tangerine: { cut: [40, 1, 9, 8], rests: 6 },
+  leaf: { cut: [50, 0, 11, 9], rests: 5 },
+  sardine: { cut: [62, 3, 15, 6], rests: 4 },
+  cat: { cut: [78, 1, 13, 8], rests: 6, waist: 6 },
+};
+export const FRAME = { width: 36, height: 44, middle: 18, foot: 42, count: 11 };
 const NEIGHBOUR = ["#58b8b0", "#2f8f8c", "#1c6068"]; // the curtain next door, until it takes the color of a friend
 const EDGE = { left: "#46e2ff", right: "#ffce28" }; // the neon on one side, the lamp on the other, as in the tea room
 
@@ -82,33 +107,6 @@ function addEdge(sheet) {
   }
 }
 
-/**
- * Somebody who sits cross-legged, seen from the front. Made out of the one who stands, until there is a picture of it:
- * everything above the legs comes down by a few rows, and the legs are folded under it.
- */
-function seat(sheet) {
-  const seated = layer(FRAME.width, FRAME.height);
-  const c = pen(seated);
-  const at = pen(sheet).getImageData(0, 0, FRAME.width, FRAME.height).data;
-  const colorAt = (x, y) => { const i = (y * FRAME.width + x) * 4; return at[i + 3] ? `rgb(${at[i]}, ${at[i + 1]}, ${at[i + 2]})` : null; };
-  const cloth = colorAt(FRAME.middle + 4, 38) ?? colorAt(FRAME.middle - 4, 38) ?? "#302f58";
-  const foot = colorAt(FRAME.middle + 3, 41) ?? "#f1efeb";
-  // Each row of the legs: how far it reaches to both sides, from the knees at the top down to the ground.
-  [[8, 37], [10, 38], [11, 39], [12, 40], [11, 41], [9, 42]].forEach(([reach, y], i) => {
-    c.fillStyle = "#14081c";
-    c.fillRect(FRAME.middle - reach, y, reach * 2 + 1, 1);
-    c.fillStyle = cloth;
-    if (i > 0 && i < 5) c.fillRect(FRAME.middle - reach + 1, y, reach * 2 - 1, 1);
-  });
-  c.fillStyle = "#14081c";
-  for (const [x, y, wide] of [[-4, 40, 9], [-6, 41, 2], [5, 41, 2]]) c.fillRect(FRAME.middle + x, y, wide, 1);
-  c.fillStyle = foot;
-  for (const x of [-4, 2]) c.fillRect(FRAME.middle + x, 41, 3, 1);
-  c.drawImage(sheet, 0, 0, FRAME.width, HIP, 0, FRAME.foot - 38, FRAME.width, HIP);
-  return seated;
-}
-const HIP = 35; // the row of a front picture where the legs begin
-
 function mirror(sheet) {
   const copy = layer(sheet.width, sheet.height);
   const c = pen(copy);
@@ -128,23 +126,25 @@ function once(name, make) {
   return loaded.get(name);
 }
 
-/** @returns { person({ look, jacket, belt, mine }) }: somebody's sheets, looking right, looking left and seated */
+/** @returns { heads, person({ look, jacket, belt, mine }) }: what can lie on a head, and somebody's sheets, looking right and left */
 export const loadPeople = () => once("people", async () => {
   const names = Object.keys(PEOPLE);
-  const images = await Promise.all(names.map((name) => load(PEOPLE[name])));
+  const [heads, ...images] = await Promise.all([HEADS, ...names.map((name) => PEOPLE[name])].map(load));
   const plain = Object.fromEntries(names.map((name, i) => [name, images[i]]));
   const made = new Map();
   return {
+    heads,
     person({ look, jacket, belt = "white", mine = false }) {
       const key = `${look} ${jacket} ${belt} ${mine}`;
       if (!made.has(key)) {
         const right = dye(plain[look] ?? plain.student, BELTS[belt] ?? BELTS.white, jacket ?? SKINS[look] ?? SKINS.student);
         const left = mirror(right);
-        const seated = seat(right);
-        if (mine) [right, left, seated].forEach(addEdge);
-        const { data } = pen(right).getImageData(0, 0, FRAME.width, FRAME.height);
-        const first = data.findIndex((value, i) => i % 4 === 3 && value > 0);
-        made.set(key, { right, left, seated, tall: FRAME.foot - Math.floor(first / 4 / FRAME.width) });
+        if (mine) [right, left].forEach(addEdge);
+        const tallIn = (frame) => {
+          const { data } = pen(right).getImageData(frame * FRAME.width, 0, FRAME.width, FRAME.height);
+          return FRAME.foot - Math.floor(data.findIndex((value, i) => i % 4 === 3 && value > 0) / 4 / FRAME.width);
+        };
+        made.set(key, { right, left, tall: tallIn(0), sit: SIT[look] && { ...SIT[look], tall: tallIn(9) } });
       }
       return made.get(key);
     },

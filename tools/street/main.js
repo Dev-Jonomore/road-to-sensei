@@ -14,6 +14,8 @@ const find = (id) => document.getElementById(id);
 const FRIENDS = [ // so that somebody is there
   { id: "1", name: "Aki", belt: "green", place: "street" }, { id: "2", name: "Botan", belt: "blue", place: "market" },
   { id: "3", name: "Chie", belt: "yellow", place: "dojo" }, { id: "4", name: "Den", belt: "brown", place: "market" },
+  { id: "5", name: "Emi", belt: "orange", place: "street", at: [212, 262] },
+  { id: "6", name: "Fumi", belt: "purple", place: "market", at: [300, 420], head: ["radish", "bowl", "bowl", "bowl", "cat"] },
 ];
 
 const place = Object.hasOwn(MAP, query.get("place") ?? "") ? query.get("place") : "street";

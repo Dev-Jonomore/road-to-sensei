@@ -10,7 +10,8 @@ What moves in front of the door: the dojo's yard, the street and the market. The
 | `life.js` | Who is there and where they go. No drawing |
 | `walk.js` | The way from here to there over a place's `walk.png` |
 | `people.js` | Loads the people and dyes them. `SKINS` has the eight and their jackets |
-| `people/` | One PNG per person: nine frames of 36 x 44, feet at (18, 42). Front, back, side, each stands, step, other step |
+| `people/` | One PNG per person: nine frames of 36 x 44, feet at (18, 42). Front, back, side, each stands, step, other step. The eight have two more: 9 sits with eyes shut, 10 looks up (`SIT` in `people.js`) |
+| `people/heads.png` | Seven things a friend can put on a sitter's head, they stack (`ON_HEADS` in `people.js`) |
 | `crowd.js` | Who is always around in which place, and where they like to stand |
 | `map.js` | Collects the places, and knows the way from any of them to any other |
 | [`shared/world.js`](../../../../shared/world.js) | The same world in words: names, what you think when you look at something, and where each way leads. The Discord cards read it, too |
@@ -40,9 +41,9 @@ outside.set({ skin: "ninja" }); // also in the middle of a step
   `inside` or a `card` it's still closed: he looks into the dark, shrugs and turns around.
 - **Nobody steps aside.** You walk around the others, and they walk around you. In a narrow spot people squeeze past each other
   after a moment, so nobody is ever stuck.
-- **Sitting cross-legged is a stand-in.** `seat()` in `people.js` makes it out of the one who stands. A real picture, one frame of
-  36 x 44 from the front, goes in there.
-- **Another skin:** a PNG of nine frames, its line in `PEOPLE` and its jacket in `SKINS` in `people.js`.
+- **Whoever sits** has the eyes shut, and looks up when somebody comes to see them. With `head: ["radish", "bowl", "cat"]` all of
+  that lies on their head. Only the try-out page does that so far.
+- **Another skin:** a PNG of eleven frames, its line in `PEOPLE`, its jacket in `SKINS` and its line in `SIT` in `people.js`.
 - **To light a dark place one day:** `night.png` is the dark, drawn over everything. Without it the place is simply lit.
 
 **The pictures on the Discord cards** (`public/art/outside/`) are this, twice the size, with him sitting there. After changing a
