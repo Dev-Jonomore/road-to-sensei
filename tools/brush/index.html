@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>The brush, to try out</title>
+  <style>
+    @font-face { font-family: "Zen Maru Gothic"; font-weight: 500; src: url("../../node_modules/@fontsource/zen-maru-gothic/files/zen-maru-gothic-latin-500-normal.woff2") format("woff2"); }
+    @font-face { font-family: "Zen Maru Gothic"; font-weight: 700; src: url("../../node_modules/@fontsource/zen-maru-gothic/files/zen-maru-gothic-latin-700-normal.woff2") format("woff2"); }
+    /* The colours and the roundness of src/styles.css. */
+    :root {
+      color-scheme: dark;
+      --wall: #1a141f; --wall-raised: #251c29; --text: #f3e9da; --muted: #b5a6a3; --flame: #ff9152;
+      --body: "Zen Maru Gothic", ui-rounded, "Hiragino Maru Gothic ProN", system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; }
+    html, body { height: 100%; overflow: hidden; overscroll-behavior: none; background: var(--wall); }
+    body { position: fixed; inset: 0; font: 500 1rem/1.3 var(--body); color: var(--text); -webkit-text-size-adjust: 100%; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+    button { font: inherit; font-weight: 700; color: inherit; cursor: pointer; border: 0; border-radius: 8px; min-height: 44px; padding: 0.4rem 0.9rem; background: var(--wall-raised); box-shadow: 0 2px 0 rgb(10 4 16 / 0.6); touch-action: manipulation; }
+    button.primary { background: var(--flame); color: #2b1206; }
+    /* What is written somewhere melts into what comes next (`write` in main.js), and so do colours. The box stays. */
+    .melts { display: grid; justify-items: center; align-items: center; }
+    .melts > * { grid-area: 1 / 1; }
+    button { transition: background-color 0.18s, color 0.18s, opacity 0.18s, visibility 0.18s; }
+    button.gone { opacity: 0; visibility: hidden; }
+    button:disabled { cursor: default; opacity: 0.45; }
+    :focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
+
+    .scene { position: absolute; inset: 0; overflow: hidden; }
+    .pixels { position: absolute; inset: 0 auto auto 0; image-rendering: pixelated; cursor: crosshair; touch-action: none; -webkit-tap-highlight-color: transparent; }
+    .panel { position: absolute; inset: auto 0 0; display: grid; gap: 0.5rem; justify-items: center; padding: 0 0.6rem calc(0.7rem + env(safe-area-inset-bottom)); pointer-events: none; }
+    .line { min-height: 1.3em; text-align: center; text-shadow: 0 1px 2px #12081a, 0 0 8px #12081a, 0 0 3px #12081a; }
+    .row { display: grid; grid-auto-flow: column; grid-auto-columns: 11rem; gap: 0.5rem; }
+    .row button { pointer-events: auto; }
+    @media (max-width: 600px) { .row { width: 100%; grid-auto-flow: row; grid-template-columns: 1fr 1fr; } .row button { padding-inline: 0.3rem; } }
+    /* A phone on its side: the buttons go to the right. */
+    @media (orientation: landscape) and (max-height: 540px) {
+      .panel { inset: 0 0 0 auto; width: 13.5rem; align-content: center; padding: 0.5rem calc(0.6rem + env(safe-area-inset-right)) 0.5rem 0; }
+      .row { width: 100%; grid-auto-flow: row; grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="scene">
+    <canvas id="sheet" class="pixels" role="img" aria-label="A sheet of paper on a table in the lamplight. Write or draw on it with your finger. A black cat watches."></canvas>
+  </div>
+  <main id="panel" class="panel">
+    <div class="line melts"><p id="line" role="status">write or draw something</p></div>
+    <div id="buttons" class="row"></div>
+  </main>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>
