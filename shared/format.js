@@ -86,9 +86,10 @@ export const chestText = ({ refusal, leavesLeft, chestHolds }) => (refusal === n
   : "It's full");
 
 /** What somebody did at a friend's, to follow their name. `at` is when: that day's weather counts. @param whose "your" or "Mira's" */
-export function lampDeed({ kind, ms, isOpen, what, at }, whose) {
+export function lampDeed({ kind, ms, isOpen, isWon, what, at }, whose) {
   if (kind === "umbrella") return wordsAt(at ?? Date.now()).deed(whose);
   if (kind === "head") return `put ${ON_HEADS[what] ?? "something"} on ${whose} head.`;
+  if (kind === "sparred") return isWon ? `got past ${whose} kata.` : `ran into ${whose} kata, and lost.`;
   if (kind === "visited") return `came by ${whose} tea shop${isOpen ? " for a cup of tea." : ", but it was closed."}`;
   return kind === "drained" ? `drained ${oilText(ms)} from ${whose} lamp, and blames the cat.` : `poured ${oilText(ms)} into ${whose} lamp.`;
 }
@@ -133,11 +134,28 @@ export function nextVerseText({ stage, isByHeart, next }, now) {
   return stage >= MIND.STAGES - 1 ? "Next time all of it is missing." : "Next time more of it is missing.";
 }
 
-export const NO_NOTES = "None right now. Whoever comes by, pours oil into your lamp or drains it leaves one here.";
+export const NO_NOTES = "None right now. Whoever comes by, pours oil into your lamp, drains it or tries your kata leaves one here.";
 export const READ_NOTES = `Once you've read them they stay for ${NOTES.READ_KEPT_MS / DAY} days. Then they're gone.`;
 
-/** What somebody did to your lamp, to follow their name. @param note an entry of the log */
-export const noteText = (note) => (note.kind === "blew_out" ? "blew out your lamp." : lampDeed(note, "your")); // that was before the light stayed on
+/** What somebody did while you were away, to follow their name. @param note an entry of the log */
+export function noteText(note) {
+  if (note.kind === "blew_out") return "blew out your lamp."; // that was before the light stayed on
+  return `${lampDeed(note, "your")}${note.kind === "sparred" ? ` ${broomText(note.isWon)}` : ""}`;
+}
+
+/** What it costs to lose a bout, for whoever reads it. @param isMine true if they're the one who lost */
+const broomText = (isMine) => (isMine ? "So you have the broom today." : "So they have the broom today.");
+
+/** Who sweeps the training ground today. @param sweeps from standings() in shared/kata.js @param myId who reads it */
+export function sweepsText(sweeps, myId, clean = (text) => text) {
+  if (!sweeps) return "";
+  const { loser, winner } = sweeps;
+  const name = ({ id, name: called }) => (id === myId ? "you" : clean(called));
+  return `${loser.id === myId ? "You have" : `${name(loser)} has`} the broom today, after losing to ${name(winner)}.`;
+}
+
+/** How somebody's kata did in the last seven days. @param kata { held, passed } */
+export const kataRecord = ({ held, passed }) => (held + passed === 0 ? "Nobody has tried it this week" : `This week it held ${held} of ${held + passed} times`);
 
 /** One entry of everyone's log as a sentence. @param clean escapes names for wherever they'll be shown */
 export function logSentence(entry, clean = (text) => text) {
@@ -155,6 +173,7 @@ export function logSentence(entry, clean = (text) => text) {
     case "visited":
     case "umbrella":
     case "head":
+    case "sparred":
       return `${actor} ${lampDeed(entry, `${clean(entry.target.name)}'s`)}`;
     case "blew_out": // from before the light stayed on
       return `${actor} blew out ${clean(entry.target.name)}'s lamp.`;

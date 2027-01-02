@@ -368,9 +368,14 @@ The one that's useful outside of the game too. It's also the quietest: you do it
 - **Lots of moves.** One new move per belt would be one a month, so you choose the first one at level 5 and then one every ten
   levels, 25 on the way to Sensei. There are 115 in nine families, from hands and feet to manners and housework. Nobody sees them all on the
   first try, and the engine doesn't mind how many there are: a move is one line in [shared/moves.js](../shared/moves.js).
-- **All of the above is in the game since 1.12,** and the rest of this list isn't yet.
-- **You put your own kata together** from your moves. He trains it while you're gone, and it's what your friends have to get past.
-- **Sparring.** A friend's kata comes at you, and you block by swiping toward the sword. It works while they're away, too.
+- **You put your own kata together** from your moves: up to five, with 8 cuts in all and one more with every belt. It's what your friends have
+  to get past. Until you've chosen, it's your newest ones. Nobody sees what's in it until it comes at them.
+- **Sparring.** A friend's kata comes at you with the beat, and you block every cut toward the side it comes from. It comes three times: slowly,
+  with arrows; twice as fast, without them; and in another order. It works while they're away, too, and winning is one of the three rounds.
+- **Or one move at a time, from memory,** without the hurry. That's how it goes in DMs, and on the page it's a tick away.
+- **Your first bout with somebody each day is the one that counts.** It leaves them a note, and whoever lost last has the broom until the
+  next day. Walking away is losing. Nothing else is at stake, and there's no table of who's the best.
+- **All of the above is in the game since 1.18,** and the rest of this list isn't yet.
 - **Your flashcards.** Three straw dummies hold three answers, and you cut down the right one. The wrong ones come from your
   other cards, so you only type in the question and the answer, or paste a whole set from Quizlet. They're private until you share them.
 - **Better gear and better places** cost coins. Better moves come with levels.

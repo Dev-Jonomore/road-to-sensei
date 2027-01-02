@@ -3,9 +3,9 @@ import { CABINETS } from "../../shared/arcade.js";
 import * as rules from "../../shared/rules.js";
 import {
   GOAL, UPGRADES, activityName, amount, chestText, duration, lampDeed, leavesNews, logSentence, nextBeltText, noteText, oilText,
-  friendsShopText, headText, heartText, nextVerseText, rehearsalText, NEW_ROAD, NO_NOTES, READ_NOTES, outsideText, rankName, shopSize, shopText,
+  friendsShopText, headText, heartText, kataRecord, nextVerseText, rehearsalText, NEW_ROAD, NO_NOTES, READ_NOTES, outsideText, rankName, shopSize, shopText, sweepsText,
 } from "../../shared/format.js";
-import { CUTS, FAMILIES, KATA, MOVES, arrowsOf, describeKata } from "../../shared/kata.js";
+import { CUTS, FAMILIES, KATA, MOVES, SPAR, arrowsOf, cutsInAll, describeKata } from "../../shared/kata.js";
 import { MIND, describeMind, piecesOf, progressOf, thoughtAt } from "../../shared/mind.js";
 import { FINDS } from "../../shared/finds.js";
 import { SKINS, skinOf, titleOf } from "../../shared/skins.js";
@@ -20,6 +20,7 @@ const ROW = 1, BUTTON = 2, SELECT = 3, TEXT_INPUT = 4, LABEL = 18; // component 
 const PRIMARY = 1, SECONDARY = 2, LINK = 5;                        // button styles
 const FLAME = 0xff9152;                                            // the lamp's orange
 const MAX_OPTIONS = 25, MAX_ROW_BUTTONS = 5, MAX_ACTIVITY_ROWS = 3, MAX_DESCRIPTION = 4096;
+const MAX_SPAR_BUTTONS = 20;                                       // with more friends than that it's a menu
 
 // Every part is always set, because updating a message keeps any part that's left out.
 const message = ({ content = "", embeds = [], components = [] }) =>
@@ -158,7 +159,7 @@ function recapText({ state, summary, recap, serverTime }) {
   ].filter(Boolean).join("\n");
 }
 
-const DEED_EMOJI = { drained: "🐈", helped: "🫗", visited: "🍵", head: "🎩" };
+const DEED_EMOJI = { drained: "🐈", helped: "🫗", visited: "🍵", head: "🎩", sparred: "🥋" };
 const emojiOf = ({ kind, at: when }) => (kind === "umbrella" ? wordsAt(when ?? Date.now()).giftEmoji : DEED_EMOJI[kind]);
 
 /** Why it goes at half speed, if it does. */
@@ -230,8 +231,8 @@ const wellDone = (worthMs) => (worthMs > 0
   ? `Well done. That's worth ${duration(worthMs)} of training.`
   : "Well done. Today's three are already counted, so this one was for the beauty of it.");
 
-/** How the rounds stand, the moves, and the way to everything else. */
-export function kataCard({ state, summary, serverTime: now }, origin, headline) {
+/** How the rounds stand, the moves, and the way to everything else. @param others from game.listPlayers(), for who has the broom */
+export function kataCard({ player, state, summary, serverTime: now }, { sweeps }, origin, headline) {
   const kata = describeKata(state, now);
   const { moves, offer, nextChoiceAt } = kata;
   const rounds = roundsText(kata, summary.nextDayAt);
@@ -239,15 +240,18 @@ export function kataCard({ state, summary, serverTime: now }, origin, headline) 
   const known = moves.length === 0 ? "You don't know any moves yet." : `You know ${moves.length} ${moves.length === 1 ? "move" : "moves"}.`;
   return message({
     embeds: [{
-      ...kataEmbed([headline, rounds, [known, next].filter(Boolean).join(" ")].filter(Boolean).join("\n\n")),
+      ...kataEmbed([headline, rounds, [known, next].filter(Boolean).join(" "), sweepsText(sweeps, player.id, plain)].filter(Boolean).join("\n\n")),
       ...pictureOf(summary, origin, now, KATA.ACTIVITY),
     }],
-    components: [row(
-      button("kata-start", "Start a round", { style: PRIMARY }),
-      ...(offer ? [button("kata-choose", "Choose a new move", { style: PRIMARY })] : []),
-      ...(moves.length > 0 ? [button("kata-moves", "Your moves")] : []),
-      button("status", "Back"),
-    )],
+    components: [
+      row(
+        button("kata-start", "Start a round", { style: PRIMARY }),
+        ...(offer ? [button("kata-choose", "Choose a new move", { style: PRIMARY })] : []),
+        ...(moves.length > 0 ? [button("kata-moves", "Your moves")] : []),
+        button("status", "Back"),
+      ),
+      row(button("spar", "Spar", { emoji: "🥋" }), ...(moves.length > 0 ? [button("kata-own", "Your kata")] : [])),
+    ],
   });
 }
 
@@ -274,8 +278,60 @@ export function movesCard({ state, serverTime: now }) {
   });
 }
 
+/** The player's own kata, what friends have to get past, with a menu to put it together. */
+export function ownKataCard({ state, serverTime: now }) {
+  const { moves, own, isOwnChosen, holds } = describeKata(state, now);
+  // Until something is chosen, the first move starts an empty list.
+  const chosen = isOwnChosen ? own : [];
+  const fits = moves.toReversed().filter((id) => !chosen.includes(id) && chosen.length < SPAR.MOVES && cutsInAll([...chosen, id]) <= holds);
+  const description = moves.length === 0 ? "You don't know any moves yet, so there's nothing in it." : [
+    ...own.map((id, i) => `${i + 1}. ${moveLine(id)}`),
+    `\n${cutsInAll(own)} of ${holds} cuts used, with room for up to ${SPAR.MOVES} moves.`,
+    !isOwnChosen && "These are just your newest ones for now. The first move you add starts a list of your own.",
+    "Nobody sees what's in it until it comes at them.",
+  ].filter(Boolean).join("\n");
+  return message({
+    embeds: [kataEmbed(description, "Your kata")],
+    components: [
+      fits.length > 0 && row({
+        type: SELECT, custom_id: "kata-own-add", placeholder: "Add a move",
+        options: fits.slice(0, MAX_OPTIONS).map((id) => ({ label: MOVES[id].name, value: id, description: arrowsOf(MOVES[id].cuts) })),
+      }),
+      row(button("kata-own-clear", "Start over", { disabled: !isOwnChosen }), button("kata", "Back")),
+    ].filter(Boolean),
+  });
+}
+
+/** Who there is to spar with, and how it went. Never what's in anybody's kata. */
+export function sparCard({ state, serverTime: now }, { players }) {
+  const { bouts } = describeKata(state, now);
+  const ready = players.filter(({ kata }) => kata.moves > 0).slice(0, MAX_OPTIONS);
+  const without = players.filter(({ kata }) => kata.moves === 0).slice(0, 10);
+  const today = (id) => (Object.hasOwn(bouts, id) ? ` ${bouts[id] ? "You got past it today" : "It held against you today"}.` : "");
+  const sizeOf = (n) => `${n} ${n === 1 ? "move" : "moves"}`;
+  const lines = [
+    ...ready.map(({ id, name, kata }) => `**${clip(plain(name), 60)}**: ${sizeOf(kata.moves)}. ${kataRecord(kata)}.${today(id)}`),
+    ...without.map(({ name }) => `**${clip(plain(name), 60)}**: no kata yet.`),
+  ];
+  const intro = "A friend's kata, one move after the other, and you do each one back. It works while they're away.\n"
+    + "Your first bout with each friend a day leaves them a note, and whoever lost last has the broom. Winning counts as one of the day's three rounds.";
+  const challenges = ready.length > MAX_SPAR_BUTTONS
+    ? [row({
+      type: SELECT, custom_id: "spar-with", placeholder: "Spar with somebody",
+      options: ready.map(({ id, name, kata }) => ({ label: clip(name, 100), value: id, description: sizeOf(kata.moves) })),
+    })]
+    : chunk(ready, MAX_ROW_BUTTONS).map((group) => row(...group.map(({ id, name }) => button(`spar-with:${id}`, clip(name, 80)))));
+  return message({
+    embeds: [kataEmbed(clip([intro, "", ...(players.length > 0 ? lines : ["You're the only one here so far."])].join("\n"), MAX_DESCRIPTION), "Sparring")],
+    components: [...challenges, row(button("kata", "Back"))],
+  });
+}
+
 const cutsIn = (moves) => moves.map(([, cuts]) => cuts).join("");
-const rowNumber = (round) => `Row ${round.row + 1} of ${round.rows.length}.`;
+/** Which row it is, and in a bout whose kata that is. */
+const rowNumber = ({ row: index, rows, with: friend }) => (friend
+  ? `${plain(friend.name)}'s kata, move ${index + 1} of ${rows.length}.`
+  : `Row ${index + 1} of ${rows.length}.`);
 
 export const missText = (misses) => `Not quite. That's ${misses} of ${KATA.MISSES} mistakes.`;
 
@@ -301,11 +357,28 @@ export function turnCard({ state: { kata: { round } } }) {
   });
 }
 
-/** @param news "over" or "done", from the last cut */
-export function roundOverCard(news, worthMs) {
+const worthText = (worthMs) => (worthMs > 0
+  ? `That's worth ${duration(worthMs)} of training.`
+  : "Today's three are already counted, so this one was for the beauty of it.");
+
+/** @param news "over" or "done", from the last cut. @param bout from the game, if it was one */
+export function roundOverCard(news, worthMs, bout) {
+  if (bout) return boutOverCard(worthMs, bout);
   return message({
-    embeds: [kataEmbed(news === "over" ? "Three mistakes, so that round is over. It costs nothing." : wellDone(worthMs))],
+    embeds: [kataEmbed(news === "over" ? "Three mistakes, so that round is over. It costs nothing." : `Well done. ${worthText(worthMs)}`)],
     components: [row(button("kata-start", "Once more", { style: PRIMARY }), button("kata", "Back"))],
+  });
+}
+
+function boutOverCard(worthMs, { with: friend, counts, isWon }) {
+  const name = plain(friend.name);
+  return message({
+    embeds: [kataEmbed([
+      isWon ? `**You got past ${name}'s kata.** ${worthText(worthMs)}` : `**${name}'s kata held.** Three mistakes, so that's that.`,
+      counts && (isWon ? `${name} has the broom today.` : "You have the broom today."),
+      `-# Another bout with ${name} today leaves no note, and the broom stays where it is.`,
+    ].filter(Boolean).join("\n"), "Sparring")],
+    components: [row(button(`spar-with:${friend.id}`, "Again", { style: PRIMARY }), button("spar", "Back"))],
   });
 }
 
@@ -728,18 +801,24 @@ const ALERT_TITLES = {
   head: "There's something on your head",
 };
 
+/** The way to what it was done to. */
+function alertButton(kind) {
+  if (kind === "sparred") return button("kata-own", "See your kata", { emoji: "🥋" });
+  if (kind === "umbrella" || kind === "head") return button("outside", "Look around", { emoji: "🌧️" });
+  return button("fill", "Fill your lamp", { emoji: "🏮", style: kind === "drained" ? PRIMARY : SECONDARY });
+}
+
 /** DM to the player it was done to. */
 export const lampAlert = (actorName, deed) => message({
   embeds: [{
-    title: deed.kind === "umbrella" ? wordsAt(deed.at ?? Date.now()).news : ALERT_TITLES[deed.kind],
+    title: deed.kind === "umbrella" ? wordsAt(deed.at ?? Date.now()).news
+      : deed.kind === "sparred" ? (deed.isWon ? "Somebody got past your kata" : "Your kata held") : ALERT_TITLES[deed.kind],
     color: colorOf(deed.activityId),
-    description: `**${plain(actorName)}** ${lampDeed(deed, "your")}${quote(deed.message)}`
+    description: `**${plain(actorName)}** ${noteText(deed)}${quote(deed.message)}` // which for a bout says who has the broom
       + (deed.kind === "drained" ? `\n\n${rules.ACTIVITIES[deed.activityId].distracted}` : ""),
   }],
   components: [row(
-    ["umbrella", "head"].includes(deed.kind)
-      ? button("outside", "Look around", { emoji: wordsAt(Date.now()).emoji })
-      : button("fill", "Fill your lamp", { emoji: "🏮", style: deed.kind === "drained" ? PRIMARY : SECONDARY }),
+    alertButton(deed.kind),
     button("status", "See my training"),
   )],
 });

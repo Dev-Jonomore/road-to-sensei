@@ -1,5 +1,5 @@
 // src/components/Notes.jsx: the paper notes that open over the page.
-import { GOAL, NEW_ROAD, activityName, amount, chestText, duration, lampDeed, leavesNews } from "../../shared/format.js";
+import { GOAL, NEW_ROAD, activityName, amount, chestText, duration, leavesNews, noteText } from "../../shared/format.js";
 import { ACTIVITIES, LAMP } from "../../shared/rules.js";
 import { VERSIONS, shortVersion } from "../../shared/versions.js";
 import { Coins } from "./Coins.jsx";
@@ -41,7 +41,7 @@ export function Recap({ recap, summary, onClose, onFillChest }) {
 export function LampNews({ news }) {
   return (
     <div className="hit">
-      <p><b>{news.by.name}</b> {lampDeed(news, "your")}</p>
+      <p><b>{news.by.name}</b> {noteText(news)}</p>
       {news.message && <q>{news.message}</q>}
       {news.kind === "drained" && <p>{ACTIVITIES[news.activityId]?.distracted}</p>}
     </div>

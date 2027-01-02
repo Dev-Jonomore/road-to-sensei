@@ -27,6 +27,7 @@ export function createDojo(key) {
     now: clock.now(),
     state: base && predict(),
     players: [],
+    sweeps: null,        // who has the broom today, and who won it: { loser, winner }
     notes: null,         // { entries, nextBefore }, what the others did to the lamp
     everyones: null,     // the same for the whole dojo, once the owner asks for it
     recap: null,         // open until dismissed
@@ -182,7 +183,7 @@ export function createDojo(key) {
       attempt(() => request(key, "GET", "/api/players")),
       attempt(() => request(key, "GET", "/api/log")),
     ]);
-    if (players) show({ players: players.players });
+    if (players) show({ players: players.players, sweeps: players.sweeps });
     if (notes) show({ notes });
   }
 
@@ -320,8 +321,16 @@ export function createDojo(key) {
     /** A round of kata: what to do is in state.kata.round of the answer. */
     startKata: () => actUpClose("/api/kata", {}),
     /** @param played { id, answers, misses } */
-    finishKata: (played) => actUpClose("/api/kata/done", played),
+    async finishKata(played) {
+      const answer = await actUpClose("/api/kata/done", played);
+      if (answer.round?.bout) refreshDojo(); // who has the broom now
+      return answer;
+    },
     chooseMove: (move) => actUpClose("/api/kata/move", { move }),
+    /** Sparring, a round against a friend's kata. It ends with finishKata(). @param isSlow one move after the other, from memory */
+    startBout: (targetId, isSlow) => actUpClose("/api/spar", { targetId, isSlow }),
+    /** The player's own, for friends to get past. @param moves none: the newest ones */
+    setOwnKata: (moves) => actUpClose("/api/kata/own", { moves }),
     /** A round of meditation: what to do is in state.mind.round of the answer. @param verse what to meditate on, or nothing for what's next */
     startVerse: (verse) => actUpClose("/api/mind", { verse }),
     /** @param played { id, answers, misses } */

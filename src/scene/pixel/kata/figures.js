@@ -10,7 +10,7 @@ export const FRAMES = ["ready", "L", "U", "R", "D", "stumble", "bow"];
 export const RISING = ["folded", "stirs", "rises"];
 
 // me_student.png, me_robot.png and so on, teacher.png, and the four of the room. None of them has to be there.
-const PAINTED = import.meta.glob(["./me_*.png", "./teacher.png", "./ground.png", "./things.png", "./night.png"], { query: "?url", import: "default", eager: true });
+const PAINTED = import.meta.glob(["./me_*.png", "./teacher.png", "./ground.png", "./things.png", "./night.png", "./broom.png"], { query: "?url", import: "default", eager: true });
 
 const standIns = () => import("./standIns.js");
 
@@ -23,6 +23,12 @@ export async function loadMe(skin, belt, jacket = SKINS[skin]) {
 export async function loadTeacher() {
   const url = PAINTED["./teacher.png"];
   return url ? load(url) : (await standIns()).paintTeacher();
+}
+
+/** What stands in the corner when you've lost the last bout of the day. */
+export async function loadBroom() {
+  const url = PAINTED["./broom.png"];
+  return url ? load(url) : (await standIns()).paintBroom();
 }
 
 /** @returns (view) => canvas, the whole room for a screen of that size. See README.md for where its middle is */
