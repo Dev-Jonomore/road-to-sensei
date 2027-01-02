@@ -3,14 +3,13 @@
 Where one trains martial arts: a uniform with nobody in it shows a row of cuts, and you do them back. Try it at
 [`/tools/kata/`](../../../../tools/kata/), with every frame as a button (`npx vite`).
 
-**All of it is painted.** A picture with the right name in this folder is taken by itself. Is one missing, `standIns.js` draws something in its
-place.
+All of it is painted, and every picture is taken by its name.
 
 | File | What | Size |
 |---|---|---|
 | `me_student.png`, `me_robot.png`, ... | One of the eight from behind, with a wooden sword. The names are the ones in `shared/skins.js` | 7 frames of 80 x 72 |
 | `teacher.png` | The uniform nobody wears, from the front. It looks at you | 10 frames of 80 x 72 |
-| `ground.png`, `things.png`, `night.png` | The room, one on top of the other. Only `ground.png` has to be there | 480 x 520 |
+| `ground.png`, `things.png`, `night.png` | The room, one on top of the other | 480 x 520 |
 | `broom.png` | It leans against the wall when you've lost the last bout of the day | 16 x 36 |
 
 **The frames**, side by side: `ready`, cut to the `left`, `up`, `right`, `down`, `stumble`, `bow`. The teacher has three more: `folded`
