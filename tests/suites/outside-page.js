@@ -348,22 +348,14 @@ await Promise.all([
     const { c, p } = await open("Walker7", 1300, 800, { reducedMotion: "reduce" });
     await out(p);
     await p.addScriptTag({ path: AXE });
-    const axe = async (what) =>
-      assert.deepEqual(
-        await p.evaluate(async () =>
-          (await window.axe.run(document, { runOnly: ["wcag2a", "wcag2aa", "wcag21aa", "best-practice"] })).violations.map(
-            (q) =>
-              q.id +
-              ": " +
-              q.nodes
-                .slice(0, 3)
-                .map((n) => n.target.join(" ") + " " + (n.any[0]?.message ?? n.all[0]?.message ?? ""))
-                .join("; "),
-          ),
-        ),
-        [],
-        what,
-      );
+    const axe = async (what) => {
+      const found = await p.evaluate(async () => {
+        const { violations } = await window.axe.run(document, { runOnly: ["wcag2a", "wcag2aa", "wcag21aa", "best-practice"] });
+        const about = (n) => `${n.target.join(" ")} ${n.any[0]?.message ?? n.all[0]?.message ?? n.none[0]?.message ?? ""}`;
+        return violations.map(({ id, nodes }) => `${id}: ${nodes.slice(0, 3).map(about).join("; ")}`);
+      });
+      assert(found.length === 0, `${what}: ${found.join(" | ")}`);
+    };
     await axe("outside");
     await hold(p, "ArrowDown", '.here:has-text("The training ground")');
     await p.keyboard.press("e");
