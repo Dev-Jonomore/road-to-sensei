@@ -40,6 +40,7 @@ export function createMusic() {
   let ctx = null;
   let room = null;    // the volume of everything but the menu. It goes on silently while the menu plays
   let menu = null;    // the menu's music while it's open: { out, source, startedAt }, or {} while it's loading
+  let isAside = false; // while a game in the arcade is open, nothing of ours is heard
   let menuAt = 0;     // how far it was when the menu was last closed. It goes on from there
   let voice = null;   // what you hear: { song, out, startedAt, endsAt, sources, drums }
   let leaving = null; // the one before it, as long as it can still be heard
@@ -145,6 +146,7 @@ export function createMusic() {
     if (!ctx) {
       ctx = new AudioContext({ latencyHint: "playback", sampleRate: 44100 });
       room = ctx.createGain();
+      room.gain.value = roomLevel();
       room.connect(ctx.destination);
     }
     ctx.resume();
@@ -177,6 +179,10 @@ export function createMusic() {
       if (!voice) show({ status: "failed" }); // otherwise the song before it just goes on
     }
   }
+
+  // How loud everything but the menu is, and the menu: never both, and neither while we've stepped aside.
+  const roomLevel = () => (isAside || menu?.source ? 0 : 1);
+  const menuLevel = () => (isAside ? 0 : 1);
 
   // ---- from one song to the next -------------------------------------------------
 
@@ -278,7 +284,7 @@ export function createMusic() {
       mine.out.connect(ctx.destination);
       mine.source.connect(mine.out);
       mine.source.start(soon, mine.source.loopStart + at);
-      ramp(mine.out.gain, 1, FADE.menu);
+      ramp(mine.out.gain, menuLevel(), FADE.menu);
       ramp(room.gain, 0, FADE.menu);
     } catch {
       if (menu === mine) menu = null; // then there's simply no music for the menu this time
@@ -292,7 +298,7 @@ export function createMusic() {
     menuAt = (ctx.currentTime - old.startedAt) % LOOP_SECONDS;
     ramp(old.out.gain, 0, seconds);
     old.source.stop(ctx.currentTime + seconds + 0.05);
-    ramp(room.gain, 1, seconds);
+    ramp(room.gain, roomLevel(), seconds);
   }
 
   function silence() {
@@ -361,6 +367,15 @@ export function createMusic() {
     beatOf(id) {
       if (!ctx || ctx.state !== "running" || menu || !voice || !ACTIVITIES[id].songs.some((song) => song.id === voice.song)) return null;
       return performance.now() + (voice.startedAt - ctx.currentTime + (ctx.outputLatency || ctx.baseLatency || 0)) * 1000;
+    },
+
+    /** Fades out like for the menu, while something else wants to be heard, and back in afterwards. */
+    stepAside(aside) {
+      if (aside === isAside) return;
+      isAside = aside;
+      if (!ctx) return;
+      ramp(room.gain, roomLevel(), FADE.menu);
+      if (menu?.source) ramp(menu.out.gain, menuLevel(), FADE.menu);
     },
 
     /** The menu has its own music, if there was any when it opened. */

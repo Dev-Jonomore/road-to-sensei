@@ -24,6 +24,7 @@ const PLAYER_COMMANDS = [
     }],
   },
   { name: "kata", description: "Train martial arts yourself. A good round is worth an hour or more" },
+  { name: "arcade", description: "Three cabinets, and nobody wants a coin" },
   { name: "list", description: "Line up what to do, so you can be away for days" },
   { name: "shop", description: "See your tea shop and your coins, and buy things for it" },
   {

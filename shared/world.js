@@ -6,7 +6,7 @@
  * spots: by the same names as in src/scene/pixel/places/, each with
  *   name: on the small sign next to it. says: what you think when you look at it.
  *   card: what it opens, one of "friends", "training", "shop", "lamp". So nothing out here can do more than the menu.
- *   closeUp: what one sees from up close there, "machine" or "kata". In DMs it's a card of its own.
+ *   closeUp: what one sees from up close there, "machine", "kata" or "arcade". In DMs it's a card of its own.
  *   hidden: not on the card in DMs, because you have to get there yourself.
  *   to: [place, spot] where the way leads. inside: "dojo" or "tea_house", a door with work behind it.
  */
@@ -60,7 +60,7 @@ export const PLACES = {
       exchange: { name: "The exchange", says: "The fuse isn't burning, so nobody is trading. It opens soon." },
       quest_board: { name: "The quest board", says: "Every note asks for a belt, and none of them is for tonight." },
       signpost: { name: "The signpost", says: "You turn it around. Now it's right. Or it was before." },
-      arcade_door: { name: "The arcade", says: "Closed. Something in there is still beeping." },
+      arcade_door: { name: "The arcade", closeUp: "arcade", says: "Dark, warm and beeping. Nobody wants a coin." },
       square: { name: "The square", says: "Empty, until there's something to celebrate." },
       dumplings: { name: "The dumpling cart", says: "Three on a stick. He says they need a little longer, and he has said so all night." },
       vegetables: { name: "Vegetables", says: "The radish at the back is bigger than your cat." },

@@ -27,10 +27,13 @@ export async function alertAboutLamp(env, target, actorName, deed) {
   }
 }
 
-/** Fills in a reply that was deferred. The interaction's own token allows it for 15 minutes. */
-export async function editReply(env, interaction, message) {
+/**
+ * Fills in a reply that was deferred. The interaction's own token allows it for 15 minutes.
+ * @param file { name, blob } to attach to it, if there is one
+ */
+export async function editReply(env, interaction, message, file) {
   const path = `/webhooks/${interaction.application_id}/${interaction.token}/messages/@original`;
-  await call(env, "PATCH", path, message, { asBot: false });
+  await call(env, "PATCH", path, message, { asBot: false, file });
 }
 
 async function sendDirectMessage(env, userId, message) {
@@ -38,15 +41,23 @@ async function sendDirectMessage(env, userId, message) {
   await call(env, "POST", `/channels/${channel.id}/messages`, message);
 }
 
-async function call(env, method, path, body, { asBot = true } = {}) {
+/** A message with a file goes as a form: the message in one part, the file in another. */
+function withFile(message, { name, blob }) {
+  const form = new FormData();
+  form.set("payload_json", JSON.stringify({ ...message, attachments: [{ id: 0, filename: name }] }));
+  form.set("files[0]", blob, name);
+  return form;
+}
+
+async function call(env, method, path, body, { asBot = true, file } = {}) {
   const response = await fetch(env.DISCORD_API_URL + path, {
     method,
     headers: {
       ...(asBot && { Authorization: `Bot ${env.DISCORD_BOT_TOKEN}` }),
-      "Content-Type": "application/json",
+      ...(!file && { "Content-Type": "application/json" }), // a form brings its own, with the boundary in it
       "User-Agent": USER_AGENT,
     },
-    body: JSON.stringify(body),
+    body: file ? withFile(body, file) : JSON.stringify(body),
   });
   if (!response.ok) {
     // The path can hold an interaction token, so it stays out of the log.

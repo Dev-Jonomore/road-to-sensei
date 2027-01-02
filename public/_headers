@@ -1,7 +1,17 @@
 /*
-  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self'; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self'; connect-src 'self'; frame-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
   Referrer-Policy: no-referrer
   X-Content-Type-Options: nosniff
 
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
+
+# The arcade, see scripts/arcade.js. The games run in a frame on our own page. Rules that match add up, so the one from
+# above comes off first. They draw with pictures they make themselves (data:) and set styles from their scripts.
+/arcade/*
+  ! Content-Security-Policy
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'self'
+
+# The one-file games. /arcade/<id>.html is sent on to /arcade/<id>, so the rule goes by one path segment, which covers both.
+/arcade/:game
+  Content-Disposition: attachment; filename=":game.html"

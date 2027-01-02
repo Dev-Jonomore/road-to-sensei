@@ -503,11 +503,11 @@ Until then everyone talks in Discord.
 For later, in no particular order.
 
 - **Fishing:** sardines turn into lamp oil. The cat wants them too.
-- **The arcade in the city:** small games as cabinets, with everybody's best score on them. The first three are there already, all
-  by the owner: Copykata, Nine Tells and Shurikat. More will follow, so a cabinet is a folder and a line in a list.
+- **The arcade in the city:** small games as cabinets. The cabinets are in since 1.14: Copykata, Nine Tells and Shurikat, all by
+  the owner. More will follow, so a cabinet is one file, a line in a list and a picture. Everybody's best score on them isn't.
   - **A cabinet is the whole game,** as it is, and it opens right on the page.
   - **In DMs** you get the link to it, and the game as a single HTML file to download and play on a computer.
-  - **An evening at the arcade** goes on the list like any other activity. When you play yourself, three good rounds a day count,
+  - **An evening at the arcade** (not in the game yet) goes on the list like any other activity. When you play yourself, three good rounds a day count,
     an hour each. High scores are for showing off: the browser counts them, so nothing depends on them.
 
 ### Sensei and Ronin
