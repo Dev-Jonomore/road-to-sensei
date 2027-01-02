@@ -73,6 +73,8 @@ function toState(row, rows, now) {
     today: { at: row.counted_at, pouredMs: row.poured_ms, drains: row.drains },
     lastSeenAt: more.lastSeenAt ?? fresh.lastSeenAt,
     shop: { ...fresh.shop, ...more.shop },
+    outside: more.outside ?? null,
+    movedAt: more.movedAt ?? row.activity_since,
   };
 }
 
@@ -91,7 +93,7 @@ export function saveStatements(db, player, after, { now, seen = false }) {
   const { row, state: before, savedProgress, seenProgress, seenShop } = player;
   const { earned, guests } = after.shop;
   const more = {
-    ...JSON.parse(row.more), lastSeenAt: after.lastSeenAt, shop: after.shop, seenShop: seen ? { earned, guests } : seenShop,
+    ...JSON.parse(row.more), lastSeenAt: after.lastSeenAt, shop: after.shop, outside: after.outside, movedAt: after.movedAt, seenShop: seen ? { earned, guests } : seenShop,
   };
   const statements = [
     db.prepare(

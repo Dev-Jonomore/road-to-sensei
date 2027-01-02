@@ -6,6 +6,7 @@
 // It saves to the device every minute, and syncs every 5 minutes and whenever it's hidden or shown.
 import * as rules from "../../shared/rules.js";
 import { Refused, Unreachable, request } from "./api.js";
+import { isOutside } from "../../shared/world.js";
 import { createClock } from "./clock.js";
 import { readSave, writeSave } from "./storage.js";
 
@@ -48,13 +49,13 @@ export function createDojo(key) {
 
   /** Remembers what the player did until the server has heard about it. Without a change it's just coming by. */
   function note(change = {}) {
-    const isVisit = ({ list, activityId }) => !list && !activityId;
+    const isVisit = ({ list, activityId, outside }) => !list && !activityId && !outside;
     if (isVisit(change) && changes.length > 0 && isVisit(changes.at(-1))) changes = changes.slice(0, -1); // only the last one counts
     changes = [...changes, { ...change, at: clock.now() }].slice(-rules.SYNC.MAX_CHANGES);
   }
 
-  /** Whether the player sees what an answer says. While a note covers the page, it waits. */
-  const isLooking = () => !view.recap && !view.newcomer;
+  /** Whether the player sees what an answer says. While a note covers the page or the page is hidden, it waits. */
+  const isLooking = () => !view.recap && !view.newcomer && document.visibilityState === "visible";
 
   const tick = () => base && show({ now: clock.now(), state: predict() });
 
@@ -201,7 +202,7 @@ export function createDojo(key) {
     note(what);
     tick();
     persist();
-    sync({ seen: isLooking() });
+    sync({ seen: isLooking(), keepalive: true }); // leaving the page right after a choice doesn't undo it
   }
 
   // ---------- Coming and going ----------
@@ -261,7 +262,16 @@ export function createDojo(key) {
     },
     /** Does this now, and the rest of the list after it. */
     switchActivity(activityId) {
-      if (activityId !== view.state.list[0] || rules.isAsleep(view.state)) change({ activityId });
+      if (activityId !== view.state.list[0] || view.state.outside || rules.isAsleep(view.state)) change({ activityId });
+    },
+    /** Goes outside, or to another place out there. @param at { place, x, y } */
+    goOutside(at) {
+      const { outside } = view.state;
+      if (["place", "x", "y"].some((part) => outside?.[part] !== at[part])) change({ outside: at });
+    },
+    /** Back in, to what's first on the list. */
+    goHome() {
+      if (view.state.outside) change({ activityId: rules.orderOf(view.state)[0] });
     },
     /** Starts the list from the top again, as coming by does. */
     wakeUp: () => change({}),
@@ -303,8 +313,8 @@ function restore(key, clock) {
     if (!Number.isFinite(save.clock.serverTime) || !Number.isFinite(save.clock.deviceTime)) return null;
     clock.resume(save.clock);
     // Before 2.0.0 a save held switches from one activity to another instead of whole lists.
-    const changes = (save.changes ?? save.switches.map(({ activityId, at }) => ({ list: [activityId], at }))).filter(({ list, activityId, at }) =>
-      Number.isFinite(at) && (!list || (Array.isArray(list) && list.every(rules.isActivity))) && (!activityId || rules.isActivity(activityId)));
+    const changes = (save.changes ?? save.switches.map(({ activityId, at }) => ({ list: [activityId], at }))).filter(({ list, activityId, outside, at }) =>
+      Number.isFinite(at) && (!list || (Array.isArray(list) && list.every(rules.isActivity))) && (!activityId || rules.isActivity(activityId)) && (!outside || isOutside(outside)));
     // Numbers saved under older rules may not fit the new ones. The server has the real ones.
     if (save.rulesVersion !== rules.RULES_VERSION) return { ...save, changes, state: null };
     rules.describe(save.state, clock.now());

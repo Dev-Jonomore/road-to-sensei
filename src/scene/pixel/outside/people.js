@@ -1,27 +1,22 @@
-// src/scene/pixel/street/sprites.js: loads the pictures of the street and dyes the people.
+// src/scene/pixel/outside/people.js: loads the pictures of a place and of the people in it, and dyes them.
 //
 // The same two code colours as in the tea room: pure cyan is the jacket, pure magenta the belt, three shades each.
 import { BELTS } from "../belts.js";
 
-const PICTURES = {
-  ground: new URL("./ground.png", import.meta.url).href,
-  things: new URL("./things.png", import.meta.url).href,
-  night: new URL("./night.png", import.meta.url).href,
-  walk: new URL("./walk.png", import.meta.url).href,
-};
+const HEADS = new URL("./people/heads.png", import.meta.url).href;
 const PEOPLE = {
-  student: new URL("./student.png", import.meta.url).href,
-  duelist: new URL("./duelist.png", import.meta.url).href,
-  robot: new URL("./robot.png", import.meta.url).href,
-  mechanic: new URL("./mechanic.png", import.meta.url).href,
-  cook: new URL("./cook.png", import.meta.url).href,
-  ninja: new URL("./ninja.png", import.meta.url).href,
-  cat: new URL("./cat.png", import.meta.url).href,
-  knitter: new URL("./knitter.png", import.meta.url).href,
-  grandma: new URL("./grandma.png", import.meta.url).href,
-  kid: new URL("./kid.png", import.meta.url).href,
-  teal: new URL("./teal.png", import.meta.url).href,
-  beard: new URL("./beard.png", import.meta.url).href,
+  student: new URL("./people/student.png", import.meta.url).href,
+  duelist: new URL("./people/duelist.png", import.meta.url).href,
+  robot: new URL("./people/robot.png", import.meta.url).href,
+  mechanic: new URL("./people/mechanic.png", import.meta.url).href,
+  cook: new URL("./people/cook.png", import.meta.url).href,
+  ninja: new URL("./people/ninja.png", import.meta.url).href,
+  cat: new URL("./people/cat.png", import.meta.url).href,
+  knitter: new URL("./people/knitter.png", import.meta.url).href,
+  grandma: new URL("./people/grandma.png", import.meta.url).href,
+  kid: new URL("./people/kid.png", import.meta.url).href,
+  teal: new URL("./people/teal.png", import.meta.url).href,
+  beard: new URL("./people/beard.png", import.meta.url).href,
 };
 
 /** The eight a player can be, in the order of the sheet, each with a jacket: light, middle, dark. */
@@ -35,7 +30,31 @@ export const SKINS = {
   cat: ["#4fb3e8", "#2f7fb8", "#1d4e7c"],
   knitter: ["#8a5a9a", "#633c74", "#3d2449"],
 };
-export const FRAME = { width: 36, height: 44, middle: 18, foot: 42, count: 9 };
+/** Frames 9 and 10, sitting with eyes shut and looking up. `top`: the row on which the lowest row of a thing on the head lies. `middle`: the column of the
+ *  head's middle. `waist`: for a breath, draw the rows above it one cell lower, over the rest. `ears`: what's above `top` is in front of the
+ *  first thing. */
+export const SIT = {
+  student: { top: 20, middle: 18, waist: 35 },
+  duelist: { top: 15, middle: 18, waist: 35 },
+  robot: { top: 17, middle: 18, waist: 36 },
+  mechanic: { top: 19, middle: 18, waist: 35 },
+  cook: { top: 16, middle: 18, waist: 34 },
+  ninja: { top: 18, middle: 18, waist: 35 },
+  cat: { top: 22, middle: 20, waist: 36, ears: true },
+  knitter: { top: 20, middle: 18, waist: 36 },
+};
+/** What friends put on the head of somebody who sits, in `heads.png`. The first thing's lowest row lies on `SIT.top`, its middle on
+ *  `SIT.middle`. `rests`: how many rows higher the next one's lowest row lies. The cat breathes like the people, at its `waist`. */
+export const ON_HEADS = {
+  radish: { cut: [0, 3, 15, 6], rests: 4 },
+  bowl: { cut: [16, 2, 11, 7], rests: 5 },
+  towel: { cut: [28, 3, 11, 6], rests: 5 },
+  tangerine: { cut: [40, 1, 9, 8], rests: 6 },
+  leaf: { cut: [50, 0, 11, 9], rests: 5 },
+  sardine: { cut: [62, 3, 15, 6], rests: 4 },
+  cat: { cut: [78, 1, 13, 8], rests: 6, waist: 6 },
+};
+export const FRAME = { width: 36, height: 44, middle: 18, foot: 42, count: 11 };
 const NEIGHBOUR = ["#58b8b0", "#2f8f8c", "#1c6068"]; // the curtain next door, until it takes the color of a friend
 const EDGE = { left: "#46e2ff", right: "#ffce28" }; // the neon on one side, the lamp on the other, as in the tea room
 
@@ -101,30 +120,44 @@ function mirror(sheet) {
   return copy;
 }
 
-export async function loadSprites() {
-  const all = { ...PICTURES, ...PEOPLE };
-  const names = Object.keys(all);
-  const images = await Promise.all(names.map((name) => load(all[name])));
+const loaded = new Map();
+/** Every picture is loaded once, however often somebody comes by. After an error the next one tries again. */
+function once(name, make) {
+  if (!loaded.has(name)) loaded.set(name, make().catch((error) => { loaded.delete(name); throw error; }));
+  return loaded.get(name);
+}
+
+/** @returns { heads, person({ look, jacket, belt, mine }) }: what can lie on a head, and somebody's sheets, looking right and left */
+export const loadPeople = () => once("people", async () => {
+  const names = Object.keys(PEOPLE);
+  const [heads, ...images] = await Promise.all([HEADS, ...names.map((name) => PEOPLE[name])].map(load));
   const plain = Object.fromEntries(names.map((name, i) => [name, images[i]]));
-  plain.things = dye(plain.things, BELTS.white, NEIGHBOUR);
   const made = new Map();
-  const mask = layer(plain.walk.width, plain.walk.height);
-  pen(mask).drawImage(plain.walk, 0, 0);
   return {
-    ...plain,
-    mask: pen(mask).getImageData(0, 0, mask.width, mask.height),
-    /** Somebody's sheet, looking right and looking left. */
+    heads,
     person({ look, jacket, belt = "white", mine = false }) {
       const key = `${look} ${jacket} ${belt} ${mine}`;
       if (!made.has(key)) {
         const right = dye(plain[look] ?? plain.student, BELTS[belt] ?? BELTS.white, jacket ?? SKINS[look] ?? SKINS.student);
         const left = mirror(right);
         if (mine) [right, left].forEach(addEdge);
-        const { data } = pen(right).getImageData(0, 0, FRAME.width, FRAME.height);
-        const first = data.findIndex((value, i) => i % 4 === 3 && value > 0);
-        made.set(key, { right, left, tall: FRAME.foot - Math.floor(first / 4 / FRAME.width) });
+        const tallIn = (frame) => {
+          const { data } = pen(right).getImageData(frame * FRAME.width, 0, FRAME.width, FRAME.height);
+          return FRAME.foot - Math.floor(data.findIndex((value, i) => i % 4 === 3 && value > 0) / 4 / FRAME.width);
+        };
+        made.set(key, { right, left, tall: tallIn(0), sit: SIT[look] && { ...SIT[look], tall: tallIn(9) } });
       }
       return made.get(key);
     },
   };
-}
+});
+
+/** @param name a folder in ../places/. @returns { ground, things, night, mask }, mask as getImageData gives it */
+export const loadPlace = (name) => once(`place ${name}`, async () => {
+  const picture = (file) => load(new URL(`../places/${name}/${file}.png`, import.meta.url).href);
+  const [ground, things, night, walk] = await Promise.all(["ground", "things", "night", "walk"].map(picture));
+  const mask = layer(walk.width, walk.height);
+  pen(mask).drawImage(walk, 0, 0);
+  // Only the street has something to dye: the curtain next door.
+  return { ground, things: name === "street" ? dye(things, BELTS.white, NEIGHBOUR) : things, night, mask: pen(mask).getImageData(0, 0, mask.width, mask.height) };
+});

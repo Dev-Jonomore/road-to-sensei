@@ -1,4 +1,4 @@
-// src/scene/pixel/street/places.js: where everything on the street is. One unit is one pixel of ground.png.
+// src/scene/pixel/places/street/places.js: where everything on the street is. One unit is one pixel of ground.png.
 // Every spot has a name, so a button can send somebody there. `at` is where he stands, `tap` the box that hears
 // the finger, `out` where he goes when he comes back from there.
 export const PLACES = {

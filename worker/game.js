@@ -42,6 +42,18 @@ export async function switchActivity(env, playerId, activityId, { seen = false }
   });
 }
 
+/** Goes outside, or to another place out there. @param at { place, x, y } */
+export async function goOutside(env, playerId, at, { seen = false } = {}) {
+  return update(env, playerId, (player, now) => ({ state: rules.goOutside(player.state, at, now), seen }));
+}
+
+/** In through a door, to what's behind it. @param door "dojo", "tea_house", or nothing for whatever is first on the list */
+export async function goInside(env, playerId, door, { seen = false } = {}) {
+  return update(env, playerId, ({ state }, now) => ({
+    state: rules.setActivity(state, door ? rules.workBehind(door, state) : rules.orderOf(state)[0], now).state, seen,
+  }));
+}
+
 /** @param change works out the new list from the current one, such as (list) => [...list, "tea_ceremony"] */
 export async function changeList(env, playerId, change, { seen = false } = {}) {
   return update(env, playerId, (player, now) => {
@@ -96,7 +108,7 @@ async function touchLamp(env, ctx, playerId, targetId, { kind, act, message = ""
     if (!target) throw unknownPlayer();
     const { ok, code, me, them, ms } = act(player.state, target.state, now);
     if (!ok) throw refusal(code, now);
-    const detail = { ms, activityId: them.list[0], message };
+    const detail = { ms, activityId: rules.activityOf(them), message };
     return {
       state: me,
       seen,
@@ -129,7 +141,8 @@ function seenByOthers({ row, state }, now) {
     level: rules.levelOf(s),
     rank: rules.rankOf(s).name,
     belt,
-    activityId: s.list[0],
+    activityId: rules.activityOf(s),
+    outside: s.outside, // where they sit, or null
     asleep: rules.isAsleep(s),
     oilUntil: s.oilUntil,
     holdsMs: rules.tankOf(s),
@@ -197,7 +210,7 @@ function snapshot(env, player, state, now) {
       id: row.id, name: row.name, isNew: row.seen_at === row.created_at, // new until the first visit
       isOwner: isOwner(env, row.id),
     },
-    state: { ...state, activityId: state.list[0] }, // in the shape shared/rules.js works on
+    state: { ...state, activityId: rules.activityOf(state) }, // in the shape shared/rules.js works on
     summary: rules.describe(state, now), // the same, worked out for display
     recap: {
       since: row.seen_at,

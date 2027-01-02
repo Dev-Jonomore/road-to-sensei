@@ -22,7 +22,7 @@ export function Plates({ me, summary, players, now, busy, onPour, onDrain, onVis
             <li key={player.id} className="plate" data-lit={left > 0}>
               <b>{player.name}</b>
               <span>{player.rank}, level {player.level}</span>
-              <span className="plate-state">{player.isMe ? "You" : `${left > 0 ? oilText(left) : "No oil"}${player.asleep ? ", asleep" : ""}`}</span>
+              <span className="plate-state">{player.isMe ? "You" : `${left > 0 ? oilText(left) : "No oil"}${player.outside ? ", outside" : player.asleep ? ", asleep" : ""}`}</span>
               {!player.isMe && (
                 <span className="plate-deeds">
                   {player.shop && <button type="button" className="visit" onClick={() => onVisit(player.id)}>Visit the tea shop</button>}

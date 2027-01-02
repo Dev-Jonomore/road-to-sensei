@@ -28,7 +28,11 @@ export function TeaScene({ oil, shop, belt, host, spots = {}, onLesson, children
   useEffect(() => { lessonRef.current = onLesson; }, [onLesson]);
 
   useEffect(() => {
-    const scene = createTeaScene(canvasRef.current, { still: prefersStillness(), onLayout: setBoxes, onLesson: (done) => lessonRef.current?.(done) });
+    const canvas = canvasRef.current;
+    const scene = createTeaScene(canvas, {
+      still: prefersStillness(), onLayout: setBoxes, onLesson: (done) => lessonRef.current?.(done),
+      onThing: (name) => canvas.parentElement.querySelector(`[data-spot="${name}"]`)?.click(), // the same as a tap on it
+    });
     sceneRef.current = scene;
     return () => scene.stop();
   }, []);

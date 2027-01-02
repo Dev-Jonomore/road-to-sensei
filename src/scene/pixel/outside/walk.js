@@ -1,4 +1,4 @@
-// src/scene/pixel/street/walk.js: where feet can stand on the street, and the way from here to there.
+// src/scene/pixel/outside/walk.js: where feet can stand in a place, and the way from here to there.
 //
 // walk.png says it, one pixel for one cell: everything that is not clear is ground. It is drawn for the middle
 // between the feet, so there is already room for the shoulders along every wall and along the water.
@@ -44,11 +44,13 @@ export function createGround({ width, height, data }) {
     return [xOf(node), yOf(node)];
   }
 
+  const far = ([ax, ay], [bx, by]) => Math.hypot(ax - bx, ay - by);
+  /** Straight from a to b. Out of somebody he stands next to already is fine, into somebody is not. */
   function isClear(a, b, others) {
     const steps = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) * 2);
     for (let i = 1; i <= steps; i += 1) {
       const at = [a[0] + ((b[0] - a[0]) * i) / steps, a[1] + ((b[1] - a[1]) * i) / steps];
-      if (!isFree(...at) || others.some((other) => isClose(at, other))) return false;
+      if (!isFree(...at) || others.some((other) => isClose(at, other) && far(at, other) < far(a, other))) return false;
     }
     return true;
   }
@@ -87,7 +89,7 @@ export function createGround({ width, height, data }) {
   /** The points to walk through, without the start. `others` are people who stand around: one goes around them. */
   function route(from, to, others = []) {
     const goal = closest(...to);
-    const around = others.filter((other) => !isClose(from, other) && !isClose(goal, other));
+    const around = others.filter((other) => !isClose(goal, other));
     const start = nearestNode(...from);
     const end = nearestNode(...goal);
     spent.fill(Infinity);
@@ -126,5 +128,5 @@ export function createGround({ width, height, data }) {
     return way;
   }
 
-  return { isFree, closest, route, isClear: (a, b) => isClear(a, b, []) };
+  return { isFree, closest, route };
 }

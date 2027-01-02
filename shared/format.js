@@ -52,6 +52,11 @@ export function shopText({ shop, activityId, oil, asleep }) {
   return oil.leftMs === 0 ? "Closed, because there's no oil in the lamp." : "Closed.";
 }
 
+/** What it's worth to be outside. @param s from rules.describe(), while he's out there */
+export const outsideText = ({ oil }) => (oil.leftMs > 0
+  ? "Half as fast as in your room. Your lamp at home waits for you."
+  : "As fast as in your room, because your lamp is empty.");
+
 /** What keeps the shop closed after some time away, if it's the leaves. Otherwise nothing. @param s from rules.describe() */
 export const leavesNews = ({ shop, list }) => (shop.leavesLeft === 0 && list.some(({ id }) => id === SHOP.ACTIVITY)
   ? "The tea leaves are gone, so your shop is closed."
@@ -69,8 +74,9 @@ export function lampDeed({ kind, ms, isOpen }, whose) {
 }
 
 /** How a friend's tea shop is doing. @param friend an entry of GET /api/players @param clean escapes names for wherever they'll be shown */
-export function friendsShopText({ name, activityId, asleep, shop }, hasOil, clean = (text) => text) {
+export function friendsShopText({ name, activityId, asleep, outside, shop }, hasOil, clean = (text) => text) {
   if (shop.guestsPerHour > 0 && hasOil) return `Open. ${shop.guestsPerHour} guests come every hour.`;
+  if (outside) return `Closed. ${clean(name)} is out for a walk.`;
   if (asleep) return `Closed. ${clean(name)} is asleep.`;
   if (activityId !== SHOP.ACTIVITY) return `Closed. ${clean(name)} is ${ACTIVITIES[activityId].doing}.`;
   return hasOil ? "Closed. The tea leaves are gone." : "Closed. There's no oil in the lamp.";

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { amount, duration, friendsShopText, hours, oilText, shopSize } from "../shared/format.js";
-import { SHOP, describe, oilLeft, seasonAt } from "../shared/rules.js";
+import { amount, duration, friendsShopText, hours, oilText, outsideText, shopSize } from "../shared/format.js";
+import { SHOP, describe, oilLeft, seasonAt, workBehind } from "../shared/rules.js";
 import { Card } from "./components/Card.jsx";
 import { Gate } from "./components/Gate.jsx";
 import { Hud, toggleFullScreen } from "./components/Hud.jsx";
@@ -16,16 +16,19 @@ import { Plates } from "./components/Plates.jsx";
 import { Scrolls } from "./components/Scrolls.jsx";
 import { Shop } from "./components/Shop.jsx";
 import { Lamp, Standing } from "./components/Status.jsx";
+import { outOf, seenOutside } from "./game/outside.js";
 import { readIntro, readKey, storeIntro, storeKey, takeKeyFromUrl } from "./game/storage.js";
 import { useDojo } from "./game/useDojo.js";
 import { useHotkeys } from "./game/useHotkeys.js";
 import { useIdle } from "./game/useIdle.js";
 import { useMusic } from "./game/useMusic.js";
+import { OutsideScene } from "./scene/OutsideScene.jsx";
 import { PixelScene } from "./scene/PixelScene.jsx";
 import { TeaScene } from "./scene/TeaScene.jsx";
 import { prefersStillness } from "./scene/canvas.js";
 
 const QUIET_AFTER_MS = 6000; // without a touch, until only the picture is left
+const SITS_AFTER_MS = 20000; // and until he sits down and meditates, if you left him outside
 
 export function App() {
   const [key, setKey] = useState(readKey);
@@ -57,18 +60,33 @@ function Dojo({ playerKey, onKey }) {
   const [isMenuOpen, setMenuOpen] = useState(false);
   const [lessonStep, setLessonStep] = useState(null); // how many steps of the tutorial are done, while you're in one
   const [hostId, setHostId] = useState(null); // whose tea shop you're in, if it isn't yours
+  const [door, setDoor] = useState(null); // { place, spot } you're just going out of
   const [card, setCard] = useState(null); // { name, anchor, place } of the small panel that's open
   const closeCard = useCallback(() => setCard(null), []);
   const isIdle = useIdle(QUIET_AFTER_MS);
-  useHotkeys({
-    KeyM: () => setMenuOpen(!isMenuOpen),
-    KeyF: toggleFullScreen,
-    Escape: () => (card ? closeCard() : isMenuOpen ? setMenuOpen(false) : setHostId(null)),
-  });
+  const isLeft = useIdle(SITS_AFTER_MS);
+  function goHome() {
+    setHostId(null);
+    setDoor(null);
+    dojo.goHome();
+  }
+  function goOutside(from) {
+    setHostId(null);
+    setDoor(from);
+  }
   const summary = view.state && describe(view.state, view.now);
   const friend = view.players.find(({ id }) => id === hostId);
   const friendsOil = friend && oilLeft(friend, view.now);
   const music = useMusic(summary, friend && { hasOil: friendsOil > 0 });
+  const room = summary?.activityId === SHOP.ACTIVITY && !summary.asleep ? "tea room" : "dojo";
+  const outside = door ?? summary?.outside;
+  const toggleOutside = () => (outside ? goHome() : goOutside(outOf(room)));
+  useHotkeys({
+    KeyM: () => setMenuOpen(!isMenuOpen),
+    KeyF: toggleFullScreen,
+    KeyO: () => { if (summary && !friend) toggleOutside(); },
+    Escape: () => (card ? closeCard() : isMenuOpen ? setMenuOpen(false) : goHome()),
+  });
   const timeLeft = summary?.oil.leftMs > 0 ? hours(summary.oil.leftMs) : null;
   useEffect(() => { document.title = timeLeft ? `${timeLeft} · Road to Sensei` : "Road to Sensei"; }, [timeLeft]);
 
@@ -95,7 +113,7 @@ function Dojo({ playerKey, onKey }) {
 
   const { oil, shop } = summary;
   const notes = view.notes?.entries.length ?? 0;
-  const place = friend ? friend.id : summary.activityId === SHOP.ACTIVITY && !summary.asleep ? "tea room" : "dojo";
+  const place = friend ? friend.id : outside ? "outside" : room;
   const songsFor = friend ? SHOP.ACTIVITY : summary.activityId;
   if (card && card.place !== place) setCard(null); // what it belongs to is in the other room
   const open = (name) => ({ currentTarget: anchor }) => setCard(card?.anchor === anchor ? null : { name, anchor, place });
@@ -105,12 +123,13 @@ function Dojo({ playerKey, onKey }) {
     cat: { label: "Your cat. Your friends' lamps", onTap: open("friends") },
     lamp: { label: `Your lamp, ${oil.leftMs > 0 ? oilText(oil.leftMs) : "no oil left"}`, onTap: open("lamp") },
     notes: notes > 0 && { label: "Notes by your lamp", onTap: open("notes") },
+    window: { label: "Go outside", onTap: () => goOutside(outOf("dojo")) },
   };
   const canLearn = place === "tea room" && shop.guestsPerHour > 0 && !prefersStillness(); // it needs guests, and things that move
   const isLesson = canLearn && lessonStep !== null;
   const spotsAtFriends = friend && {
     lamp: { label: `${friend.name}'s lamp, ${friendsOil > 0 ? oilText(friendsOil) : "no oil left"}`, onTap: open("friends") },
-    door: { label: "Go home", onTap: () => setHostId(null) },
+    door: { label: "Out to the street", onTap: () => goOutside({ place: "street", spot: "neighbour_door" }) },
   };
   function visit(id) {
     closeCard();
@@ -125,7 +144,7 @@ function Dojo({ playerKey, onKey }) {
       onTap: () => { if (!shop.refusal && !busy) whileBusy(dojo.fillChest()); },
     },
     lamp: spots.lamp,
-    door: view.players.length > 0 && { label: "Out the door, to a friend's", onTap: open("friends") },
+    door: { label: "Out to the street", onTap: () => goOutside(outOf("tea room")) },
   };
   const parts = {
     you: <Standing name={view.player.name} summary={summary} />,
@@ -154,7 +173,8 @@ function Dojo({ playerKey, onKey }) {
     <Hud
       name={view.player.name} summary={summary} online={view.online} isMenuOpen={isMenuOpen} onMenu={() => { closeCard(); setMenuOpen(!isMenuOpen); }}
       onYou={open("you")} onLamp={open("lamp")} onShop={open("shop")}
-      visiting={friend && { name: friend.name, text: friendsShopText(friend, friendsOil > 0), size: `${shopSize(friend.shop)}, ${amount(friend.shop.guests)} served so far` }} onLeave={() => setHostId(null)}
+      visiting={friend && { name: friend.name, text: friendsShopText(friend, friendsOil > 0), size: `${shopSize(friend.shop)}, ${amount(friend.shop.guests)} served so far` }} onLeave={goHome}
+      isOutside={Boolean(outside)} onOutside={friend ? null : toggleOutside}
       lesson={isLesson && !isMenuOpen && <Lesson id={SHOP.ACTIVITY} done={lessonStep} onClose={() => setLessonStep(null)} />}
     >
       <MusicSign music={music} activityId={songsFor} summary={summary} isOpen={card?.name === "music"} onOpen={open("music")} />
@@ -165,6 +185,16 @@ function Dojo({ playerKey, onKey }) {
     <main className="dojo" data-menu={isMenuOpen} data-quiet={isIdle && !card && !isMenuOpen} data-card={card !== null}>
       {friend ? (
         <TeaScene key={friend.id} host={friend} oil={{ share: friendsOil / friend.holdsMs }} shop={friend.shop} belt={summary.belt} spots={spotsAtFriends}>{hud}</TeaScene>
+      ) : outside ? (
+        <OutsideScene
+          from={outside} belt={summary.belt} friends={seenOutside(view.players)} quiet={outsideText(summary)}
+          isLeft={isLeft && !card && !isMenuOpen}
+          onPlace={(at) => { dojo.goOutside(at); setDoor(null); }}
+          onInside={(behind) => { setDoor(null); dojo.switchActivity(workBehind(behind, view.state)); }}
+          onCard={(name, anchor) => setCard({ name, anchor, place: "outside" })} onStart={closeCard} onFail={goHome}
+        >
+          {hud}
+        </OutsideScene>
       ) : place === "tea room" ? (
         <TeaScene key="mine" onLesson={isLesson ? setLessonStep : undefined} oil={oil} shop={shop} belt={summary.belt} spots={spotsInShop}>{hud}</TeaScene>
       ) : (
@@ -186,7 +216,7 @@ function Dojo({ playerKey, onKey }) {
             {canLearn && <button type="button" onClick={() => { setLessonStep(0); setMenuOpen(false); }}>How to make tea</button>}
             {view.player.isOwner && <button type="button" onClick={() => { dojo.openEveryones(); setEveryones(true); }}>Everyone&apos;s log</button>}
           </p>
-          <p className="hint keys"><kbd>M</kbd> opens and closes this menu, <kbd>F</kbd> fills the screen. In the tea room you walk with the arrow keys, and <kbd>E</kbd> does it.</p>
+          <p className="hint keys"><kbd>M</kbd> opens and closes this menu, <kbd>F</kbd> fills the screen. <kbd>O</kbd> goes outside. There and in the tea room you walk with the arrow keys, and <kbd>E</kbd> does it.</p>
         </Menu>
       )}
 

@@ -1,15 +1,33 @@
-# More places
+# The places outside
 
-Pictures for the world: the street's four files for each place, and a `places.js` with the street's keys. There is no code in here.
-`street.js` can draw them as soon as it takes its place from outside.
+Four pictures for each place, and a `places.js` that says where everything is, by name. There is no code in here:
+[`../outside/`](../outside/README.md) draws them all.
 
-**Every place is 480 x 520, the street too.** So people are the same size everywhere. A wide monitor shows 480 x 270 of it, four times
+| File | What's in it |
+|---|---|
+| `ground.png` | The picture |
+| `things.png` | What covers people: rails, lamps, curtains, lit signs |
+| `night.png` | The dark, drawn over everything |
+| `walk.png` | Green is where the middle between two feet can stand |
+| `places.js` | One unit is one pixel of `ground.png` |
+
+**A new place:** a folder like these, its import in `../outside/map.js`, its names and ways in `shared/world.js`, and some people in
+`../outside/crowd.js`.
+
+**Every place is 480 x 520.** So people are the same size everywhere. A wide monitor shows 480 x 270 of it, four times
 enlarged, and a phone 234 x 507, five times enlarged.
 
 | Folder | What | Where it leads on |
 |---|---|---|
+| `street/` | In front of the tea houses, between the dojo and the market | `tea_house`, `neighbour_door`, `dojo_steps`, `market_road`, `field_path`, `dark_path` |
 | `dojo/` | In front of the dojo, at the top of the street's steps | `dojo_door`, `steps_down`, `grove_path` |
 | `market/` | The night market by the water, at the right end of the street | `street_road`, `arcade_door`, `station_steps` |
+
+## The street
+
+- **The house next door** has its curtain in the code color of the jackets (`curtain_2`), so it can take the color of a friend.
+  It's teal until then.
+- **`field_path` and `dark_path`** are for places that don't exist yet.
 
 ## In front of the dojo
 
