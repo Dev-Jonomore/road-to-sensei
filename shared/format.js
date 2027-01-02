@@ -66,8 +66,9 @@ export function shopText({ shop, activityId, oil, asleep }) {
   return oil.leftMs === 0 ? "Closed, because there's no oil in the lamp." : "Closed.";
 }
 
-/** What it's called when he trains by himself in front of the dojo. */
-export const ALONE = "Slow kata";
+/** What it's called when he trains by himself in front of the dojo. The joke is OgBlackDragon's, and the Japanese word is the real one. */
+export const ALONE = "Yard Work";
+export const SUBURI = { written: "素振り", said: "suburi", doing: "swinging a wooden sword at nobody" };
 /** What he does where he is outside. @param outside from any state. @returns { does: "meditate", isTraining } */
 export const outThere = (outside) => (isInYard(outside) ? { does: "train", isTraining: true } : { does: "meditate", isTraining: false });
 
@@ -115,7 +116,7 @@ export function lampDeed({ kind, ms, isOpen, isWon, what, at }, whose) {
 /** How a friend's tea shop is doing. @param friend an entry of GET /api/players @param clean escapes names for wherever they'll be shown */
 export function friendsShopText({ name, activityId, asleep, outside, shop }, hasOil, clean = (text) => text) {
   if (shop.guestsPerHour > 0 && hasOil) return `Open. ${shop.guestsPerHour} guests come every hour.`;
-  if (outside) return `Closed. ${clean(name)} is out for a walk.`;
+  if (outside) return `Closed. ${clean(name)} is ${outThere(outside).isTraining ? SUBURI.doing : "out for a walk"}.`;
   if (asleep) return `Closed. ${clean(name)} is asleep.`;
   if (activityId !== SHOP.ACTIVITY) return `Closed. ${clean(name)} is ${ACTIVITIES[activityId].doing}.`;
   return hasOil ? "Closed. The tea leaves are gone." : "Closed. There's no oil in the lamp.";

@@ -3,7 +3,7 @@ import { CABINETS } from "../../shared/arcade.js";
 import * as rules from "../../shared/rules.js";
 import {
   GOAL, UPGRADES, activityName, amount, chestText, deckText, duration, lampDeed, leavesNews, logSentence, nextBeltText, noteText, oilText,
-  ALONE, friendsShopText, giftText, headText, heartText, kataRecord, nextVerseText, rehearsalText, NEW_ROAD, NO_NOTES, READ_NOTES, outThere, outsideText, rankName, shopSize, shopText, sweepsText,
+  ALONE, SUBURI, friendsShopText, giftText, headText, heartText, kataRecord, nextVerseText, rehearsalText, NEW_ROAD, NO_NOTES, READ_NOTES, outThere, outsideText, rankName, shopSize, shopText, sweepsText,
 } from "../../shared/format.js";
 import { CARDS, askOf, describeCards } from "../../shared/cards.js";
 import { CUTS, FAMILIES, KATA, MOVES, SPAR, arrowsOf, cutsInAll, describeKata } from "../../shared/kata.js";
@@ -88,7 +88,7 @@ export function statusCard(snapshot, origin, headline = "") {
       fields: [
         {
           name: "Training",
-          value: `${activity.emoji} **${activity.name}**, ${outThere(s.outside).isTraining ? lowerFirst(ALONE) : activity.doing}${s.outside ? `. You're outside: ${lowerFirst(PLACES[s.outside.place].name)}` : ""}\n`
+          value: `${activity.emoji} **${activity.name}**, ${outThere(s.outside).isTraining ? SUBURI.doing : activity.doing}${s.outside ? `. You're outside: ${lowerFirst(PLACES[s.outside.place].name)}` : ""}\n`
             + `+${amount(s.perHour)} an hour${slowText(s, now)}\n${planLines(s).join("\n")}`,
         },
         { name: "Lamp", value: lampText(s, now) },
@@ -642,7 +642,7 @@ export function outsideCard({ summary: s }, { players, serverTime: now }, origin
   const isWarm = rules.isInSpring(s.outside);
   const lookOf = ({ outside }) => [rules.isInSpring(outside) ? "in the hot spring" : rules.isDry({ outside }, now) && (outside.umbrella.by ? wordsAt(now).under : "warm and dry"), outside.head?.length > 0 && `${headText(outside.head)} on the head`].filter(Boolean).join(", ");
   const { isTraining } = outThere(s.outside);
-  const does = isWarm ? "♨️ You sit in the hot spring, between five monkeys, and meditate" : isTraining ? `🥋 ${ALONE}: you train ${wordsAt(now).there}` : `🧘 You sit down ${wordsAt(now).there} and meditate`;
+  const does = isWarm ? "♨️ You sit in the hot spring, between five monkeys, and meditate" : isTraining ? `🥋 **${ALONE}** (${SUBURI.written}, ${SUBURI.said}): you train ${wordsAt(now).there}` : `🧘 You sit down ${wordsAt(now).there} and meditate`;
   const are = outThere(restIn(place)).isTraining ? ["are", "is"] : ["sit", "sits"];
   const inWords = (p) => `**${clip(plain(p.name), 60)}**${lookOf(p) && ` (${lookOf(p)})`}`;
   const ways = Object.values(spots).filter(({ to, inside, hidden }) => (to || inside) && !hidden);

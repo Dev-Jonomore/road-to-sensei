@@ -1,7 +1,7 @@
 // src/scene/OutsideScene.jsx: the world outside, where you walk around yourself: in front of the dojo, the street and
 // the market. Leave him alone and he sits down where he is and meditates.
 import { useEffect, useRef, useState } from "react";
-import { ALONE } from "../../shared/format.js";
+import { ALONE, SUBURI } from "../../shared/format.js";
 import { WORDS, saysAt } from "../../shared/weather.js";
 import { PLACES, restIn, saysPulled } from "../../shared/world.js";
 import { prefersStillness } from "./canvas.js";
@@ -151,7 +151,7 @@ export function OutsideScene({ from, belt, skin, friends, worn, week, closed, we
       {(sits || sign) && (
         <div className="here" data-news={Boolean(sign?.isNews)}>
           {sits || sign.says
-            ? <p role="status"><b>{sits ? (isTraining ? ALONE : "Meditating") : sign.name}</b><span>{sits ? quiet : saysAt(sign, now)}</span></p>
+            ? <p role="status"><b>{sits ? (isTraining ? <>{ALONE} <span lang="ja">{SUBURI.written}</span></> : "Meditating") : sign.name}</b><span>{sits ? quiet : saysAt(sign, now)}</span></p>
             : null}
           {!sits && (!sign.says || sign.more)
             && <button type="button" onClick={() => worldRef.current.act()}><kbd>E</kbd>{sign.more ? "Another one" : sign.name}</button>}
