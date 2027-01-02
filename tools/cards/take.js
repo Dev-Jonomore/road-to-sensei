@@ -1,6 +1,6 @@
 // tools/cards/take.js: takes the pictures on the Discord cards again, after a place, a figure or a belt has changed.
 //
-//   node tools/cards/take.js                  all of them, a few minutes
+//   node tools/cards/take.js                  all of them, half a minute
 //   node tools/cards/take.js martial street   only those that start like that
 //   node tools/cards/take.js --browser <path to Chrome, Edge or Chromium>, if it isn't found by itself
 //
