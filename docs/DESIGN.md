@@ -349,7 +349,7 @@ The one that's useful outside of the game too. It's also the quietest: you do it
 - **What you know comes back,** after 1, 3, 7, 21 and then every 60 days, because that's how it stays. A slip costs you one step, not all of it.
 - **The mind wanders.** Something silly drifts over the page now and then, and it's gone if you tap it. It never gets into the text:
   that may be dear to somebody. The wrong words come from the same text, too, if it has enough of them.
-- **Without a text of your own you get old haiku,** 14 so far, in our own English. They and the silly thoughts are a line each in
+- **Without a text of your own you get old haiku,** 29 so far, in our own English. They and the silly thoughts are a line each in
   [shared/verses.js](../shared/verses.js), so adding some is easy.
 - **It pays like martial arts,** and shares the three rounds a day with it. The third mistake ends a round and costs nothing.
 - **Nobody but you ever sees your notes.** Not the others, and not the log.
