@@ -1,7 +1,7 @@
 // Favors on the page: the picture over somebody's head, what they ask, doing it, too late, and the carrot beds.
-// One run on a computer, one on a phone.
+// On a computer and on phones, also a small one and a turned one.
 import { api, BASE, DIR, join, SHOTS, sleep, sql } from "../lib.js";
-import { chromium } from "../browser.js";
+import { AXE, chromium } from "../browser.js";
 import assert from "node:assert";
 const F = await import(DIR + "/shared/favors.js");
 const R = await import(DIR + "/shared/rules.js");
@@ -72,26 +72,63 @@ const find = (p, kind) =>
     const part = box.width / c.width;
     return [box.left + (one.x + 6.5) * part, box.top + (one.y + 11 + 26) * part];
   }, KINDS[kind]);
-/** Goes up to whoever wants this, until it says something. */
-async function goTo(p, kind, until) {
+/** Goes up to whoever wants this, until it says something. Who isn't in the picture is walked after, and if somebody else answers it's "Not now". */
+async function goTo(p, kind, until, name) {
   const { width, height } = p.viewportSize();
-  for (let i = 0; i < 25; i++) {
+  for (const end = Date.now() + 25000; Date.now() < end; ) {
+    if (await p.$(".card")) await p.keyboard.press("Escape"); // one of the others here sat next to them, and the tap was theirs
     const at = await find(p, kind);
-    if (at && at[0] > 4 && at[0] < width - 4 && at[1] > 4 && at[1] < height - 90) {
-      await p.mouse.click(...at);
-      for (let n = 0; n < 24; n++) {
-        if (await p.$(until)) return;
+    const far = at && [at[0] < 4 ? "ArrowLeft" : at[0] > width - 4 && "ArrowRight", at[1] < 60 ? "ArrowUp" : at[1] > height - 90 && "ArrowDown"].filter(Boolean);
+    if (far?.length) {
+      await p.keyboard.down(far[0]);
+      await sleep(400);
+      await p.keyboard.up(far[0]);
+    } else if (at) {
+      // The sign may lie over them. Then he's next to them, and E does the same.
+      if (await p.evaluate(([x, y]) => document.elementFromPoint(x, y)?.tagName === "CANVAS", at)) await p.mouse.click(...at);
+      else await p.keyboard.press("e");
+      for (let n = 0; n < 20; n++) {
+        if (await p.$(until)) {
+          if (!name || (await p.textContent(".here")).startsWith(name)) return;
+          await p.click(".here button >> text=Not now", { timeout: 1000 }).catch(() => {});
+          break;
+        }
         await sleep(150);
       }
-    }
-    await sleep(250);
+    } else await sleep(200);
   }
-  throw new Error(`never got to "${kind}", ${JSON.stringify(await find(p, kind))}`);
+  const sign = await p.$eval(".here", (e) => e.textContent).catch(() => "no sign");
+  const over = await p.$$eval("dialog[open]", (all) => all.map((e) => e.className)).catch(() => []);
+  throw new Error(`never got to "${kind}", ${JSON.stringify(await find(p, kind))}, the sign: "${sign}", open: ${over}`);
+}
+/** Nothing lies over it, and it isn't cut off. */
+const isFree = async (p, what) => {
+  const bad = await p.$$eval(what, (all) =>
+    all
+      .filter((e) => {
+        const { left, right, top, bottom } = e.getBoundingClientRect();
+        const corners = [
+          [left + 6, top + 6],
+          [right - 6, top + 6],
+          [left + 6, bottom - 6],
+          [right - 6, bottom - 6],
+        ];
+        return corners.some(([x, y]) => !e.contains(document.elementFromPoint(x, y)));
+      })
+      .map((e) => e.textContent),
+  );
+  assert.deepEqual(bad, [], `something is in the way of ${what}`);
+};
+/** Done here. Whoever stays sits in the way of the others, they all share one street. */
+async function goHome(p, key) {
+  await p.context().close();
+  await api("POST", "/api/activity", key, { activityId: "meditation" });
 }
 const says = (p, words) => p.waitForSelector(`.here >> text=${words}`);
 const choose = (p, words) => p.click(`.here button >> text=${words}`);
 
-const SCREENS = { desktop: [1280, 720, {}], phone: [390, 844, { hasTouch: true, isMobile: true, deviceScaleFactor: 2 }] };
+const TOUCH = { hasTouch: true, isMobile: true };
+const SCREENS = { desktop: [1280, 720, {}], phone: [390, 844, TOUCH], small: [320, 568, TOUCH], landscape: [844, 390, TOUCH] };
 const results = [];
 const ONLY = process.env.ONLY && new RegExp(process.env.ONLY); // to look at one alone
 const test = async (name, f) => {
@@ -107,18 +144,20 @@ const test = async (name, f) => {
 };
 const shotOf = (screen) => (p, name) => p.screenshot({ path: `${SHOTS}/${screen}-${name}.png` });
 
-async function coinAndGlasses(screen) {
+async function coin(screen) {
   const shot = shotOf(screen);
-  const id = whoGets("coin", "glasses");
+  const id = whoGets("coin");
   const key = await join(id, "Coin");
-  await api("POST", "/api/outside", key, { outside: { place: "street", x: 110, y: 262 } });
+  await api("POST", "/api/outside", key, { outside: { place: "street", x: screen === "phone" ? 300 : 110, y: 262 } });
   const p = await open(key, SCREENS[screen]);
-  await goTo(p, "coin", ".here button >> text=I'll do it");
+  await goTo(p, "coin", ".here button >> text=I'll do it", "A kid");
   await shot(p, "1-asks");
   assert.match(await p.textContent(".here"), /ate my coin/);
+  await isFree(p, ".here .choices button");
   await choose(p, "I'll do it");
   await p.waitForSelector(".waits");
   assert.match(await p.textContent(".waits"), /A kid [34]:\d\d/);
+  await isFree(p, ".waits");
   const { state, summary } = await stateOf(key);
   assert.equal(state.favors.open.id, "coin");
 
@@ -135,25 +174,40 @@ async function coinAndGlasses(screen) {
   await goTo(p, "coin", ".here >> text=/right into the machine again/");
   await shot(p, "3-thanks");
   assert.match(await p.textContent(".here"), /\+20 coins\. A few people out there nod at you/);
+  await sleep(2500);
+  assert.match((await p.textContent(".here")) ?? "", /right into the machine again/, "the thanks were gone before anybody could read them");
   const after = await stateOf(key);
   assert.equal(after.state.favors.open, null);
   assert(after.summary.coins >= summary.coins + 19);
   assert(!(await p.$(".waits")));
 
-  await sleep(1800);
   assert.equal(await find(p, "coin"), null, "the picture is still there");
   assert.equal(await find(p, "heart"), null, "the heart is still there");
-  await goTo(p, "glasses", ".here button >> text=I'll do it");
+  await goHome(p, key);
+}
+
+async function glasses(screen) {
+  const key = await join(whoGets("glasses"), "Near");
+  await api("POST", "/api/outside", key, { outside: { place: "street", x: screen === "small" ? 160 : 240, y: 262 } });
+  const p = await open(key, SCREENS[screen]);
+  await goTo(p, "glasses", ".here button >> text=I'll do it", "Grandma");
+  await isFree(p, ".here .choices button");
   await choose(p, "I'll do it");
   await p.waitForSelector(".waits");
+  await isFree(p, ".waits");
   await goTo(p, "glasses", ".here button >> text=On your head");
-  await shot(p, "4-answers");
+  await shotOf(screen)(p, "4-answers");
+  await isFree(p, ".here .choices button");
+  await p.addScriptTag({ path: AXE });
+  const wrong = await p.evaluate(async () =>
+    (await window.axe.run(document, { runOnly: ["wcag2a", "wcag2aa", "wcag21aa"] })).violations.map((v) => `${v.id}: ${v.nodes[0].html.slice(0, 120)}`),
+  );
+  assert.deepEqual(wrong, []);
   await choose(p, "In the planter");
   await says(p, "/slowly/");
-  await goTo(p, "glasses", ".here button >> text=On your head");
   await choose(p, "On your head");
   await says(p, "/smaller than I thought/");
-  await p.context().close();
+  await goHome(p, key);
 }
 
 async function tooLate(screen) {
@@ -174,7 +228,7 @@ async function tooLate(screen) {
   await says(p, "/It isn't happy, and it remembers faces/");
   await shotOf(screen)(p, "5-too-late");
   assert(!(await p.$(".waits")));
-  await p.context().close();
+  await goHome(p, key);
 }
 
 async function carrots(screen) {
@@ -189,16 +243,20 @@ async function carrots(screen) {
   }
   assert((await pulled()) >= 2, "nothing came out of the bed");
   await shotOf(screen)(p, "6-carrots");
-  await p.context().close();
+  await goHome(p, key);
 }
 
-await Promise.all(
-  Object.keys(SCREENS).flatMap((screen) => [
-    test(`${screen}: asked, yes, the machine, thanks, and then grandma's glasses`, () => coinAndGlasses(screen)),
-    test(`${screen}: not now, yes, and too late while the page watches`, () => tooLate(screen)),
-  ]),
-);
-await Promise.all(Object.keys(SCREENS).map((screen) => test(`${screen}: carrots come out of the server's beds`, () => carrots(screen))));
+// A few at a time: people run around, and a page that draws slowly never catches them.
+await Promise.all([
+  test("desktop: asked, yes, the machine, and thanks", () => coin("desktop")),
+  test("phone: asked, yes, the machine, and thanks", () => coin("phone")),
+  test("small: grandma's glasses, and nothing in the way", () => glasses("small")),
+  test("landscape: grandma's glasses, and nothing in the way", () => glasses("landscape")),
+]);
+await Promise.all([
+  ...["desktop", "phone"].map((screen) => test(`${screen}: not now, yes, and too late while the page watches`, () => tooLate(screen))),
+  ...["desktop", "phone"].map((screen) => test(`${screen}: carrots come out of the server's beds`, () => carrots(screen))),
+]);
 console.log(results.join("\n"));
 if (errors.length) console.log("FAIL page errors: " + [...new Set(errors)].join(" | "));
 await b.close();

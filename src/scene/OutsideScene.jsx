@@ -8,6 +8,7 @@ import { localsIn, waitsFor } from "../game/favors.js";
 import { prefersStillness } from "./canvas.js";
 
 const NEWS_MS = 6000;
+const isTalk = (sign) => Boolean(sign?.isNews || sign?.choices); // somebody says something, and wants to be heard, or answered
 const THANKS_MS = 1500;
 
 /**
@@ -39,6 +40,7 @@ export function OutsideScene({ from, belt, skin, friends, worn, week, closed, we
   const worldRef = useRef(null);
   const [place, setPlace] = useState(from.place);
   const [sign, setSign] = useState(null); // { name, says, more } of what he's next to. Without `says` he hasn't had a look yet, and with `more` there's more to get. isNews: it stays for a moment, also when nobody touches anything
+  const next = useRef(undefined); // what he has come next to while somebody was still talking. It waits until that's over, or he walks on
   const [sits, setSits] = useState(false);
   const [thanked, setThanked] = useState(null); // whoever has just got what they wanted
   const locals = localsIn(place, favors, thanked, now);
@@ -83,8 +85,12 @@ export function OutsideScene({ from, belt, skin, friends, worn, week, closed, we
         return;
       }
       if (news?.news === "done") setThanked({ who: favor.who, at: favor.at });
-      setSign(sign);
+      const isOn = news?.news === "wrong" && favor.answers && latest.current.favors.open;
+      setSign(isOn ? { ...sign, choices: answersTo(favor) } : sign); // he can say something else right away
     }
+
+    /** What he can say to somebody. */
+    const answersTo = (open) => open.answers.map((said) => ({ label: said, act: () => ask(open, (dojo) => dojo.goOnWithFavor({ step: open.step, where: open.at, answer: said })) }));
 
     /** Somebody who lives here, and what they want. @returns false if it's nothing */
     function talkTo(who, here) {
@@ -97,9 +103,8 @@ export function OutsideScene({ from, belt, skin, friends, worn, week, closed, we
         return true;
       }
       if (open?.who !== who || open.at !== here) return false;
-      const goOn = (said) => ask(open, (dojo) => dojo.goOnWithFavor({ step: open.step, where: here, answer: said }));
-      if (open.answers) setSign({ name: open.name, says: open.asks, choices: open.answers.map((said) => ({ label: said, act: () => goOn(said) })) });
-      else if (open.spot === null) goOn();
+      if (open.answers) setSign({ name: open.name, says: open.asks, choices: answersTo(open) });
+      else if (open.spot === null) ask(open, (dojo) => dojo.goOnWithFavor({ step: open.step, where: here }));
       else setSign({ name: open.name, says: open.asks });
       return true;
     }
@@ -112,9 +117,18 @@ export function OutsideScene({ from, belt, skin, friends, worn, week, closed, we
       const local = whom && !friend && [favors.open, ...favors.asking].find((one) => one?.who === whom && one.at === here);
       const isNext = where && favors.open?.spot === where && favors.open.place === here;
       if (type === "leaves") latest.current.onInside(spot.inside);
-      else if (type === "starts") latest.current.onStart();
+      else if (type === "starts") {
+        const other = next.current;
+        next.current = undefined;
+        setSign((now) => (!isTalk(now) ? now : other === undefined ? { ...now, isNews: false, choices: undefined } : other));
+        latest.current.onStart();
+      }
       else if (type === "enters") setPlace(here);
-      else if (type === "near") setSign(friend || local || spot ? { name: (friend || local || spot).name } : null);
+      else if (type === "near") {
+        const beside = friend || local || spot ? { name: (friend || local || spot).name } : null;
+        next.current = beside;
+        setSign((now) => (isTalk(now) ? now : beside));
+      }
       else if (type === "arrived" && isNext) ask(favors.open, (dojo) => dojo.goOnWithFavor({ step: favors.open.step, where: `${here}.${where}` }), spot.name);
       else if (type === "arrived" && spot?.card) openCard(spot.card, where);
       else if (type === "arrived" && spot?.closeUp) latest.current.onCloseUp(spot.closeUp, here);
@@ -157,7 +171,10 @@ export function OutsideScene({ from, belt, skin, friends, worn, week, closed, we
 
   useEffect(() => {
     if (!sign?.isNews) return undefined;
-    const timer = setTimeout(() => setSign((now) => (now === sign ? { ...sign, isNews: false } : now)), NEWS_MS);
+    const timer = setTimeout(() => {
+      const other = sign.choices ? undefined : next.current;
+      setSign((now) => (now !== sign ? now : other === undefined ? { ...sign, isNews: false } : other));
+    }, NEWS_MS);
     return () => clearTimeout(timer);
   }, [sign]);
 
@@ -209,7 +226,9 @@ export function OutsideScene({ from, belt, skin, friends, worn, week, closed, we
           {rests || sign.says
             ? <p role="status"><b>{rests ? (isTraining ? <>{ALONE} <span lang="ja">{SUBURI.written}</span></> : "Meditating") : sign.name}</b><span>{rests ? quiet : saysAt(sign, now)}</span>{!rests && sign.gets && <i>{sign.gets}</i>}</p>
             : null}
-          {!rests && sign.choices?.map(({ label, more, act }) => <button key={label} type="button" onClick={act}>{label}{more && <small>{more}</small>}</button>)}
+          {!rests && sign.choices && (
+            <div className="choices">{sign.choices.map(({ label, more, act }) => <button key={label} type="button" onClick={act}>{label}{more && <small>{more}</small>}</button>)}</div>
+          )}
           {!rests && (!sign.says || sign.more)
             && <button type="button" onClick={() => worldRef.current.act()}><kbd>E</kbd>{sign.more ? "Another one" : sign.name}</button>}
         </div>
