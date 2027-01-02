@@ -56,7 +56,9 @@ export const PLACES = {
     },
   },
   "sideboard": {"at": [106, 70], "foot": 90},
-  "hearth": {"at": [121, 97], "foot": 127, "steam": [146, 96]},
+  "hearth": {"at": [121, 97], "foot": 127, "steam": [146, 96], "kettle": [138, 97], "stand": [156, 101], "rim": [133, 109]},
+  // Under every pot a drawer with its leaves, `window` is the lower left corner of what one sees of them.
+  "drawer": {"y": 76, "x": [110, 135, 160], "window": [3, 5], "portions": 5},
   "lanterns": [{"at": [28, 143], "foot": 171, "lamp": false}, {"at": [238, 143], "foot": 171, "lamp": true}],
   "panes": [[8, 4, 5, 5], [14, 4, 4, 5], [8, 10, 5, 5], [14, 10, 4, 5], [8, 16, 5, 5], [14, 16, 4, 5]],
   "front": {"foot": 200},

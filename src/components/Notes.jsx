@@ -1,9 +1,11 @@
 // src/components/Notes.jsx: the paper notes that open over the page.
-import { GOAL, activityName, amount, duration, lampDeed } from "../../shared/format.js";
+import { GOAL, activityName, amount, chestText, duration, lampDeed, leavesNews } from "../../shared/format.js";
 import { ACTIVITIES, LAMP } from "../../shared/rules.js";
+import { Coins } from "./Coins.jsx";
 import { Dialog } from "./Dialog.jsx";
 
-export function Recap({ recap, onClose }) {
+/** @param onFillChest for when the shop is waiting for that */
+export function Recap({ recap, summary, onClose, onFillChest }) {
   const earned = Object.entries(recap.progress);
   return (
     <Dialog title="While you were away..." onClose={onClose}>
@@ -13,9 +15,18 @@ export function Recap({ recap, onClose }) {
           {earned.map(([id, n]) => <li key={id}><span>{activityName(id)}</span><b>+{amount(n)}</b></li>)}
         </ul>
       ) : <p>No training happened.</p>}
+      {recap.shop.coins >= 1 && <p className="till">{amount(Math.round(recap.shop.guests))} guests left you <Coins amount={Math.round(recap.shop.coins)} /></p>}
+      {leavesNews(summary) && <p>{leavesNews(summary)}</p>}
       {recap.lamp.map((news) => <LampNews key={`${news.at} ${news.by.id}`} news={news} />)}
       {recap.lamp.length === 0 && earned.length > 0 && <p>Nobody touched your lamp.</p>}
-      <div className="choices"><button type="button" className="primary" onClick={onClose}>Back to training</button></div>
+      <div className="choices">
+        {leavesNews(summary) && (
+          <button type="button" className="primary" onClick={() => { onClose(); onFillChest(); }}>
+            Fill the tea chest<small>{chestText(summary.shop)}</small>
+          </button>
+        )}
+        <button type="button" className={leavesNews(summary) ? "quiet" : "primary"} onClick={onClose}>Back to training</button>
+      </div>
     </Dialog>
   );
 }
@@ -47,6 +58,9 @@ export function Welcome({ name, onClose }) {
         <li>
           <b>Visit your friends&apos; lamps.</b> Pour some of your oil in, or send the cat to drain it. That only ever costs
           time, never what anyone has earned. They can do the same to you.
+        </li>
+        <li>
+          <b>Tap what glints.</b> Your lamp, your cat, yourself. Everything there is to know is in the menu.
         </li>
       </ol>
       <div className="choices"><button type="button" className="primary" onClick={onClose}>Step inside</button></div>

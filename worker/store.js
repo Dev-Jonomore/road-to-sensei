@@ -16,8 +16,8 @@ const OLD_LAMP = `CASE WHEN p.oil_until IS NULL THEN (
 
 /**
  * Loads one player, or null.
- * @returns {{ row, state, savedProgress, seenProgress, lampNews } | null} state is as of the last save,
- *   so run it through the rules before showing it.
+ * @returns {{ row, state, savedProgress, seenProgress, seenShop, lampNews } | null} state is as of the last
+ *   save, so run it through the rules before showing it.
  */
 export async function loadPlayer(db, id, now) {
   const [players, progress, news] = await db.batch([
@@ -38,6 +38,7 @@ export async function loadPlayer(db, id, now) {
     state: toState(row, progress.results, now),
     savedProgress: Object.fromEntries(progress.results.map((p) => [p.activity_id, p.progress])),
     seenProgress: Object.fromEntries(progress.results.map((p) => [p.activity_id, p.seen_progress])),
+    seenShop: { earned: 0, guests: 0, ...JSON.parse(row.more).seenShop },
     lampNews: news.results.map(({ at, kind, detail, actor_id, actor_name }) => ({
       at, kind, by: { id: actor_id, name: actor_name }, ...JSON.parse(detail),
     })),
@@ -59,8 +60,10 @@ function toState(row, rows, now) {
   const progress = Object.fromEntries(rows.map((p) => [p.activity_id, p.progress]));
   const { oilUntil, extra } = row.oil_until === null ? takeOver(row, now) : { oilUntil: row.oil_until, extra: 0 };
   if (extra > 0) progress[list[0]] = (progress[list[0]] ?? 0) + extra;
+  const fresh = rules.createState(row.settled_at);
+  const more = JSON.parse(row.more);
   return {
-    ...rules.createState(row.settled_at),
+    ...fresh,
     list,
     listSince: row.activity_since,
     startedAt: row.started_at,
@@ -68,6 +71,8 @@ function toState(row, rows, now) {
     progress,
     oilUntil,
     today: { at: row.counted_at, pouredMs: row.poured_ms, drains: row.drains },
+    lastSeenAt: more.lastSeenAt ?? fresh.lastSeenAt,
+    shop: { ...fresh.shop, ...more.shop },
   };
 }
 
@@ -83,17 +88,23 @@ function listOf(row) {
  * @param seen true if the player is looking at the result, which clears their recap
  */
 export function saveStatements(db, player, after, { now, seen = false }) {
-  const { row, state: before, savedProgress, seenProgress } = player;
+  const { row, state: before, savedProgress, seenProgress, seenShop } = player;
+  const { earned, guests } = after.shop;
+  const more = {
+    ...JSON.parse(row.more), lastSeenAt: after.lastSeenAt, shop: after.shop, seenShop: seen ? { earned, guests } : seenShop,
+  };
   const statements = [
     db.prepare(
       `UPDATE players SET rev = CASE WHEN rev = ?2 THEN rev + 1 ELSE 0 END,
          activity_id = ?3, list = ?4, activity_since = ?5, started_at = ?6, finished = ?7,
-         settled_at = ?8, seen_at = ?9, oil_until = ?10, counted_at = ?11, poured_ms = ?12, drains = ?13
+         settled_at = ?8, seen_at = ?9, oil_until = ?10, counted_at = ?11, poured_ms = ?12, drains = ?13,
+         more = ?14
        WHERE id = ?1`,
     ).bind(
       row.id, row.rev, after.list[0], JSON.stringify(after.list), after.listSince, after.startedAt, after.finished,
       after.settledAt, seen ? now : row.seen_at,
       after.oilUntil, after.today.at, after.today.pouredMs, after.today.drains,
+      JSON.stringify(more),
     ),
   ];
 

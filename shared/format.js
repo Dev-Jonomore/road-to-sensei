@@ -1,5 +1,5 @@
 // shared/format.js: wording shared by the Discord cards and the web page. No rules live here.
-import { ACTIVITIES, RANKS } from "./rules.js";
+import { ACTIVITIES, HOUR, RANKS, SHOP } from "./rules.js";
 
 /** 3h 12m, 45m, or "under a minute" */
 export function duration(ms, { inDays = true } = {}) {
@@ -33,6 +33,34 @@ export const rankName = ({ name, means }) => `${name} (${means})`;
 export const nextBeltText = ({ nextBelt }) => (nextBelt
   ? `The ${nextBelt.id} belt comes at level ${nextBelt.level}, and with it a new name: ${rankName(RANKS.find(({ belt }) => belt === nextBelt.id))}.`
   : "");
+
+/** What there is to buy for the tea shop. `brings` says what the next step of it does. */
+export const UPGRADES = {
+  cup: { name: "Another cup", brings: () => `${SHOP.GUESTS_PER_CUP} more guests an hour` },
+  table: { name: "Another table", brings: () => `room for ${SHOP.CUPS_PER_TABLE} more cups` },
+  tea: { name: "Better tea", brings: ({ has }) => `every guest pays ${has} coins` },
+  chest: { name: "A bigger tea chest", brings: ({ has }) => `leaves for ${has} guests` },
+};
+
+/** What the shop is doing right now. @param s from rules.describe() */
+export function shopText({ shop, activityId, oil, asleep }) {
+  if (shop.guestsPerHour > 0) {
+    return `Open. ${shop.guestsPerHour} guests an hour bring ${shop.coinsPerHour} coins. The leaves last for another ${hours((shop.leavesLeft / shop.guestsPerHour) * HOUR)}.`;
+  }
+  if (shop.leavesLeft === 0) return "Closed, because the tea leaves are gone. Fill the chest to open it again.";
+  if (activityId !== SHOP.ACTIVITY || asleep) return "Closed. Guests come while your student is running it.";
+  return oil.leftMs === 0 ? "Closed, because there's no oil in the lamp." : "Closed.";
+}
+
+/** What keeps the shop closed after some time away, if it's the leaves. Otherwise nothing. @param s from rules.describe() */
+export const leavesNews = ({ shop, list }) => (shop.leavesLeft === 0 && list.some(({ id }) => id === SHOP.ACTIVITY)
+  ? "The tea leaves are gone, so your shop is closed."
+  : "");
+
+/** What's under the button that fills the tea chest. */
+export const chestText = ({ refusal, leavesLeft, chestHolds }) => (refusal === null
+  ? `Leaves for ${amount(chestHolds - leavesLeft)} guests`
+  : "It's full");
 
 /** What somebody did to a lamp, to follow their name. @param whose "your" or "Mira's" */
 export const lampDeed = ({ kind, ms }, whose) => (kind === "drained"

@@ -16,13 +16,14 @@ const REPLY = 4, DEFERRED_REPLY = 5, UPDATE = 7, CHOICES = 8, OPEN_FORM = 9; // 
 const EPHEMERAL = 64;                                                 // only the caller sees it
 
 const COMMANDS = {
-  play, newkey, status, notes: showNotes, log: showNotes, botkey, alerts, list: (c) => showList(c), fill: (c) => fill(c),
+  play, newkey, status, notes: showNotes, log: showNotes, botkey, alerts,
+  list: (c) => showList(c), shop: (c) => showShop(c), fill: (c) => fill(c),
   train: (c, { activity }) => train(c, activity),
   pour: (c, options) => touchByName(c, "pour", options),
   drain: (c, options) => touchByName(c, "drain", options),
 };
 const COMPONENTS = {
-  status, train, fill, log: showNotes, everyone: showEveryones, lamps: showLamps, intro,
+  status, train, fill, log: showNotes, everyone: showEveryones, lamps: showLamps, shop: showShop, chest: fillChest, buy, intro,
   pour: (c, targetId) => openNoteForm(c, "pour", targetId), drain: (c, targetId) => openNoteForm(c, "drain", targetId),
   list: showList, "list-now": startNow, "list-add": addToList, "list-drop": takeOffList,
   light: fill, targets: showLamps, // on messages from before the light stayed on
@@ -150,6 +151,20 @@ async function showNotes(c, before) {
 async function showEveryones(c, before) {
   if (!game.isOwner(c.env, c.userId)) throw game.ownerOnly();
   return show(c, render.everyonesCard(await game.getEveryonesLog(c.env, { before: Number(before) || undefined, limit: 10 })));
+}
+
+async function showShop(c) {
+  return show(c, render.shopCard(await game.sync(c.env, c.userId)));
+}
+
+async function fillChest(c) {
+  return show(c, render.shopCard(await game.fillChest(c.env, c.userId)));
+}
+
+/** @param thing "cup-2": what, and which step of it, from the button */
+async function buy(c, thing) {
+  const [what, step] = String(thing).split("-");
+  return show(c, render.shopCard(await game.buy(c.env, c.userId, what, Number(step))));
 }
 
 async function showLamps(c) {

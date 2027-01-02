@@ -24,6 +24,7 @@ const CAT = { width: 36, height: 44, floor: 173 };
 const TUX = { width: 47, height: 25, x: 162, floor: 196 }; // in front of the lamp, and low enough to leave its panes free
 const DRINKS = { width: 46, height: 44 }; // the cat with a straw in the lamp: three frames, wider, so that the straw gets there
 const LAMP = { width: 22, height: 38, floor: 166 };
+const PILE = { width: 17, height: 9, floor: 190 }; // notes on the mat, between the cushion and Tux
 const PANES = [[3, 3, 7, 9], [12, 3, 7, 9], [3, 14, 7, 8], [12, 14, 7, 8], [3, 24, 7, 9], [12, 24, 7, 9]]; // in the order they go dark
 
 // Frames of hero.png. `waist` is the row where the body bends when it breathes.
@@ -69,16 +70,37 @@ export function viewOf(columns, rows) {
   };
 }
 
+// Where things stand in a picture that shows this part of the world. On a narrow screen they move closer together.
+const lampX = ({ left, width }) => Math.min(166, left + width - LAMP.width - 4);
+const catX = (view) => lampX(view) - CAT.width + 3;
+const tuxX = ({ left, width }) => Math.min(TUX.x, left + width - TUX.width);
+const tuxFloor = ({ top, height }) => Math.min(TUX.floor, top + height - 1);
+const pileX = (view) => tuxX(view) - PILE.width - 3;
+const pileFloor = ({ top, height }) => Math.min(PILE.floor, top + height - 6);
+
+/** What can be tapped in the picture: { name: [x, y, width, height] } in world coordinates. */
+const thingsIn = (view) => ({
+  window: [WINDOW.x + 4, WINDOW.y, WINDOW.size - 8, 48],
+  scroll: [PAPER.x - 2, PAPER.y - 4, PAPER.width + 4, PAPER.height + 8],
+  you: [64, 62, 60, 118],
+  cat: [catX(view) + 6, CAT.floor - 38, 26, 38],
+  lamp: [lampX(view) - 2, LAMP.floor - LAMP.height - 2, LAMP.width + 4, LAMP.height + 4],
+  tux: [tuxX(view), tuxFloor(view) - TUX.height, TUX.width, TUX.height],
+  notes: [pileX(view) - 3, pileFloor(view) - PILE.height - 4, PILE.width + 6, PILE.height + 7],
+});
+
 /**
  * @param canvas the visible canvas; its parent decides the size
  * @param still  true draws single pictures instead of moving ones
  * @param clock  () => milliseconds, for the intro, which decides for itself what time it is
- * @returns { set(state), stop() }. state: { activityId, word, season, belt, oil, drained, asleep, away }, where word is
+ * @param onLayout hears { name: [x, y, width, height] } in CSS pixels of the canvas, for everything in the picture that
+ *   can be tapped, whenever its size changes
+ * @returns { set(state), pet(), stop() }. state: { activityId, word, season, belt, oil, notes, drained, asleep, away }, where word is
  *   what the scroll says and oil is the share left in the lamp from 1 to 0. At 0 the light is small, but it is on.
  *   drained goes with a new, lower oil: somebody took some, and the cat is seen doing it. asleep is for when everything
- *   on the list is done. away leaves out the student and Tux
+ *   on the list is done. notes is how many lie in front of the lamp. away leaves out the student and Tux
  */
-export function createStage(canvas, { still = false, clock = () => performance.now() } = {}) {
+export function createStage(canvas, { still = false, clock = () => performance.now(), onLayout } = {}) {
   const g = canvas.getContext("2d");
   const weather = layer(WINDOW.size, WINDOW.size);
   let art = null;
@@ -109,6 +131,9 @@ export function createStage(canvas, { still = false, clock = () => performance.n
     Object.assign(canvas.style, { width: `${(columns * zoom) / ratio}px`, height: `${(rows * zoom) / ratio}px` });
     view = viewOf(columns, rows);
     draw(clock());
+    const scale = zoom / ratio;
+    onLayout?.(Object.fromEntries(Object.entries(thingsIn(view)).map(([name, [x, y, wide, tall]]) =>
+      [name, [(x - view.left) * scale, (y - view.top) * scale, wide * scale, tall * scale]])));
   }
 
   // ---- colours -------------------------------------------------------------
@@ -324,9 +349,25 @@ export function createStage(canvas, { still = false, clock = () => performance.n
 
   function drawTux(seconds, ms, warmth) {
     // On a narrow screen he moves over with the lamp, on a low one he moves up.
-    const x = Math.min(TUX.x, view.left + view.width - TUX.width);
-    const y = Math.min(TUX.floor, view.top + view.height - 1) - TUX.height;
-    drawSprite(art.tux, tuxFrame(seconds, ms), TUX, x, y, warmth, 17, breath(seconds + 2, 5));
+    drawSprite(art.tux, tuxFrame(seconds, ms), TUX, tuxX(view), tuxFloor(view) - TUX.height, warmth, 17, breath(seconds + 2, 5));
+  }
+
+  /** Up to three slips of paper, each a bit crooked on the one before. */
+  function drawPile(warmth) {
+    const light = (bright, dim) => (warmth > 0.6 ? bright : dim);
+    for (let i = 0; i < Math.min(3, state.notes ?? 0); i += 1) {
+      const [x, y] = [pileX(view) + [0, 3, 1][i], pileFloor(view) - 5 - i * 2];
+      g.fillStyle = "#1c1124";
+      g.fillRect(x - 1, y, 16, 6);
+      g.fillRect(x, y - 1, 14, 8);
+      g.fillStyle = light("#d8c6a5", "#8f8290");
+      g.fillRect(x, y, 14, 6);
+      g.fillStyle = light("#f1e6d0", "#aca0ab");
+      g.fillRect(x, y, 14, 5);
+      g.fillStyle = light("#9b8a78", "#6f6478");
+      g.fillRect(x + 2, y + 1, 9, 1);
+      g.fillRect(x + 2, y + 3, i === 1 ? 5 : 7, 1);
+    }
   }
 
   // ---- one picture -----------------------------------------------------------
@@ -339,7 +380,7 @@ export function createStage(canvas, { still = false, clock = () => performance.n
     const oil = oilAt(ms);
     const flicker = still ? 0 : [0, 0.03, 0, 0.05, 0.02][Math.floor(seconds * 5) % 5];
     const warmth = Math.min(1, 0.45 + oil * 0.7) - flicker;
-    const lampX = Math.min(166, view.left + view.width - LAMP.width - 4);
+    const x = lampX(view);
 
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.imageSmoothingEnabled = false;
@@ -360,13 +401,14 @@ export function createStage(canvas, { still = false, clock = () => performance.n
     drawWeather(seconds);
     g.globalCompositeOperation = "lighter";
     g.globalAlpha = 1 - flicker * 2;
-    g.drawImage(glow(Math.min(1, 0.15 + oil)), lampX + LAMP.width / 2 - 53, LAMP.floor - 17 - 53);
+    g.drawImage(glow(Math.min(1, 0.15 + oil)), x + LAMP.width / 2 - 53, LAMP.floor - 17 - 53);
     g.globalAlpha = 1;
     g.globalCompositeOperation = "source-over";
-    drawLamp(lampX, oil, warmth, seconds);
-    drawCat(lampX - CAT.width + 3, seconds, ms, warmth);
+    drawLamp(x, oil, warmth, seconds);
+    drawCat(catX(view), seconds, ms, warmth);
     if (state.away) return;
     drawHero(seconds, warmth);
+    drawPile(warmth);
     drawTux(seconds, ms, warmth);
   }
 
@@ -409,6 +451,8 @@ export function createStage(canvas, { still = false, clock = () => performance.n
       if (next.word && next.word !== scroll.word) write(next.word);
       if (still) draw(clock());
     },
+    /** Tux wakes up and has a look at whoever did that. */
+    pet() { grudgeUntil = Math.max(grudgeUntil, clock() + 3500); },
     stop() {
       stopped = true;
       cancelAnimationFrame(frame);

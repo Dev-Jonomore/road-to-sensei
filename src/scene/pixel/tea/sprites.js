@@ -11,6 +11,8 @@ const URLS = {
   table: new URL("./table.png", import.meta.url).href,
   cushion: new URL("./cushion.png", import.meta.url).href,
   hearth: new URL("./hearth.png", import.meta.url).href,
+  kettle: new URL("./kettle.png", import.meta.url).href,
+  drawer: new URL("./drawer.png", import.meta.url).href,
   sideboard: new URL("./sideboard.png", import.meta.url).href,
   sink: new URL("./sink.png", import.meta.url).href,
   tub_back: new URL("./tub_back.png", import.meta.url).href,
@@ -18,9 +20,11 @@ const URLS = {
   lantern: new URL("./lantern.png", import.meta.url).href,
   shoes: new URL("./shoes.png", import.meta.url).href,
   pot: new URL("./pot.png", import.meta.url).href,
+  potEmpty: new URL("./pot_empty.png", import.meta.url).href,
   potHand: new URL("./pot_hand.png", import.meta.url).href,
   cup: new URL("./cup.png", import.meta.url).href,
   icons: new URL("./icons.png", import.meta.url).href,
+  leaf: new URL("./leaf.png", import.meta.url).href,
   student: new URL("./student.png", import.meta.url).href,
   grandma: new URL("./grandma.png", import.meta.url).href,
   kid: new URL("./kid.png", import.meta.url).href,
@@ -46,6 +50,8 @@ const EDGE = { left: "#35e0ff", right: "#ffd23c" }; // the neon on one side, the
 
 export const layer = (width, height) => Object.assign(document.createElement("canvas"), { width, height });
 const rgb = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
+/** The same tea without any tea in it: one still sees which one belongs in there. */
+const dull = (hex) => `#${rgb(hex).map((value, i) => Math.round(value * 0.45 + [46, 38, 62][i] * 0.55).toString(16).padStart(2, "0")).join("")}`;
 const shadeOf = (value) => (value > 224 ? 0 : value > 160 ? 1 : 2);
 
 function load(url) {
@@ -140,9 +146,9 @@ export async function loadSprites() {
   };
   return {
     ...plain,
-    /** A picture with the tea in it: table, pot, potHand, cup, icons. */
-    withTea: (name, tea) => remember(`${name} ${tea}`, () => {
-      const colors = TEAS[tea] ?? TEAS.green;
+    /** A picture with the tea in it: table, pot, potEmpty, potHand, cup, icons. `empty` takes the tea out again. */
+    withTea: (name, tea, empty = false) => remember(`${name} ${tea} ${empty}`, () => {
+      const colors = (TEAS[tea] ?? TEAS.green).map((hex) => (empty ? dull(hex) : hex));
       const dyed = recolor(plain[name], colors);
       return name === "icons" ? dyeCup(dyed, colors) : dyed;
     }),

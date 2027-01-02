@@ -3,6 +3,7 @@
 //
 // ?speed=4 lets the time run faster. ?clock=hand stops it: then window.tea.room.advance(seconds) moves it.
 import { createTeaRoom } from "../../src/scene/pixel/tea/room.js";
+import { TEAS } from "../../src/scene/pixel/tea/sprites.js";
 import { ME, createShop } from "./shop.js";
 
 const query = new URLSearchParams(window.location.search);
@@ -36,6 +37,8 @@ function button(label, act, parent, className = "") {
 const buttons = find("buttons");
 const cup = button("+ cup", () => shop.buyCup(), buttons, "primary");
 const table = button("+ table", () => shop.buyTable(), buttons, "primary");
+const leaves = button("+ leaves", () => shop.buyLeaves(), buttons, "primary");
+const makes = button("friend makes", () => shop.toggle("friendMakes"), buttons, "quiet");
 const washes = button("friend washes", () => shop.toggle("friendWashes"), buttons, "quiet");
 const serves = button("friend serves", () => shop.toggle("friendServes"), buttons, "quiet");
 const lamp = button("light the lamp", () => shop.fillLamp(), buttons, "primary");
@@ -65,13 +68,23 @@ function show() {
   find("stars").textContent = shop.stars;
   find("peace").textContent = shop.peace;
   find("cups").textContent = `${shop.clean ?? shop.cups}/${shop.cups}`;
+  // One number for every tea, in its colour.
+  find("leaves").replaceChildren(...shop.leaves.map((portions, n) => {
+    const made = Object.assign(document.createElement("b"), { textContent: portions, title: shop.numbers.teas[n] });
+    made.style.color = TEAS[shop.numbers.teas[n]][0];
+    return made;
+  }));
   const full = shop.cups >= shop.tables * shop.numbers.cupsPerTable;
   price(cup, full ? "cups: full" : "+ cup", full ? undefined : shop.price.cup(), shop.canBuy.cup());
   price(table, shop.price.table() ? "+ table" : "tables: all", shop.price.table(), shop.canBuy.table());
+  price(leaves, "+ leaves", shop.price.leaves(), shop.canBuy.leaves());
+  makes.setAttribute("aria-pressed", shop.friendMakes);
   washes.setAttribute("aria-pressed", shop.friendWashes);
   serves.setAttribute("aria-pressed", shop.friendServes);
   lamp.hidden = shop.oil !== null;
-  find("help").hidden = shop.served > 0;
+  const isOut = !shop.leaves.some(Boolean) && !room.look().pots.some(({ cups }) => cups);
+  find("help").textContent = isOut ? "no tea leaves left, so nobody comes in" : "tap a teapot, then the guest who wants that color";
+  find("help").hidden = shop.served > 0 && !isOut;
   spots.forEach((made, i) => { made.disabled = i < 6 && i % 3 >= shop.tables; });
   baths.forEach((made, i) => { made.disabled = i * 3 > shop.coins; });
 }
@@ -100,6 +113,7 @@ for (const image of document.querySelectorAll("[data-icon]")) {
 }
 
 find("cup-icon").style.backgroundImage = `url("${new URL("../../src/scene/pixel/tea/cup.png", import.meta.url).href}")`;
+find("leaf-icon").style.backgroundImage = `url("${new URL("../../src/scene/pixel/tea/leaf.png", import.meta.url).href}")`;
 
 await room.ready;
 shop.start();

@@ -15,7 +15,7 @@ export function createDojo(key) {
   const clock = createClock();
   const save = restore(key, clock);
   let base = save?.state ?? null;
-  let changes = save?.changes ?? []; // [{ list, at }], in estimated server time
+  let changes = save?.changes ?? []; // what rules.replayChanges() takes, but with `at` in estimated server time
   let version = null;                // of the deployed game, from the first answer
   let timers = [];
   let running = false;
@@ -43,7 +43,14 @@ export function createDojo(key) {
 
   function predict() {
     const now = clock.now();
-    return rules.replayChanges(base, changes.map(({ list, at }) => ({ list, agoMs: now - at })), now);
+    return rules.replayChanges(base, changes.map(({ at, ...change }) => ({ ...change, agoMs: now - at })), now);
+  }
+
+  /** Remembers what the player did until the server has heard about it. Without a change it's just coming by. */
+  function note(change = {}) {
+    const isVisit = ({ list, activityId }) => !list && !activityId;
+    if (isVisit(change) && changes.length > 0 && isVisit(changes.at(-1))) changes = changes.slice(0, -1); // only the last one counts
+    changes = [...changes, { ...change, at: clock.now() }].slice(-rules.SYNC.MAX_CHANGES);
   }
 
   /** Whether the player sees what an answer says. While a note covers the page, it waits. */
@@ -100,7 +107,7 @@ export function createDojo(key) {
         return await request(key, "POST", "/api/sync", {
           keepalive,
           body: {
-            changes: sent.map(({ list, at }) => ({ list, secondsAgo: Math.max(0, now - at) / 1000 })),
+            changes: sent.map(({ at, ...change }) => ({ ...change, secondsAgo: Math.max(0, now - at) / 1000 })),
             progress: base ? predict().progress : {},
             seen,
           },
@@ -118,8 +125,14 @@ export function createDojo(key) {
     return answer;
   }
 
-  /** On opening the page or coming back to it: catch up, then show what was missed. */
-  async function arrive() {
+  /** On opening the page or coming back to it: start the list over, catch up, then show what was missed. */
+  function arrive() {
+    note();
+    tick();
+    return catchUp();
+  }
+
+  async function catchUp() {
     const answer = await sync();
     if (!answer) return;
     refreshDojo();
@@ -183,6 +196,14 @@ export function createDojo(key) {
     return answer;
   }
 
+  /** Anything that also works offline: it counts here at once, and the server hears about it when it can. */
+  function change(what) {
+    note(what);
+    tick();
+    persist();
+    sync({ seen: isLooking() });
+  }
+
   // ---------- Coming and going ----------
 
   function onVisibilityChange() {
@@ -194,7 +215,6 @@ export function createDojo(key) {
       sync({ keepalive: true });
     } else {
       startTimers();
-      tick();
       arrive();
     }
   }
@@ -213,7 +233,7 @@ export function createDojo(key) {
     running = true;
     document.addEventListener("visibilitychange", onVisibilityChange);
     window.addEventListener("pagehide", persist); // some browsers close without the event above
-    window.addEventListener("online", arrive);
+    window.addEventListener("online", catchUp); // somebody was here all along, so that's no visit
     if (document.visibilityState === "visible") startTimers();
     arrive();
   }
@@ -223,7 +243,7 @@ export function createDojo(key) {
     stopTimers();
     document.removeEventListener("visibilitychange", onVisibilityChange);
     window.removeEventListener("pagehide", persist);
-    window.removeEventListener("online", arrive);
+    window.removeEventListener("online", catchUp);
   }
 
   return {
@@ -237,17 +257,17 @@ export function createDojo(key) {
 
     /** Works offline: takes effect here at once, and the server hears about it when it can. */
     setList(list) {
-      if (!rules.setList(view.state, list, clock.now()).ok) return;
-      changes = [...changes, { list, at: clock.now() }].slice(-rules.SYNC.MAX_CHANGES);
-      tick();
-      persist();
-      sync({ seen: isLooking() });
+      if (rules.setList(view.state, list, clock.now()).ok) change({ list });
     },
     /** Does this now, and the rest of the list after it. */
     switchActivity(activityId) {
-      if (activityId !== view.state.list[0]) this.setList(rules.setActivity(view.state, activityId, clock.now()).state.list);
+      if (activityId !== view.state.list[0] || rules.isAsleep(view.state)) change({ activityId });
     },
+    /** Starts the list from the top again, as coming by does. */
+    wakeUp: () => change({}),
     fillLamp: () => act("/api/fill", {}),
+    fillChest: () => act("/api/chest", {}),
+    buy: (what, step) => act("/api/buy", { what, step }),
     pourFor: (targetId, message) => act("/api/pour", { targetId, message }),
     drain: (targetId, message) => act("/api/drain", { targetId, message }),
     readOlderNotes: () => readOn("notes", "/api/log"),
@@ -281,8 +301,8 @@ function restore(key, clock) {
     if (!Number.isFinite(save.clock.serverTime) || !Number.isFinite(save.clock.deviceTime)) return null;
     clock.resume(save.clock);
     // Before 2.0.0 a save held switches from one activity to another instead of whole lists.
-    const changes = (save.changes ?? save.switches.map(({ activityId, at }) => ({ list: [activityId], at })))
-      .filter(({ list, at }) => Array.isArray(list) && list.every(rules.isActivity) && Number.isFinite(at));
+    const changes = (save.changes ?? save.switches.map(({ activityId, at }) => ({ list: [activityId], at }))).filter(({ list, activityId, at }) =>
+      Number.isFinite(at) && (!list || (Array.isArray(list) && list.every(rules.isActivity))) && (!activityId || rules.isActivity(activityId)));
     // Numbers saved under older rules may not fit the new ones. The server has the real ones.
     if (save.rulesVersion !== rules.RULES_VERSION) return { ...save, changes, state: null };
     rules.describe(save.state, clock.now());

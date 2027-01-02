@@ -136,3 +136,51 @@ console.table(Object.fromEntries(Object.entries(FRIENDS).map(([friends, what]) =
   const show = (d) => (d === Infinity ? `>${DAYS}` : fmt(d));
   return `${show(days[0])} / ${show(days[days.length >> 1])} / ${show(days.at(-1))}${missed ? ` (${missed})` : ""}`;
 })])));
+
+// ---------- The tea shop ----------
+
+/** Keeps tea first on the list, and on every visit fills the lamp and the tea chest and buys the cheapest thing that helps. */
+function runShop(name, drains, seed) {
+  const visits = createRng(seed * 1000 + names.indexOf(name)), cats = createRng(seed * 1000 + 500);
+  let state = rules.setActivity(rules.createState(START), rules.SHOP.ACTIVITY, START).state;
+  const days = { longestWait: 0 };
+  let lastBought = START;
+  for (let day = 0; day < DAYS && days.fullHouse === undefined; day++) {
+    const from = START + day * DAY;
+    const events = PROFILES[name].map((slot) => ({ goes: visits() < slot.chance, at: from + Math.round((slot.from + visits() * (slot.to - slot.from)) * HOUR) })).filter(({ goes }) => goes);
+    for (let i = 0; i < drains; i++) events.push({ at: from + Math.round(cats() * (DAY - 2)), isCat: true });
+    for (const { at, isCat } of events.sort((a, b) => a.at - b.at)) {
+      if (isCat) {
+        state = rules.drain(rules.createState(at), state, at).them;
+        continue;
+      }
+      // If the leaves ran out since the last visit, a bigger chest helps most.
+      const ranOut = rules.describe(state, at).shop.leavesLeft === 0;
+      state = rules.fillChest(rules.fillLamp(state, at).state, at).state;
+      for (;;) {
+        const { shop } = rules.describe(state, at);
+        const offers = Object.entries(shop.next).filter(([what, next]) => next && (what !== "chest" || ranOut)).sort(([, a], [, b]) => a.price - b.price);
+        const wanted = offers.find(([, next]) => next.refusal !== "NO_ROOM_FOR_CUPS");
+        if (!wanted || wanted[1].refusal) break;
+        state = rules.buy(state, wanted[0], wanted[1].step, at).state;
+        days.longestWait = Math.max(days.longestWait, (at - lastBought) / DAY);
+        lastBought = at;
+      }
+      const { shop } = rules.describe(state, at);
+      if (shop.cups >= 2) days.twoCups ??= (at - START) / DAY;
+      if (shop.cups >= 4) days.fourCups ??= (at - START) / DAY;
+      if (shop.next.cup === null && shop.next.tea === null) days.fullHouse ??= (at - START) / DAY;
+    }
+  }
+  return days;
+}
+const median = (values) => values.map((v) => v ?? Infinity).sort((a, b) => a - b)[values.length >> 1];
+
+console.log(`THE TEA SHOP, median day across ${SPREAD_SEEDS} seeds, with tea first on the list`);
+console.table(Object.fromEntries([["nobody", 0], ["3 cats a day", 3], ["9 cats a day", 9]].flatMap(([who, drains]) => names.map((name) => {
+  const runs = Array.from({ length: SPREAD_SEEDS }, (_, i) => runShop(name, drains, i + 1));
+  return [`${name}, ${who}`, {
+    "2 cups": fmt(median(runs.map((r) => r.twoCups))), "4 cups": fmt(median(runs.map((r) => r.fourCups))),
+    "full house": fmt(median(runs.map((r) => r.fullHouse))), "longest wait (days)": fmt(median(runs.map((r) => r.longestWait))),
+  }];
+}))));
