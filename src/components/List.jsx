@@ -14,7 +14,7 @@ export function List({ summary: s, now, onChange, onWake }) {
       <ol className="plan">
         {s.list.map((item, i) => (
           <li key={item.id} className={item.finished ? "done" : undefined} style={{ "--accent": ACTIVITIES[item.id].color }}>
-            <span><b>{activityName(item.id)}</b> {whenText(item, s, now)}</span>
+            <span><b>{activityName(item.id)}</b> {s.outside ? `${i > 0 ? "then" : "first"}, for up to ${duration(ACTIVITIES[item.id].limitMs)}` : whenText(item, s, now)}</span>
             {i > 0 && (
               <button type="button" aria-label={`Move ${activityName(item.id)} up`} onClick={() => onChange(swapWithPrevious(i))}>
                 <Icon d="M3 10l5-5 5 5" />
@@ -41,6 +41,7 @@ export function List({ summary: s, now, onChange, onWake }) {
           ))}
         </p>
       )}
+      {s.outside && <p className="hint">You&apos;re outside, so all of this waits until you&apos;re back in.</p>}
       <p className="hint">Your {s.belt} belt fits {s.listFits} things. Whenever you come by, it starts from the top again.</p>
     </section>
   );

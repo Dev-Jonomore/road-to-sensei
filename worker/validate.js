@@ -1,5 +1,6 @@
 // worker/validate.js: checks on everything a client sends. Anything odd is refused, not repaired.
 import * as rules from "../shared/rules.js";
+import { isOutside } from "../shared/world.js";
 import { badRequest } from "./errors.js";
 
 const MAX_AGO_S = 366 * 86_400; // anything older is a broken clock, and would be skipped anyway
@@ -25,8 +26,15 @@ export function parseChanges(value) {
     }
     const agoMs = Math.round(item.secondsAgo * 1000);
     if (item.list !== undefined) return { list: parseList(item.list), agoMs };
+    if (item.outside !== undefined) return { outside: parseOutside(item.outside), agoMs };
     return item.activityId === undefined ? { agoMs } : { activityId: item.activityId, agoMs }; // the rules skip one they don't know
   });
+}
+
+/** A spot somewhere outside. */
+export function parseOutside(value) {
+  if (!isOutside(value)) throw badRequest("outside needs a place, and x and y inside of its picture.");
+  return { place: value.place, x: value.x, y: value.y };
 }
 
 /** What the page believes it has earned. Only ever compared with the server's own numbers. */

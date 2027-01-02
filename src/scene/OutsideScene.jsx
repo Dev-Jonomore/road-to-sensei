@@ -1,0 +1,100 @@
+// src/scene/OutsideScene.jsx: the world outside, where you walk around yourself: in front of the dojo, the street and
+// the market. Leave him alone and he sits down where he is and meditates.
+import { useEffect, useRef, useState } from "react";
+import { PLACES, restIn } from "../../shared/world.js";
+import { prefersStillness } from "./canvas.js";
+
+/**
+ * @param from    where you come out, { place, spot }, or where you sat the last time, { place, x, y }
+ * @param friends what seenOutside() in game/outside.js says
+ * @param isLeft  true once nobody has touched anything for a while
+ * @param quiet   what the sign says while he sits there
+ * @param onPlace hears { place, x, y } whenever he comes into a place or sits down in one
+ * @param onInside hears "dojo" or "tea_house" when he goes in there
+ * @param onCard  opens the panel with this name, next to this element. onStart closes it again, when he walks on
+ * @param onFail  when the pictures didn't load
+ * @param children what lies on top of the picture
+ */
+export function OutsideScene({ from, belt, friends, isLeft, quiet, onPlace, onInside, onCard, onStart, onFail, children }) {
+  const canvasRef = useRef(null);
+  const anchorRef = useRef(null);
+  const worldRef = useRef(null);
+  const [place, setPlace] = useState(from.place);
+  const [sign, setSign] = useState(null); // { name, says } of what he's next to. Without `says` he hasn't had a look yet
+  const [sits, setSits] = useState(false);
+  const latest = useRef(null);
+  useEffect(() => { latest.current = { from, belt, friends, onPlace, onInside, onCard, onStart, onFail }; });
+
+  useEffect(() => {
+    let isOver = false;
+    let world = null;
+
+    /** The panel hangs next to the thing itself, so there has to be something there. */
+    function openCard(name, thing) {
+      const [left, top, width, height] = world.boxOf(thing);
+      Object.assign(anchorRef.current.style, { left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px` });
+      latest.current.onCard(name, anchorRef.current);
+    }
+
+    function hear({ type, where, whom, place: here, at }) {
+      const { spots } = PLACES[here];
+      const spot = spots[where];
+      const friend = whom && latest.current.friends.find(({ id }) => id === whom);
+      if (type === "leaves") latest.current.onInside(spot.inside);
+      else if (type === "starts") latest.current.onStart();
+      else if (type === "enters") setPlace(here);
+      else if (type === "near") setSign(friend ? { name: friend.name } : spot ? { name: spot.name } : null);
+      else if (type === "arrived" && spot?.card) openCard(spot.card, where);
+      else if (type === "arrived" && spot) setSign(spot);
+      else if (type === "meets" && friend) openCard("friends", whom);
+      // While he's on his feet the others see him where nobody is in anybody's way. Not in the door he just came out of.
+      if (type === "enters" && where) latest.current.onPlace(restIn(here));
+      if (type === "sits") latest.current.onPlace({ place: here, x: at[0], y: at[1] });
+      if (type === "sits" || type === "stands") setSits(type === "sits");
+      return type === "leaves"; // it stays dark until the room is there
+    }
+
+    import("./pixel/outside/outside.js").then(({ createOutside }) => {
+      if (isOver) return undefined;
+      const { from: { place: first, spot, x, y }, belt: wears, friends: others } = latest.current;
+      world = createOutside(canvasRef.current, { place: first, from: spot ?? [x, y], belt: wears, friends: others, still: prefersStillness(), onEvent: hear });
+      worldRef.current = world;
+      return world.ready;
+    }).catch((error) => {
+      console.warn("The world outside didn't load", error.message);
+      if (!isOver) latest.current.onFail();
+    });
+    return () => {
+      isOver = true;
+      world?.stop();
+      worldRef.current = null;
+    };
+  }, []);
+
+  const others = JSON.stringify(friends);
+  useEffect(() => worldRef.current?.set({ belt, friends: JSON.parse(others) }), [belt, others]);
+  useEffect(() => { if (isLeft) worldRef.current?.sit(); }, [isLeft]);
+  useEffect(() => {
+    const leave = () => { if (document.visibilityState === "hidden") worldRef.current?.sit(); };
+    document.addEventListener("visibilitychange", leave, true); // before the dojo saves, so that it knows where he sits
+    return () => document.removeEventListener("visibilitychange", leave, true);
+  }, []);
+
+  return (
+    <div className="scene outside" data-place={place}>
+      <canvas
+        ref={canvasRef} className="pixels" tabIndex={0} role="application"
+        aria-label={`${PLACES[place].name}, at night in the rain. Tap where you want to go, or walk with the arrow keys and press E at whatever you want to look at.`}
+      />
+      <span ref={anchorRef} className="anchor" tabIndex={-1} onFocus={() => canvasRef.current.focus({ preventScroll: true })} />
+      {(sits || sign) && (
+        <div className="here">
+          {sits || sign.says
+            ? <p role="status"><b>{sits ? "Meditating" : sign.name}</b><span>{sits ? quiet : sign.says}</span></p>
+            : <button type="button" onClick={() => worldRef.current.act()}><kbd>E</kbd>{sign.name}</button>}
+        </div>
+      )}
+      {children}
+    </div>
+  );
+}

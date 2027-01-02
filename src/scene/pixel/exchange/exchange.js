@@ -2,7 +2,7 @@
 //
 // One unit is one pixel of back.png. Everything, letters too, is drawn on that grid first and enlarged as a whole.
 // Nothing is there or gone from one picture to the next: what changes rolls, grows or melts, always from what one sees.
-import { loadSprites } from "../street/sprites.js";
+import { loadPeople } from "../outside/people.js";
 
 export const WORLD = { width: 216, height: 188 };
 /** Where things are in things.png: x, y, width, height. */
@@ -357,7 +357,7 @@ export function createExchange(canvas, water) {
     paint();
   }
 
-  const ready = Promise.all([load(BACK), load(PICTURE), loadSprites(), document.fonts.load('16px "Dojo Digits"', "Aa1+%")]).then(([b, t, s]) => {
+  const ready = Promise.all([load(BACK), load(PICTURE), loadPeople(), document.fonts.load('16px "Dojo Digits"', "Aa1+%")]).then(([b, t, s]) => {
     [back, things, sprites] = [b, t, s];
     resize();
   });

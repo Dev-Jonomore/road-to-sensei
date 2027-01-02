@@ -31,7 +31,9 @@ export function Lamp({ summary: s, now, busy, onFill }) {
       <p className="detail">
         {isEmpty
           ? `You still train, but only half as fast: +${amount(s.perHour)} an hour.`
-          : `of oil left, until ${clockTime(oil.until)}. With oil you train at full speed, +${amount(s.perHour)} an hour.`}
+          : s.outside
+            ? `of oil left, for when you're back inside. Out here you meditate half as fast: +${amount(s.perHour)} an hour.`
+            : `of oil left, until ${clockTime(oil.until)}. With oil you train at full speed, +${amount(s.perHour)} an hour.`}
       </p>
       <div className="light">
         <button type="button" className={oil.share < 0.5 ? "primary" : "quiet"} disabled={busy || oil.refusal !== null} onClick={onFill}>
