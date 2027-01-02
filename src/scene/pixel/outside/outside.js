@@ -756,7 +756,10 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
     for (const way of Object.values(place.ways)) if (Array.isArray(way) && !placeIn(way[0], week).paint) picturesOf(way[0]).catch(() => {});
     const [x, y] = sitsAt ? [life.me().x, life.me().y] : place.spots[door].out; // in front of the door, not in it
     hear({ type: "enters", who: "me", where: sitsAt ? undefined : door, at: [Math.round(x), Math.round(y)] });
-    if (sitsAt) life.sit();
+    if (sitsAt) {
+      life.me().fell = undefined; // he sat here all along, so what friends put on his head is still there
+      life.sit();
+    }
     if (isFirst) {
       observer.observe(holder);
       if (clock === "screen") frame = requestAnimationFrame((ms) => { drawnAt = ms; loop(ms); });
