@@ -76,7 +76,11 @@ const find = (p, kind) =>
 async function goTo(p, kind, until, name) {
   const { width, height } = p.viewportSize();
   for (const end = Date.now() + 25000; Date.now() < end; ) {
-    if (await p.$(".card")) await p.keyboard.press("Escape"); // one of the others here sat next to them, and the tap was theirs
+    // Somebody else, or the drinks machine, was right behind them, and the tap was theirs.
+    if (await p.$(".card, dialog[open]")) {
+      await p.keyboard.press("Escape");
+      await sleep(400);
+    }
     const at = await find(p, kind);
     const far = at && [at[0] < 4 ? "ArrowLeft" : at[0] > width - 4 && "ArrowRight", at[1] < 60 ? "ArrowUp" : at[1] > height - 90 && "ArrowDown"].filter(Boolean);
     if (far?.length) {
