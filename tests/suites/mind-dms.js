@@ -83,7 +83,8 @@ let m = done(await command(ID.Ka, "Ka", "mind"));
 show(m);
 assert.match(text(m), /^\nOn your mind\n3 rounds count today, whatever you play, each worth 1h\./);
 assert.match(text(m), /Nothing of your own on your mind yet\./);
-assert.match(text(m), /0 of 3 places taken\. You know 0 of 14 haiku by heart\./);
+const ALL = Object.keys(HAIKU).length;
+assert(text(m).includes(`0 of 3 places taken. You know 0 of ${ALL} haiku by heart.`), text(m));
 assert.match(text(m), /Next round: “.+”, a haiku by /);
 assert.deepEqual(labels(m), ["Meditate", "Learn something", "Remind me", "Back"]);
 assert.deepEqual(ids(m), ["mind-start", "mind-add:verse", "mind-add:reminder", "status"]);
@@ -310,7 +311,7 @@ sql(
   ID.Ka,
 );
 m = await P("mind");
-assert.match(text(m), /You know 14 of 14 haiku by heart\./);
+assert(text(m).includes(`You know ${ALL} of ${ALL} haiku by heart.`), text(m));
 assert.equal(menu(m, "mind-start:choose").options.length, 15);
 
 // Forgetting, and an old button for something that's gone

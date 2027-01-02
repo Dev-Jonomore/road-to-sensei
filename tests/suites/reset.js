@@ -132,7 +132,7 @@ assert(
 ok("saved: the old rows are gone, a copy of them is kept, and the thought is still there");
 const buttons = (answer) => answer.json.data.components.flatMap((row) => row.components).map((one) => one.custom_id);
 r = await command(ID.Dm, "Dm", "list");
-assert.match(text(r), /^.*Day one\n/);
+assert.equal(r.json.data.embeds[0].title, "Day one");
 assert.match(r.json.data.embeds[0].image.url, /intro\/1\.gif$/);
 assert.deepEqual(buttons(r), ["intro:0", "who"]);
 r = await press(ID.Dm, "Dm", "intro:0");
