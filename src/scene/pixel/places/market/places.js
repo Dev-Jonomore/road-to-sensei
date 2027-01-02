@@ -1,0 +1,118 @@
+// src/scene/pixel/places/market/places.js: where everything on the market is. One unit is one pixel of ground.png.
+// Every spot has a name, so a button can send somebody there. `at` is where he stands, `tap` the box that hears
+// the finger, `out` where he goes when he comes back from there.
+// Things with `foot: 0` are drawn first (signs on walls) or have no place of their own (`train`, `vase_broken`).
+// A seller stands behind his counter: both are things, the counter has the higher foot line and covers him.
+export const PLACES = {
+  size: [480, 520],
+  things: {
+    dumplings_inside: { cut: [0, 0, 45, 33], at: [204, 280], foot: 334 },
+    dumplings: { cut: [46, 0, 64, 72], at: [196, 265], foot: 336 },
+    vegetables_inside: { cut: [111, 0, 50, 22], at: [373, 276], foot: 330 },
+    vegetables: { cut: [162, 0, 65, 71], at: [366, 262], foot: 332 },
+    umbrellas: { cut: [0, 73, 74, 55], at: [357, 340], foot: 394 },
+    wagon: { cut: [75, 73, 67, 34], at: [158, 412], foot: 445 },
+    bench: { cut: [143, 73, 39, 26], at: [297, 390], foot: 415 },
+    oil_boat_inside: { cut: [183, 73, 22, 14], at: [390, 476], foot: 498 },
+    oil_boat: { cut: [0, 129, 94, 48], at: [352, 453], foot: 500 },
+    stool_1: { cut: [95, 129, 12, 13], at: [202, 330], foot: 342 },
+    stool_2: { cut: [108, 129, 12, 13], at: [242, 330], foot: 342 },
+    lamp_dark: { cut: [121, 129, 11, 41], at: [240, 209], foot: 249 },
+    lamp_station: { cut: [133, 129, 11, 41], at: [181, 41], foot: 81 },
+    board_station: { cut: [145, 129, 15, 24], at: [255, 58], foot: 81 },
+    train: { cut: [0, 178, 186, 44], at: [0, 0], foot: 0 },
+    fuse_1: { cut: [187, 178, 7, 9], at: [322, 205], foot: 0 },
+    fuse_2: { cut: [195, 178, 7, 9], at: [322, 205], foot: 0 },
+    bucket: { cut: [203, 178, 15, 19], at: [364, 224], foot: 242 },
+    exchange_cat: { cut: [219, 178, 13, 17], at: [381, 226], foot: 242 },
+    exchange_screen_1: { cut: [0, 223, 65, 36], at: [282, 105], foot: 0 },
+    exchange_screen_2: { cut: [66, 223, 65, 36], at: [282, 105], foot: 0 },
+    exchange_screen_3: { cut: [132, 223, 65, 36], at: [282, 105], foot: 0 },
+    quest_board: { cut: [0, 260, 50, 50], at: [199, 351], foot: 400 },
+    signpost: { cut: [51, 260, 31, 41], at: [148, 255], foot: 295 },
+    signpost_turned: { cut: [83, 260, 31, 41], at: [148, 255], foot: 295 },
+    counter_tea: { cut: [115, 260, 79, 35], at: [54, 200], foot: 236 },
+    counter_pottery: { cut: [0, 311, 66, 29], at: [138, 206], foot: 236 },
+    counter_this_and_that: { cut: [67, 311, 74, 34], at: [245, 203], foot: 237 },
+    counter_exchange: { cut: [142, 311, 46, 35], at: [325, 202], foot: 237 },
+    vase: { cut: [189, 311, 13, 22], at: [188, 195], foot: 238 },
+    vase_broken: { cut: [203, 311, 35, 9], at: [0, 0], foot: 0 },
+    seller_tea: { cut: [0, 347, 14, 34], at: [83, 183], foot: 235 },
+    seller_pottery: { cut: [15, 347, 15, 33], at: [166, 192], foot: 235 },
+    seller_this_and_that: { cut: [31, 347, 16, 30], at: [271, 196], foot: 236 },
+    seller_exchange: { cut: [48, 347, 16, 35], at: [330, 193], foot: 236 },
+    seller_dumplings: { cut: [65, 347, 20, 32], at: [219, 283], foot: 335 },
+    seller_vegetables: { cut: [86, 347, 18, 33], at: [390, 277], foot: 331 },
+    seller_boat: { cut: [105, 347, 15, 32], at: [393, 462], foot: 499 },
+    sign_tea: { cut: [121, 347, 23, 15], at: [82, 154], foot: 0 },
+    sign_pottery: { cut: [145, 347, 23, 15], at: [160, 155], foot: 0 },
+    sign_this_and_that: { cut: [169, 347, 31, 15], at: [267, 153], foot: 0 },
+    sign_exchange: { cut: [201, 347, 31, 15], at: [332, 156], foot: 0 },
+    sign_we_buy: { cut: [0, 383, 15, 23], at: [311, 177], foot: 0 },
+    sign_dumplings: { cut: [16, 383, 31, 15], at: [213, 266], foot: 337 },
+    sign_oil: { cut: [48, 383, 15, 15], at: [357, 453], foot: 501 },
+    sign_arcade: { cut: [64, 383, 48, 16], at: [402, 160], foot: 0 },
+  },
+  spots: {
+    street_road: {
+      zone: [0, 238, 5, 292],
+      at: [3, 265],
+      out: [30, 265],
+      what: "the street back to the tea house, the last screen ends there",
+      tap: [0, 240, 14, 292],
+    },
+    tea_leaves: { at: [93, 243], what: "the tea merchant, tea leaves are bought here", face: "back", tap: [51, 148, 134, 236] },
+    pottery: { at: [172, 243], what: "bowls and vases, one tall blue vase stands at the very edge", face: "back", tap: [138, 149, 204, 236] },
+    station_steps: {
+      zone: [212, 84, 235, 92],
+      at: [223, 90],
+      out: [223, 116],
+      what: "the top of the dark steps, the platform: the last train leaves here later",
+      tap: [206, 56, 240, 200],
+    },
+    dark_lamp: { at: [229, 252], what: "the lamp at the foot of the steps nobody has lit yet, he shrugs", face: "back", tap: [236, 200, 252, 248] },
+    this_and_that: { at: [281, 244], what: "old things, one of each", face: "back", tap: [243, 147, 294, 238] },
+    we_buy: { at: [307, 244], what: "the same stall buys what one has found", face: "back", tap: [295, 147, 319, 238] },
+    exchange: {
+      at: [345, 244],
+      what: "the exchange: trade is open while the fuse burns, the prices hang on the big screen",
+      face: "back",
+      tap: [323, 151, 372, 238],
+    },
+    quest_board: { at: [220, 408], what: "the board with the quests, every note says which belt it wants", face: "back", tap: [199, 352, 248, 402] },
+    signpost: { at: [142, 288], what: "the signpost, somebody likes to turn it around", face: "side", tap: [147, 254, 179, 296] },
+    arcade_door: {
+      zone: [416, 236, 435, 243],
+      at: [425, 242],
+      out: [425, 264],
+      what: "the door of the arcade, the next screen begins there",
+      tap: [374, 104, 478, 238],
+    },
+    square: { at: [317, 345], what: "the middle of the square, empty for the festivals", face: "front", tap: [292, 325, 342, 365] },
+    dumplings: { at: [228, 342], what: "the dumpling cart with two stools", face: "back", tap: [196, 265, 259, 340] },
+    vegetables: { at: [398, 337], what: "vegetables and fruit in crates", face: "back", tap: [366, 262, 430, 334] },
+    umbrellas: { at: [394, 399], what: "paper umbrellas and lanterns", face: "back", tap: [357, 340, 430, 396] },
+    wagon: { at: [198, 431], what: "an empty hand cart for those who carry too much", face: "front", tap: [158, 412, 224, 447] },
+    water_bench: { at: [316, 420], what: "the bench that looks at the water", face: "front", tap: [297, 390, 335, 417] },
+    oil_boat: { at: [396, 447], what: "the boat with lamp oil and sardines, one looks down at it", face: "front", tap: [352, 452, 445, 504] },
+  },
+  // `waters`: every stretch of water as its own box, the rows in it sway. (The street has one, `water`.)
+  waters: [[0, 299, 145, 314], [121, 315, 144, 519], [146, 465, 479, 519]],
+  // where it steams: the pot of the dumpling cart
+  steam: [[213, 301], [217, 300], [209, 302]],
+  // the middle of every lit lantern
+  flames: [[118, 187], [189, 187], [307, 182], [358, 187], [250, 298], [377, 290], [370, 368], [394, 368], [418, 368], [441, 470], [244, 368]],
+  // the glass of the lamp nobody has lit
+  dark: [245, 217],
+  // the last train: things.train rolls from x = enter to x = leave with its top at y. Draw it after the night, so that it stays lit, then lamp_station and board_station once more in front of it
+  track: { y: 24, enter: -188, leave: 484 },
+  // `screens`, `fuse`: pieces that take turns in one place, one after the other. They hang on the wall: draw them with the signs
+  screens: ["exchange_screen_1", "exchange_screen_2", "exchange_screen_3"],
+  fuse: ["fuse_1", "fuse_2"],
+  // `signposts`: two pieces with the same place and foot line, draw one of them
+  signposts: ["signpost", "signpost_turned"],
+  // `shards`: where `vase_broken` lies when `vase` has fallen
+  shards: [190, 243],
+  // `seat`: who sits on the bench has his feet here, drawn right after the bench
+  seat: [316, 414],
+};

@@ -29,10 +29,12 @@ street.go("market_road"); // what a button in a chat would call
 street.set({ look: "ninja" }); // also in the middle of a step
 ```
 
-- **Spots for `go`:** `tea_house`, `ramen_stand`, `bridge`, `dojo_steps`, `market_road`, `field_path`, `dark_lamp`, or a
-  point `[x, y]`. It answers false while the picture is dark.
+- **Spots for `go`:** `tea_house`, `ramen_stand`, `bridge`, `dojo_steps`, `market_road`, `field_path`, `dark_lamp`,
+  `neighbour_door`, `dark_path`, or a point `[x, y]`. It answers false while the picture is dark.
 - **Events:** `arrived`, `leaves`, `comes` (back in), `shrugs` (at the unlit lamp), `pets` (a cat). Each has `who` and `where`.
 - **Spots with a `zone`** lead on: whoever steps in leaves, by tap or by key. Without an answer he comes back in there.
 - **The others make room.** Grandmother, the kid and the friend step aside or turn around, you never wait for them.
+- **The door next door** has its curtain in the code color of the jackets (`curtain_2`), so it can take the color of a friend.
+  `sprites.js` dyes it teal until then.
 - **Another skin:** a PNG of nine frames, its line in `PEOPLE` and its jacket in `SKINS` in `sprites.js`.
 - **To light the lamp one day:** `night.png` is the dark, drawn over everything. Without it the field is simply lit.
