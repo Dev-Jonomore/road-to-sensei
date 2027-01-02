@@ -1,5 +1,6 @@
 // worker/discord/handlers.js: what each command, button, menu and form does. The game itself is in
 // ../game.js, shared with the web API.
+import { CABINETS } from "../../shared/arcade.js";
 import { oilText } from "../../shared/format.js";
 import { MOVES, openRound } from "../../shared/kata.js";
 import { ACTIVITIES, OUTSIDE, hasFireflies, isInSpring } from "../../shared/rules.js";
@@ -20,7 +21,7 @@ const EPHEMERAL = 64;                                                 // only th
 
 const COMMANDS = {
   play, newkey, status, who: (c) => showWho(c), notes: showNotes, log: showNotes, botkey, alerts,
-  kata: (c) => showKata(c), list: (c) => showList(c), shop: (c) => showShop(c), fill: (c) => fill(c),
+  kata: (c) => showKata(c), arcade: (c) => showArcade(c), list: (c) => showList(c), shop: (c) => showShop(c), fill: (c) => fill(c),
   train: (c, { activity }) => train(c, activity),
   pour: (c, options) => touchByName(c, "pour", options),
   drain: (c, options) => touchByName(c, "drain", options),
@@ -36,12 +37,13 @@ const COMPONENTS = {
   outside, fireflies: followFireflies, inside, look, meet, umbrella: lendUmbrella, head: putOnHead,
   kata: showKata, "kata-start": startRound, "kata-ready": takeTurn, "kata-cut": cut,
   "kata-choose": showOffer, "kata-learn": learn, "kata-moves": showMoves,
+  arcade: showArcade, "arcade-file": sendGame,
   can: pressCan, kick: kickIt, found: showFound,
   list: showList, "list-now": startNow, "list-add": addToList, "list-drop": takeOffList,
   light: fill, targets: showLamps, // on messages from before the light stayed on
 };
 /** What the things outside open, by the names in shared/world.js. */
-const CARDS = { friends: showLamps, training: showList, shop: showShop, lamp: status, kata: showKata };
+const CARDS = { friends: showLamps, training: showList, shop: showShop, lamp: status, kata: showKata, arcade: showArcade };
 /** What one player can do to another. */
 const DEEDS = { pour: game.pourFor, drain: game.drain, umbrella: game.lendUmbrella };
 const WORKS_WITHOUT_ACCOUNT = ["play", "botkey"];
@@ -276,6 +278,27 @@ async function cut(c, value) {
   return show(c, render.lookCard(snapshot, headline));
 }
 
+// ---------- The arcade ----------
+
+async function showArcade(c) {
+  return show(c, render.arcadeCard());
+}
+
+/** A game as one file, as it is in arcade/. Reading and uploading it can take longer than Discord waits. */
+async function sendGame(c, id) {
+  if (!Object.hasOwn(CABINETS, id ?? "")) throw badRequest("There's no such cabinet. Try /arcade.");
+  return replyLater(c, async () => {
+    const response = await c.env.ASSETS.fetch(new URL(`/arcade/${id}.html`, c.origin));
+    const blob = response.ok ? await response.blob() : null;
+    // A file that isn't there is answered with the game's own page, and that says 200 too.
+    if (!blob || (await blob.text()).includes('<div id="root">')) {
+      console.error(`No file for the cabinet ${id}: ${response.status}`);
+      throw new GameError(500, "NO_GAME_FILE", `I couldn't get ${CABINETS[id].name} out of its cabinet. Try again later.`);
+    }
+    return { message: render.gameFileText(id), file: { name: `${id}.html`, blob } };
+  });
+}
+
 // ---------- The list, the lamp and the shop ----------
 
 async function showList(c) {
@@ -401,17 +424,21 @@ function show(c, message) {
 
 const card = (c, snapshot, headline) => show(c, render.statusCard(snapshot, c.origin, headline));
 
-/** For work that may take longer than the 3 seconds Discord allows, such as sending a DM. */
+/**
+ * For work that may take longer than the 3 seconds Discord allows, such as sending a DM.
+ * @param work returns the message, or { message, file } for one with a file, see editReply()
+ */
 function replyLater(c, work) {
   const finish = async () => {
-    let message;
+    let message, file;
     try {
-      message = await work();
+      const done = await work();
+      ({ message = done, file } = done);
     } catch (error) {
       if (!(error instanceof GameError)) console.error("Deferred reply failed", error);
       message = render.errorMessage(error);
     }
-    await editReply(c.env, c.interaction, message);
+    await editReply(c.env, c.interaction, message, file);
   };
   c.ctx.waitUntil(finish().catch((error) => console.error("Couldn't edit the reply", error.message)));
   return { type: DEFERRED_REPLY, data: c.inServer ? { flags: EPHEMERAL } : {} };

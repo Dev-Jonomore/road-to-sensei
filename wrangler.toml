@@ -6,12 +6,13 @@ upload_source_maps = true
 # The React page. Built by Vite before every `wrangler dev` and `wrangler deploy`.
 [build]
 command = "npm run build"
-watch_dir = ["src", "shared", "public", "worker"]
+watch_dir = ["src", "shared", "public", "worker", "arcade"]
 
 # The Worker serves the built page from the same address as the API. Only the paths listed here run
 # the Worker; page files are served directly, which is free and unlimited.
 [assets]
 directory = "dist"
+binding = "ASSETS" # the bot hands out the games in arcade/ as files
 not_found_handling = "single-page-application"
 run_worker_first = ["/api/*", "/discord/*"]
 

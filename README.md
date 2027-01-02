@@ -49,10 +49,12 @@ database stores the game.
 |---|---|
 | `shared/rules.js` | **Every rule, number and activity.** The Worker, bot, page and simulation all import this one file |
 | `shared/format.js` | Wording the page and the bot share |
+| `shared/arcade.js` | The cabinets in the arcade: name, words and link |
 | `shared/story.js` | What the intro says, shot by shot. Its pictures are in `src/intro/` |
 | `worker/` | The server: API, keys, database queries |
 | `worker/discord/` | The bot: commands, buttons, messages |
 | `src/` | The React page. `src/game/` is the game without React, `src/scene/` is the picture |
+| `arcade/` | The games in the arcade, one HTML file each, see its [README](arcade/README.md). Their pictures are in `src/arcade/` |
 | `migrations/` | The database tables |
 | `scripts/` | Registering commands, time warp, pacing simulation, secret check |
 | `tools/art/` | The art desk, for working on the scene. Not part of the game |

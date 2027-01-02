@@ -1,11 +1,11 @@
 {
   "name": "road-to-sensei",
-  "version": "1.13.0",
+  "version": "1.14.0",
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "wrangler dev",
-    "build": "node scripts/check-version.js && vite build && node scripts/check-bundle.js",
+    "dev": "node scripts/arcade.js && wrangler dev",
+    "build": "node scripts/check-version.js && node scripts/arcade.js && vite build && node scripts/check-bundle.js",
     "deploy": "npm run db:remote && wrangler deploy",
     "db:local": "wrangler d1 migrations apply road-to-sensei --local",
     "db:remote": "wrangler d1 migrations apply road-to-sensei --remote",

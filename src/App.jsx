@@ -33,6 +33,7 @@ import { useDojo } from "./game/useDojo.js";
 import { useHotkeys } from "./game/useHotkeys.js";
 import { useIdle } from "./game/useIdle.js";
 import { useMusic } from "./game/useMusic.js";
+import { ArcadeScene } from "./scene/ArcadeScene.jsx";
 import { KataScene } from "./scene/KataScene.jsx";
 import { MachineScene } from "./scene/MachineScene.jsx";
 import { OutsideScene } from "./scene/OutsideScene.jsx";
@@ -79,6 +80,8 @@ function Dojo({ playerKey, onKey }) {
   const [card, setCard] = useState(null); // { name, anchor, place, whom } of the small panel that's open
   const [machine, setMachine] = useState(null); // { where, cans } of the drinks machine you're in front of, see game/machine.js
   const [isTraining, setTraining] = useState(false); // on the mat, in KataScene
+  const [isAtTheArcade, setAtTheArcade] = useState(false); // in front of the cabinets, in ArcadeScene
+  const [isPlayingAGame, setPlayingAGame] = useState(false); // one of them
   const [finds, setFinds] = useState([]); // what came out of it, the last three, and what you pulled in the fields. You carry it on your head as you walk on
   const closeCard = useCallback(() => setCard(null), []);
   const isIdle = useIdle(QUIET_AFTER_MS);
@@ -101,7 +104,7 @@ function Dojo({ playerKey, onKey }) {
   const room = summary?.activityId === SHOP.ACTIVITY && !summary.asleep ? "tea room" : "dojo";
   const outside = door ?? summary?.outside;
   const isOutside = Boolean(outside) && !friend;
-  const music = useMusic(summary, friend && { hasOil: friendsOil > 0 }, isOutside ? outside.place : null, isMenuOpen, isTraining);
+  const music = useMusic(summary, friend && { hasOil: friendsOil > 0 }, isOutside ? outside.place : null, isMenuOpen, isTraining, isPlayingAGame);
   const toggleOutside = () => (outside ? goHome() : goOutside(outOf(room)));
   useHotkeys({
     KeyM: () => setMenuOpen(!isMenuOpen),
@@ -232,13 +235,16 @@ function Dojo({ playerKey, onKey }) {
           lit={LIT} beds={leftInBeds()} locals={wantedOutside()} onPull={askBed} onFall={() => setFinds(withoutHarvest)}
           onPulled={(what) => setFinds((before) => (GROWS[what] ? withOneMore(before, GROWS[what]) : [...before]))}
           onOffer={() => { const answer = offer(finds); if (answer.takes) setFinds(withoutHarvest); return answer; }}
-          isLeft={isLeft && !card && !isMenuOpen && !machine && !isTraining}
+          isLeft={isLeft && !card && !isMenuOpen && !machine && !isTraining && !isAtTheArcade}
           onPlace={(at) => { dojo.goOutside(at); setDoor(null); }}
           onInside={(behind) => { setDoor(null); setFinds([]); dojo.switchActivity(workBehind(behind, view.state)); }}
           onCard={(name, anchor, whom) => setCard({ name, anchor, place: "outside", whom })} onStart={closeCard} onFail={goHome}
           onCloseUp={(name, where) => {
             if (name === "kata") train();
-            else {
+            else if (name === "arcade") {
+              closeCard();
+              setAtTheArcade(true);
+            } else {
               closeCard();
               setMachine({ where, cans: serverMachine(where, dojo) });
             }
@@ -268,6 +274,7 @@ function Dojo({ playerKey, onKey }) {
           kata={kata} dojo={dojo} skin={skin} belt={summary.belt} beatOf={music.beatOf} hasSound={music.view.status === "playing"} onClose={() => setTraining(false)}
         />
       )}
+      {isAtTheArcade && <ArcadeScene onPlaying={setPlayingAGame} onClose={() => setAtTheArcade(false)} />}
       {card && <Card isBelow={card.name === "music"} key={card.name} anchor={card.anchor} label={cards[card.name][0]} onClose={closeCard}>{cards[card.name].slice(1)}</Card>}
       {isMenuOpen && (
         <Menu onClose={() => setMenuOpen(false)}>

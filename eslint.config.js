@@ -3,7 +3,7 @@ import reactHooks from "eslint-plugin-react-hooks";
 import globals from "globals";
 
 export default [
-  { ignores: ["dist/", ".wrangler/"] },
+  { ignores: ["dist/", ".wrangler/", "public/arcade/"] },
   js.configs.recommended,
   { languageOptions: { ecmaVersion: "latest", sourceType: "module" } },
   {

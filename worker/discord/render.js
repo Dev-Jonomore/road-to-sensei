@@ -1,4 +1,5 @@
 // worker/discord/render.js: turns game data into Discord messages.
+import { CABINETS } from "../../shared/arcade.js";
 import * as rules from "../../shared/rules.js";
 import {
   GOAL, UPGRADES, activityName, amount, chestText, duration, lampDeed, leavesNews, logSentence, nextBeltText, noteText, oilText,
@@ -14,7 +15,7 @@ import { ON_HEADS, PLACES } from "../../shared/world.js";
 import { GameError } from "../errors.js";
 
 const ROW = 1, BUTTON = 2, SELECT = 3, TEXT_INPUT = 4, LABEL = 18; // component types
-const PRIMARY = 1, SECONDARY = 2;                                  // button styles
+const PRIMARY = 1, SECONDARY = 2, LINK = 5;                        // button styles
 const FLAME = 0xff9152;                                            // the lamp's orange
 const MAX_OPTIONS = 25, MAX_ROW_BUTTONS = 5, MAX_ACTIVITY_ROWS = 3, MAX_DESCRIPTION = 4096;
 
@@ -451,6 +452,30 @@ export function foundCard({ summary: s }, place) {
     components: [row(button(`look:${place}.${machineIn(place)[0]}`, "The machine", { emoji: "🥤" }), button("outside", "Look around"))],
   });
 }
+
+// ---------------------------------------------------------------------------
+// The arcade
+// ---------------------------------------------------------------------------
+
+/** Every cabinet, with a link to play it and a button for the file. */
+export function arcadeCard() {
+  const cabinets = Object.entries(CABINETS);
+  const buttons = cabinets.flatMap(([id, { name, link }]) =>
+    [{ type: BUTTON, style: LINK, label: name, url: link }, button(`arcade-file:${id}`, `${name} as a file`, { emoji: "💾" })]);
+  const rows = chunk(buttons, cabinets.length > 4 ? 4 : 2).map((group) => row(...group)); // there's room for five rows
+  return message({
+    embeds: [{
+      title: "The arcade",
+      color: FLAME,
+      description: cabinets.map(([, { name, says }]) => `**${name}.** ${says}`).join("\n\n"),
+    }],
+    components: [...rows, row(button("outside", "Look around"))],
+  });
+}
+
+/** What comes with a game's file. */
+export const gameFileText = (id) =>
+  message({ content: `**${CABINETS[id].name}.** The whole game in one file. Save it on a computer and open it with a browser.` });
 
 // ---------------------------------------------------------------------------
 // The tea shop
