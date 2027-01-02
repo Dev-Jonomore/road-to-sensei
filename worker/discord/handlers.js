@@ -16,13 +16,13 @@ const REPLY = 4, DEFERRED_REPLY = 5, UPDATE = 7, CHOICES = 8, OPEN_FORM = 9; // 
 const EPHEMERAL = 64;                                                 // only the caller sees it
 
 const COMMANDS = {
-  play, newkey, status, log: showLog, botkey, alerts, list: (c) => showList(c), fill: (c) => fill(c),
+  play, newkey, status, notes: showNotes, log: showNotes, botkey, alerts, list: (c) => showList(c), fill: (c) => fill(c),
   train: (c, { activity }) => train(c, activity),
   pour: (c, options) => touchByName(c, "pour", options),
   drain: (c, options) => touchByName(c, "drain", options),
 };
 const COMPONENTS = {
-  status, train, fill, log: showLog, lamps: showLamps, intro,
+  status, train, fill, log: showNotes, everyone: showEveryones, lamps: showLamps, intro,
   pour: (c, targetId) => openNoteForm(c, "pour", targetId), drain: (c, targetId) => openNoteForm(c, "drain", targetId),
   list: showList, "list-now": startNow, "list-add": addToList, "list-drop": takeOffList,
   light: fill, targets: showLamps, // on messages from before the light stayed on
@@ -93,7 +93,7 @@ function intro(c, shot) {
 
 /** Owner only. Issues or revokes the key a bot player uses on the web API. */
 async function botkey(c, { issue, revoke }) {
-  if (c.userId !== c.env.OWNER_DISCORD_ID) throw new GameError(403, "OWNER_ONLY", "Only the dojo's owner can do that.");
+  if (!game.isOwner(c.env, c.userId)) throw game.ownerOnly();
   const botId = (issue ?? revoke).bot;
   const bot = c.interaction.data.resolved.users[botId];
   if (!bot.bot) throw badRequest("That's a person. They can run /play themselves.");
@@ -142,8 +142,14 @@ async function fill(c) {
   return card(c, snapshot, `🏮 You pour in ${oilText(snapshot.poured.ms)}.`);
 }
 
-async function showLog(c, before) {
-  return show(c, render.logCard(await game.getLog(c.env, { before: Number(before) || undefined, limit: 10 })));
+async function showNotes(c, before) {
+  const notes = await game.getNotes(c.env, c.userId, { before: Number(before) || undefined, limit: 10 });
+  return show(c, render.notesCard(notes, { isOwner: game.isOwner(c.env, c.userId) }));
+}
+
+async function showEveryones(c, before) {
+  if (!game.isOwner(c.env, c.userId)) throw game.ownerOnly();
+  return show(c, render.everyonesCard(await game.getEveryonesLog(c.env, { before: Number(before) || undefined, limit: 10 })));
 }
 
 async function showLamps(c) {

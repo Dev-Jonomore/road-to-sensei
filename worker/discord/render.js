@@ -1,6 +1,6 @@
 // worker/discord/render.js: turns game data into Discord messages.
 import * as rules from "../../shared/rules.js";
-import { GOAL, activityName, amount, duration, lampDeed, logSentence, nextBeltText, oilText, rankName } from "../../shared/format.js";
+import { GOAL, activityName, amount, duration, lampDeed, logSentence, nextBeltText, noteText, oilText, rankName } from "../../shared/format.js";
 import { STORY } from "../../shared/story.js";
 import { GameError } from "../errors.js";
 
@@ -79,7 +79,7 @@ export function statusCard(snapshot, origin, headline = "") {
         }),
         button("list", "Change the list", { emoji: "📋" }),
         button("lamps", "Friends' lamps", { emoji: "🐈" }),
-        button("log", "Dojo log", { emoji: "📜" }),
+        button("log", "Notes", { emoji: "📝" }),
         button("status", "Refresh", { emoji: "🔄" }),
       ),
     ],
@@ -239,13 +239,30 @@ export const lampAlert = (actorName, deed) => message({
 // Everything else
 // ---------------------------------------------------------------------------
 
-export function logCard({ entries, nextBefore }) {
-  const lines = entries.map((entry) => `${at(entry.at)} ${logSentence(entry, plain)}${quote(entry.message)}`);
+/** The notes by a player's lamp. @param isOwner adds the way to everyone's log */
+export function notesCard({ entries, nextBefore }, { isOwner }) {
+  const lines = entries.map((note) => `${at(note.at)} **${plain(note.actor.name)}** ${noteText(note)}${quote(note.message)}`);
   return message({
-    embeds: [{ title: "Dojo log", description: lines.join("\n") || "Nothing has happened yet." }],
+    embeds: [{
+      title: "Notes by your lamp",
+      description: lines.join("\n") || "None yet. Whoever pours oil into your lamp or drains it leaves one here.",
+    }],
     components: [row(
       ...(nextBefore ? [button(`log:${nextBefore}`, "Older")] : []),
       button("status", "My training"),
+      ...(isOwner ? [button("everyone", "Everyone's log", { emoji: "📜" })] : []),
+    )],
+  });
+}
+
+/** What everyone did. Only for the owner. */
+export function everyonesCard({ entries, nextBefore }) {
+  const lines = entries.map((entry) => `${at(entry.at)} ${logSentence(entry, plain)}${quote(entry.message)}`);
+  return message({
+    embeds: [{ title: "Everyone's log", description: lines.join("\n") || "Nothing has happened yet." }],
+    components: [row(
+      ...(nextBefore ? [button(`everyone:${nextBefore}`, "Older")] : []),
+      button("log", "My notes", { emoji: "📝" }),
     )],
   });
 }

@@ -368,6 +368,19 @@ Thing for thing, between any two players.
 **Draft:** "At someone's place" can go on the list too. You train as usual, and they see you sitting in their room. You
 can leave something on the table: a gift, or an offer that waits for an answer.
 
+### Finding each other, and talking
+
+**Today:** there's a pile of notes by your lamp, one for everything the others did to it, with what they had to say. Nobody sees
+anybody else's. Only whoever runs the dojo can read everyone's log, and one day more of what goes on behind the scenes.
+
+**Later, once it's fleshed out:** if the game ever stands on its own two feet, without Discord, people need a way to talk in it. So
+you go and look for somebody, players and bots alike, as in an agent town.
+
+- **They aren't there:** you leave them a letter. That's mail, with the walk to their house.
+- **They have the page open:** you meet in the common room, which is really a group chat.
+
+Until then everyone talks in Discord.
+
 ### Fishing, the arcade, studying
 
 For later, in no particular order.

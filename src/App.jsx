@@ -4,10 +4,10 @@ import { describe, seasonAt } from "../shared/rules.js";
 import { Gate } from "./components/Gate.jsx";
 import { Intro } from "./components/Intro.jsx";
 import { List } from "./components/List.jsx";
-import { Log } from "./components/Log.jsx";
 import { Music } from "./components/Music.jsx";
 import { Credits, Recap, Welcome } from "./components/Notes.jsx";
 import { Notice } from "./components/Notice.jsx";
+import { EveryonesLog, Pile } from "./components/Pile.jsx";
 import { Plates } from "./components/Plates.jsx";
 import { Scrolls } from "./components/Scrolls.jsx";
 import { Lamp, Standing } from "./components/Status.jsx";
@@ -39,6 +39,7 @@ export function App() {
 function Dojo({ playerKey, onKey }) {
   const { view, dojo } = useDojo(playerKey);
   const [credits, setCredits] = useState(false);
+  const [everyones, setEveryones] = useState(false);
   const [sawIntro, setSawIntro] = useState(readIntro);
   const [replaying, setReplaying] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -80,6 +81,7 @@ function Dojo({ playerKey, onKey }) {
       <div className="panel">
         <Standing name={view.player.name} summary={summary} />
         <Lamp summary={summary} now={view.now} busy={busy} onFill={() => whileBusy(dojo.fillLamp())} />
+        <Pile notes={view.notes} now={view.now} onOlder={dojo.readOlderNotes} />
         <Scrolls summary={summary} onChoose={(id) => dojo.switchActivity(id)} />
         <List summary={summary} now={view.now} onChange={(list) => dojo.setList(list)} />
         <Plates
@@ -88,11 +90,11 @@ function Dojo({ playerKey, onKey }) {
           onPour={(targetId, message) => whileBusy(dojo.pourFor(targetId, message))}
           onDrain={(targetId, message) => whileBusy(dojo.drain(targetId, message))}
         />
-        <Log log={view.log} now={view.now} onOlder={dojo.loadOlderLog} />
         <Connection view={view} onRetry={dojo.retry} />
         <p className="extras">
           <button type="button" onClick={() => setReplaying(true)}>Watch the story</button>
           <button type="button" onClick={() => setCredits(true)}>Music credits</button>
+          {view.player.isOwner && <button type="button" onClick={() => { dojo.openEveryones(); setEveryones(true); }}>Everyone&apos;s log</button>}
         </p>
       </div>
 
@@ -105,6 +107,7 @@ function Dojo({ playerKey, onKey }) {
       )}
       {view.newcomer && sawIntro && !replaying && <Welcome name={view.player.name} onClose={dojo.dismissWelcome} />}
       {credits && <Credits onClose={() => setCredits(false)} />}
+      {everyones && <EveryonesLog log={view.everyones} now={view.now} onOlder={dojo.readOlderEveryones} onClose={() => setEveryones(false)} />}
       {view.notice && <Notice notice={view.notice} onClose={dojo.dismissNotice} />}
     </main>
   );

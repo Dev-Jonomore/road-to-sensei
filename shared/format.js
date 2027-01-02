@@ -39,7 +39,10 @@ export const lampDeed = ({ kind, ms }, whose) => (kind === "drained"
   ? `drained ${oilText(ms)} from ${whose} lamp, and blames the cat.`
   : `poured ${oilText(ms)} into ${whose} lamp.`);
 
-/** One dojo log entry as a sentence. @param clean escapes names for wherever they'll be shown */
+/** What somebody did to your lamp, to follow their name. @param note an entry of the log */
+export const noteText = (note) => (note.kind === "blew_out" ? "blew out your lamp." : lampDeed(note, "your")); // that was before the light stayed on
+
+/** One entry of everyone's log as a sentence. @param clean escapes names for wherever they'll be shown */
 export function logSentence(entry, clean = (text) => text) {
   const actor = clean(entry.actor.name);
   switch (entry.kind) {

@@ -9,7 +9,7 @@ npm run warp -- 4 --remote
 ```
 
 ## Getting in
-- [ ] `/play` in the server: the bot DMs you a link, and the log says you joined
+- [ ] `/play` in the server: the bot DMs you a link
 - [ ] The link opens your dojo on your phone **and** your computer, and the key disappears from the address bar
 - [ ] `/play` again sends the same link
 - [ ] `/newkey`: the old link stops working, the new one works, and nobody else is affected
@@ -25,7 +25,7 @@ npm run warp -- 4 --remote
 - [ ] Close the page, warp 4 hours, open it. "While you were away..." shows the time and what you earned
 - [ ] The lamp's panes go dark from the top as time passes
 - [ ] Filling up pours in exactly what's missing. What's left to pour today goes down by that much
-- [ ] Every belt brings a new name, and the log tells everyone
+- [ ] Every belt brings a new name, and your friends see it on your name plate
 
 ## Friends' lamps
 - [ ] Drain the other person's lamp and leave a note. They have 2 hours less, and everything they had earned is still there
@@ -35,7 +35,7 @@ npm run warp -- 4 --remote
 - [ ] Pour some of your oil into their lamp. They have up to 2 hours more, and you have that much less to pour today
 
 ## Discord only
-- [ ] In DMs with the bot, do all of it without the page: `/status`, `/train`, `/list`, `/fill`, `/pour`, `/drain`, `/log`
+- [ ] In DMs with the bot, do all of it without the page: `/status`, `/train`, `/list`, `/fill`, `/pour`, `/drain`, `/notes`
 - [ ] The buttons under `/status` work too
 - [ ] `/alerts on:True`, then have someone drain your lamp. You get one DM
 

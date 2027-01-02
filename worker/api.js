@@ -37,7 +37,9 @@ const ROUTES = {
   "POST /api/lamp": fill,
   "POST /api/blow-out": touch(game.drain),
   "GET /api/players": ({ env, playerId }) => game.listPlayers(env, playerId),
-  "GET /api/log": ({ env, query }) => game.getLog(env, { before: parseCursor(query.get("before")) }),
+  "GET /api/log": ({ env, playerId, query }) => game.getNotes(env, playerId, { before: parseCursor(query.get("before")) }),
+  // Everything under /api/admin/ is for the owner only, see below.
+  "GET /api/admin/log": ({ env, query }) => game.getEveryonesLog(env, { before: parseCursor(query.get("before")) }),
 };
 
 export async function handleApi(request, env, ctx) {
@@ -51,6 +53,7 @@ export async function handleApi(request, env, ctx) {
     const handler = ROUTES[`${request.method} ${url.pathname}`];
     if (!handler) throw new GameError(404, "NOT_FOUND", "There's no such endpoint.");
     const playerId = await authenticate(request, env);
+    if (url.pathname.startsWith("/api/admin/") && !game.isOwner(env, playerId)) throw game.ownerOnly();
     const body = request.method === "POST" ? await readBody(request) : {};
     return json(200, await handler({ env, ctx, playerId, body, query: url.searchParams }));
   } catch (error) {

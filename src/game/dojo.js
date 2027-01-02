@@ -26,7 +26,8 @@ export function createDojo(key) {
     now: clock.now(),
     state: base && predict(),
     players: [],
-    log: null,           // { entries, nextBefore }
+    notes: null,         // { entries, nextBefore }, what the others did to the lamp
+    everyones: null,     // the same for the whole dojo, once the owner asks for it
     recap: null,         // open until dismissed
     newcomer: false,     // true on the very first visit, until the welcome note is closed
     notice: null,        // { text, retryAt } or { news }, something that was done to the lamp
@@ -147,14 +148,21 @@ export function createDojo(key) {
     if (news && isLooking()) show({ notice: { news } });
   }
 
-  /** Who else is here and what's been happening. */
+  /** Who else is here, and the notes by the lamp. */
   async function refreshDojo() {
-    const [players, log] = await Promise.all([
+    const [players, notes] = await Promise.all([
       attempt(() => request(key, "GET", "/api/players")),
       attempt(() => request(key, "GET", "/api/log")),
     ]);
     if (players) show({ players: players.players });
-    if (log) show({ log });
+    if (notes) show({ notes });
+  }
+
+  /** The next page of one of the two logs, added to what's there. */
+  async function readOn(which, path) {
+    const before = view[which]?.nextBefore;
+    const page = await attempt(() => request(key, "GET", before ? `${path}?before=${before}` : path));
+    if (page) show({ [which]: { ...page, entries: [...(view[which]?.entries ?? []), ...page.entries] } });
   }
 
   /** Anything that needs the server's say-so right now. */
@@ -242,10 +250,13 @@ export function createDojo(key) {
     fillLamp: () => act("/api/fill", {}),
     pourFor: (targetId, message) => act("/api/pour", { targetId, message }),
     drain: (targetId, message) => act("/api/drain", { targetId, message }),
-    async loadOlderLog() {
-      const older = await attempt(() => request(key, "GET", `/api/log?before=${view.log.nextBefore}`));
-      if (older) show({ log: { ...older, entries: [...view.log.entries, ...older.entries] } });
+    readOlderNotes: () => readOn("notes", "/api/log"),
+    /** Only works for the owner. */
+    openEveryones() {
+      show({ everyones: null });
+      return readOn("everyones", "/api/admin/log");
     },
+    readOlderEveryones: () => readOn("everyones", "/api/admin/log"),
     async dismissRecap() {
       const { until } = view.recap;
       show({ recap: null });
