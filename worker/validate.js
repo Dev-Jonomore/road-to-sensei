@@ -1,4 +1,5 @@
 // worker/validate.js: checks on everything a client sends. Anything odd is refused, not repaired.
+import { KATA } from "../shared/kata.js";
 import * as rules from "../shared/rules.js";
 import { SKINS, isSkin } from "../shared/skins.js";
 import { ON_HEADS, isOutside } from "../shared/world.js";
@@ -42,6 +43,14 @@ export function parseOutside(value) {
 export function parseSkin(value) {
   if (!isSkin(value)) throw badRequest(`skin must be one of ${Object.keys(SKINS).join(", ")}.`);
   return value;
+}
+
+/** A round of kata, as it was played. */
+export function parseRound({ answers, misses }) {
+  const isRow = (row) => typeof row === "string" && /^[LURD]{0,40}$/.test(row);
+  if (!Array.isArray(answers) || answers.length > KATA.ROWS || !answers.every(isRow)) throw badRequest('answers must be rows like "LUR".');
+  if (!Number.isInteger(misses) || misses < 0 || misses > 99) throw badRequest("misses must be a whole number.");
+  return { answers, misses };
 }
 
 /** Something to put on a friend's head. */

@@ -1,0 +1,47 @@
+// src/game/strings.js: a plucked string for every cut, so a row is a small melody and can be remembered with the ears, too. All
+// four belong to the scale of Neon Kata, whatever part of the song is playing. Made up on the spot, there's nothing to download.
+const NOTES = { D: 220, L: 293.66, R: 329.63, U: 440 }; // A, D, E and A
+const WRONG = 116.54; // and the B flat that doesn't
+const RINGS = 1.1;    // seconds
+
+/** A string that was plucked: noise that runs in a circle and gets softer and duller each time (Karplus and Strong). */
+function paint(ctx, pitch, dull) {
+  const length = Math.round(ctx.sampleRate * RINGS);
+  const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+  const out = buffer.getChannelData(0);
+  const turn = Math.round(ctx.sampleRate / pitch);
+  let seed = 1;
+  const noise = () => (seed = (seed * 16807) % 2147483647) / 1073741823.5 - 1;
+  for (let i = 0; i < length; i += 1) {
+    out[i] = i < turn ? noise() * 0.5 : dull * 0.5 * (out[i - turn] + out[i - turn + 1]);
+  }
+  for (let i = 0; i < 400; i += 1) out[length - 1 - i] *= i / 400; // no click at the end
+  return buffer;
+}
+
+export function createStrings() {
+  // One of its own: the one for the music may be late by a tenth of a second, and a cut has to be heard when it's made.
+  let ctx = null;
+  const painted = new Map();
+
+  function play(pitch, volume, { dull = 0.994, after = 0 } = {}) {
+    ctx ??= new AudioContext({ latencyHint: "interactive" });
+    if (ctx.state === "suspended") ctx.resume();
+    const name = `${pitch} ${dull}`;
+    if (!painted.has(name)) painted.set(name, paint(ctx, pitch, dull));
+    const source = ctx.createBufferSource();
+    const gain = ctx.createGain();
+    source.buffer = painted.get(name);
+    gain.gain.value = volume;
+    source.connect(gain).connect(ctx.destination);
+    source.start(ctx.currentTime + after);
+  }
+
+  return {
+    /** @param isMine louder than when it's only shown */
+    cut: (cut, isMine) => play(NOTES[cut], isMine ? 0.5 : 0.3),
+    miss: () => play(WRONG, 0.5, { dull: 0.93 }),
+    done() { [NOTES.D, NOTES.R, NOTES.U, NOTES.R * 2].forEach((pitch, n) => play(pitch, 0.32, { after: 0.12 + n * 0.09 })); },
+    stop() { ctx?.close(); ctx = null; painted.clear(); },
+  };
+}

@@ -25,6 +25,9 @@ Authorization: Bearer <key>
 | `POST /api/skin` | `{ "skin": "robot" }` | Who you are: one of the eight in `shared/skins.js`. Only once, and it changes nothing but looks and names |
 | `POST /api/umbrella` | `{ "targetId": "...", "message": "..." }` | Leaves your umbrella with someone who sits outside. See [below](#outside) |
 | `POST /api/head` | `{ "targetId": "...", "what": "radish", "message": "..." }` | Puts something on the head of someone who sits outside: `radish`, `bowl`, `towel`, `tangerine`, `leaf`, `sardine` or `cat` |
+| `POST /api/kata` | `{}` | Starts a round of kata. See [below](#kata) |
+| `POST /api/kata/done` | `{ "id": "k3x9qa", "answers": ["LUR", "RRLD", "UDUDD"], "misses": 0 }` | Hands in the round you played |
+| `POST /api/kata/move` | `{ "move": "roundhouse" }` | Learns one of the moves on offer |
 | `POST /api/can` | `{ "place": "street", "slot": 3 }` | A coin into the drinks machine where you sit. See [below](#the-drinks-machines) |
 | `POST /api/kick` | `{ "place": "street" }` | Kicks the machine that took your coin and gave nothing |
 | `GET /api/players` | | Everyone else. `oilUntil` is when their oil runs out, `holdsMs` how much their lamp holds, `shop` their tea shop. It's open while `guestsPerHour` is over 0. `outside` is where they sit, or `null`. `skin` is who they are, and `rank` what people call them. `cans` is what they took from the drinks machines today, `{ "street": [3], "grove": [] }` |
@@ -128,6 +131,27 @@ soup and a small umbrella keep you dry outside for a while (`outside.umbrella` w
 `grove` is the bamboo, with a maze that changes every Monday, 00:00 UTC. Its hot spring stays where it is: whoever sits close to
 `outside.SPRING` from `GET /api/rules` is in the water and as fast as in their room. From then on they have `"towel": true` until
 they go in.
+
+### Kata
+
+Martial arts you play yourself. Three good rounds a day count, each adds `worthMs` worth of training on top, and more are for fun. The rules
+are in `shared/kata.js`, the moves in `shared/moves.js`.
+
+Two fields of `state` belong to it. `kata` is `{ "moves": ["palm"], "round": null }`: the ids of the moves you know, and the round that's
+being played. `seed` is a number that never changes, from which your offers are drawn. What there is to choose is `offerFor(state)` in
+`shared/kata.js`: three ids, or `null` while it isn't time. The first choice is at level 5, then one at every tenth.
+
+A bot plays a round like this:
+
+1. `POST /api/kata`. The round is in `state.kata.round`: `{ "id": "k3x9qa", "rows": [...], "at": 0, "row": 0, "cuts": 0, "misses": 0 }`.
+   Each of the three rows is a list of `[move id or null, cuts]`, with `L`, `U`, `R` and `D` for the cuts. A new round replaces an open one.
+2. Join the cuts of each row into one string. `[["roundhouse", "RUL"], [null, "D"]]` is `"RULD"`.
+3. Wait at least 90 ms for every cut of the whole round, counted from `at`. Nobody is faster than that.
+4. `POST /api/kata/done` with the `id`, the three strings as `answers`, and in `misses` how many mistakes you made, normally 0.
+
+The answer has `round`: `{ "news": "done", "worthMs": 3600000 }`, where `worthMs` is 0 once today's three are counted. With 3 misses or
+more, `news` is `over` and nothing is counted or lost. A round can be finished for an hour. After that, or once another one has started,
+the refusal is `ROUND_IS_OVER`. Wrong answers, or too fast ones, are `NOT_A_ROUND`. A move that isn't on offer is `NOT_OFFERED`.
 
 ### Coming by
 

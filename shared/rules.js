@@ -12,7 +12,7 @@
 //
 // STATE: functions never mutate. They return new state, or { ok, code?, state } for actions.
 
-export const RULES_VERSION = "4.6.0"; // bump when a rule, number or activity changes
+export const RULES_VERSION = "4.7.0"; // bump when a rule, number or activity changes
 
 export const MINUTE = 60_000;
 export const HOUR = 60 * MINUTE;
@@ -212,12 +212,12 @@ export const PROGRESSION = Object.freeze({
 export const BELTS = Object.freeze(["white", "yellow", "orange", "green", "blue", "purple", "brown", "black"]
   .map((id, i) => ({ id, level: ROADS[ROAD].belts[i] })));
 
-// Playing yourself: a good round is worth this much training on top, in whatever you played. Every move you know makes
-// it worth more, and there's one with every belt. Not in the game yet, but the real road counts on it.
+// Playing yourself: a good round is worth this much training on top, in whatever you played, and more with every belt.
+// How to play is in files of their own: kata.js for martial arts.
 export const ROUNDS = Object.freeze({
   PER_DAY: 3,
   WORTH_MS: HOUR,
-  PER_MOVE_MS: 5 * MINUTE,
+  PER_BELT_MS: 5 * MINUTE,
 });
 
 // What people call you: a new word with every belt, and the last one for whoever comes home from the
@@ -276,6 +276,8 @@ export function createState(now) {
                                 // eye cares where (see shared/world.js). `by` is a friend's id, `head` goes from the bottom up
     movedAt: now,               // when he last went out, in, or somewhere else out there
     shop: freshShop(),
+    kata: { moves: [], round: null }, // the moves he knows, and the round that's being played. See kata.js
+    seed: now,                  // what's drawn by lot for this player alone comes from this number. It never changes
     cans: freshCans(now),       // today at the drinks machines, see MACHINE
     things: {},                 // { [find id]: how many } of what came out of them and is kept
     skin: null,                 // who he is, from shared/skins.js, once he has said so. No rule ever asks for it
@@ -303,7 +305,7 @@ export const todayCans = ({ cans }, now) => (cans?.day === dayIndex(now) ? cans 
 
 // Counters carry the time they were last changed. That tells which day they're for, so they reset by
 // themselves and need no scheduled job.
-const freshDay = (now) => ({ at: now, pouredMs: 0, drains: 0, umbrellas: 0 });
+const freshDay = (now) => ({ at: now, pouredMs: 0, drains: 0, umbrellas: 0, rounds: {} }); // rounds: { [activity id]: good ones }
 const todayOf = (state, now) =>
   (dayIndex(state.today.at) === dayIndex(now) ? { ...state.today, at: now } : freshDay(now));
 
@@ -381,7 +383,25 @@ export function beltOf(state) {
 export const beltsEarned = (state) => BELTS.findIndex(({ id }) => id === beltOf(state));
 
 /** What a good round is worth to this player, in time spent training. */
-export const roundWorthMs = (state) => ROUNDS.WORTH_MS + ROUNDS.PER_MOVE_MS * beltsEarned(state);
+export const roundWorthMs = (state) => ROUNDS.WORTH_MS + ROUNDS.PER_BELT_MS * beltsEarned(state);
+
+/** How many more good rounds of this count today. */
+export const roundsLeft = (state, activityId, now) => Math.max(0, ROUNDS.PER_DAY - (todayOf(state, now).rounds[activityId] ?? 0));
+
+/** A good round: training on top, if it still counts today. @param state settled up to now */
+export function creditRound(state, activityId, now) {
+  if (roundsLeft(state, activityId, now) === 0) return { state, worthMs: 0 };
+  const today = todayOf(state, now), worthMs = roundWorthMs(state);
+  const gained = (PROGRESSION.BASE_PER_HOUR * ACTIVITIES[activityId].yieldMultiplier * worthMs) / HOUR;
+  return {
+    worthMs,
+    state: {
+      ...state,
+      progress: { ...state.progress, [activityId]: (state.progress[activityId] ?? 0) + gained },
+      today: { ...today, rounds: { ...today.rounds, [activityId]: (today.rounds[activityId] ?? 0) + 1 } },
+    },
+  };
+}
 
 export function rankOf(state) {
   return state.stylesMastered > 0 ? RANKS.at(-1) : RANKS.find((rank) => rank.belt === beltOf(state));

@@ -55,6 +55,9 @@ export async function loadPlayers(db, now) {
   return players.results.map((row) => ({ row, state: toState(row, progressOf.get(row.id) ?? [], now) }));
 }
 
+/** A number of their own for everybody, for what's drawn by lot. */
+const seedOf = (id) => [...id].reduce((sum, letter) => (Math.imul(sum, 31) + letter.charCodeAt(0)) >>> 0, 7);
+
 function toState(row, rows, now) {
   const list = listOf(row);
   const progress = Object.fromEntries(rows.map((p) => [p.activity_id, p.progress]));
@@ -70,13 +73,15 @@ function toState(row, rows, now) {
     finished: row.finished,
     progress,
     oilUntil,
-    today: { at: row.counted_at, pouredMs: row.poured_ms, drains: row.drains, umbrellas: more.umbrellas ?? 0 },
+    today: { at: row.counted_at, pouredMs: row.poured_ms, drains: row.drains, umbrellas: more.umbrellas ?? 0, rounds: more.rounds ?? {} },
     lastSeenAt: more.lastSeenAt ?? fresh.lastSeenAt,
     shop: { ...fresh.shop, ...more.shop },
     cans: more.cans ?? fresh.cans,
     things: more.things ?? fresh.things,
     outside: more.outside ?? null,
     skin: more.skin ?? null,
+    kata: { ...fresh.kata, ...more.kata },
+    seed: seedOf(row.id),
     movedAt: more.movedAt ?? row.activity_since,
   };
 }
@@ -97,8 +102,8 @@ export function saveStatements(db, player, after, { now, seen = false }) {
   const { earned, guests } = after.shop;
   const more = {
     ...JSON.parse(row.more), lastSeenAt: after.lastSeenAt, shop: after.shop, outside: after.outside, movedAt: after.movedAt, skin: after.skin,
-    cans: after.cans, things: after.things,
-    umbrellas: after.today.umbrellas, seenShop: seen ? { earned, guests } : seenShop,
+    cans: after.cans, things: after.things, kata: after.kata,
+    umbrellas: after.today.umbrellas, rounds: after.today.rounds, seenShop: seen ? { earned, guests } : seenShop,
   };
   const statements = [
     db.prepare(

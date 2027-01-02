@@ -5,6 +5,14 @@
 /** id, date, name, and news: what a player notices, one thing a line. */
 export const VERSIONS = [
   {
+    id: "1.12.0", date: "2027-01-02", name: "On the mat",
+    news: [
+      "Train martial arts yourself: you're shown a row of cuts, and you do them back. Three rounds a day are worth an hour or more each",
+      "At level 5, and then every ten levels, you choose a new move. There are 115, and everybody is offered others",
+      "It's on the training ground in front of the dojo, or in the menu under Training. In Discord it's /kata",
+    ],
+  },
+  {
     id: "1.11.0", date: "2027-01-02", name: "Something is humming",
     news: [
       "Something outside has started to hum. Bring a few coins",

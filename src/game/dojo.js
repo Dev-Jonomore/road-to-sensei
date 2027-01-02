@@ -198,16 +198,16 @@ export function createDojo(key) {
   }
 
   /**
-   * A can, or a kick, at a drinks machine. A refusal isn't a notice, since the machine covers the page: it comes back as words.
-   * @returns {Promise<{ can } | { refusal: string }>}
+   * The same from up close, where something covers the page and a notice wouldn't be seen: a refusal comes back as words.
+   * @returns {Promise<object | { refusal: string }>} the answer
    */
-  async function atMachine(path, body) {
+  async function actUpClose(path, body) {
     if (changes.length > 0) await sync(); // so that the server knows where he stands
     try {
       const answer = await request(key, "POST", path, { body: { ...body, seen: isLooking() } });
       accept(answer);
       noticeLamp(answer);
-      return { can: answer.can };
+      return answer;
     } catch (error) {
       if (error instanceof Unreachable) {
         show({ online: false });
@@ -301,8 +301,13 @@ export function createDojo(key) {
     /** Starts the list from the top again, as coming by does. */
     wakeUp: () => change({}),
     fillLamp: () => act("/api/fill", {}),
-    buyCan: (place, slot) => atMachine("/api/can", { place, slot }),
-    kickMachine: (place) => atMachine("/api/kick", { place }),
+    buyCan: (place, slot) => actUpClose("/api/can", { place, slot }),
+    kickMachine: (place) => actUpClose("/api/kick", { place }),
+    /** A round of kata: what to do is in state.kata.round of the answer. */
+    startKata: () => actUpClose("/api/kata", {}),
+    /** @param played { id, answers, misses } */
+    finishKata: (played) => actUpClose("/api/kata/done", played),
+    chooseMove: (move) => actUpClose("/api/kata/move", { move }),
     /** Who else is here, right now. */
     refresh: refreshDojo,
     fillChest: () => act("/api/chest", {}),
