@@ -141,6 +141,7 @@ kbd { padding: 0.05rem 0.4rem; border-radius: 4px; background: var(--wall-raised
 
 /* What he's next to while he walks around outside, and what he thinks about it. */
 .outside { background: #090b22; }
+.outside[data-weather="snow"] :is(.sign-you, .tool, .music, .stock button) { background: rgb(18 12 26 / 0.9); } /* white roofs behind it */
 .anchor { position: absolute; pointer-events: none; outline: none; }
 .here {
   position: absolute; left: 50%; bottom: max(0.75rem, env(safe-area-inset-bottom)); z-index: 1; translate: -50%; width: max-content; max-width: min(26rem, calc(100vw - 26rem));

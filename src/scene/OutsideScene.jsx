@@ -141,7 +141,7 @@ export function OutsideScene({ from, belt, skin, friends, worn, week, closed, we
   }, []);
 
   return (
-    <div className="scene outside" data-place={place}>
+    <div className="scene outside" data-place={place} data-weather={weather}>
       <canvas
         ref={canvasRef} className="pixels" tabIndex={0} role="application"
         aria-label={`${PLACES[place].name}, ${WORDS[weather].night}. Tap where you want to go, or walk with the arrow keys and press E at whatever you want to look at.`}
