@@ -24,7 +24,8 @@ and low-stress: something you check in on, not something you have to keep up wit
 
 The game takes place in a whole land, not in one room. You walk around in it yourself, one screen at a time, and its regions
 are as different from each other as the ones in Ocarina of Time. On the map you look down on all of it and see where everyone
-is. Today there's only the dojo. The map, its places and its blank spots have a page of their own: [WORLD.md](WORLD.md).
+is. Three places are there already: the front of the dojo, the street and the market. What's out there, what there is to do, and
+the map with its blank spots have a page of their own: [WORLD.md](WORLD.md).
 
 ## The story
 
@@ -146,6 +147,9 @@ monitor is the same as being away. Everything runs out there, too, so nobody doe
 | Bounties for a Ronin, teaching for a Sensei | never | See [Sensei and Ronin](#sensei-and-ronin) |
 
 The first three count the same toward your level. The others bring things instead of progress.
+
+**Going for a walk isn't on the list.** While you're outside everything on it waits, and you meditate wherever you sit down, half as
+fast as in your room.
 
 **Draft:**
 
@@ -475,7 +479,7 @@ at a time, having more friends doesn't make you stronger.
 The list, the oil and the nine names are done. Then:
 
 1. Making the tea yourself, and a round of serving that counts. Then friends who help, and cups that go missing.
-2. Walking around outside.
+2. Walking around outside. Done. Next, things to do out there: [WORLD.md](WORLD.md#what-to-do-out-there).
 3. The skins and the crest.
 4. Shopping and trading.
 5. Playing yourself: kata, flashcards, notes.

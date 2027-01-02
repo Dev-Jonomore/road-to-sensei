@@ -2,9 +2,10 @@
 import * as rules from "../../shared/rules.js";
 import {
   GOAL, UPGRADES, activityName, amount, chestText, duration, lampDeed, leavesNews, logSentence, nextBeltText, noteText, oilText,
-  friendsShopText, rankName, shopSize, shopText,
+  friendsShopText, outsideText, rankName, shopSize, shopText,
 } from "../../shared/format.js";
 import { STORY } from "../../shared/story.js";
+import { PLACES } from "../../shared/world.js";
 import { GameError } from "../errors.js";
 
 const ROW = 1, BUTTON = 2, SELECT = 3, TEXT_INPUT = 4, LABEL = 18; // component types
@@ -57,8 +58,8 @@ export function statusCard(snapshot, origin, headline = "") {
       fields: [
         {
           name: "Training",
-          value: `${activity.emoji} **${activity.name}**, ${activity.doing}\n`
-            + `+${amount(s.perHour)} an hour${s.oil.leftMs > 0 ? "" : ", half speed without oil"}\n${planLines(s).join("\n")}`,
+          value: `${activity.emoji} **${activity.name}**, ${activity.doing}${s.outside ? `. You're outside: ${lowerFirst(PLACES[s.outside.place].name)}` : ""}\n`
+            + `+${amount(s.perHour)} an hour${s.outside ? ", half speed out here" : s.oil.leftMs > 0 ? "" : ", half speed without oil"}\n${planLines(s).join("\n")}`,
         },
         { name: "Lamp", value: lampText(s, now) },
         { name: "Tea shop", value: `🪙 ${amount(s.coins)} coins\n${shopText(s)}` },
@@ -68,14 +69,14 @@ export function statusCard(snapshot, origin, headline = "") {
             `${rules.ACTIVITIES[a.id].emoji} ${activityName(a.id)}: level ${a.level}, ${amount(a.progress)} earned`).join("\n"),
         },
       ],
-      ...(activity.art && { image: { url: origin + activity.art } }),
+      image: { url: origin + (s.outside ? pictureOf(s.outside.place) : activity.art) },
     }],
     components: [
       ...chunk(ids, MAX_ROW_BUTTONS).slice(0, MAX_ACTIVITY_ROWS).map((group) => row(...group.map((id) =>
         button(`train:${id}`, activityName(id), {
           emoji: rules.ACTIVITIES[id].emoji,
-          style: id === s.activityId ? PRIMARY : SECONDARY,
-          disabled: id === s.activityId,
+          style: isAtIt(s, id) ? PRIMARY : SECONDARY,
+          disabled: isAtIt(s, id),
         })))),
       row(
         button("fill", "Fill your lamp", {
@@ -87,12 +88,16 @@ export function statusCard(snapshot, origin, headline = "") {
       ),
       row(
         ...(leavesNews(s) ? [button("chest", "Fill the tea chest", { emoji: "🍃", style: PRIMARY })] : []),
+        button("outside", s.outside ? "Look around" : "Go outside", { emoji: "🌧️" }),
         button("log", "Notes", { emoji: "📝" }),
         button("status", "Refresh", { emoji: "🔄" }),
       ),
     ],
   });
 }
+
+/** Whether he's in the room where this happens and busy with it. Meditating outside isn't that. */
+const isAtIt = (s, activityId) => activityId === s.activityId && !s.outside;
 
 function levelText(s) {
   if (s.isDone) {
@@ -103,10 +108,10 @@ function levelText(s) {
     + `You wear the ${s.belt} belt, and they call you ${rankName(s.rank)}. ${nextBeltText(s)}`;
 }
 
-function lampText({ oil, nextDayAt }, now) {
+function lampText({ oil, outside, nextDayAt }, now) {
   return [
     oil.leftMs > 0
-      ? `${panes(oil.share)}  ${oilText(oil.leftMs)} left, until ${at(now + oil.leftMs, "t")}`
+      ? `${panes(oil.share)}  ${oilText(oil.leftMs)} left, ${outside ? "for when you're back inside" : `until ${at(now + oil.leftMs, "t")}`}`
       : `${panes(0)}  No oil left, so you train at half speed.`,
     oil.todayMs > 0
       ? `${oilText(oil.todayMs)} left to pour today. More ${at(nextDayAt)}.`
@@ -130,7 +135,8 @@ function recapText({ state, summary, recap, serverTime }) {
 const DEED_EMOJI = { drained: "🐈", helped: "🫗", visited: "🍵" };
 
 /** When each thing on the list ends, if nobody comes by. */
-function planLines({ list }) {
+function planLines({ list, outside }) {
+  if (outside) return [`Your list waits until you go back in. At the latest that's ${at(outside.until, "f")}`];
   const lines = list.filter((item) => !item.finished).map(({ id, endsAt, runsOut }, i) =>
     `${i === 0 ? "Until" : `Then ${named(id)}, until`} ${at(endsAt, "f")}${runsOut ? ", when the tea leaves are gone" : ""}`);
   return [...lines, lines.length > 0 ? "Then asleep, until you're back" : "Asleep. Everything on the list is done."];
@@ -163,11 +169,54 @@ export function listCard({ summary: s }) {
       footer: { text: `Your ${s.belt} belt fits ${s.listFits} things.` },
     }],
     components: [
-      menu("list-now", "Do this now", ids.filter((id) => id !== s.activityId)),
+      menu("list-now", "Do this now", ids.filter((id) => !isAtIt(s, id))),
       onList.length < s.listFits && menu("list-add", "Add to the end", ids.filter((id) => !onList.includes(id))),
       onList.length > 1 && menu("list-drop", "Take off the list", onList),
       row(button("status", "Back")),
     ].filter(Boolean),
+  });
+}
+
+// ---------------------------------------------------------------------------
+// The world outside: a card for each place
+// ---------------------------------------------------------------------------
+
+const pictureOf = (place) => `/art/outside/${place}.jpg`; // how they're made is in src/scene/pixel/outside/README.md
+const lowerFirst = (text) => text[0].toLowerCase() + text.slice(1);
+
+/**
+ * Where he sits, who else is there, and what there is to see.
+ * @param thing what he's looking at right now, if he is: { name, says }
+ */
+export function outsideCard({ summary: s }, { players }, origin, thing) {
+  const { place, until } = s.outside;
+  const { name, spots } = PLACES[place];
+  const others = players.filter((p) => p.outside?.place === place).map((p) => `**${clip(plain(p.name), 60)}**`);
+  const ways = Object.values(spots).filter(({ to, inside }) => to || inside);
+  const things = Object.entries(spots).filter(([, { to, inside }]) => !to && !inside);
+  return message({
+    embeds: [{
+      title: name,
+      color: colorOf(s.activityId),
+      description: [
+        thing && `**${thing.name}.** ${thing.says}\n`,
+        `🧘 You sit down in the rain and meditate, +${amount(s.perHour)} an hour. ${outsideText(s)}`,
+        others.length > 0 && `${others.slice(0, 10).join(", ")} ${others.length > 1 ? "sit" : "sits"} here, too.`,
+        `Your list waits until you go back in. At the latest that's ${at(until, "f")}.`,
+      ].filter(Boolean).join("\n"),
+      image: { url: origin + pictureOf(place) },
+    }],
+    components: [
+      row({
+        type: SELECT, custom_id: "look", placeholder: "Look at something",
+        options: things.slice(0, MAX_OPTIONS).map(([spot, { name: label }]) => ({ label, value: `${place}.${spot}` })),
+      }),
+      row(
+        ...ways.map(({ name: label, to, inside }) => button(to ? `outside:${to[0]}` : `inside:${inside}`, label)),
+        button("inside", "Go home", { emoji: "🏮", style: PRIMARY }),
+        button("status", "Your training"),
+      ),
+    ],
   });
 }
 
@@ -199,7 +248,7 @@ export function shopCard({ summary: s }) {
       })),
       offers.length > 0 && row(...offers.map(([what, next]) =>
         button(`buy:${what}-${next.step}`, `${UPGRADES[what].name}, ${amount(next.price)}`, { disabled: next.refusal !== null }))),
-      s.activityId === rules.SHOP.ACTIVITY
+      isAtIt(s, rules.SHOP.ACTIVITY)
         ? row(button("status", "Back"))
         : row(button(`train:${rules.SHOP.ACTIVITY}`, "Run it now", { emoji: "🍵", style: PRIMARY }), button("status", "Back")),
     ].filter(Boolean),
@@ -251,7 +300,7 @@ export function lampsCard({ summary: mine }, { players, serverTime: now }) {
     embeds: [{
       title: "Whose lamp?",
       description: players.length === 0 ? "You're the only one here so far." : [
-        ...players.slice(0, 40).map((p) => `**${plain(p.name)}**, level ${p.level}: ${oilOf(p, now)}${p.asleep ? ", asleep" : ""}`),
+        ...players.slice(0, 40).map((p) => `**${plain(p.name)}**, level ${p.level}: ${oilOf(p, now)}${p.outside ? ", outside" : p.asleep ? ", asleep" : ""}`),
         `\n🫗 Pouring gives them up to ${duration(rules.FRIENDS.POUR_MS)} of yours. You have ${oilText(mine.oil.todayMs)} left today.`,
         `🐈 Draining takes up to ${duration(rules.FRIENDS.DRAIN_MS)} of theirs. ${cat}`,
       ].join("\n"),

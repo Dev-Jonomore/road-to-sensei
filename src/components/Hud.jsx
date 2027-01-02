@@ -10,9 +10,10 @@ import { Flask } from "./Status.jsx";
  * @param children the sign for the music
  * @param lesson  the tutorial, while there is one
  * @param visiting whose tea shop this is, if it isn't yours: { name, text, size }. With the way home, onLeave
+ * @param onOutside goes out, and back in while isOutside. Null where there's another way home
  * @param onLamp, onShop, onYou open the panel for it. They get the click, to know where
  */
-export function Hud({ name, summary: s, online, isMenuOpen, onMenu, onLamp, onShop, onYou, visiting, onLeave, lesson, children }) {
+export function Hud({ name, summary: s, online, isMenuOpen, onMenu, onLamp, onShop, onYou, visiting, onLeave, isOutside, onOutside, lesson, children }) {
   return (
     <div className="hud">
       <button type="button" className="sign-you" aria-label={`${name}, ${s.rank.name}, level ${s.level}`} onClick={onYou}>
@@ -29,6 +30,11 @@ export function Hud({ name, summary: s, online, isMenuOpen, onMenu, onLamp, onSh
       )}
       <div className="tools">
         {children}
+        {onOutside && (
+          <button type="button" className="tool" aria-label={isOutside ? "Go home" : "Go outside"} aria-keyshortcuts="o" title={isOutside ? "Go home (O)" : "Go outside (O)"} onClick={onOutside}>
+            <svg viewBox="0 0 9 9" width="18" height="18" shapeRendering="crispEdges" aria-hidden="true"><path d={isOutside ? "M4 0h1v1h1v1h1v1h1v1h1v1h-1v4h-3v-3h-1v3h-3v-4h-1v-1h1v-1h1v-1h1v-1h1z" : "M0 0h5v2h-1v-1h-3v7h3v-1h1v2h-5zM3 4h3v-2h1v1h1v1h1v1h-1v1h-1v1h-1v-2h-3z"} /></svg>
+          </button>
+        )}
         <FullScreen />
         <button type="button" className="tool menu-button" aria-label="Menu" aria-expanded={isMenuOpen} aria-keyshortcuts="m" title="Menu (M)" onClick={onMenu}>
           <svg viewBox="0 0 9 9" width="18" height="18" shapeRendering="crispEdges" aria-hidden="true"><path d="M0 1h9v1h-9zM0 4h9v1h-9zM0 7h9v1h-9z" /></svg>

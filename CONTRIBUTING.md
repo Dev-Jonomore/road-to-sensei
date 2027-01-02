@@ -23,12 +23,12 @@ changes as soon as you save a file.
 | The city outside | `src/scene/City.jsx` |
 | Snow, rain, petals and leaves | `src/scene/Weather.jsx` |
 | Colors, fonts and layout | `src/styles.css`. The colors are listed at the top |
-| Pictures on the Discord cards | `public/art/`, JPG, 1200 × 672 |
+| Pictures on the Discord cards | `public/art/`, JPG, 1200 × 672. Those of the places outside are 960 × 1040 |
 | The app icon | `public/icon.svg`, plus `icon-180.png` and `icon-512.png` |
 | The tea room, which shows while somebody runs their shop | `src/scene/pixel/tea/`, see its [README](src/scene/pixel/tea/README.md). To try it with made-up numbers: `npx vite`, then open `/tools/tea/` |
 | The map of the world, still a sketch | `docs/world-map.svg`, together with [docs/WORLD.md](docs/WORLD.md) |
 | The sketch of the land and its lights | `docs/world-land.png` and `docs/world-belts.gif`, made in [tools/map](tools/map/README.md) |
-| The street outside, not in the game yet | `src/scene/pixel/street/`, see its [README](src/scene/pixel/street/README.md). To try it: `npx vite`, then open `/tools/street/` |
+| The world outside: the yard, the street and the market | The pictures are in `src/scene/pixel/places/`, see the [README](src/scene/pixel/places/README.md), and [`src/scene/pixel/outside/`](src/scene/pixel/outside/README.md) moves them. The words are in `shared/world.js`. To try it: `npx vite`, then open `/tools/street/` |
 | The exchange, not in the game yet | `src/scene/pixel/exchange/` is the picture, `src/exchange/rules.js` the rules, see [docs/EXCHANGE.md](docs/EXCHANGE.md). To try it: `npx vite`, then open `/tools/exchange/` |
 | Writing with a brush, not in the game yet | `src/brush/`, see its [README](src/brush/README.md). To try it: `npx vite`, then open `/tools/brush/` |
 | The music | `music/`: open the MIDI in any music program, or read [music/README.md](music/README.md) |
