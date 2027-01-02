@@ -5,6 +5,7 @@
 //   night(): instead of the dark from night.png. aim(x, y): where he really goes when somebody taps there.
 //   hear(event), isDry: no rain from the sky.
 import { ON_HEADS } from "../../outside/people.js";
+import { chance } from "../../outside/weather.js";
 import { createFireflies } from "./fireflies.js";
 import { createLight } from "./light.js";
 import { PIECES } from "./pieces.js";
@@ -21,7 +22,7 @@ const WARM = 84; // from so far away one sees that there is something
 
 const wrap = (value, size) => ((value % size) + size) % size;
 
-/** @param tools { g, place, art, life, view, people, sheetOf, dot, now, hear, still, gift(): what lies on the flat rock } */
+/** @param tools { g, place, art, life, view, people, sheetOf, dot, now, hear, still, weather, gift(): what lies on the flat rock } */
 export function createAlive(tools) {
   const { g, place, art, life, view, dot, now, gift } = tools;
   const { finds, stalks, spots, rock } = place;
@@ -92,6 +93,37 @@ export function createAlive(tools) {
     }
   }
 
+  /** In the winter it's too much for a leaf now and then: a clump slips off, and there's a puff. Always somewhere near him. */
+  const slips = [0, 1, 2].map(() => ({ turn: null }));
+  function drawSlips() {
+    slips.forEach((slip, i) => {
+      const turns = now() / 3.7 + i * 0.37;
+      const t = wrap(turns, 1) * 3.7;
+      if (slip.turn !== Math.floor(turns)) {
+        const { x, y } = life.me();
+        const seed = Math.floor(turns) * 7 + i * 31;
+        Object.assign(slip, { turn: Math.floor(turns), x: Math.round(x - 44 + chance(seed) * 88), y: Math.round(y - 26 + chance(seed + 1) * 52) });
+      }
+      const falls = 0.62;
+      const high = 46 * (1 - (t / falls) ** 2);
+      if (t < falls) {
+        dot(slip.x - 2, slip.y - high - 2, 4, 3, "#d8def8");
+        dot(slip.x - 1, slip.y - high - 3, 3, 1, "#f3f5ff");
+        for (const k of [1, 2, 3]) if (t > k * 0.07) dot(slip.x + ((k * 5) % 7) - 3, slip.y - 46 * (1 - ((t - k * 0.07) / falls) ** 2) - 3, 1, 1, "#d8def8");
+      } else if (t < falls + 0.6) {
+        const u = (t - falls) / 0.6;
+        const color = `rgba(226, 232, 255, ${(Math.ceil((1 - u) * 5) * 0.16).toFixed(2)})`;
+        for (const [dx, dy] of [[-1, 0], [1, 0], [-0.7, -0.6], [0.7, -0.6], [0, -0.9]]) dot(slip.x + dx * (2 + u * 7) - 1, slip.y + dy * (1 + u * 6), 3, 2, color);
+      }
+      if (t > falls) {
+        g.globalAlpha = Math.ceil(Math.min(1, (3.7 - t) / 1.2) * 5) / 5;
+        dot(slip.x - 3, slip.y, 7, 2, "#b8c0ea");
+        dot(slip.x - 2, slip.y - 1, 4, 1, "#d8def8");
+        g.globalAlpha = 1;
+      }
+    });
+  }
+
   function drawGift() {
     const { cut: [x, y, wide, tall] } = ON_HEADS[gift()];
     dot(rock[0] - 6, rock[1] - 14, 13, 2, "rgba(16, 8, 40, 0.4)");
@@ -157,7 +189,7 @@ export function createAlive(tools) {
       ...(ON_HEADS[gift()] ? [[rock[1] + 0.1, drawGift]] : []),
       ...stalks.map((stalk) => [stalk.at[1] + 0.2, () => drawStalk(stalk)]),
       ...spring.things(),
-      ...(tools.still ? [] : [[place.size[1], drawDrops]]),
+      ...(tools.still || tools.weather.kind === "clear" ? [] : [[place.size[1], tools.weather.kind === "snow" ? drawSlips : drawDrops]]),
     ],
     night() {
       const me = life.me();

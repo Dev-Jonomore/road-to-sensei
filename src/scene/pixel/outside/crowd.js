@@ -40,4 +40,16 @@ export const CROWD = {
   ],
   grove: [], // in there everybody is alone
 };
+/** In a clear night a few more sit around: who, and where. One of them looks up. */
+export const STARGAZERS = {
+  street: [
+    { id: "gazer-1", look: "knitter", at: [118, 282], looksUp: true }, { id: "gazer-2", look: "mechanic", at: [286, 283] }, { id: "gazer-3", look: "cook", at: [70, 270] },
+  ],
+  market: [
+    { id: "gazer-1", look: "duelist", at: [284, 436], looksUp: true }, { id: "gazer-2", look: "cook", at: [180, 380] }, { id: "gazer-3", look: "knitter", at: [352, 436] },
+  ],
+  dojo: [{ id: "gazer-1", look: "ninja", at: [212, 389], looksUp: true }, { id: "gazer-2", look: "duelist", at: [140, 388] }],
+};
+/** They come from there and go back there when the weather turns. */
+export const HOME = { street: "market_road", market: "street_road", dojo: "steps_down" };
 export const STOPS = { street: STREET, market: MARKET, dojo: DOJO, grove: {} };

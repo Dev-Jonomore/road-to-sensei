@@ -15,6 +15,9 @@ What moves in front of the door: the dojo's yard, the street and the market. The
 | `people/heads.png` | What a friend can put on a sitter's head, they stack (`ON_HEADS` in `people.js`) |
 | `people/umbrella.png` | The umbrella a friend leaves: shut, three pictures of it opening, and open (`UMBRELLA` in `people.js`) |
 | `umbrella.js` | Everything that draws it: the pole, the opening, the drops that run off |
+| `weather.js` | Rain, snow or a clear night: what falls, what lies there, and the moon in the water |
+| `snowed.js` | What the snow does with people: how white they are, footprints, breath, and how it flies off |
+| `blanket.js` | What the umbrella is when it snows, and the cat under it |
 | `people/glasses.png` | Grandma's glasses, in her hair and on her nose (`GLASSES` in `people.js`) |
 | `people/cat_walks.png` | The cat who was on somebody's head: how she looks at him, and three pictures of a step (`CAT_WALKS`) |
 | `falls.js` | How something lands on a head, and how everything falls off when he gets up |
@@ -23,6 +26,7 @@ What moves in front of the door: the dojo's yard, the street and the market. The
 | `wants.js` | The bubble they are in, with the time that's left along its edge |
 | `crowd.js` | Who is always around in which place, and where they like to stand |
 | `map.js` | Collects the places, and knows the way from any of them to any other |
+| [`shared/weather.js`](../../../../shared/weather.js) | Which weather it is, one a day, the same for everybody |
 | [`shared/world.js`](../../../../shared/world.js) | The same world in words: names, what you think when you look at something, and where each way leads. The Discord cards read it, too |
 
 ```js
@@ -30,6 +34,7 @@ const outside = createOutside(canvas, { // the canvas fills its parent, class "p
   place: "street", from: "tea_house", // the door or edge he comes out of, or a point [x, y] where he sits
   skin: "robot", // student, duelist, robot, mechanic, cook, ninja, cat, knitter
   belt: "green", // a key of belts.js
+  weather: "snow", // or "rain", "clear". Without it, it rains
   week: 3, gift: "tangerine", // only for the grove: which maze it is, and what lies on its flat rock. Both can be left out
   friends: [{ id: "1", name: "Aki", belt: "blue", place: "market", at: [300, 400] }], // sits there. Without `at` he walks around
   closed: ["neighbour_door"], // this shop's curtain is down over the whole door and its paper is dark. set({ closed: [] }) opens it again
@@ -63,6 +68,15 @@ outside.set({ skin: "ninja" }); // also in the middle of a step
   smaller one in the hand, and folds it at a door. For yourself:
   `outside.set({ umbrella: "1", head: ["radish"] })`, or both at the start in `createOutside`. Whoever had one before you came in has it
   open already.
+- **The weather:** `weather: weatherAt(Date.now())`, at the start or later in `set`, then it changes within four seconds. In the winter
+  it's mostly snow, and no month is without rain. It changes at midnight in Japan. Nothing in here asks for the day by itself.
+- **In the snow** the same `umbrella` is a blanket in that friend's color, with a cat under it. Whoever gets up wears it, and carries it
+  over the arm through a door. In a clear night the umbrella lies folded beside whoever sits.
+- **Whoever sits in the snow gets white,** and after four minutes he's a snowman, with everything still on his head. `since` on a friend is
+  when he sat down, in milliseconds. `snowed`, from 0 to 1, says it directly, for yourself as well. Without either, a friend gets his own
+  amount. Under a blanket nobody gets white, and getting up shakes it all off.
+- **In a clear night** two or three more people sit there (`STARGAZERS` in `crowd.js`), and one of them looks up. They aren't friends, so there's
+  nothing to give them.
 - **On a head that walks:** `carries: ["soup"]` for a friend or in `set` (`CARRY` has the place on each head). It stays on when they sit
   down. `soup`, `soup_half` and `noodle` are three states of one bowl. Grandma's glasses: `locals: { grandma: { glasses: "hair" } }`, or
   `"nose"` once you told her.
@@ -70,7 +84,7 @@ outside.set({ skin: "ninja" }); // also in the middle of a step
   `outside.set({ locals: { grandma: { wants: "soup", left: 0.8 } } })`, always all of them at once. `left` goes from 1 to 0, set it as often
   as you like, the line has 56 cells. `wants: "heart"` is the thanks, at 0 the scribble comes by itself, and both go after a second.
   `null` takes it away without either.
-- **Another skin:** a PNG of eleven frames, its line in `PEOPLE`, its jacket in `SKINS` and its line in `SIT` in `people.js`.
+- **Another skin:** a PNG of eleven frames, its line in `PEOPLE`, its jacket in `SKINS` and its lines in `SIT`, `CHIN` and `EYES` in `people.js`.
 - **A place can bring something along** that no other place has: `brings` in its `places.js` is asked for more things to draw, its own
   dark, and where a tap leads. The list is at the top of [`../places/grove/alive.js`](../places/grove/alive.js).
 - **To light a dark place one day:** `night.png` is the dark, drawn over everything. Without it the place is simply lit.

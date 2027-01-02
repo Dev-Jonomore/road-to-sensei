@@ -5,8 +5,10 @@
 // sees who wants nothing to move.
 // ?sit lets him sit where somebody sits who comes from Discord, with no friends around. The pictures in
 // public/art/outside/ are made like that, see src/scene/pixel/outside/README.md.
+// ?weather=snow or clear is another weather than rain, ?weather=today the one it has in Japan. ?snowed=1 has sat there for a long time.
 // ?clock=hand stops the time: then window.outside.advance(seconds) moves it.
 import { PLACES } from "../../shared/world.js";
+import { weatherAt } from "../../shared/weather.js";
 import { SKINS, createOutside, placeIn } from "../../src/scene/pixel/outside/outside.js";
 import { ON_HEADS, WANTS } from "../../src/scene/pixel/outside/people.js";
 
@@ -32,6 +34,8 @@ const outside = createOutside(find("street"), {
   friends,
   belt: "yellow",
   still: query.has("still"),
+  weather: query.get("weather") === "today" ? weatherAt(Date.now()) : query.get("weather") ?? undefined,
+  snowed: query.has("snowed") ? Number(query.get("snowed")) : undefined,
   clock: query.get("clock") === "hand" ? "hand" : "screen",
   onEvent({ type, where, place: here }) {
     if (type === "enters") showSpots(here);
@@ -81,7 +85,13 @@ function give(kind, most) {
   outside.set({ umbrella: gifts.umbrella ? String(gifts.umbrella) : null, head: THINGS.slice(0, gifts.head) });
   outside.sit();
 }
-button(() => give("umbrella", 4), find("places"), "an umbrella for you");
+button(() => give("umbrella", 4), find("places"), "an umbrella for you, a blanket in the snow");
+for (const [weather, label] of [["rain", "rain"], ["snow", "snow"], ["clear", "a clear night"]]) button(() => outside.set({ weather }), find("places"), label);
+button(() => {
+  outside.sit();
+  outside.set({ snowed: undefined });
+  outside.set({ snowed: 1 });
+}, find("places"), "sat there for a long time");
 // What everybody out there would like from you: each press the next picture. It burns down in twelve seconds, a second press in time says thanks.
 let glasses = "hair";
 const wish = { now: -1, left: 1, isOpen: false };

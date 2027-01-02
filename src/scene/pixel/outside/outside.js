@@ -5,14 +5,17 @@
 // over the ground in walk.js, and the colours in people.js. What a place looks like is in ../places/.
 import { createDoor } from "../door.js";
 import { jacketOf, JACKETS } from "../jackets.js";
+import { createBlankets } from "./blanket.js";
 import { carriedHeight, createCarry } from "./carry.js";
-import { CROWD, STOPS } from "./crowd.js";
+import { CROWD, HOME, STARGAZERS, STOPS } from "./crowd.js";
 import { createFalls } from "./falls.js";
 import { createLife } from "./life.js";
 import { WAYS, placeIn, wayTo } from "./map.js";
 import { FRAME, ON_HEADS, SKINS, layer, loadPeople, loadPlace, pileOf } from "./people.js";
+import { createSnowed } from "./snowed.js";
 import { createUmbrellas } from "./umbrella.js";
 import { createWants } from "./wants.js";
+import { createWeather, snowOn } from "./weather.js";
 
 const STEP = 1 / 60;
 const FINGER = 14; // screen points around the finger in which a place still counts
@@ -78,10 +81,12 @@ function readPlace(name, week) {
  *   onEvent hears { type, who, where, whom, place }, see README.md. When it answers "leaves" with true, the picture
  *   stays dark, because you show the next screen.
  *   week: which bamboo it is, any whole number. Without it the date says it. gift: what lies on its flat rock, a name in ON_HEADS
+ *   weather: "rain", "snow" or "clear", see shared/weather.js. Without it, it rains. In the snow an umbrella is a blanket
+ *   snowed: how white somebody is who sits in the snow, 0 to 1, for friends and for himself. since: or when a friend sat down, in milliseconds
  *   clock: "hand" means time only moves through advance(seconds)
  * @returns { ready, enter, go, goTo, meet, act, sit, set, advance, look, pointOf, boxOf, face, stop }, see README.md
  */
-export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "student", belt = "white", jacket, head, umbrella, carries, locals = {}, friends = [], still = false, closed = [], onEvent, keys = true, clock = "screen", week, gift } = {}) {
+export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "student", belt = "white", jacket, head, umbrella, carries, locals = {}, friends = [], still = false, closed = [], onEvent, keys = true, clock = "screen", week, gift, weather: sky = "rain", snowed: white } = {}) {
   const g = canvas.getContext("2d");
   const holder = canvas.parentElement;
   const listeners = new AbortController();
@@ -90,7 +95,7 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
   const pressed = new Set();
   const names = new Map(); // what floats over the heads of real people
   let wears = { look: skin, belt, jacket };
-  let gifts = { head, umbrella, carries }; // what friends left with him
+  let gifts = { head, umbrella, carries, snowed: white }; // what friends left with him
   let real = friends;
   let living = locals;
   let lies = gift;
@@ -155,6 +160,9 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
   };
 
   const umbrellas = createUmbrellas({ g, dot, still });
+  const weather = createWeather({ g, dot, still, kind: sky });
+  const snowed = createSnowed({ g, dot, still });
+  const blankets = createBlankets({ g, dot, still });
   const wishes = createWants({ g, dot, still });
   const askAll = () => wishes.ask({ ...Object.fromEntries(real.map(({ id, wants, left }) => [id, { wants, left }])), ...living });
 
@@ -309,7 +317,7 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
   function drawPerson(p) {
     const sheet = sheetOf(p);
     const image = p.face === "side" && p.flip ? sheet.left : sheet.right;
-    const [x, y] = [Math.round(p.x), Math.round(p.y - p.lift)];
+    const [x, y] = [Math.round(p.x) + snowed.shakes(p), Math.round(p.y - p.lift)];
     const [left, top] = [x - FRAME.middle, y - FRAME.foot];
     // The shadow stays on the ground.
     dot(x - 7, Math.round(p.y) - 1, 15, 3, "rgba(16, 8, 40, 0.45)");
@@ -318,11 +326,15 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
     if (p.sits) drawSeated(sheet, p, left, top);
     else {
       const at = since < life.shrug ? 0 : frameOf(p);
+      const head = (rows) => g.drawImage(image, at * FRAME.width, 0, FRAME.width, rows, left, top, FRAME.width, rows);
+      blankets.drawCape(p, at, [left, top], true, head);
       if (since < life.shrug) drawShrug(image, left, top, since);
       else g.drawImage(image, at * FRAME.width, 0, FRAME.width, FRAME.height, left, top, FRAME.width, FRAME.height);
+      blankets.drawCape(p, at, [left, top], false, head);
       carry.draw(p, lookOf(p), at, image, image === sheet.left, [left, top], people.heads, p.walks);
       if (living[p.id]?.glasses) carry.drawGlasses(living[p.id].glasses, at, image === sheet.left, [left, top], people.glasses, now());
     }
+    if (weather.white > 0.5) snowed.drawBreath(p, sheet, lookOf(p));
     if (p.look === "grandma" && place.things.umbrella) drawUmbrella(p, x, y);
   }
 
@@ -330,14 +342,18 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
    * Cross-legged and quiet: only the chest goes up and down, everybody's in their own time. Whoever has company looks up.
    * p.head is what lies on the head, from the bottom to the top, by the names in ON_HEADS.
    */
-  function drawSeated({ right, sit: { top: crown, middle, waist, ears } }, p, left, top) {
+  function drawSeated(sheet, p, left, top) {
+    const { right, sit: { top: crown, middle, waist, ears } } = sheet;
     const breath = (seconds) => (wrap(now() + p.x, seconds) > seconds * 0.55 ? 1 : 0);
     const sinks = breath(5.4);
-    const from = (life.time - (p.greets ?? -9) < 2.2 || life.time - (p.wakes ?? -9) < 1 || umbrellas.isNew(p) ? 10 : 9) * FRAME.width;
+    const from = (life.time - (p.greets ?? -9) < 2.2 || life.time - (p.wakes ?? -9) < 1 || umbrellas.isNew(p) || blankets.isNew(p) || p.looksUp ? 10 : 9) * FRAME.width;
     g.drawImage(right, from, 0, FRAME.width, FRAME.height, left, top, FRAME.width, FRAME.height);
     if (sinks) g.drawImage(right, from, 0, FRAME.width, waist, left, top + 1, FRAME.width, waist);
-    const inFront = ears && (() => g.drawImage(right, from, 0, FRAME.width, crown, left, top + sinks, FRAME.width, crown));
-    falls.drawOn(p, { left, top, crown, middle, sinks, breath, ears: inFront });
+    snowed.drawOn(p, sheet, from / FRAME.width, [left, top], sinks);
+    blankets.drawOn(p, { left, top, head: (rows) => g.drawImage(right, from, 0, FRAME.width, rows - sinks, left, top + sinks, FRAME.width, rows - sinks) });
+    const isSnowman = snowed.isSnowman(p);
+    const inFront = ears && !isSnowman && (() => g.drawImage(right, from, 0, FRAME.width, crown, left, top + sinks, FRAME.width, crown));
+    falls.drawOn(p, { left, top, crown, middle, sinks: isSnowman ? 0 : sinks, breath, ears: inFront, powder: (...thing) => snowed.powder(p, people.heads, ...thing) });
   }
 
   /** Both arms go up by two cells and down again. */
@@ -364,6 +380,7 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
     for (const { x, y, speed } of showers) {
       const column = view.left + Math.floor(wrap(x * view.width - now() * 12 * speed - view.left, view.width));
       const row = view.top + Math.floor(wrap(y * tall + now() * 130 * speed - view.top, tall)) - 4;
+      if (!weather.falls("rain", now() - (row - view.top + 4) / (130 * speed))) continue;
       const [top, long] = umbrellas.dropAt(column, row, 4);
       dot(column, top, 1, long, "rgba(170, 190, 255, 0.34)");
     }
@@ -371,7 +388,7 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
     showers.slice(0, 22).forEach(({ x, y }, i) => {
       const turn = now() * 2 + i * 0.37;
       const t = wrap(turn, 1);
-      if (t > 0.35) return;
+      if (t > 0.35 || !weather.falls("rain", now() - t / 2)) return;
       const [column, row] = [wrap(x * 977 + Math.floor(turn) * 61, place.width), wrap(y * 1913 + Math.floor(turn) * 47, place.height)];
       if (life.ground.isFree(column, row) && !umbrellas.isDry(column, row)) dot(column - (t < 0.15 ? 0 : 1), row, t < 0.15 ? 1 : 3, 1, "rgba(214, 222, 255, 0.55)");
     });
@@ -506,17 +523,23 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
     // Rounded against him and not by itself: else he would tremble against the ground.
     view.left = clamp(Math.round(p.x) + Math.round(view.x - p.x), 0, place.width - view.width);
     view.top = clamp(Math.round(p.y) + Math.round(view.y - p.y), 0, place.height - view.height);
+    weather.update(life.time);
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.imageSmoothingEnabled = false;
     g.drawImage(art.ground, view.left, view.top, view.width, view.height, 0, 0, view.width, view.height);
     g.translate(-view.left, -view.top);
     if (place.track?.clip) drawTrain();
     drawWater();
+    weather.drawMoon(place.waters.filter(Boolean), (x) => place.gap && x > place.gap[0] - 2 && x < place.gap[1] + 2);
     drawSigns();
     drawDoorways();
     wishes.update(life);
     falls.update(life, people, sheetOf, place.width);
-    umbrellas.update(life, people, { sheetOf, lookOf, doorwayOf, hides: own.hides });
+    const hides = (who) => Boolean(own.hides?.(who));
+    umbrellas.update(life, people, { sheetOf, lookOf, doorwayOf, hides: (who) => weather.kind !== "rain" || hides(who) });
+    blankets.update(life, people, { kind: weather.kind, lookOf, doorwayOf, hides, paws: snowed.press });
+    snowed.update(life, { snows: weather.kind === "snow" && !own.isDry, white: weather.white, isCovered: blankets.isCovered });
+    snowed.drawPrints(weather.white);
     umbrellas.drawShadows();
 
     // From the back to the front: everything has a line on the ground where it stands.
@@ -537,6 +560,7 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
       ...life.people.filter((who) => !who.gone && !own.hides?.(who)).map((who) => [who.y, () => drawWho(who)]),
       ...umbrellas.parts().map(([foot, paint, who]) => [foot, () => drawWho(who, paint)]),
       ...falls.parts(),
+      ...blankets.parts(),
       ...(own.things?.() ?? []),
     ].sort(([a], [b]) => a - b).forEach(([, paint]) => paint());
 
@@ -554,7 +578,11 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
       const inFront = life.people.filter((who) => !who.gone && who.y - Math.max(FRAME.foot, umbrellas.heightOf(who)) < bottom);
       [...umbrellas.parts(bottom), ...falls.parts(bottom), ...inFront.map((who) => [who.y, () => drawPerson(who)])].sort(([a], [b]) => a - b).forEach(([, paint]) => paint());
     }
-    if (!still && !own.isDry) drawRain();
+    snowed.drawClumps();
+    if (!still && !own.isDry) {
+      drawRain();
+      weather.drawFlakes(view);
+    }
     drawArrows();
     drawMarks();
     drawBubbles();
@@ -589,7 +617,7 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
 
   /** The real people first, each in a place somebody keeps free for them, then everybody who is always there. */
   function gather() {
-    const wearing = (friend) => ({ id: friend.id, name: friend.name, look: "student", belt: friend.belt, jacket: JACKETS[jacketOf(friend.id)], head: friend.head, umbrella: friend.umbrella, carries: friend.carries });
+    const wearing = (friend) => ({ id: friend.id, name: friend.name, look: "student", belt: friend.belt, jacket: JACKETS[jacketOf(friend.id)], head: friend.head, umbrella: friend.umbrella, carries: friend.carries, snowed: friend.snowed, since: friend.since });
     const inPlace = real.filter((friend) => friend.place === place.name);
     const here = inPlace.filter((friend) => !friend.at);
     const you = life.me();
@@ -616,10 +644,10 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
     ].filter(Boolean);
     // Whoever got up or sat down since the last time starts anew. Who gets up does so where he sat.
     const sat = new Map(life.people.filter((p) => p.sits && !p.mine).map((p) => [p.id, p]));
-    for (const { id, mine, sits } of life.people) if (!mine && !wanted.some((p) => p.id === id && Boolean(p.sits) === Boolean(sits))) life.remove(id);
+    for (const { id, mine, sits, settles } of life.people) if (!mine && !settles && !wanted.some((p) => p.id === id && Boolean(p.sits) === Boolean(sits))) life.remove(id);
     for (const one of wanted) {
       const there = life.people.find((p) => p.id === one.id);
-      if (there) Object.assign(there, { name: one.name, belt: one.belt, head: one.head, umbrella: one.umbrella, carries: one.carries, ...(one.sits && { x: one.at[0], y: one.at[1], wants: one.wants }) });
+      if (there) Object.assign(there, { name: one.name, belt: one.belt, head: one.head, umbrella: one.umbrella, carries: one.carries, snowed: one.snowed, since: one.since, ...(one.sits && { x: one.at[0], y: one.at[1], wants: one.wants }) });
       else if (one.sits) life.add(one);
       else {
         const stop = free(one.stops);
@@ -630,15 +658,39 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
     }
   }
 
+  /** In a clear night more people sit around. `walk`: somebody is watching, so they come from the edge and go back there. */
+  function stargaze(walk) {
+    const edge = place.spots[HOME[place.name]]?.at;
+    if (still || !edge) return;
+    if (weather.kind !== "clear") {
+      life.sendHome(edge);
+      return;
+    }
+    for (const { at, ...one } of STARGAZERS[place.name] ?? []) {
+      const isTaken = life.people.some((p) => p.id === one.id || Math.hypot(p.x - at[0], (p.y - at[1]) * 1.5) < 24);
+      if (!isTaken) life.add({ ...one, settles: true, ...(walk ? { at: edge, settlesAt: at } : { at, sits: true }) });
+    }
+  }
+
+  /** Another weather, while somebody watches. */
+  function changeTo(kind) {
+    weather.set(kind);
+    if (!life) return;
+    stargaze(true);
+    if (kind !== "snow") return;
+    const here = place;
+    snowOn(place.name, placeIn(place.name, week)).then((snow) => weather.cover(here, snow));
+  }
+
   /** Shows another place, where he comes in at this spot, or sits at this point. */
   async function enter(name, spot) {
     entering += 1;
     const turn = entering;
-    const [someone, pictures] = await Promise.all([loadPeople(), picturesOf(name)]);
+    const [someone, pictures, snow] = await Promise.all([loadPeople(), picturesOf(name), weather.kind === "snow" && snowOn(name, placeIn(name, week))]);
     if (stopped || turn !== entering) return false;
     const isFirst = !life;
     people = someone;
-    art = pictures;
+    art = { ...pictures }; // the weather lays its snow on it
     place = readPlace(name, week);
     [rings, hearts, rest] = [[], [], 0];
     isTurned = Boolean(place.signposts) && Math.random() < 0.3;
@@ -647,13 +699,15 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
     const door = place.spots[spot]?.zone ? spot : Object.keys(place.ways)[0];
     life = createLife({ place, ways: place.ways, mask: art.mask, stops: STOPS[name], closedShops: closed }, hear);
     hangDoors();
-    own = place.brings?.({ g, place, art, life, view, people, sheetOf, dot, now, hear, still, gift: () => lies }) ?? {};
+    weather.enter(place, art, snow);
+    own = place.brings?.({ g, place, art, life, view, people, sheetOf, dot, now, hear, still, weather, gift: () => lies }) ?? {};
     life.add({ id: "me", at: sitsAt ? life.ground.closest(...spot) : place.spots[door].at, mine: true, ...gifts });
     gather();
     if (!sitsAt) {
       used.add(`${name} ${door}`);
       life.arrive(door);
     }
+    stargaze(false);
     life.tick(STEP);
     steer();
     fit();
@@ -794,20 +848,20 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
       goal = null;
       return life?.sit() ?? false;
     },
-    /** { skin, belt, jacket, head, umbrella, carries, locals, friends, closed, gift }, also in the middle of a step. */
-    set({ skin: look, friends: next, locals: others = living, closed: shops, gift: left = lies, ...more }) {
+    /** { skin, belt, jacket, head, umbrella, carries, locals, friends, closed, gift, weather, snowed }, also in the middle of a step. */
+    set({ skin: look, friends: next, locals: others = living, closed: shops, gift: left = lies, weather: turns, ...more }) {
       closed = shops ?? closed;
       lies = left;
       if (life) life.closedShops = closed;
-      const { head: onHead = gifts.head, umbrella: over = gifts.umbrella, carries: has = gifts.carries, ...clothes } = more;
-      gifts = { head: onHead, umbrella: over, carries: has };
+      const { head: onHead = gifts.head, umbrella: over = gifts.umbrella, carries: has = gifts.carries, snowed: lying = gifts.snowed, ...clothes } = more;
+      gifts = { head: onHead, umbrella: over, carries: has, snowed: lying };
       if (life) Object.assign(life.me(), gifts);
       wears = { ...wears, ...clothes, ...(look && { look }) };
       living = others;
       if (next) real = next;
       askAll();
-      if (!next) return;
-      if (life) gather();
+      if (turns) changeTo(turns);
+      if (life && (next || turns)) gather();
     },
     /** Moves the clock by hand and draws. */
     advance(seconds) {

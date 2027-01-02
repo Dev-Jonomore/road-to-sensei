@@ -388,6 +388,20 @@ export function createLife({ place, ways, mask, stops = {}, closedShops = [] }, 
     Object.assign(p, { x, y: y - 6, gone: false });
   }
 
+  /** Comes from the edge of the picture and sits down there. */
+  function* settles(p, [x, y]) {
+    yield* walk(p, [x, y], 40);
+    Object.assign(p, { face: "front", flip: false, sits: true });
+  }
+
+  /** Gets up and goes home. */
+  function* goesHome(p, [x, y]) {
+    yield* pause(0.6 + Math.random() * 2);
+    Object.assign(p, { sits: false });
+    yield* walk(p, [x, y], 40, true);
+    life.remove(p.id);
+  }
+
   // ---- the clock ----------------------------------------------------------------------
 
   function tick(step) {
@@ -499,10 +513,14 @@ export function createLife({ place, ways, mask, stops = {}, closedShops = [] }, 
     near: () => me()?.near ?? {},
     add({ id, at, ...rest }) {
       const p = { id, x: at[0], y: at[1], lift: 0, face: "front", flip: false, walked: 0, movedAt: -9, way: [], stuck: 0, shrugs: -9, held: 0, ...rest };
-      p.does = p.stops ? wanders(p) : null;
+      p.does = p.stops ? wanders(p) : p.settlesAt ? settles(p, p.settlesAt) : null;
       put(p, p.x, p.y);
       life.people.push(p);
       return p;
+    },
+    /** Everybody who settled down goes home to this point. */
+    sendHome(at) {
+      for (const p of life.people) if (p.settles && !p.goesHome) Object.assign(p, { goesHome: true, does: goesHome(p, at) });
     },
     remove(id) { life.people = life.people.filter((p) => p.mine || p.id !== id); },
     /** Out of a door or an edge, out of the dark. */

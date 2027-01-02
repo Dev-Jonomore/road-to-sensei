@@ -1,6 +1,7 @@
 // src/scene/pixel/places/grove/grow.js: the bamboo grows out of a few drawn pieces. What it gives back is what the other
 // places have as files: a places.js, and with paint() their four pictures. What moves in there is in alive.js.
 import { layer, load } from "../../outside/people.js";
+import { chance } from "../../outside/weather.js";
 import { createAlive } from "./alive.js";
 import { CELL, CLEARING, SIZE, dice, planGrove, weekOf } from "./maze.js";
 import { PIECES } from "./pieces.js";
@@ -15,7 +16,7 @@ const HEDGES = [1, 2, 3, 4, 5, 6].map((i) => `hedge_${i}`);
 const STALKS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((i) => `stalk_${i}`);
 const BETWEEN = 9; // cells from one clump to the next in a wall that leads away from us
 const BAYER = [[0.2, 0.7], [0.95, 0.45]];
-const files = { pieces: new URL("./pieces.png", import.meta.url).href, floor: new URL("./floor.png", import.meta.url).href };
+const files = { pieces: new URL("./pieces.png", import.meta.url).href, floor: new URL("./floor.png", import.meta.url).href, snow: new URL("./pieces_snow.png", import.meta.url).href };
 
 const clamp = (value) => Math.max(0, Math.min(1, value));
 /** 0 to 1 in steps, with the 2 x 2 pattern in between. */
@@ -113,6 +114,7 @@ function grow(week) {
     grow: growGrove,
     brings: createAlive,
     paint: once(() => paint({ plan, rows, below })),
+    snow: once(() => paintSnow({ rows, below })), // what lies on it in the winter
   };
 }
 
@@ -127,6 +129,10 @@ function once(make) {
 
 async function paint({ plan, rows, below }) {
   const [pieces, floor] = await Promise.all([files.pieces, files.floor].map(load));
+  return { ground: paintGround(floor, rows), things: paintThings(pieces, rows, below), night: paintNight(plan), glow: paintGlow(), mask: paintMask(plan) };
+}
+
+function paintThings(pieces, rows, below) {
   const things = layer(WIDTH, below + pieces.height);
   const t = things.getContext("2d");
   rows.forEach(({ foot, pieces: row }, i) => {
@@ -136,7 +142,40 @@ async function paint({ plan, rows, below }) {
     }
   });
   t.drawImage(pieces, 0, below);
-  return { ground: paintGround(floor, rows), things, night: paintNight(plan), glow: paintGlow(), mask: paintMask(plan) };
+  return things;
+}
+
+/** Soft hills between 0 and 1. */
+function hills(x, y) {
+  const [left, top] = [Math.floor(x), Math.floor(y)];
+  const ease = (t) => t * t * (3 - 2 * t);
+  const at = (dx, dy) => chance((left + dx) * 3.7 + (top + dy) * 57.3);
+  const [u, v] = [ease(x - left), ease(y - top)];
+  return (at(0, 0) * (1 - u) + at(1, 0) * u) * (1 - v) + (at(0, 1) * (1 - u) + at(1, 1) * u) * v;
+}
+
+/** Little gets through the leaves: patches on the ground, most of them right in front of the thicket. */
+async function paintSnow({ rows, below }) {
+  const ground = layer(WIDTH, HEIGHT);
+  const g = ground.getContext("2d");
+  const pixels = g.createImageData(WIDTH, HEIGHT);
+  const near = new Float32Array(WIDTH * HEIGHT);
+  for (const { foot, pieces } of rows) {
+    for (const [, x, , wide] of pieces) {
+      for (let dy = 0; dy < 12; dy += 1) for (let dx = Math.max(0, -x); dx < wide && x + dx < WIDTH; dx += 1) if (foot + dy >= 0 && foot + dy < HEIGHT) near[(foot + dy) * WIDTH + x + dx] = Math.max(near[(foot + dy) * WIDTH + x + dx], 1 - dy / 12);
+    }
+  }
+  const { pool: [left, top, wide, tall] } = CLEARING;
+  for (let y = 0; y < HEIGHT; y += 1) {
+    for (let x = 0; x < WIDTH; x += 1) {
+      const warm = Math.hypot((x - left - wide / 2) / wide, (y - top - tall / 2) / tall) < 0.95; // none where the spring is
+      const deep = (hills(x / 15, y / 11) - 0.5) * 1.5 + (hills(x / 5 + 40, y / 4) - 0.5) * 0.5 + near[y * WIDTH + x] * 0.5 - 0.36;
+      if (deep < 0 || warm) continue;
+      pixels.data.set([...(deep > 0.34 ? [216, 222, 250] : deep > 0.1 ? [184, 192, 234] : [146, 154, 210]), 255], (y * WIDTH + x) * 4);
+    }
+  }
+  g.putImageData(pixels, 0, 0);
+  return { ground, things: paintThings(await load(files.snow), rows, below) };
 }
 
 /** Earth and leaves, the shadow under the thicket, and wet stones and lamplight round the spring. */

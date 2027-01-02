@@ -1,6 +1,6 @@
 # The places outside
 
-Four pictures for each place, and a `places.js` that says where everything is, by name. There is no code in here, except in
+Six pictures for each place, and a `places.js` that says where everything is, by name. There is no code in here, except in
 `grove/`: [`../outside/`](../outside/README.md) draws them all.
 
 | File | What's in it |
@@ -8,11 +8,15 @@ Four pictures for each place, and a `places.js` that says where everything is, b
 | `ground.png` | The picture |
 | `things.png` | What covers people: rails, lamps, curtains, lit signs |
 | `night.png` | The dark, drawn over everything |
+| `snow.png`, `things_snow.png` | What lies on the first two when it snows. `tools/map/snow.py` makes them |
 | `walk.png` | Green is where the middle between two feet can stand |
 | `places.js` | One unit is one pixel of `ground.png` |
 
 **A new place:** a folder like these, its import in `../outside/map.js`, its names and ways in `shared/world.js`, and some people in
 `../outside/crowd.js`.
+
+**Snow:** `python tools/map/snow.py street` lays it, and after a change in `ground.png`, `things.png` or `walk.png` it has to run again. It finds trees, ways and lit
+windows by itself. Roofs, steps and ledges are told in [`tools/map/snow.json`](../../../../tools/map/snow.json), and a new place needs its lines there. A place without the two pictures works, too: it snows there, and nothing gets white.
 
 **Every place is 480 x 520.** So people are the same size everywhere. A wide monitor shows 480 x 270 of it, four times
 enlarged, and a phone 234 x 507, five times enlarged.
@@ -67,7 +71,7 @@ the exchange. The quest board, the umbrellas and the hand cart look after themse
 ## The bamboo
 
 A maze that is another one every week, the same for everybody. It has no finished pictures: `growGrove(week)` in `grow.js` puts them
-together out of `pieces.png` and `floor.png`. Try one at `/tools/street/?place=grove&week=3&from=way_out`.
+together out of `pieces.png` and `floor.png`, and the snow out of `pieces_snow.png`. Try one at `/tools/street/?place=grove&week=3&from=way_out`.
 
 | File | What's in it |
 |---|---|

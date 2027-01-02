@@ -256,7 +256,7 @@ export function createFalls({ g, dot, steam, still }) {
     },
 
     /** The pile on somebody who sits: what he came with, what friends put on it, and what is still in the air. */
-    drawOn(p, { left, top, crown, middle, sinks, breath, ears }) {
+    drawOn(p, { left, top, crown, middle, sinks, breath, ears, powder }) {
       const things = seen.get(p.id)?.things ?? [];
       const carried = (p.carries ?? []).length;
       const pile = pileOf(p);
@@ -283,6 +283,7 @@ export function createFalls({ g, dot, steam, still }) {
         else {
           g.drawImage(people.heads, x0, y0, wide, tall, x, y - tall, wide, tall);
           if (hips && breath(3.1)) g.drawImage(people.heads, x0, y0, wide, hips, x, y - tall + 1, wide, hips);
+          powder?.(name, x, y - tall, i === pile.length - 1);
         }
         if (hot && i === pile.length - 1) steam([x + hot[0], y - tall + hot[1]], 3);
         y -= rests;

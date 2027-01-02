@@ -47,6 +47,12 @@ export const SIT = {
   cat: { top: 22, middle: 20, waist: 36, ears: true },
   knitter: { top: 20, middle: 18, waist: 36 },
 };
+/** In the same two frames: the first row under the chin, where a blanket begins, */
+export const CHIN = { student: 30, duelist: 28, robot: 33, mechanic: 31, cook: 29, ninja: 31, cat: 33, knitter: 31 };
+/** and the two eyes of a snowman, [left column, right column, row]. */
+export const EYES = {
+  student: [15, 20, 25], duelist: [15, 20, 23], robot: [15, 20, 24], mechanic: [15, 20, 25], cook: [15, 20, 24], ninja: [15, 20, 26], cat: [17, 22, 27], knitter: [15, 20, 25],
+};
 /** What friends put on the head of somebody who sits, in `heads.png`. The first thing's lowest row lies on `SIT.top`, its middle on
  *  `SIT.middle`. `rests`: how many rows higher the next one's lowest row lies. The cat breathes like the people, at its `waist`. */
 export const ON_HEADS = {
