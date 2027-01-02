@@ -29,6 +29,7 @@ changes as soon as you save a file.
 | The map of the world, still a sketch | `docs/world-map.svg`, together with [docs/WORLD.md](docs/WORLD.md) |
 | The sketch of the land and its lights | `docs/world-land.png` and `docs/world-belts.gif`, made in [tools/map](tools/map/README.md) |
 | The street outside, not in the game yet | `src/scene/pixel/street/`, see its [README](src/scene/pixel/street/README.md). To try it: `npx vite`, then open `/tools/street/` |
+| The exchange, not in the game yet | `src/scene/pixel/exchange/` is the picture, `src/exchange/rules.js` the rules, see [docs/EXCHANGE.md](docs/EXCHANGE.md). To try it: `npx vite`, then open `/tools/exchange/` |
 | The music | `music/`: open the MIDI in any music program, or read [music/README.md](music/README.md) |
 | The intro | `src/intro/`, one picture per shot, see its [README](src/intro/README.md). The words are in `shared/story.js` |
 | The neon sign | `public/logo.png`, one pixel per pixel. The bot's icon and banner are in `docs/brand/` |
