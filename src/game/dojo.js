@@ -32,6 +32,7 @@ export function createDojo(key) {
     everyones: null,     // the same for the whole dojo, once the owner asks for it
     recap: null,         // open until dismissed
     newcomer: null,      // "first" on the very first visit and "again" after the reset, until the welcome note is closed
+    turning: false,      // everybody has just begun again, and the page hasn't said so yet. The door waits for the story
     notice: null,        // { text, retryAt } or { news }, something that was done to the lamp
     online: null,        // null until the first answer
     syncedAt: save?.syncedAt ?? null,
@@ -62,7 +63,7 @@ export function createDojo(key) {
   function tick() {
     if (!base) return;
     const state = predict();
-    show({ now: clock.now(), state });
+    show({ now: clock.now(), state, ...(state.season !== base.season && road === "unknown" && { turning: true }) });
     if (state.season === base.season || isOnTheRoad) return;
     isOnTheRoad = true; // everybody has just started over, see SEASON in the rules
     sync();
@@ -84,13 +85,13 @@ export function createDojo(key) {
     clock.set(answer.serverTime);
     base = answer.state;
     version ??= answer.version;
-    show({ player: answer.player, now: clock.now(), state: predict(), online: true, syncedAt: answer.serverTime });
+    show({ player: answer.player, now: clock.now(), state: predict(), online: true, syncedAt: answer.serverTime, turning: answer.recap.isNewRoad && road === "unknown" });
     persist();
     if (!answer.recap.isNewRoad) road = road === "seen" ? "known" : road;
     else if (road === "unknown" && isLooking()) {
       road = "told";
       forgetFirstTimes();
-      show({ newcomer: "again", notice: null });
+      show({ newcomer: "again", notice: null, turning: false });
     }
   }
   let road = "unknown"; // "told" once everybody has begun again and the page says so, "seen" when that's over, "known" once the server knows
