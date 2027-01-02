@@ -5,6 +5,13 @@
 /** id, date, name, and news: what a player notices, one thing a line. */
 export const VERSIONS = [
   {
+    id: "1.9.0", date: "2027-01-02", name: "Leave the light on",
+    news: [
+      "Outside there's a song of its own now. With a white belt it's a single flute, and with every belt somebody else joins in",
+      "It goes on while you're inside. If you'd rather keep your own songs out there, you can",
+    ],
+  },
+  {
     id: "1.8.0", date: "2027-01-02", name: "Who are you?",
     news: [
       "Say who you are: one of eight stands in the door, and with every belt people call them something else",

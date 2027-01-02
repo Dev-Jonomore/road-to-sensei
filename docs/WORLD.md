@@ -133,14 +133,14 @@ hangs up a lantern of their own there. So the map also shows who's been where.
 | Brown | The mountains |
 | Black | Still open. The far side doesn't need a belt: the first Ronin lights it |
 
-- **Nothing anyone needs early can wait for a belt.** The first blue belt comes on day 7 at the earliest, so the tea shops
+- **Nothing anyone needs early can wait for a belt.** The first blue belt comes after 11 weeks at the earliest, so the tea shops
   can't be at the river. They're in the city, where there's light from the start, and the dishes are washed right there. In
   the sketch the second house at the river is still a wash-house. It's free now: somewhere to fish, maybe.
 - **The grove needs something of its own.** You can meditate in the dojo from the first day, long before anyone is green.
 - **The far side is lit by whoever goes there.** A samurai can leave as a Ronin from blue belt on, long before black. They
   light one stop after the other on the way, and everyone at home gets a postcard.
-- **How long it stays dark.** With today's numbers the first yellow belt comes on day 1 and the first black one on day 22,
-  at the earliest. With 200 levels it's a new place about every two weeks, and the last one after three months.
+- **How long it stays dark.** On [the real road](DESIGN.md#six-months-to-sensei) the first yellow belt comes on day 9 at the
+  earliest, and after that it's a new place about every three and a half weeks. The last one comes after five months.
 - **The kilns are new.** Clay is on the [list of things](DESIGN.md#what-things-are-for), and no place had it. They aren't
   in `world-map.svg` yet.
 

@@ -1,13 +1,22 @@
-// scripts/simulate.js: 90-day pacing simulation. Usage: npm run simulate [-- seed]
+// scripts/simulate.js: how long the road to Sensei takes. Usage: npm run simulate [-- short|real] [-- seed]
 // Run it after changing any number in shared/rules.js.
 // Every game number comes from rules.js. The constants here describe PLAYER BEHAVIOUR only.
-import * as rules from "../shared/rules.js";
+import { readFile } from "node:fs/promises";
 
-const DAYS = 90;
-const SEED = Number(process.argv[2] ?? 1);
-const SPREAD_SEEDS = 60;               // runs used for the "range across seeds" table
+// There are two roads, and the game is on one of them. Here you can walk either: it's the same file with that one word changed.
+const args = process.argv.slice(2);
+const ROAD = args.find((arg) => arg === "short" || arg === "real") ?? "real";
+const source = await readFile(new URL("../shared/rules.js", import.meta.url), "utf8");
+const line = /^const ROAD = "\w+";/m;
+if (!line.test(source)) throw new Error("shared/rules.js has no line that says which road it is");
+const rules = await import(`data:text/javascript,${encodeURIComponent(source.replace(line, `const ROAD = "${ROAD}";`))}`);
+
+const DAYS = ROAD === "real" ? 420 : 60;
+const SEED = Number(args.find((arg) => /^\d+$/.test(arg)) ?? 1);
+const SPREAD_SEEDS = ROAD === "real" ? 15 : 60; // runs used for the "range across seeds" table
+const SHOP_DAYS = 90, SHOP_SEEDS = 60;
 const START = rules.nextDayAt(Date.UTC(2027, 0, 1)); // any fixed instant; aligned to a daily reset
-const MILESTONE_DAYS = [1, 3, 7, 14, 21, 30, 45, 60, 75, 90];
+const MILESTONE_DAYS = [1, 3, 7, 14, 30, 60, 90, 120, 150, 180, 240, 300, 360, 420].filter((day) => day <= DAYS);
 const { HOUR, DAY } = rules;
 const ACTIVITY_IDS = Object.keys(rules.ACTIVITIES);
 
@@ -22,6 +31,9 @@ const PROFILES = {
   Nolife: Array.from({ length: 12 }, (_, i) => ({ from: i * 2, to: i * 2, chance: 1 })),
 };
 const names = Object.keys(PROFILES);
+
+// How many good rounds they play themselves, on a day when they come by.
+const ROUNDS = { Lazy: 1, Normal: 2, Nolife: rules.ROUNDS.PER_DAY };
 
 // What friends do to this player's lamp, every single day, at any time of day.
 const FRIENDS = {
@@ -43,12 +55,12 @@ function createRng(seed) {
   };
 }
 
-function simulate(name, { drains, pours }, seed) {
+function simulate(name, { drains, pours }, seed, rounds = ROUNDS[name]) {
   // One stream for the visits and one for the friends, so that the visits are the same whatever the
   // friends do, and any difference comes from them alone.
   const visits = createRng(seed * 1000 + names.indexOf(name)), friends = createRng(seed * 1000 + 500);
-  const p = { state: rules.createState(START), withOilMs: 0, pouredMs: 0, lostMs: 0, masteredOn: [], rankOn: {}, daily: [], longestGap: 0 };
-  let lastStep = "0:1", lastStepAt = START, turn = 0;
+  const p = { state: rules.createState(START), withOilMs: 0, pouredMs: 0, lostMs: 0, masteredOn: [], beltOn: {}, daily: [], longestGap: 0 };
+  let lastStep = "0:1", lastStepAt = START, turn = 0, played = 0;
   const dayOf = (now) => (now - START) / DAY;
 
   /** Moves the clock, and counts the hours with oil. */
@@ -63,6 +75,11 @@ function simulate(name, { drains, pours }, seed) {
         p.state = rules.prestige(p.state, now).state;
         p.masteredOn.push(dayOf(now));
       }
+      if (played < rounds) {
+        played++;
+        const id = rules.activityOf(p.state), hours = rules.roundWorthMs(p.state) / HOUR;
+        p.state = { ...p.state, progress: { ...p.state.progress, [id]: (p.state.progress[id] ?? 0) + hours * rules.PROGRESSION.BASE_PER_HOUR } };
+      }
       const filled = rules.fillLamp(p.state, now);
       p.state = filled.state;
       p.pouredMs += filled.ms;
@@ -73,7 +90,7 @@ function simulate(name, { drains, pours }, seed) {
         lastStep = step;
         lastStepAt = now;
       }
-      p.rankOn[rules.rankOf(p.state).id] ??= dayOf(now);
+      p.beltOn[rules.beltOf(p.state)] ??= dayOf(now);
     },
     drain(now) {
       const result = rules.drain(rules.createState(now), p.state, now);
@@ -88,8 +105,9 @@ function simulate(name, { drains, pours }, seed) {
     },
   };
 
-  for (let day = 0; day < DAYS; day++) {
+  for (let day = 0; day < DAYS && !p.masteredOn.length; day++) {
     const from = START + day * DAY;
+    played = 0;
     const events = PROFILES[name].map((slot) => ({
       goes: visits() < slot.chance, at: from + Math.round((slot.from + visits() * (slot.to - slot.from)) * HOUR), does: "visit",
     })).filter(({ goes }) => goes);
@@ -108,34 +126,41 @@ function simulate(name, { drains, pours }, seed) {
 const fmt = (n) => (n === undefined ? "-" : n.toFixed(1));
 const perPlayer = (cell) => Object.fromEntries(names.map((name) => [name, cell(name)]));
 
-console.log(`rules ${rules.RULES_VERSION}, seed ${SEED}, ${DAYS} days\n`);
+const TOP = rules.PROGRESSION.MAX_LEVEL;
+console.log(`rules ${rules.RULES_VERSION}, the ${ROAD} road, level ${TOP}, seed ${SEED}\n`);
 
 const alone = perPlayer((name) => simulate(name, FRIENDS.Nobody, SEED));
-console.log("MILESTONES, with nobody at the lamp: style.level, students");
-console.table(Object.fromEntries(MILESTONE_DAYS.map((d) => [`day ${d}`, perPlayer((name) => {
-  const s = alone[name].daily[d - 1];
-  return `${s.styles + 1}.${String(s.level).padStart(2, "0")}  ${s.students} st (${s.studentsPerHour.toFixed(0)}/h)`;
-})])));
+console.log("LEVEL, with nobody at the lamp");
+console.table(Object.fromEntries(MILESTONE_DAYS.map((d) => [`day ${d}`, perPlayer((name) => alone[name].daily[d - 1]?.level ?? "there")])));
 
-console.log("DAY EACH RANK WAS REACHED");
-console.table(Object.fromEntries(rules.RANKS.map(({ id }) => [id, perPlayer((name) => fmt(alone[name].rankOn[id]))])));
+console.log("DAY EACH BELT CAME, and the day he could be Sensei");
+console.table(Object.fromEntries([
+  ...rules.BELTS.map(({ id, level }) => [`${id}, level ${level}`, perPlayer((name) => fmt(alone[name].beltOn[id]))]),
+  [`level ${TOP}`, perPlayer((name) => fmt(alone[name].masteredOn[0]))],
+]));
+
+console.log("DAYS FROM ONE LEVEL TO THE NEXT, all day with oil and without playing yourself");
+console.table(Object.fromEntries([1, 10, 30, 50, 71, 120, 180, 239].filter((level) => level < TOP).map((level) => [
+  `level ${level}`, fmt((rules.progressForLevel(level + 1) - rules.progressForLevel(level)) / (24 * rules.PROGRESSION.BASE_PER_HOUR))])));
 
 console.log("WHAT FRIENDS DO (this seed)");
 console.table(Object.entries(FRIENDS).flatMap(([friends, what]) => names.map((name) => {
-  const p = simulate(name, what, SEED);
+  const p = simulate(name, what, SEED), days = p.masteredOn[0] ?? DAYS;
   return {
-    friends, player: name, "styles finished on day": p.masteredOn.map(fmt).join(", ") || "-", "h with oil/day": fmt(p.withOilMs / HOUR / DAYS),
-    "h poured/day": fmt(p.pouredMs / HOUR / DAYS), "h drained/day": fmt(p.lostMs / HOUR / DAYS), "longest gap (days)": fmt(p.longestGap),
+    friends, player: name, [`level ${TOP} on day`]: fmt(p.masteredOn[0]), "h with oil/day": fmt(p.withOilMs / HOUR / days),
+    "h poured/day": fmt(p.pouredMs / HOUR / days), "h drained/day": fmt(p.lostMs / HOUR / days), "longest wait for a level": fmt(p.longestGap),
   };
 })));
 
-console.log(`DAY LEVEL ${rules.PROGRESSION.MAX_LEVEL} WAS REACHED ACROSS ${SPREAD_SEEDS} SEEDS: min / median / max (runs not there by day ${DAYS})`);
-console.table(Object.fromEntries(Object.entries(FRIENDS).map(([friends, what]) => [friends, perPlayer((name) => {
-  const days = Array.from({ length: SPREAD_SEEDS }, (_, i) => simulate(name, what, i + 1).masteredOn[0] ?? Infinity).sort((a, b) => a - b);
-  const missed = days.filter((d) => d === Infinity).length;
-  const show = (d) => (d === Infinity ? `>${DAYS}` : fmt(d));
-  return `${show(days[0])} / ${show(days[days.length >> 1])} / ${show(days.at(-1))}${missed ? ` (${missed})` : ""}`;
-})])));
+console.log(`DAY LEVEL ${TOP} WAS REACHED ACROSS ${SPREAD_SEEDS} SEEDS: min / median / max`);
+const across = (name, what, rounds) => {
+  const days = Array.from({ length: SPREAD_SEEDS }, (_, i) => simulate(name, what, i + 1, rounds).masteredOn[0] ?? Infinity).sort((a, b) => a - b);
+  return [days[0], days[days.length >> 1], days.at(-1)].map((d) => (d === Infinity ? `>${DAYS}` : fmt(d))).join(" / ");
+};
+console.table(Object.fromEntries([
+  ...Object.entries(FRIENDS).map(([friends, what]) => [friends, perPlayer((name) => across(name, what))]),
+  ["Nobody, and never playing yourself", perPlayer((name) => across(name, FRIENDS.Nobody, 0))],
+]));
 
 // ---------- The tea shop ----------
 
@@ -145,7 +170,7 @@ function runShop(name, drains, seed) {
   let state = rules.setActivity(rules.createState(START), rules.SHOP.ACTIVITY, START).state;
   const days = { longestWait: 0 };
   let lastBought = START;
-  for (let day = 0; day < DAYS && days.fullHouse === undefined; day++) {
+  for (let day = 0; day < SHOP_DAYS && days.fullHouse === undefined; day++) {
     const from = START + day * DAY;
     const events = PROFILES[name].map((slot) => ({ goes: visits() < slot.chance, at: from + Math.round((slot.from + visits() * (slot.to - slot.from)) * HOUR) })).filter(({ goes }) => goes);
     for (let i = 0; i < drains; i++) events.push({ at: from + Math.round(cats() * (DAY - 2)), isCat: true });
@@ -176,9 +201,9 @@ function runShop(name, drains, seed) {
 }
 const median = (values) => values.map((v) => v ?? Infinity).sort((a, b) => a - b)[values.length >> 1];
 
-console.log(`THE TEA SHOP, median day across ${SPREAD_SEEDS} seeds, with tea first on the list`);
+console.log(`THE TEA SHOP, median day across ${SHOP_SEEDS} seeds, with tea first on the list`);
 console.table(Object.fromEntries([["nobody", 0], ["3 cats a day", 3], ["9 cats a day", 9]].flatMap(([who, drains]) => names.map((name) => {
-  const runs = Array.from({ length: SPREAD_SEEDS }, (_, i) => runShop(name, drains, i + 1));
+  const runs = Array.from({ length: SHOP_SEEDS }, (_, i) => runShop(name, drains, i + 1));
   return [`${name}, ${who}`, {
     "2 cups": fmt(median(runs.map((r) => r.twoCups))), "4 cups": fmt(median(runs.map((r) => r.fourCups))),
     "full house": fmt(median(runs.map((r) => r.fullHouse))), "longest wait (days)": fmt(median(runs.map((r) => r.longestWait))),

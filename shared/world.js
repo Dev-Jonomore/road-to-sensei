@@ -157,3 +157,26 @@ export const weekOf = (now) => Math.floor((now - Date.UTC(2026, 11, 28)) / 604_8
 
 /** Where somebody sits who came here without walking. */
 export const restIn = (place) => ({ place, x: PLACES[place].rest[0], y: PLACES[place].rest[1] });
+
+/**
+ * The song that plays out there. Everybody hears the same one, but at first it's only a flute, and every belt brings
+ * somebody who plays along. The recordings are in src/music/, a whole one for every line-up.
+ */
+export const THEME = {
+  id: "leave-the-light-on",
+  name: "Leave the Light On",
+  band: [
+    { belt: "white", who: "a flute, all by itself" },
+    { belt: "yellow", who: "a koto" },
+    { belt: "orange", who: "a bass" },
+    { belt: "green", who: "drums" },
+    { belt: "blue", who: "a shamisen" },
+    { belt: "purple", who: "a synth as warm as lit windows" },
+    { belt: "brown", who: "the big drums up the hill" },
+    { belt: "black", who: "glass bells, and the city itself" },
+    { belt: "sensei", who: "a second flute. Now it's everybody" },
+  ],
+};
+
+/** Who's in the band by now, as the last one that joined. @param summary from rules.describe() */
+export const bandOf = ({ belt, rank, maxed }) => (maxed || rank.id === "sensei" ? "sensei" : belt);
