@@ -113,6 +113,9 @@ function Dojo({ playerKey, onKey }) {
       setLessonStep(null);
       setMachine(null);
       setFinds([]);
+      setNews(false);
+      setCredits(false);
+      setEveryones(false);
     }
   }
   const isPlaying = isTraining || sits !== null || isAtTheArcade; // a round that's still going on may end first

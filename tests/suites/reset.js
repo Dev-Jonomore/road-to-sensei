@@ -53,6 +53,8 @@ await p.waitForSelector(".outside");
 await sleep(500);
 assert((await api("GET", "/api/state", K.Open)).state.outside);
 await p.keyboard.press("m");
+await p.click("text=New in"); // reading the news while waiting for it
+await p.waitForSelector("dialog:has-text(\"What's new\")");
 await c.route("**/api/sync", async (route) => { await sleep(400); await route.continue(); }); // a server as far away as a phone has it
 await p.evaluate(() => {
   window.doorsFirst = 0; // frames with the front door before the story
@@ -73,6 +75,7 @@ await p.screenshot({ path: `${S}/t37-the-story.png` });
 assert.match(await p.textContent(".sign-you"), /level 1$/);
 assert.equal(await p.$(".outside"), null, "still outside");
 assert.equal(await p.$(".menu"), null);
+assert.equal(await p.locator("dialog[open]").count(), 1, "something from before is still open");
 assert.deepEqual(await p.evaluate(() => ["kata", "bout", "mind"].map((name) => window.localStorage.getItem(`sensei.${name}`))), ["", "", ""]);
 await p.click("text=Watch the story");
 await p.waitForSelector("text=Every valley used to have a light at night.");
