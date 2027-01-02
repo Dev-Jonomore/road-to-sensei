@@ -658,8 +658,8 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
     life.tick(STEP);
     steer();
     fit();
-    // What is next to it, so that the next door opens without waiting.
-    for (const way of Object.values(place.ways)) if (Array.isArray(way)) picturesOf(way[0]).catch(() => {});
+    // What is next to it, so that the next door opens without waiting. What paints itself does that once he's there, while it's dark.
+    for (const way of Object.values(place.ways)) if (Array.isArray(way) && !placeIn(way[0], week).paint) picturesOf(way[0]).catch(() => {});
     const [x, y] = sitsAt ? [life.me().x, life.me().y] : place.spots[door].out; // in front of the door, not in it
     hear({ type: "enters", who: "me", where: sitsAt ? undefined : door, at: [Math.round(x), Math.round(y)] });
     if (sitsAt) life.sit();
@@ -732,7 +732,7 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
       goal = null;
       pressed.add(event.code);
       steer();
-      hear({ type: "starts", who: "me" });
+      if (life) hear({ type: "starts", who: "me" }); // before the pictures are there he only remembers which way
       return;
     }
     const isUse = event.code === "KeyE" || (event.code === "Space" && !event.target.closest?.("button, a"));
