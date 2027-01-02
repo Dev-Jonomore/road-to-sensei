@@ -14,6 +14,7 @@ const MONKEYS = [
 ];
 const PEELER = [33, -15]; // on the rim at the back, its foot line
 const SEATS = [[8, 12], [-4, 2], [22, 17]]; // his, and two for friends
+const RIM = [0, -14]; // where the cat sits
 const MOVES = 11; // cells a second
 const SHARP = 3.2; // seconds they look at somebody who comes
 const WAITS = 1.1; // seconds until they have made room
@@ -109,6 +110,14 @@ export function createSpring({ g, place, art, life, people, sheetOf, dot, now, h
 
   const isAwake = ({ wakes }) => cameAt !== null && life.time > cameAt + wakes && life.time < looksUntil + wakes * 2;
 
+  const isCat = (p) => sheetOf(p).look === "cat";
+  /** What decides who covers whom. The cat comes from the front and lands behind the monkeys. */
+  function depthOf(p) {
+    const { part, seat } = baths.get(p.id);
+    if (isCat(p)) return part > 0.72 ? RIM[1] : 40;
+    return SEATS[seat][1];
+  }
+
   /** Around a neck: a line that gets wider and narrower. */
   function ripple(x, y, half, seed) {
     const more = Math.round(1 + Math.sin(now() * 1.3 + seed) * 1.2);
@@ -164,11 +173,11 @@ export function createSpring({ g, place, art, life, people, sheetOf, dot, now, h
   /** His own head, out of the frame in which he sits with his eyes shut, and a towel on it. */
   function drawBather(p, bath) {
     const sheet = sheetOf(p);
-    const look = p.mine ? sheet.look : p.look;
+    const { look } = sheet;
     const seat = SEATS[bath.seat];
     const [toX, toY] = [Math.round(middleX + seat[0]), Math.round(middleY + seat[1])];
     const t = ease(Math.max(0, Math.min(1, bath.part)));
-    if (look === "cat") {
+    if (isCat(p)) {
       drawCat(p, sheet, t);
       return;
     }
@@ -216,20 +225,18 @@ export function createSpring({ g, place, art, life, people, sheetOf, dot, now, h
     g.drawImage(sheet.right, SIT * FRAME.width, 0, FRAME.width, rows, x - FRAME.middle, y + 1 - rows, FRAME.width, rows);
   }
 
-  /** The cat won't. It sits on the rim and dips one paw in. */
+  /** The cat won't. One jump over all of it, and it sits on the rim between two monkeys and dips one paw in. */
   function drawCat(p, sheet, t) {
-    const [x, y] = [Math.round(mix(p.x, middleX + 2, t)), Math.round(mix(p.y, top + tall - 2, t) - Math.sin(t * Math.PI) * 6)];
-    const frame = t < 0.9 ? 3 : SIT;
+    const [x, y] = [Math.round(mix(p.x, middleX + RIM[0], t)), Math.round(mix(p.y, middleY + RIM[1], t) - Math.sin(t * Math.PI) * 34)];
+    const frame = t < 1 ? 3 : SIT;
     g.drawImage(sheet.right, frame * FRAME.width, 0, FRAME.width, FRAME.height, x - FRAME.middle, y - FRAME.foot, FRAME.width, FRAME.height);
-    if (t < 0.9) return;
+    if (t < 1) return;
     const dip = wrap(now(), 3.6);
-    const deep = dip < 1.6 ? 2 : dip < 2 ? 1 : 0;
-    const [pawX, pawY] = [x + 13, y - 8];
-    dot(pawX - 1, pawY - 3, 9, 4, "#14081c");
-    dot(pawX, pawY - 2, 6, 2, "#4a4454");
-    dot(pawX + 5, pawY - 2, 4, 4 + deep, "#14081c");
-    dot(pawX + 6, pawY - 2, 2, 3 + deep, "#4a4454");
-    if (deep === 2) ripple(pawX + 7, pawY + 3, 4, 1);
+    const deep = dip < 1.6 ? 3 : dip < 2 ? 1 : 0;
+    dot(x - 2, y - 5, 5, 8 + deep, "#14081c");
+    dot(x - 1, y - 5, 3, 7 + deep, "#4a4454");
+    dot(x - 1, y + 1 + deep, 3, 1, "#6a6274");
+    if (deep === 3) ripple(x, y + 6, 3, 1);
   }
 
   /** A lot of it, and slow: wide soft puffs that rise, spread and thin out. */
@@ -266,7 +273,7 @@ export function createSpring({ g, place, art, life, people, sheetOf, dot, now, h
     things() {
       const inWater = [
         ...monkeys.map((monkey) => [monkey.y, () => drawMonkey(monkey)]),
-        ...life.people.filter((p) => (baths.get(p.id)?.part ?? 0) > 0).map((p) => [middleY + SEATS[baths.get(p.id).seat][1], () => drawBather(p, baths.get(p.id))]),
+        ...life.people.filter((p) => (baths.get(p.id)?.part ?? 0) > 0).map((p) => [middleY + depthOf(p), () => drawBather(p, baths.get(p.id))]),
       ].sort(([a], [b]) => a - b);
       return [
         [front - 30, drawGlints],
