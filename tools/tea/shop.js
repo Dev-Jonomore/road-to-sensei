@@ -1,6 +1,7 @@
 // tools/tea/shop.js: a MADE-UP tea shop, only to try the room out. The real numbers and rules belong in
 // shared/rules.js and on the server. Nothing in src/ uses this file, so it can be thrown away.
 import { CUPS_PER_POT } from "../../src/scene/pixel/tea/life.js";
+import { SKINS } from "../../shared/skins.js";
 
 const NUMBERS = {
   startCoins: 0,
@@ -26,13 +27,20 @@ const LOOKS = [
 ];
 export const ME = "me";
 const FRIEND = "friend";
+// What the other seven do while everybody is here. Without oil they doze off, and those with a seat drink one tea after the other.
+const JOBS = [
+  { job: "make", at: [110, 97] }, { job: "serve", at: [196, 97] }, { job: "wash", at: [70, 97] }, { job: "soak", at: [230, 97] },
+  { job: "soak", at: [250, 97] }, { job: "guest", stays: true, table: 0, side: 0 }, { job: "guest", stays: true, table: 1, side: 1 },
+];
+const BELTS = ["green", "blue", "orange", "purple", "brown", "red", "white"];
 
 const between = ([from, to]) => from + Math.random() * (to - from);
 const shuffled = (list) => list.map((item) => [Math.random(), item]).sort(([a], [b]) => a - b).map(([, item]) => item);
 
 /** @returns the shop. `onChange` is called when a number or a button changes. */
-export function createShop(room, onChange) {
+export function createShop(room, onChange, { skin = "student", everybody = false } = {}) {
   const shop = {
+    skin, everybody,
     coins: NUMBERS.startCoins, stars: 0, peace: 0, cups: NUMBERS.startCups, tables: 1, oil: 1, leaves: [NUMBERS.portions],
     friendMakes: false, friendWashes: false, friendServes: false, brewed: 0, served: 0, washed: 0, soaking: false, tub: 0,
   };
@@ -65,11 +73,20 @@ export function createShop(room, onChange) {
     return jobs.length ? jobs : null;
   }
 
+  const jacketOf = (look) => (look === "student" ? "night" : look);
+
+  function friends() {
+    if (!shop.everybody) return [];
+    return Object.keys(SKINS).filter((look) => look !== shop.skin)
+      .map((look, i) => ({ id: look, name: SKINS[look].name, look, jacket: jacketOf(look), belt: BELTS[i], ...JOBS[i] }));
+  }
+
   function setPeople() {
     const job = friendJob();
     room.set({
       people: [
-        { id: ME, name: "You", look: "student", jacket: "night", belt: "yellow", job: "hands", at: [196, 142] },
+        ...friends(),
+        { id: ME, name: "You", look: shop.skin, jacket: jacketOf(shop.skin), belt: "yellow", job: "hands", at: [196, 142] },
         ...(job ? [{ id: FRIEND, name: "Hana", look: "student", jacket: "teal", belt: "green", job }] : []),
         ...guests.map((guest) => ({ ...guest, job: "guest" })),
       ],
@@ -100,6 +117,7 @@ export function createShop(room, onChange) {
   function invite(look) {
     if (shop.oil === null || time < nextGuestAt || guests.filter(({ done }) => !done).length >= shop.cups) return;
     const taken = new Set([
+      ...friends().filter(({ job }) => job === "guest").map(({ table, side }) => `${table} ${side}`),
       ...look.people.filter(({ seat }) => seat).map(({ seat }) => `${seat.n} ${seat.side}`),
       ...guests.map(({ table, side }) => `${table} ${side}`),
       ...look.cups.filter(({ at }) => at === "table").map(({ table, side }) => `${table} ${side}`),
@@ -188,7 +206,7 @@ export function createShop(room, onChange) {
     helpIfNeeded(look);
     room.set({ oil: shop.oil, hint: hint(look) });
     shop.clean = look.cups.filter(({ at }) => at === "shelf").length;
-    const now = JSON.stringify([shop.coins, shop.stars, shop.peace, shop.clean, shop.cups, shop.tables, shop.oil === null, shop.served, shop.soaking, shop.leaves, price.leaves(), friendJob()]);
+    const now = JSON.stringify([shop.coins, shop.stars, shop.peace, shop.clean, shop.cups, shop.tables, shop.oil === null, shop.served, shop.soaking, shop.leaves, price.leaves(), friendJob(), shop.skin, shop.everybody]);
     if (now !== shown) {
       shown = now;
       onChange(shop);
@@ -242,11 +260,20 @@ export function createShop(room, onChange) {
     },
   };
 
+  /** So many people need all three tables, and cups for everybody. */
+  const makeRoom = () => shop.skipTo({ tables: 3, cups: 6 });
+
   return Object.assign(shop, {
     price, canBuy, numbers: NUMBERS,
     start() {
       room.set({ tables: [{ tea: NUMBERS.teas[0] }], cups: shop.cups, oil: shop.oil, leaves: shop.leaves });
+      if (shop.everybody) makeRoom();
       setPeople();
+    },
+    be(look) {
+      shop.skin = look;
+      setPeople();
+      onChange(shop);
     },
     hear: (event) => reactions[event.type]?.(event),
     buyCup() {
@@ -272,6 +299,7 @@ export function createShop(room, onChange) {
     },
     toggle(which) {
       shop[which] = !shop[which];
+      if (which === "everybody" && shop.everybody) makeRoom();
       setPeople();
     },
     bathe(coins) {

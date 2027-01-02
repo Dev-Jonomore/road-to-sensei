@@ -220,7 +220,7 @@ export function createTeaRoom(canvas, { onEvent, onTap, onLayout, things = {}, o
   }
 
   function drawHeld(p, at, x, y) {
-    const [hx, hy] = HANDS.student[at] ?? [FRAME.middle, 36];
+    const [hx, hy] = (HANDS[p.look] ?? HANDS.student)[at] ?? HANDS.student[at] ?? [FRAME.middle, 36];
     const side = p.face === "side" && p.flip ? -1 : 1;
     const handX = x + (hx - FRAME.middle) * side;
     const handY = y - FRAME.foot + hy;
