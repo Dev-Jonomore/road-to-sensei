@@ -155,7 +155,7 @@ they go in.
 #### Favors
 
 Some of those who live outside would like something. What there is, is in `FAVORS` in `shared/favors.js`, and `describeFavors(state, now)` in there says who asks
-you today, what you're on and until when. Everybody is asked for other things, and for new ones at midnight UTC.
+you today, what you're on and until when. Everybody is asked for other things, and for new ones every day at 09:00 UTC.
 
 1. `POST /api/favor` with its `id`. The clock runs from then on, `state.favors.open.until`. One at a time.
 2. `POST /api/favor/step` whenever you're somewhere: `step` is the one you're at, and `where` the place and the thing in it, `"street.ramen_stand"`, or only
