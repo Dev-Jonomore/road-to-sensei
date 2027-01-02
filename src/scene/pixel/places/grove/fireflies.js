@@ -61,11 +61,13 @@ export function createFireflies({ routeTo }) {
     return best;
   }
 
-  function hatch(at) {
-    const turn = Math.random() * Math.PI * 2;
+  /** isBright: whoever comes alone begins with a light, the others anywhere in their rhythm. */
+  function hatch(at, isBright) {
+    const blinks = 1 + Math.random() * 0.9; // each in its own rhythm, never all of them
+    const turn = isBright ? 1 - time * blinks : Math.random() * Math.PI * 2;
     return {
       x: at[0], y: at[1], dx: 0, dy: 0, glow: 0, turn,
-      blinks: 1 + Math.random() * 0.9, // each in its own rhythm, never all of them
+      blinks,
       drifts: [0.5 + Math.random() * 0.5, 0.4 + Math.random() * 0.5],
     };
   }
@@ -87,7 +89,7 @@ export function createFireflies({ routeTo }) {
   /** Always a bit in front of him, round the next corner. */
   function showPity(step, { x, y }, isThere) {
     if (!isThere) runs += step;
-    if (!guide && !isThere && runs > PITY && !flies.length) guide = { ...hatch([x, y - 50]), way: measure([x, y]) };
+    if (!guide && !isThere && runs > PITY && !flies.length) guide = { ...hatch([x, y - 50], true), way: measure([x, y]) };
     if (!guide) return;
     let at = nearestOn(guide.way, x, y);
     if (at.away > ASTRAY && !isThere) {
@@ -119,7 +121,7 @@ export function createFireflies({ routeTo }) {
       while (flies.length < howMany(waited)) {
         const last = flies.at(-GROWS) ?? flies.at(-1);
         const turn = Math.random() * Math.PI * 2;
-        flies.push(hatch(flies.length >= FIRST.length && last ? [last.x, last.y] : [x + Math.cos(turn) * 46, y - OVER + Math.sin(turn) * 38]));
+        flies.push(hatch(flies.length >= FIRST.length && last ? [last.x, last.y] : [x + Math.cos(turn) * 46, y - OVER + Math.sin(turn) * 38], !flies.length));
       }
     }
     flies.forEach((one, i) => {

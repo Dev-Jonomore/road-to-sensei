@@ -42,7 +42,7 @@ export function createLight({ g, view, art }) {
     c.globalCompositeOperation = "copy";
     c.drawImage(art.night, view.left, view.top, view.width, view.height, 0, 0, view.width, view.height);
     c.globalCompositeOperation = "destination-out";
-    c.globalAlpha = 0.02 + 0.98 * warm;
+    c.globalAlpha = warm;
     c.drawImage(art.glow, view.left, view.top, view.width, view.height, 0, 0, view.width, view.height);
     c.globalAlpha = 1;
     lamps.forEach(({ x, y }, i) => at(c, round(SEES + Math.round(Math.sin(time * 1.1 + i * 2) * 1.4), 0.56, 1, [0, 0, 0]), x, y, view.left, view.top));
