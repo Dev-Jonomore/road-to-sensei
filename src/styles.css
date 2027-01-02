@@ -326,6 +326,12 @@ kbd { padding: 0.05rem 0.4rem; border-radius: 4px; background: var(--wall-raised
 .songs span { margin-left: auto; color: var(--muted); font-size: 0.85rem; text-align: right; }
 .songs label:has(:disabled) { cursor: default; }
 .songs label:has(:disabled) b { color: var(--muted); font-weight: 500; }
+.songs h3 { margin: 1rem 0 0.35rem; font-size: 0.95rem; }
+.band { display: grid; gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
+.band li { display: flex; align-items: center; gap: 0.65rem; }
+.band li::before { content: ""; flex: none; width: 1.5rem; height: 0.4rem; border-radius: 1px; background: var(--belt); box-shadow: 0 0 0 1px rgb(255 255 255 / 0.16); }
+.band .empty { color: var(--muted); }
+.band .empty::before { background: none; box-shadow: none; border: 1px dashed var(--muted); height: calc(0.4rem - 2px); }
 
 /* ---------- Name plates ---------- */
 

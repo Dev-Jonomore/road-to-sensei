@@ -86,7 +86,16 @@ each activity. Notes, instruments and credits are in [music/](../music/README.md
 - **Rain or crackle, never both.** Meditation has the rain, tea the crackle of an old record.
 - It's the one thing DMs can't do: bots can't play sound there.
 
-**Draft:** once there's a world to walk around in, a loop for each region instead of each activity.
+**Outside there's one song for everything,** Leave the Light On. With a white belt it's a single flute in an empty street.
+Every belt brings somebody who plays along, and a Sensei has the whole band:
+
+| White | Yellow | Orange | Green | Blue | Purple | Brown | Black | Sensei |
+|---|---|---|---|---|---|---|---|---|
+| flute | koto | bass | drums | shamisen | a warm synth | big drums | glass bells, the city | second flute, everybody |
+
+It goes on out there while you're in, so you come out into the middle of it. Whoever prefers their own songs outside can keep
+them. The market gets a song of its own next. **Draft:** the intro is the theme backwards: everybody plays, and with every
+light that goes out somebody stops, until only the flute is left. That's where you come in.
 
 ## The path
 
@@ -337,12 +346,20 @@ The one that's useful outside of the game too. It's also the quietest: you do it
 ### Martial arts
 
 - **Outdoors or in the dojo.** Which one he likes better comes from what you have him do, and from a little luck.
-- **A kata is a row of moves.** Every belt teaches you one. You put your own together, and that's what he trains while you're
-  gone.
+- **A round of kata:** somebody shows you a row of cuts, left, up, right and down, and you do them back, with swipes or the
+  arrow keys, in DMs with four buttons. Three rows make a round: half a minute with a white belt, a good minute with a black one.
+  The server makes up a new row every time, out of the moves you know.
+- **Only the order counts.** Being on the beat of Neon Kata gives points for style and nothing else, because headphones lag,
+  some people play without sound, and DMs have no beat.
+- **A move is a short row of cuts with a name,** as in Copykata, the owner's own game. ←↑→ is a roundhouse, ↓↓↑ a kiai. You don't get
+  all of them: you choose one of three, so after a while no two of you have the same ones.
+- **Lots of moves.** One new move per belt would be one a month. **Draft:** you choose one every ten levels, 24 on the way to
+  Sensei, out of 60 to 80 in five families: hands, feet, throws, sword, breath. Nobody sees them all on the first try, and
+  the engine doesn't mind how many there are: a move is one line in a table.
+- **You put your own kata together** from your moves. He trains it while you're gone, and it's what your friends have to get past.
+- **Sparring.** A friend's kata comes at you, and you block by swiping toward the sword. It works while they're away, too.
 - **Your flashcards.** Three straw dummies hold three answers, and you cut down the right one. The wrong ones come from your
-  other cards, so you only type in the question and the answer.
-- **Sparring.** A friend's kata comes at you, and you counter on the beat. It works while they're away, too. With flashcards
-  you get their deck.
+  other cards, so you only type in the question and the answer, or paste a whole set from Quizlet. They're private until you share them.
 - **Better gear and better places** cost coins. Better moves come with levels.
 
 **Whatever you can't pick up by watching has a tutorial you can skip.** You learn it by doing it, in three steps or so, with an
@@ -486,7 +503,12 @@ Until then everyone talks in Discord.
 For later, in no particular order.
 
 - **Fishing:** sardines turn into lamp oil. The cat wants them too.
-- **The arcade in the city:** small games as cabinets, with everybody's best score on them.
+- **The arcade in the city:** small games as cabinets, with everybody's best score on them. The first three are there already, all
+  by the owner: Copykata, Nine Tells and Shurikat. More will follow, so a cabinet is a folder and a line in a list.
+  - **A cabinet is the whole game,** as it is, and it opens right on the page.
+  - **In DMs** you get the link to it, and the game as a single HTML file to download and play on a computer.
+  - **An evening at the arcade** goes on the list like any other activity. When you play yourself, three good rounds a day count,
+    an hour each. High scores are for showing off: the browser counts them, so nothing depends on them.
 
 ### Sensei and Ronin
 
