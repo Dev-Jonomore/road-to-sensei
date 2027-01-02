@@ -93,22 +93,30 @@ export async function buy(env, playerId, what, step, { seen = false } = {}) {
 
 /** Drains someone's lamp. @param options { message, seen } */
 export const drain = (env, ctx, playerId, targetId, options) =>
-  touchLamp(env, ctx, playerId, targetId, { kind: "drained", act: rules.drain, ...options });
+  doTo(env, ctx, playerId, targetId, { kind: "drained", act: rules.drain, ...options });
 
 /** Pours some of the player's own oil into someone's lamp. @param options { message, seen } */
 export const pourFor = (env, ctx, playerId, targetId, options) =>
-  touchLamp(env, ctx, playerId, targetId, { kind: "helped", act: rules.pourFor, ...options });
+  doTo(env, ctx, playerId, targetId, { kind: "helped", act: rules.pourFor, ...options });
 
-/** Both players are checked and saved in one transaction. */
-async function touchLamp(env, ctx, playerId, targetId, { kind, act, message = "", seen = false }) {
-  if (targetId === playerId) throw badRequest("That's your own lamp.");
+/** Leaves the player's umbrella with someone who sits outside. @param options { message, seen } */
+export const lendUmbrella = (env, ctx, playerId, targetId, options) =>
+  doTo(env, ctx, playerId, targetId, { kind: "umbrella", act: (me, them, now) => rules.lendUmbrella(me, them, playerId, now), ...options });
+
+/** Puts something on the head of someone who sits outside. @param what a name from ON_HEADS in shared/world.js */
+export const putOnHead = (what) => (env, ctx, playerId, targetId, options) =>
+  doTo(env, ctx, playerId, targetId, { kind: "head", detail: { what }, act: (me, them, now) => rules.putOnHead(me, them, what, playerId, now), ...options });
+
+/** What one player does to another. Both are checked and saved in one transaction. */
+async function doTo(env, ctx, playerId, targetId, { kind, act, detail: what = {}, message = "", seen = false }) {
+  if (targetId === playerId) throw badRequest("You can't do that to yourself.");
   let target;
   const result = await update(env, playerId, async (player, now) => {
     target = await loadPlayer(env.DB, targetId, now);
     if (!target) throw unknownPlayer();
     const { ok, code, me, them, ms } = act(player.state, target.state, now);
     if (!ok) throw refusal(code, now);
-    const detail = { ms, activityId: rules.activityOf(them), message };
+    const detail = { ...what, ms, activityId: rules.activityOf(them), message };
     return {
       state: me,
       seen,
@@ -142,7 +150,7 @@ function seenByOthers({ row, state }, now) {
     rank: rules.rankOf(s).name,
     belt,
     activityId: rules.activityOf(s),
-    outside: s.outside, // where they sit, or null
+    outside: s.outside, // where they sit, with whose umbrella and what's on their head, or null
     asleep: rules.isAsleep(s),
     oilUntil: s.oilUntil,
     holdsMs: rules.tankOf(s),

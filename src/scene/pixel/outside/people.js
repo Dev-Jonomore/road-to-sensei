@@ -3,7 +3,7 @@
 // The same two code colours as in the tea room: pure cyan is the jacket, pure magenta the belt, three shades each.
 import { BELTS } from "../belts.js";
 
-const HEADS = new URL("./people/heads.png", import.meta.url).href;
+export const HEADS = new URL("./people/heads.png", import.meta.url).href;
 const SHADE = new URL("./people/umbrella.png", import.meta.url).href;
 const LENSES = new URL("./people/glasses.png", import.meta.url).href;
 const CAT = new URL("./people/cat_walks.png", import.meta.url).href;

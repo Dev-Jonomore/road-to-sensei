@@ -1,6 +1,6 @@
 // src/components/Status.jsx: who you are, how far along, and your lamp.
 import { amount, duration, hours, nextBeltText, oilText, rankName } from "../../shared/format.js";
-import { LAMP } from "../../shared/rules.js";
+import { LAMP, isDry, isInSpring } from "../../shared/rules.js";
 import { clockTime } from "../time.js";
 
 export function Standing({ name, summary: s }) {
@@ -29,10 +29,10 @@ export function Lamp({ summary: s, now, busy, onFill }) {
     <section className="lamp-status" aria-label="Your lamp">
       <p className={isEmpty ? "timer out" : "timer"}>{isEmpty ? "No oil left" : hours(oil.leftMs)}</p>
       <p className="detail">
-        {isEmpty
-          ? `You still train, but only half as fast: +${amount(s.perHour)} an hour.`
-          : s.outside
-            ? `of oil left, for when you're back inside. Out here you meditate half as fast: +${amount(s.perHour)} an hour.`
+        {s.outside
+          ? `${isEmpty ? "" : "of oil left, for when you're back inside. "}${isInSpring(s.outside) ? "In the hot spring you meditate at full speed" : isDry(s, now) ? "Under the umbrella you meditate at full speed" : "Out here you meditate half as fast"}: +${amount(s.perHour)} an hour.`
+          : isEmpty
+            ? `You still train, but only half as fast: +${amount(s.perHour)} an hour.`
             : `of oil left, until ${clockTime(oil.until)}. With oil you train at full speed, +${amount(s.perHour)} an hour.`}
       </p>
       <div className="light">

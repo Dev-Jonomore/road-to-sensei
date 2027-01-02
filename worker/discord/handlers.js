@@ -1,14 +1,14 @@
 // worker/discord/handlers.js: what each command, button, menu and form does. The game itself is in
 // ../game.js, shared with the web API.
 import { oilText } from "../../shared/format.js";
-import { ACTIVITIES } from "../../shared/rules.js";
+import { ACTIVITIES, OUTSIDE, hasFireflies, isInSpring } from "../../shared/rules.js";
 import { STORY } from "../../shared/story.js";
 import { FIRST_PLACE, PLACES, restIn } from "../../shared/world.js";
 import { GameError, badRequest } from "../errors.js";
 import * as game from "../game.js";
 import { getKey, linkFor, revokeKey, rotateKey } from "../keys.js";
 import { findPlayer, savePlayer, setAlerts } from "../store.js";
-import { parseMessage, parseNoteId, parsePlayerId } from "../validate.js";
+import { parseHeadThing, parseMessage, parseNoteId, parsePlayerId } from "../validate.js";
 import * as render from "./render.js";
 import { editReply, sendLink } from "./rest.js";
 
@@ -22,20 +22,22 @@ const COMMANDS = {
   train: (c, { activity }) => train(c, activity),
   pour: (c, options) => touchByName(c, "pour", options),
   drain: (c, options) => touchByName(c, "drain", options),
-  visit: visitByName,
+  visit: visitByName, news: (c) => show(c, render.newsCard()),
   outside: (c, { place }) => outside(c, place),
+  umbrella: (c, options) => touchByName(c, "umbrella", options),
+  head: (c, options) => touchByName(c, game.putOnHead(parseHeadThing(options.thing)), options),
 };
 const COMPONENTS = {
   status, train, fill, log: showNotes, read: readNotes, everyone: showEveryones, lamps: showLamps, shop: showShop, chest: fillChest, buy, intro, visit,
   pour: (c, targetId) => openNoteForm(c, "pour", targetId), drain: (c, targetId) => openNoteForm(c, "drain", targetId),
-  outside, inside, look,
+  outside, fireflies: followFireflies, inside, look, meet, umbrella: lendUmbrella, head: putOnHead,
   list: showList, "list-now": startNow, "list-add": addToList, "list-drop": takeOffList,
   light: fill, targets: showLamps, // on messages from before the light stayed on
 };
 /** What the things outside open, by the names in shared/world.js. */
 const CARDS = { friends: showLamps, training: showList, shop: showShop, lamp: status };
-/** What one player can do to another's lamp. */
-const DEEDS = { pour: game.pourFor, drain: game.drain };
+/** What one player can do to another. */
+const DEEDS = { pour: game.pourFor, drain: game.drain, umbrella: game.lendUmbrella };
 const WORKS_WITHOUT_ACCOUNT = ["play", "botkey"];
 
 /** @returns {Promise<object>} the interaction response to send back */
@@ -138,12 +140,41 @@ async function outside(c, place, says) {
   return show(c, render.outsideCard(snapshot, await game.listPlayers(c.env, c.userId), c.origin, says));
 }
 
+/** Through the bamboo, behind the fireflies. They only come to somebody who has been sitting there for a while. */
+async function followFireflies(c) {
+  const { state } = await game.sync(c.env, c.userId);
+  const { place, x, y } = OUTSIDE.SPRING;
+  if (hasFireflies(state, Date.now())) await game.goOutside(c.env, c.userId, { place, x, y });
+  else if (!isInSpring(state.outside)) return outside(c, place, { name: "It's dark", says: "All you see is what your lamp shows you. Sit still for a few minutes, then the fireflies come." });
+  return outside(c, place);
+}
+
 /** Looks at one of the things out there. @param value "market.signpost" */
 async function look(c, value) {
   const [place, spot] = String(value).split(".");
   const thing = PLACES[place]?.spots?.[spot];
   if (!thing) throw badRequest("That isn't there any more. Try /outside.");
   return thing.card ? CARDS[thing.card](c) : outside(c, place, thing);
+}
+
+/** Goes over to somebody who sits out there. */
+async function meet(c, friendId, snapshot, headline) {
+  const [mine, { players, serverTime }] = await Promise.all([snapshot ?? game.getState(c.env, c.userId), game.listPlayers(c.env, c.userId)]);
+  const friend = players.find(({ id }) => id === parsePlayerId(friendId));
+  if (!friend) throw badRequest("They aren't in the dojo any more.");
+  return show(c, render.friendCard(mine, friend, serverTime, headline));
+}
+
+async function lendUmbrella(c, friendId) {
+  const snapshot = await game.lendUmbrella(c.env, c.ctx, c.userId, parsePlayerId(friendId));
+  return meet(c, friendId, snapshot, render.deedText(snapshot));
+}
+
+/** @param value "<their id>.radish", from the menu on their card */
+async function putOnHead(c, value) {
+  const [friendId, what] = String(value).split(".");
+  const snapshot = await game.putOnHead(parseHeadThing(what))(c.env, c.ctx, c.userId, parsePlayerId(friendId));
+  return meet(c, friendId, snapshot, render.deedText(snapshot));
 }
 
 async function inside(c, door) {
@@ -232,10 +263,11 @@ async function submitNoteForm(c, deed, targetId, components) {
   return card(c, snapshot, render.deedText(snapshot));
 }
 
+/** @param deed one of DEEDS by its name, or what does it */
 async function touchByName(c, deed, { player, message }) {
   const note = parseMessage(message);
   const target = await resolvePlayer(c, player);
-  const snapshot = await DEEDS[deed](c.env, c.ctx, c.userId, target.id, { message: note, seen: true });
+  const snapshot = await (DEEDS[deed] ?? deed)(c.env, c.ctx, c.userId, target.id, { message: note, seen: true });
   // In a channel it's public: half the fun is everyone seeing it.
   if (c.inServer) return { type: REPLY, data: render.textMessage(render.deedText(snapshot)) };
   return card(c, snapshot, render.deedText(snapshot));

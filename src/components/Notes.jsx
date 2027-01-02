@@ -1,6 +1,7 @@
 // src/components/Notes.jsx: the paper notes that open over the page.
 import { GOAL, activityName, amount, chestText, duration, lampDeed, leavesNews } from "../../shared/format.js";
 import { ACTIVITIES, LAMP } from "../../shared/rules.js";
+import { VERSIONS, shortVersion } from "../../shared/versions.js";
 import { Coins } from "./Coins.jsx";
 import { Dialog } from "./Dialog.jsx";
 
@@ -89,6 +90,23 @@ const RECORDINGS = [
 ];
 
 const Away = ({ to, children }) => <a href={to} target="_blank" rel="noreferrer">{children}</a>;
+
+/** The versions of the game, the newest one first. */
+export function News({ onClose }) {
+  return (
+    <Dialog title="What's new" onClose={onClose}>
+      <div className="steps">
+        {VERSIONS.map(({ id, name, news }) => (
+          <section key={id}>
+            <h3>{shortVersion(id)}: {name}</h3>
+            <ul>{news.map((line) => <li key={line}>{line}</li>)}</ul>
+          </section>
+        ))}
+      </div>
+      <div className="choices"><button type="button" className="primary" onClick={onClose}>Close</button></div>
+    </Dialog>
+  );
+}
 
 export function Credits({ onClose }) {
   return (

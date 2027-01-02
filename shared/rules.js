@@ -12,7 +12,7 @@
 //
 // STATE: functions never mutate. They return new state, or { ok, code?, state } for actions.
 
-export const RULES_VERSION = "4.2.0"; // bump when a rule, number or activity changes
+export const RULES_VERSION = "4.3.0"; // bump when a rule, number or activity changes
 
 export const MINUTE = 60_000;
 export const HOUR = 60 * MINUTE;
@@ -141,6 +141,10 @@ export const LAMP = Object.freeze({
 export const OUTSIDE = Object.freeze({
   ACTIVITY: "meditation",
   SPEED: 0.5, // the same as without oil
+  DRY_SPEED: 1, // under a friend's umbrella, or in the hot spring. The same as with oil in his room, and never more
+  // The hot spring in the middle of the bamboo. The ways there change every week, but not where it is. Whoever sits this close is in.
+  SPRING: Object.freeze({ place: "grove", x: 242, y: 290, REACH: 34 }),
+  FIREFLIES_MS: 3 * MINUTE, // in DMs nobody walks there. Whoever has sat in the bamboo this long gets shown the way
   LIMIT_MS: 3 * DAY, // without coming by. Then he goes home by himself, and starts on his list
 });
 
@@ -151,6 +155,10 @@ export const FRIENDS = Object.freeze({
   DRAINS_PER_DAY: 3,
   POUR_MS: 2 * HOUR, // out of the helper's own oil for the day
   MESSAGE_MAX_LENGTH: 200,
+  // And to whoever sits outside. Both are gone once he goes in. What's on his head falls off as soon as he gets up.
+  UMBRELLA_MS: 8 * HOUR,
+  UMBRELLAS_PER_DAY: 1, // you only have the one, and tomorrow you have it back
+  HEAD_HOLDS: 8,        // one thing from each friend. It slows nobody down, it's only embarrassing
 });
 
 // The notes by your lamp, one for everything friends do to it. They stay until you've read them.
@@ -238,7 +246,8 @@ export function createState(now) {
     oilUntil: now + LAMP.TANKS[0].holdsMs, // when the oil runs out. The old sensei left the lamp full
     today: freshDay(now),
     settledAt: now,             // progress is credited up to here
-    outside: null,              // { place, x, y } while he's outside, see shared/world.js. Only the eye cares where
+    outside: null,              // { place, x, y, umbrella?: { by, until }, head?: [{ what, by }] } while he's outside. Only the
+                                // eye cares where (see shared/world.js). `by` is a friend's id, `head` goes from the bottom up
     movedAt: now,               // when he last went out, in, or somewhere else out there
     shop: freshShop(),
 
@@ -260,7 +269,7 @@ const freshShop = () => ({
 
 // Counters carry the time they were last changed. That tells which day they're for, so they reset by
 // themselves and need no scheduled job.
-const freshDay = (now) => ({ at: now, pouredMs: 0, drains: 0 });
+const freshDay = (now) => ({ at: now, pouredMs: 0, drains: 0, umbrellas: 0 });
 const todayOf = (state, now) =>
   (dayIndex(state.today.at) === dayIndex(now) ? { ...state.today, at: now } : freshDay(now));
 
@@ -419,10 +428,20 @@ function withGuests(shop, guests) {
   };
 }
 
+/** Until when a friend's umbrella keeps him dry. 0 without one. */
+const dryUntil = ({ outside }) => outside?.umbrella?.until ?? 0;
+export const isDry = (state, now) => dryUntil(state) > now;
+/** In the hot water. @param outside from any state, or null */
+export const isInSpring = (outside) => outside?.place === OUTSIDE.SPRING.place
+  && (outside.x - OUTSIDE.SPRING.x) ** 2 + (outside.y - OUTSIDE.SPRING.y) ** 2 < OUTSIDE.SPRING.REACH ** 2;
+/** Whether the fireflies have come to whoever sits in the bamboo. */
+export const hasFireflies = ({ outside, movedAt }, now) => outside?.place === OUTSIDE.SPRING.place && !isInSpring(outside) && now - movedAt >= OUTSIDE.FIREFLIES_MS;
+
 /** Progress per hour from each source, if that source is running. */
 export function hourlyRates(state) {
   const inside = oilLeft(state, state.settledAt) > 0 ? 1 : LAMP.EMPTY_SPEED;
-  const speed = state.outside ? OUTSIDE.SPEED : inside;
+  const outside = isDry(state, state.settledAt) || isInSpring(state.outside) ? OUTSIDE.DRY_SPEED : OUTSIDE.SPEED;
+  const speed = state.outside ? outside : inside;
   return {
     training: isAsleep(state) ? 0 : PROGRESSION.BASE_PER_HOUR * ACTIVITIES[activityOf(state)].yieldMultiplier * speed,
     students: PROGRESSION.BASE_PER_HOUR * STUDENTS.YIELD_SHARE * studentCount(state),
@@ -432,7 +451,7 @@ export function hourlyRates(state) {
 /**
  * The core loop. Credits all progress from settledAt to now, to whichever activity was going on.
  * The only function that turns time into progress.
- * Jumps from one change to the next (the oil runs out, the tea leaves run out, an activity reaches its
+ * Jumps from one change to the next (the oil runs out, the tea leaves run out, an umbrella goes back, an activity reaches its
  * limit, students stop, a student joins), so a month away costs a handful of steps, and one long settle
  * equals many short ones.
  */
@@ -455,6 +474,7 @@ function pass(s, now) {
 
   let until = Math.min(now, limitAt);
   if (hasOil && !s.outside) until = Math.min(until, s.oilUntil);
+  if (dryUntil(s) > from) until = Math.min(until, dryUntil(s));
   const guestRate = guestsPerHour(s);
   if (guestRate > 0) until = Math.min(until, from + Math.max(1, Math.ceil((leavesLeft(s) * HOUR) / guestRate)));
   if (teaching > 0) until = Math.min(until, studentsStopAt);
@@ -525,8 +545,16 @@ export function setActivity(state, activityId, now) {
 export const workBehind = (door, state) => (door === "tea_house" ? SHOP.ACTIVITY
   : orderOf(state).find((id) => id !== SHOP.ACTIVITY) ?? DEFAULT_ACTIVITY);
 
-/** Goes outside, or to another place out there. What's on the list waits until he goes back in. @param at { place, x, y } */
-export const goOutside = (state, at, now) => ({ ...checkIn(state, now), outside: at, movedAt: now });
+/**
+ * Goes outside, or to another place out there. What's on the list waits until he goes back in. A friend's umbrella comes along, and
+ * so does the towel from the hot spring. Whatever else was on his head falls off. @param at { place, x, y }
+ */
+export function goOutside(state, at, now) {
+  const s = checkIn(state, now);
+  const umbrella = isDry(s, now) && { umbrella: s.outside.umbrella };
+  const towel = (s.outside?.towel || isInSpring(at)) && { towel: true };
+  return { ...s, outside: { ...at, ...umbrella, ...towel }, movedAt: now };
+}
 
 /** Replaces the whole list. Time already passed is credited to the old one first. */
 export function setList(state, list, now) {
@@ -660,6 +688,59 @@ export function drain(me, them, now) {
 }
 
 // ---------------------------------------------------------------------------
+// What friends do to whoever sits outside
+// ---------------------------------------------------------------------------
+
+export const umbrellasLeft = (state, now) => Math.max(0, FRIENDS.UMBRELLAS_PER_DAY - todayOf(state, now).umbrellas);
+
+/** Why somebody can't have my umbrella, or null. @param left how many I have */
+function umbrellaRefusal(left, them, now) {
+  if (!them.outside) return "THEY_ARE_INSIDE";
+  if (isInSpring(them.outside)) return "IN_HOT_WATER";
+  if (isDry(them, now)) return "ALREADY_DRY";
+  return left === 0 ? "UMBRELLA_IS_OUT" : null;
+}
+/** And why I can't put anything on their head. @param by my id */
+function headRefusal({ outside }, by) {
+  if (!outside) return "THEY_ARE_INSIDE";
+  const { head = [] } = outside;
+  return head.some((thing) => thing.by === by) ? "ALREADY_ON_HEAD" : head.length >= FRIENDS.HEAD_HOLDS ? "HEAD_IS_FULL" : null;
+}
+
+/**
+ * My umbrella for a friend who sits outside. Like pourFor(), and for two different players.
+ * @param by my id
+ * @returns {{ ok, code?, me, them, ms }}
+ */
+export function lendUmbrella(me, them, by, now) {
+  const mine = checkIn(me, now);
+  const theirs = settle(them, now);
+  const code = umbrellaRefusal(umbrellasLeft(mine, now), theirs, now);
+  if (code) return { ok: false, code, me: mine, them: theirs };
+  const today = todayOf(mine, now);
+  return {
+    ok: true, me: { ...mine, today: { ...today, umbrellas: today.umbrellas + 1 } }, ms: FRIENDS.UMBRELLA_MS,
+    them: { ...theirs, outside: { ...theirs.outside, umbrella: { by, until: now + FRIENDS.UMBRELLA_MS } } },
+  };
+}
+
+/** Something on the head of a friend who sits outside, on top of what's there. @param what a name from ON_HEADS in shared/world.js */
+export function putOnHead(me, them, what, by, now) {
+  const mine = checkIn(me, now);
+  const theirs = settle(them, now);
+  const code = headRefusal(theirs, by);
+  if (code) return { ok: false, code, me: mine, them: theirs };
+  const { outside } = theirs;
+  return { ok: true, me: mine, them: { ...theirs, outside: { ...outside, head: [...(outside.head ?? []), { what, by }] } } };
+}
+
+/** What I can do for somebody out there right now: why not, or null. @param friend { outside } @param summary mine, from describe() */
+export const refusalsOutside = (friend, summary, by, now) => ({
+  umbrella: umbrellaRefusal(summary.umbrellasLeft, friend, now),
+  head: headRefusal(friend, by),
+});
+
+// ---------------------------------------------------------------------------
 // The tea shop: filling the chest, and buying things
 // ---------------------------------------------------------------------------
 
@@ -755,6 +836,7 @@ export function describe(state, now) {
       fillMs: Math.min(holdsMs - leftMs, todayMs),  // what filling it up would pour in
     },
     drainsLeft: drainsLeft(s, now),
+    umbrellasLeft: umbrellasLeft(s, now),
     nextDayAt: nextDayAt(now),
     coins: coinsOf(s),
     shop: describeShop(s),

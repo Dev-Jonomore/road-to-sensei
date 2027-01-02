@@ -2,10 +2,11 @@
 import * as rules from "../../shared/rules.js";
 import {
   GOAL, UPGRADES, activityName, amount, chestText, duration, lampDeed, leavesNews, logSentence, nextBeltText, noteText, oilText,
-  friendsShopText, NO_NOTES, READ_NOTES, outsideText, rankName, shopSize, shopText,
+  friendsShopText, headText, NO_NOTES, READ_NOTES, outsideText, rankName, shopSize, shopText,
 } from "../../shared/format.js";
 import { STORY } from "../../shared/story.js";
-import { PLACES } from "../../shared/world.js";
+import { VERSIONS, shortVersion } from "../../shared/versions.js";
+import { ON_HEADS, PLACES } from "../../shared/world.js";
 import { GameError } from "../errors.js";
 
 const ROW = 1, BUTTON = 2, SELECT = 3, TEXT_INPUT = 4, LABEL = 18; // component types
@@ -59,7 +60,7 @@ export function statusCard(snapshot, origin, headline = "") {
         {
           name: "Training",
           value: `${activity.emoji} **${activity.name}**, ${activity.doing}${s.outside ? `. You're outside: ${lowerFirst(PLACES[s.outside.place].name)}` : ""}\n`
-            + `+${amount(s.perHour)} an hour${s.outside ? ", half speed out here" : s.oil.leftMs > 0 ? "" : ", half speed without oil"}\n${planLines(s).join("\n")}`,
+            + `+${amount(s.perHour)} an hour${slowText(s, now)}\n${planLines(s).join("\n")}`,
         },
         { name: "Lamp", value: lampText(s, now) },
         { name: "Tea shop", value: `🪙 ${amount(s.coins)} coins\n${shopText(s)}` },
@@ -132,7 +133,14 @@ function recapText({ state, summary, recap, serverTime }) {
   ].filter(Boolean).join("\n");
 }
 
-const DEED_EMOJI = { drained: "🐈", helped: "🫗", visited: "🍵" };
+const DEED_EMOJI = { drained: "🐈", helped: "🫗", visited: "🍵", umbrella: "☂️", head: "🎩" };
+
+/** Why it goes at half speed, if it does. */
+function slowText({ outside, oil }, now) {
+  if (rules.isInSpring(outside)) return ", warm in the hot spring";
+  if (outside) return rules.isDry({ outside }, now) ? ", dry under an umbrella" : ", half speed in the rain";
+  return oil.leftMs > 0 ? "" : ", half speed without oil";
+}
 
 /** When each thing on the list ends, if nobody comes by. */
 function planLines({ list, outside }) {
@@ -188,10 +196,13 @@ const lowerFirst = (text) => text[0].toLowerCase() + text.slice(1);
  * Where he sits, who else is there, and what there is to see.
  * @param thing what he's looking at right now, if he is: { name, says }
  */
-export function outsideCard({ summary: s }, { players }, origin, thing) {
+export function outsideCard({ summary: s }, { players, serverTime: now }, origin, thing) {
   const { place, until } = s.outside;
   const { name, spots } = PLACES[place];
-  const others = players.filter((p) => p.outside?.place === place).map((p) => `**${clip(plain(p.name), 60)}**`);
+  const others = players.filter((p) => p.outside?.place === place);
+  const isWarm = rules.isInSpring(s.outside);
+  const lookOf = ({ outside }) => [rules.isInSpring(outside) ? "in the hot spring" : rules.isDry({ outside }, now) && "under an umbrella", outside.head?.length > 0 && `${headText(outside.head)} on the head`].filter(Boolean).join(", ");
+  const inWords = (p) => `**${clip(plain(p.name), 60)}**${lookOf(p) && ` (${lookOf(p)})`}`;
   const ways = Object.values(spots).filter(({ to, inside, hidden }) => (to || inside) && !hidden);
   const things = Object.entries(spots).filter(([, { to, inside, hidden }]) => !to && !inside && !hidden);
   return message({
@@ -200,8 +211,11 @@ export function outsideCard({ summary: s }, { players }, origin, thing) {
       color: colorOf(s.activityId),
       description: [
         thing && `**${thing.name}.** ${thing.says}\n`,
-        `🧘 You sit down in the rain and meditate, +${amount(s.perHour)} an hour. ${outsideText(s)}`,
-        others.length > 0 && `${others.slice(0, 10).join(", ")} ${others.length > 1 ? "sit" : "sits"} here, too.`,
+        `${isWarm ? "♨️ You sit in the hot spring, between five monkeys," : "🧘 You sit down in the rain"} and meditate, +${amount(s.perHour)} an hour. ${outsideText(s, now)}`,
+        place === rules.OUTSIDE.SPRING.place && !isWarm && "All you see is what your lamp shows you. But it's said that fireflies come to whoever sits still for a while.",
+        s.outside.towel && "There's a towel on your head. You keep it until you go back in, and everybody can see where you've been.",
+        s.outside.head?.length > 0 && `On your head: ${headText(s.outside.head)}. It falls off once you get up.`,
+        others.length > 0 && `${others.slice(0, 10).map(inWords).join(", ")} ${others.length > 1 ? "sit" : "sits"} here, too.`,
         `Your list waits until you go back in. At the latest that's ${at(until, "f")}.`,
       ].filter(Boolean).join("\n"),
       image: { url: origin + pictureOf(place) },
@@ -211,12 +225,51 @@ export function outsideCard({ summary: s }, { players }, origin, thing) {
         type: SELECT, custom_id: "look", placeholder: "Look at something",
         options: things.slice(0, MAX_OPTIONS).map(([spot, { name: label }]) => ({ label, value: `${place}.${spot}` })),
       }),
+      others.length > 0 && row({
+        type: SELECT, custom_id: "meet", placeholder: "Go over to somebody",
+        options: others.slice(0, MAX_OPTIONS).map((p) => ({ label: clip(p.name, 100), value: p.id, ...(lookOf(p) && { description: clip(lookOf(p), 100) }) })),
+      }),
       row(
+        ...(place === rules.OUTSIDE.SPRING.place && !isWarm ? [button("fireflies", "Follow the fireflies", { emoji: "✨" })] : []),
         ...ways.map(({ name: label, to, inside }) => button(to ? `outside:${to[0]}` : `inside:${inside}`, label)),
         button("inside", "Go home", { emoji: "🏮", style: PRIMARY }),
         button("status", "Your training"),
       ),
-    ],
+    ].filter(Boolean),
+  });
+}
+
+/** A friend who sits outside, and what you can do for them, or to them. */
+export function friendCard({ summary: mine, player }, friend, now, headline) {
+  const { umbrella, head } = rules.refusalsOutside(friend, mine, player.id, now);
+  const name = clip(plain(friend.name), 60);
+  const { outside } = friend;
+  return message({
+    content: headline,
+    embeds: [{
+      title: name,
+      color: colorOf(rules.OUTSIDE.ACTIVITY),
+      description: !outside ? `**${name}** has gone inside.` : [
+        rules.isInSpring(outside) ? "♨️ Sits in the hot spring, in the middle of the bamboo, as fast as in a room." : rules.isDry(friend, now)
+          ? `☂️ Sits under a friend's umbrella, as fast as in a room. It's theirs until ${at(outside.umbrella.until, "t")}.`
+          : "🌧️ Sits in the rain and meditates, half as fast as in a room.",
+        outside.head?.length > 0 && `On the head, from the bottom up: ${headText(outside.head)}.`,
+        umbrella === null && `\nWith your umbrella it's as fast as in a room, for ${duration(rules.FRIENDS.UMBRELLA_MS)}. You have it back tomorrow.`,
+        umbrella === "UMBRELLA_IS_OUT" && `\nYour own umbrella is out until ${at(mine.nextDayAt, "t")}.`,
+        head === "ALREADY_ON_HEAD" && "\nOne of those is yours. Somebody else has to put the next one on.",
+      ].filter(Boolean).join("\n"),
+    }],
+    components: [
+      head === null && row({
+        type: SELECT, custom_id: "head", placeholder: "Put something on their head",
+        options: Object.entries(ON_HEADS).map(([what, label]) => ({ label: label[0].toUpperCase() + label.slice(1), value: `${friend.id}.${what}` })),
+      }),
+      row(
+        ...(umbrella === null ? [button(`umbrella:${friend.id}`, "Leave them your umbrella", { emoji: "☂️", style: PRIMARY })] : []),
+        button(`visit:${friend.id}`, "Their tea shop", { emoji: "🍵" }),
+        button("outside", "Look around"),
+      ),
+    ].filter(Boolean),
   });
 }
 
@@ -338,16 +391,23 @@ export const playerChoices = ({ players, serverTime }, typed) => players
 export const deedText = ({ player, deed }) =>
   `${DEED_EMOJI[deed.kind]} **${plain(player.name)}** ${lampDeed(deed, `**${plain(deed.targetName)}**'s`)}${quote(deed.message)}`;
 
-/** DM to the player whose lamp it was. */
+const ALERT_TITLES = {
+  drained: "Your lamp is missing some oil", helped: "Your lamp is fuller than before",
+  umbrella: "You're dry all of a sudden", head: "There's something on your head",
+};
+
+/** DM to the player it was done to. */
 export const lampAlert = (actorName, deed) => message({
   embeds: [{
-    title: deed.kind === "drained" ? "Your lamp is missing some oil" : "Your lamp is fuller than before",
+    title: ALERT_TITLES[deed.kind],
     color: colorOf(deed.activityId),
     description: `**${plain(actorName)}** ${lampDeed(deed, "your")}${quote(deed.message)}`
       + (deed.kind === "drained" ? `\n\n${rules.ACTIVITIES[deed.activityId].distracted}` : ""),
   }],
   components: [row(
-    button("fill", "Fill your lamp", { emoji: "🏮", style: deed.kind === "drained" ? PRIMARY : SECONDARY }),
+    ["umbrella", "head"].includes(deed.kind)
+      ? button("outside", "Look around", { emoji: "🌧️" })
+      : button("fill", "Fill your lamp", { emoji: "🏮", style: deed.kind === "drained" ? PRIMARY : SECONDARY }),
     button("status", "See my training"),
   )],
 });
@@ -396,6 +456,14 @@ export function welcomeText(name) {
     + "🐈 **Send the cat to your friends' lamps** with `/drain`, or help them out with `/pour`. It only ever costs time, "
     + "never what anyone has earned. They can do the same to you.\n\n**Your way in:**";
 }
+
+/** The last few versions of the game. All of them are in the menu of the page. */
+export const newsCard = () => message({
+  embeds: VERSIONS.slice(0, 3).map(({ id, name, news }) => ({
+    title: `${shortVersion(id)}: ${name}`, color: FLAME, description: news.map((line) => `- ${line}`).join("\n"),
+  })),
+  components: [row(button("status", "Your training"))],
+});
 
 /** The intro, one card per shot. The pictures are made by tools/intro/cards.py. @param shot counts from 0 */
 export function introCard(shot, origin) {
