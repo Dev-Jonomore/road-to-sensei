@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>The drinks machine, to try out</title>
+  <style>
+    @font-face { font-family: "Zen Maru Gothic"; font-weight: 500; src: url("../../node_modules/@fontsource/zen-maru-gothic/files/zen-maru-gothic-latin-500-normal.woff2") format("woff2"); }
+    @font-face { font-family: "Zen Maru Gothic"; font-weight: 700; src: url("../../node_modules/@fontsource/zen-maru-gothic/files/zen-maru-gothic-latin-700-normal.woff2") format("woff2"); }
+    :root { color-scheme: dark; --text: #f3e9da; --muted: #cdbfbb; --flame: #ff9152; }
+    * { box-sizing: border-box; margin: 0; }
+    body { height: 100dvh; overflow: hidden; background: #0c0720; color: var(--text); font: 500 1rem/1.35 "Zen Maru Gothic", ui-rounded, system-ui, sans-serif; text-align: center; }
+    .scene { position: absolute; inset: 0; overflow: hidden; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+    .scene canvas { position: absolute; inset: 0 auto auto 0; image-rendering: pixelated; cursor: pointer; }
+    .what { position: absolute; inset: calc(env(safe-area-inset-top) + 2.5vh) 1rem auto; margin: auto; max-width: 26rem; pointer-events: none; line-height: 1.25; text-shadow: 0 1px 3px #0c0720, 0 0 8px #0c0720; opacity: 0; transition: opacity .25s; }
+    .what.on { opacity: 1; }
+    .what b { display: block; font-size: 1.3rem; }
+    .what span { color: var(--muted); }
+    button { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 2.5vh); translate: -50%; min-height: 48px; padding: 0 1.6rem; border: 0; border-radius: 10px; background: var(--flame); color: #241019; font: inherit; font-weight: 700; cursor: pointer; }
+    :focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
+  </style>
+</head>
+<body>
+  <div class="scene" id="scene"><canvas id="machine" aria-label="A drinks machine glows in the rain. Every can has only a question mark on it. A black cat looks at the flap."></canvas></div>
+  <div class="what" id="what" aria-live="polite"><b id="name"></b><span id="says"></span></div>
+  <button id="kick" type="button">kick it</button>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

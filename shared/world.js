@@ -37,6 +37,7 @@ export const PLACES = {
       tea_house: { name: "Into your tea house", inside: "tea_house" },
       neighbour_door: { name: "The tea house next door", card: "friends" },
       ramen_stand: { name: "The ramen stand", says: "It smells like the pot has been on since yesterday. All the seats are taken." },
+      drinks_machine: { name: "A drinks machine", says: "Every can has a question mark on it. It hums as if it knew." },
       dojo_steps: { name: "Up to the dojo", to: ["dojo", "steps_down"] },
       market_road: { name: "To the market", to: ["market", "street_road"] },
       field_path: { name: "To the fields", says: "Too dark to go on. Nobody has lit the way yet." },
