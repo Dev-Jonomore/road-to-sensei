@@ -74,6 +74,10 @@ meditate. Real quests and the Ronin's road are something else.
   and leave them your umbrella: for 8 hours they're as fast as in their room. You only have the one, and you get it back tomorrow.
 - **Things on your head.** To annoy them, you put something on their head instead. One thing each, and it stacks: a radish, three
   bowls, and the cat on top. It falls off when they get up.
+- **The bamboo maze,** another one every week, the same for everybody. You see only as far as your lamp, and running around doesn't
+  help. Sit down and wait, and the fireflies show you the way. In the middle there's a hot spring full of monkeys. In the water you're
+  as fast as in your room, and you keep the towel on your head until you go back in, so everybody sees you were there. In DMs you
+  wait for the fireflies, too.
 
 **Draft, the ideas so far:**
 
@@ -82,9 +86,6 @@ meditate. Real quests and the Ronin's road are something else.
   the field, and one is always a radish. Somebody is late for the last train, so you stand in the door.
 - **Too late?** Nobody yells. You get a bowl with a single noodle until you've made up for it.
 - **A good name shows.** The cats follow you around, more of them the nicer you are.
-- **The bamboo maze,** different every week. You see only as far as your lamp, and running around doesn't help. Sit down and wait, and
-  the fireflies show you the way. In the middle there's a hot spring full of monkeys, as there really is in Nagano. They make room, and
-  you come home with a towel on your head.
 - **At a friend's:** hang their calligraphy upside down and count the days until they notice.
 
 ## Draft: the regions

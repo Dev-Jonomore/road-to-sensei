@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { amount, duration, friendsShopText, headText, hours, oilText, outsideText, shopSize } from "../shared/format.js";
 import { SHOP, describe, oilLeft, seasonAt, workBehind } from "../shared/rules.js";
+import { VERSION, shortVersion } from "../shared/versions.js";
+import { weekOf } from "../shared/world.js";
 import { Card } from "./components/Card.jsx";
 import { Friend } from "./components/Friend.jsx";
 import { Gate } from "./components/Gate.jsx";
@@ -10,14 +12,14 @@ import { Lesson } from "./components/Lesson.jsx";
 import { List } from "./components/List.jsx";
 import { Menu } from "./components/Menu.jsx";
 import { MusicSign, Songs } from "./components/Music.jsx";
-import { Credits, Recap, Welcome } from "./components/Notes.jsx";
+import { Credits, News, Recap, Welcome } from "./components/Notes.jsx";
 import { Notice } from "./components/Notice.jsx";
 import { EveryonesLog, Pile } from "./components/Pile.jsx";
 import { Plates } from "./components/Plates.jsx";
 import { Scrolls } from "./components/Scrolls.jsx";
 import { Shop } from "./components/Shop.jsx";
 import { Lamp, Standing } from "./components/Status.jsx";
-import { carries, closedShops, outOf, seenOutside } from "./game/outside.js";
+import { closedShops, outOf, seenOutside, wornOutside } from "./game/outside.js";
 import { readIntro, readKey, storeIntro, storeKey, takeKeyFromUrl } from "./game/storage.js";
 import { useDojo } from "./game/useDojo.js";
 import { useHotkeys } from "./game/useHotkeys.js";
@@ -54,6 +56,7 @@ export function App() {
 function Dojo({ playerKey, onKey }) {
   const { view, dojo } = useDojo(playerKey);
   const [credits, setCredits] = useState(false);
+  const [news, setNews] = useState(false);
   const [everyones, setEveryones] = useState(false);
   const [sawIntro, setSawIntro] = useState(readIntro);
   const [replaying, setReplaying] = useState(false);
@@ -197,7 +200,7 @@ function Dojo({ playerKey, onKey }) {
         <TeaScene key={friend.id} host={friend} oil={{ share: friendsOil / friend.holdsMs }} shop={friend.shop} belt={summary.belt} spots={spotsAtFriends}>{hud}</TeaScene>
       ) : outside ? (
         <OutsideScene
-          from={outside} belt={summary.belt} friends={seenOutside(view.players, view.now)} carried={carries(summary, view.now)} closed={closedShops(shop, view.players, view.now)}
+          from={outside} belt={summary.belt} friends={seenOutside(view.players, view.now)} worn={wornOutside(summary, view.now)} week={weekOf(view.now)} closed={closedShops(shop, view.players, view.now)}
           quiet={`${headText(summary.outside?.head) && `On your head: ${headText(summary.outside.head)}. `}${outsideText(summary, view.now)}`}
           isLeft={isLeft && !card && !isMenuOpen}
           onPlace={(at) => { dojo.goOutside(at); setDoor(null); }}
@@ -222,6 +225,7 @@ function Dojo({ playerKey, onKey }) {
           {[parts.you, parts.lamp, parts.notes, parts.training, parts.list, parts.shop, parts.friends, parts.music]}
           <Connection view={view} onRetry={dojo.retry} />
           <p className="extras">
+            <button type="button" onClick={() => setNews(true)}>New in {shortVersion(VERSION)}</button>
             <button type="button" onClick={() => setReplaying(true)}>Watch the story</button>
             <button type="button" onClick={() => setCredits(true)}>Music credits</button>
             {canLearn && <button type="button" onClick={() => { setLessonStep(0); setMenuOpen(false); }}>How to make tea</button>}
@@ -241,6 +245,7 @@ function Dojo({ playerKey, onKey }) {
         />
       )}
       {view.newcomer && sawIntro && !replaying && <Welcome name={view.player.name} onClose={dojo.dismissWelcome} />}
+      {news && <News onClose={() => setNews(false)} />}
       {credits && <Credits onClose={() => setCredits(false)} />}
       {everyones && <EveryonesLog log={view.everyones} now={view.now} onOlder={dojo.readOlderEveryones} onClose={() => setEveryones(false)} />}
       {view.notice && <Notice notice={view.notice} onClose={dojo.dismissNotice} />}

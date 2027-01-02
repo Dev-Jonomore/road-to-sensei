@@ -12,7 +12,15 @@ What moves in front of the door: the dojo's yard, the street and the market. The
 | `walk.js` | The way from here to there over a place's `walk.png` |
 | `people.js` | Loads the people and dyes them. `SKINS` has the eight and their jackets |
 | `people/` | One PNG per person: nine frames of 36 x 44, feet at (18, 42). Front, back, side, each stands, step, other step. The eight have two more: 9 sits with eyes shut, 10 looks up (`SIT` in `people.js`) |
-| `people/heads.png` | Seven things a friend can put on a sitter's head, they stack (`ON_HEADS` in `people.js`) |
+| `people/heads.png` | What a friend can put on a sitter's head, they stack (`ON_HEADS` in `people.js`) |
+| `people/umbrella.png` | The umbrella a friend leaves: shut, three pictures of it opening, and open (`UMBRELLA` in `people.js`) |
+| `umbrella.js` | Everything that draws it: the pole, the opening, the drops that run off |
+| `people/glasses.png` | Grandma's glasses, in her hair and on her nose (`GLASSES` in `people.js`) |
+| `people/cat_walks.png` | The cat who was on somebody's head: how she looks at him, and three pictures of a step (`CAT_WALKS`) |
+| `falls.js` | How something lands on a head, and how everything falls off when he gets up |
+| `carry.js` | What lies on a head that walks, and the glasses |
+| `people/wants.png` | What somebody can want from you, ten small pictures (`WANTS` in `people.js`) |
+| `wants.js` | The bubble they are in, with the time that's left along its edge |
 | `crowd.js` | Who is always around in which place, and where they like to stand |
 | `map.js` | Collects the places, and knows the way from any of them to any other |
 | [`shared/world.js`](../../../../shared/world.js) | The same world in words: names, what you think when you look at something, and where each way leads. The Discord cards read it, too |
@@ -22,8 +30,9 @@ const outside = createOutside(canvas, { // the canvas fills its parent, class "p
   place: "street", from: "tea_house", // the door or edge he comes out of, or a point [x, y] where he sits
   skin: "robot", // student, duelist, robot, mechanic, cook, ninja, cat, knitter
   belt: "green", // a key of belts.js
+  week: 3, gift: "tangerine", // only for the grove: which maze it is, and what lies on its flat rock. Both can be left out
   friends: [{ id: "1", name: "Aki", belt: "blue", place: "market", at: [300, 400] }], // sits there. Without `at` he walks around
-  closed: ["neighbour_door"], // this shop's curtain is taken in and its paper is dark. set({ closed: [] }) opens it again
+  closed: ["neighbour_door"], // this shop's curtain is down over the whole door and its paper is dark. set({ closed: [] }) opens it again
   onEvent({ type, where, place }) {
     return type === "leaves" && where === "tea_house"; // true: it stays dark, because you show the next screen
   },
@@ -38,18 +47,32 @@ outside.set({ skin: "ninja" }); // also in the middle of a step
 - **Spots for `go`** are the names in a place's `places.js`, or a point `[x, y]`. Asked while he comes out of a door, he does it
   right after.
 - **Events:** `enters` (a place), `near` (what he's next to, `where` or `whom`), `starts`, `arrived`, `meets` (a friend), `leaves`,
-  `comes` (back in), `shrugs` (a way that's closed), `pets` (a cat), `sits`, `stands`. Each has `who`, `where`, `place` and `at`.
+  `comes` (back in), `shrugs` (a way that's closed), `pets` (a cat), `sits`, `stands`, `bathes` (he's in the hot spring). Each has `who`, `where`, `place` and `at`.
 - **Spots with a `zone`** lead on: whoever steps in leaves, by tap or by key. Where to is in `shared/world.js`. Without a `to`, an
   `inside` or a `card` it's still closed: he looks into the dark, shrugs and turns around.
 - **Doors** open for whoever is on his way in or out, and stay shut for whoever walks past. Nobody steps into one that isn't open
-  yet. Each time one starts to move there's `{ type: "door", where: "tea_house", opens: true }`, for a sound. It has no `who`.
+  yet. At a closed shop the curtain rolls up first, and comes down again once the door has shut. Each time one starts to move there's `{ type: "door", where: "tea_house", opens: true }`, for a sound. It has no `who`.
 - **Nobody steps aside.** You walk around the others, and they walk around you. In a narrow spot people squeeze past each other
   after a moment, so nobody is ever stuck.
 - **Whoever sits** has the eyes shut, and looks up when somebody comes to see them. With `head: ["radish", "bowl", "cat"]` all of
-  that lies on their head, from the bottom up. Yours is `set({ head })`, and when you get up it all falls off by itself. What there is
-  to put up there, in words, is `ON_HEADS` in `shared/world.js`.
-- **`umbrella: true`** means a friend's umbrella is over them. Nothing draws it yet: it goes into `drawSeated()`, as `p.umbrella`.
+  that lies on their head. Something new flies in, from whoever stands next to them. When they get up it all falls down, lies there for
+  four seconds and melts away: that is only a picture, so clear `head` yourself. The same list does not come back before it has changed.
+- **The umbrella:** `umbrella: "<id of the friend who left it>"` next to `head`, and it has the color of that friend's jacket. `umbrella: true`
+  works, too: then it's a red one, whoever left it. It opens
+  when you set it, goes up when something more lies on the head, and shuts with `umbrella: null`. Whoever gets up takes it along, a
+  smaller one in the hand, and folds it at a door. For yourself:
+  `outside.set({ umbrella: "1", head: ["radish"] })`, or both at the start in `createOutside`. Whoever had one before you came in has it
+  open already.
+- **On a head that walks:** `carries: ["soup"]` for a friend or in `set` (`CARRY` has the place on each head). It stays on when they sit
+  down. `soup`, `soup_half` and `noodle` are three states of one bowl. Grandma's glasses: `locals: { grandma: { glasses: "hair" } }`, or
+  `"nose"` once you told her.
+- **What somebody wants:** `wants: "soup", left: 0.8` on a friend, and for the ones who live there
+  `outside.set({ locals: { grandma: { wants: "soup", left: 0.8 } } })`, always all of them at once. `left` goes from 1 to 0, set it as often
+  as you like, the line has 56 cells. `wants: "heart"` is the thanks, at 0 the scribble comes by itself, and both go after a second.
+  `null` takes it away without either.
 - **Another skin:** a PNG of eleven frames, its line in `PEOPLE`, its jacket in `SKINS` and its line in `SIT` in `people.js`.
+- **A place can bring something along** that no other place has: `brings` in its `places.js` is asked for more things to draw, its own
+  dark, and where a tap leads. The list is at the top of [`../places/grove/alive.js`](../places/grove/alive.js).
 - **To light a dark place one day:** `night.png` is the dark, drawn over everything. Without it the place is simply lit.
 
 **The pictures on the Discord cards** (`public/art/outside/`) are this, twice the size, with him sitting there. After changing a

@@ -4,10 +4,14 @@
 // shared/world.js what's in it and where its ways out lead, and put some people in it, in crowd.js.
 import { PLACES } from "../../../../shared/world.js";
 import { PLACES as dojo } from "../places/dojo/places.js";
+import { growGrove } from "../places/grove/grow.js";
 import { PLACES as market } from "../places/market/places.js";
 import { PLACES as street } from "../places/street/places.js";
 
-export const MAP = { dojo, street, market };
+export const MAP = { dojo, street, market, grove: growGrove() };
+
+/** A place as it is in that week. Only the grove is another one every time. */
+export const placeIn = (name, week) => (week !== undefined && MAP[name].grow?.(week)) || MAP[name];
 
 /**
  * The ways out of every place, from shared/world.js. [place, spot]: he comes in there. "inside": whoever shows the world

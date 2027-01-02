@@ -30,6 +30,7 @@ const REFUSALS = {
   NO_ROOM_FOR_CUPS: "There's no room for another cup. You need another table first.",
   CAT_IS_FULL: "Your cat has had three lamps today, and it's full.",
   THEY_ARE_INSIDE: "They've gone inside.",
+  IN_HOT_WATER: "They're in the hot spring. They couldn't be any wetter, or any happier.",
   ALREADY_DRY: "Somebody's umbrella keeps them dry already.",
   UMBRELLA_IS_OUT: "You only have one umbrella, and it's out until tomorrow.",
   ALREADY_ON_HEAD: "You've already put something up there. It's up to somebody else now.",

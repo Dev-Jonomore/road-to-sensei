@@ -421,13 +421,13 @@ export function createTeaRoom(canvas, { onEvent, onTap, onLayout, things = {}, o
     });
   }
 
-  /** Its halves stand in the frame, on a sill, and the curtain hangs in front of them. */
+  /** Its halves stand in the frame, on a sill. Without oil the curtain hangs in front of them. */
   function drawFront() {
     door.halves(g, life.door);
     const [x, y, wide] = PLACES.door.sill;
     ["#c24d43", "#6f2b33", "#0c041c"].forEach((color, row) => dot(x, y + row, wide, 1, color));
     g.drawImage(art.front, -ART.originX, -ART.originY);
-    door.cloth(g, life.door);
+    door.cloth(g, life.door, life.time);
   }
 
   function drawLantern({ at, lamp }) {
@@ -814,7 +814,7 @@ export function createTeaRoom(canvas, { onEvent, onTap, onLayout, things = {}, o
   const ready = loadSprites().then((sprites) => {
     if (stopped) return;
     art = sprites;
-    door = createDoor({ box: PLACES.door.box, curtain: { ...PLACES.curtain, image: art.curtain }, stays: 2, lattice: [5, 5], spill: 34 });
+    door = createDoor({ box: PLACES.door.box, curtain: PLACES.curtain, stays: 2, lattice: [5, 5], spill: 34 });
     // How far in front of his middle the spout ends when he pours.
     life.reach = HANDS.student[20][0] - FRAME.middle + SPOUT.tip[0] - SPOUT.grip[0];
     observer.observe(holder);
@@ -831,7 +831,7 @@ export function createTeaRoom(canvas, { onEvent, onTap, onLayout, things = {}, o
       if (cups !== undefined) life.setCups(cups);
       state = { ...state, ...rest };
       life.open = state.oil !== null;
-      if (!life.time) Object.assign(life.door, { lit: Number(life.open), hangs: Number(life.open) }); // closed from the start
+      if (!life.time) Object.assign(life.door, { lit: Number(life.open), hangs: Number(!life.open) }); // closed from the start
       if (people) life.setPeople(people);
     },
     go: (id, spot) => life.go(id, spot),
@@ -844,7 +844,7 @@ export function createTeaRoom(canvas, { onEvent, onTap, onLayout, things = {}, o
     /** What there is to see, as plain data. */
     look: () => ({
       time: life.time,
-      door: { open: life.door.open, curtain: life.door.curtain, lit: life.door.lit },
+      door: { open: life.door.open, hangs: life.door.hangs, lit: life.door.lit },
       people: life.people.map((p) => ({
         id: p.id, job: p.job, away: life.isAway(p), x: p.x, y: p.y, hands: life.hands(p), pot: p.pot?.tea ?? null, seat: life.wantedSeat(p) ?? p.seat, sits: p.sits, waiting: p.waiting, wish: p.wish,
         drinks: p.drinks, soaks: p.soaks, dozes: p.dozes, busy: p.busy, walks: p.walks, walksSince: p.walksSince, queue: p.queue.map(({ spot }) => spot),

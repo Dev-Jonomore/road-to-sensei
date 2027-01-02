@@ -3,7 +3,8 @@
 // One of them is you. Nobody steps aside for anybody: you walk around the others, and they walk around you. Only
 // when two people really can't get past each other do they squeeze through, so nobody is ever stuck.
 // Everybody else has a generator that says what he does, as in the tea room.
-import { WIDE, createSlide } from "../door.js";
+import { createSlide } from "../door.js";
+import { headOf } from "./people.js";
 import { createGround, isClose } from "./walk.js";
 
 const SPEED = 64; // cells a second, yours
@@ -13,10 +14,13 @@ const APART = [12, 5]; // what the others keep between each other
 const PATIENCE = { mine: 0.7, theirs: 2.5 }; // seconds in front of somebody who doesn't move, until he squeezes past
 const DARK = 0.38; // seconds until the picture is dark, and until it is bright again
 const SHRUG = 1.1;
+const WAKES = 0.4; // seconds he sits there with his eyes open before everything falls off his head,
+const STARES = 2.3; // and looks at it. Who wants him to go on at once asks twice
 const NEAR = [24, 26]; // from here on he can use something
 const TALKS = 26; // as long as you're this close, somebody you went to stays
 const AWAY = [8, 20]; // seconds somebody is gone who left the picture
 const AHEAD = 32; // cells before a door at which it opens for him: half a second
+const ROLLS_UP = 18; // and so many more when the curtain has to go up first
 const INDOORS = 9; // cells behind a door he stops at, while the picture goes dark
 
 const inside = ([x0, y0, x1, y1], x, y) => x >= x0 && x <= x1 && y >= y0 && y <= y1;
@@ -26,14 +30,14 @@ const between = ([from, to]) => from + Math.random() * (to - from);
  * @param place one of MAP
  * @param ways  its line in WAYS
  * @param mask  walk.png, as getImageData gives it
- * @param closedShops  the doors whose curtain is taken in
+ * @param closedShops  the doors with the curtain down
  * @param emit  hears what happens. Answer "leaves" with true and it stays dark
  */
 export function createLife({ place, ways, mask, stops = {}, closedShops = [] }, emit) {
   const ground = createGround(mask);
   const { bridge, spots, doors = {} } = place;
   const life = { time: 0, step: 0, people: [], dark: 0, ground, closedShops };
-  life.doors = Object.fromEntries(Object.keys(doors).map((name) => [name, createSlide({ lit: Number(!closedShops.includes(name)), hangs: Number(!closedShops.includes(name)) })]));
+  life.doors = Object.fromEntries(Object.keys(doors).map((name) => [name, createSlide({ closed: closedShops.includes(name) })]));
   let keys = [0, 0];
   let wish = null; // what he starts on as soon as he's out of the door
 
@@ -76,7 +80,8 @@ export function createLife({ place, ways, mask, stops = {}, closedShops = [] }, 
   // ---- past each other ------------------------------------------------------------
 
   /** Somebody who is in the way of a step to x, y. Whoever moves apart from him is free to do so. */
-  const blockerAt = (p, x, y) => othersOf(p).find((o) => isClose([x, y], [o.x, o.y], p.mine || o.mine ? TOUCH : APART)
+  const inTheWay = (p) => othersOf(p).filter((other) => !other.soaks); // whoever is in the hot spring isn't on the ground
+  const blockerAt = (p, x, y) => inTheWay(p).find((o) => isClose([x, y], [o.x, o.y], p.mine || o.mine ? TOUCH : APART)
     && Math.hypot(o.x - x, o.y - y) < Math.hypot(o.x - p.x, o.y - p.y));
 
   function maySqueeze(p) {
@@ -101,7 +106,7 @@ export function createLife({ place, ways, mask, stops = {}, closedShops = [] }, 
   /** Nobody steps into a door that is not open yet, and the others have no business in there. */
   function isShut(p, x, y) {
     const door = doorAt(x, y);
-    return Boolean(door) && !doorAt(p.x, p.y) && (!p.mine || life.doors[door].open < WIDE);
+    return Boolean(door) && !doorAt(p.x, p.y) && (!p.mine || !life.doors[door].isFree);
   }
 
   /** Is he on his way through this door, and close to it? */
@@ -109,11 +114,12 @@ export function createLife({ place, ways, mask, stops = {}, closedShops = [] }, 
     const { opening: [left, top, right, bottom] } = doors[name];
     if (inside(doors[name].opening, p.x, p.y) || p.comesOut === name) return true;
     if (!p.mine || p.busy || p.y < top) return false;
+    const ahead = AHEAD + (life.closedShops.includes(name) ? ROLLS_UP : 0);
     if (keys[0] || keys[1]) {
       // Where the keys take him. Along the wall he feels his way in, so a bit beside it counts there.
       const x = p.x + keys[0] * (p.y - bottom);
       const beside = p.y < bottom + 8 ? 12 : 4;
-      return keys[1] < 0 && p.y < bottom + AHEAD && x > left - beside && x < right + beside;
+      return keys[1] < 0 && p.y < bottom + ahead && x > left - beside && x < right + beside;
     }
     let far = 0;
     let from = [p.x, p.y];
@@ -121,20 +127,16 @@ export function createLife({ place, ways, mask, stops = {}, closedShops = [] }, 
       far += Math.hypot(to[0] - from[0], to[1] - from[1]);
       from = to;
     }
-    return p.way.length > 0 && far < AHEAD && inside(doors[name].opening, ...from);
+    return p.way.length > 0 && far < ahead && inside(doors[name].opening, ...from);
   }
 
   function moveDoors(step) {
     for (const [name, slide] of Object.entries(life.doors)) {
-      const { opening: [left, top, right, bottom] } = doors[name];
-      const isOpen = !life.closedShops.includes(name);
       // Somebody sat down there earlier, and is in the picture all at once: then the door is, too.
-      if (slide.open < WIDE && life.people.some((p) => p.sits && inside(doors[name].opening, p.x, p.y))) slide.openAtOnce();
+      if (!slide.isFree && life.people.some((p) => p.sits && inside(doors[name].opening, p.x, p.y))) slide.openAtOnce();
       const turns = slide.tick(step, {
         wants: life.people.some((p) => wantsIn(p, name)),
-        passes: life.people.some((p) => inside([left, top - 2, right, bottom + 1], p.x, p.y)),
-        isLit: isOpen,
-        isHung: isOpen,
+        closed: life.closedShops.includes(name),
       });
       if (turns !== null) emit({ type: "door", where: name, opens: turns });
     }
@@ -164,7 +166,7 @@ export function createLife({ place, ways, mask, stops = {}, closedShops = [] }, 
     return true;
   }
 
-  const standing = (p) => othersOf(p).map((o) => [o.x, o.y]);
+  const standing = (p) => inTheWay(p).map((o) => [o.x, o.y]);
   /** Does somebody stand on the next fifty cells of his way? */
   function isCrossed(p) {
     let from = [p.x, p.y];
@@ -403,7 +405,8 @@ export function createLife({ place, ways, mask, stops = {}, closedShops = [] }, 
         Object.assign(p, { does: null, way: [] });
         steer(p);
       }
-      if (p.does?.next().done) Object.assign(p, { does: null, uses: false });
+      const { does } = p;
+      if (does?.next().done && p.does === does) Object.assign(p, { does: null, uses: false }); // else whoever heard "comes" has sent him on
       if (p.busy) continue;
       if (wish) begin(wish);
       const name = wayOutAt(p);
@@ -429,13 +432,33 @@ export function createLife({ place, ways, mask, stops = {}, closedShops = [] }, 
     if (!p) return false;
     wish = p.busy ? does : null;
     if (wish) return true;
-    stand(p);
-    Object.assign(p, { does: does(p), uses: false, way: [], stuck: 0 });
+    const isWarned = life.time - (p.wakes ?? -9) < 1;
+    const hasPile = p.sits && headOf(p).length > 0 && !isWarned;
+    if (!hasPile) stand(p);
+    Object.assign(p, { does: hasPile ? getsUp(p, does) : does(p), uses: false, way: [], stuck: 0 });
     return true;
+  }
+
+  function* getsUp(p, does) {
+    p.wakes = life.time;
+    yield* pause(WAKES);
+    stand(p);
+    yield* pause(STARES);
+    yield* does(p);
+  }
+
+  /** To which side it falls, where there is more ground: 1 right, -1 left. */
+  function tipsTo({ x, y }) {
+    const free = (side) => [14, 20, 26, 32, 40, 50, 60].filter((far) => ground.isFree(x + far * side, y)).length;
+    return free(1) >= free(-1) ? 1 : -1;
   }
 
   function stand(p) {
     if (!p.sits) return;
+    if (headOf(p).length) {
+      p.tips = tipsTo(p);
+      Object.assign(p, { face: "side", flip: p.tips < 0 });
+    }
     p.sits = false;
     tell("stands", p);
   }
@@ -443,6 +466,7 @@ export function createLife({ place, ways, mask, stops = {}, closedShops = [] }, 
   /** Cross-legged, right where he is, until somebody wants something from him. False while he's in a door. */
   function sit() {
     const p = me();
+    if (p?.sits && p.does) Object.assign(p, { does: null, wakes: -9 }); // he had just opened his eyes
     if (!p || p.sits || p.busy || keys[0] || keys[1]) return Boolean(p?.sits);
     Object.assign(p, { does: null, uses: false, way: [], sits: true, face: "front", flip: false });
     tell("sits", p);
@@ -453,6 +477,7 @@ export function createLife({ place, ways, mask, stops = {}, closedShops = [] }, 
     tick,
     me,
     sit,
+    tipsTo,
     shrug: SHRUG,
     standAt: (name) => stands[name],
     /** Which of four pictures of a step: step, stand, other step, stand. */

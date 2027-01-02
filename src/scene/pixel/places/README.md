@@ -1,7 +1,7 @@
 # The places outside
 
-Four pictures for each place, and a `places.js` that says where everything is, by name. There is no code in here:
-[`../outside/`](../outside/README.md) draws them all.
+Four pictures for each place, and a `places.js` that says where everything is, by name. There is no code in here, except in
+`grove/`: [`../outside/`](../outside/README.md) draws them all.
 
 | File | What's in it |
 |---|---|
@@ -22,13 +22,14 @@ enlarged, and a phone 234 x 507, five times enlarged.
 | `street/` | In front of the tea houses, between the dojo and the market | `tea_house`, `neighbour_door`, `dojo_steps`, `market_road`, `field_path`, `dark_path` |
 | `dojo/` | In front of the dojo, at the top of the street's steps | `dojo_door`, `steps_down`, `grove_path` |
 | `market/` | The night market by the water, at the right end of the street | `street_road`, `arcade_door`, `station_steps` |
+| `grove/` | The dark bamboo beside the dojo, a maze with a hot spring in its middle | `way_out`, `way_home` |
 
 **A door** that slides open is a line in `doors` in `places.js`, by the name of its spot: see `street/places.js`. `closed` in
-`../outside/` takes its curtain in.
+`../outside/` lets its curtain down.
 
 ## The street
 
-- **The house next door** has its curtain in the code color of the jackets (`curtain_2`), so it can take the color of a friend.
+- **The house next door** has its curtain in the code color of the jackets (`curtain_2`; the big one of a closed shop takes its tones from there), so it can take the color of a friend.
   It's teal until then.
 - **`field_path` and `dark_path`** are for places that don't exist yet.
 
@@ -62,3 +63,29 @@ the exchange. The quest board, the umbrellas and the hand cart look after themse
 - **The platform is closed.** `station_steps` already fires on the top step.
 - **`square`** stays empty for festivals.
 - **Narrow on purpose:** the steps to the station, and between the two stools at the dumpling cart.
+
+## The bamboo
+
+A maze that is another one every week, the same for everybody. It has no finished pictures: `growGrove(week)` in `grow.js` puts them
+together out of `pieces.png` and `floor.png`. Try one at `/tools/street/?place=grove&week=3&from=way_out`.
+
+| File | What's in it |
+|---|---|
+| `maze.js` | The plan: the ways, what lies in the dead ends, where feet can stand. Only numbers |
+| `found.js` | For the first five years, which try makes a good maze, so nobody waits for it. After that it looks by itself |
+| `grow.js` | Plants the bamboo along the plan, and gives back what the other places have as files |
+| `alive.js` | What moves, and how far a tap leads: as far as the lamp |
+| `light.js` | The dark, the lamp, and what else shines |
+| `fireflies.js` | Who comes when somebody sits down |
+| `spring.js` | The hot spring, the monkeys, and whoever gets in with them |
+
+- **How it works, and nobody says so:** one only sees as far as the lamp. Whoever sits down and waits gets fireflies, and they line up along
+  the shortest way. A hand on the wall leads round and round, on purpose. Whoever still runs around after two and a half minutes gets one
+  firefly anyway.
+- **The week** counts from Monday, December 28, 2026, in UTC, unless `createOutside` gets another number.
+- **Every week there are** `drinks_machine`, `signpost`, `sleeping_cat`, `frog`, `one_sandal`, `radish`, `dead_lantern` and
+  `other_sandal`. `mushrooms`, `lost_umbrella`, `kite` and `ball` only when there are enough dead ends.
+- **`bathes`** is the event for the towel: he's in the water, and has one on his head. It's called `towel` in `ON_HEADS`.
+- **`flat_rock`:** `arrived` there is the moment to ask what he leaves behind. What lies there is `gift`, also later with `outside.set({ gift })`.
+- **`way_home`** is only open from the inside.
+- **After a change in `maze.js`** the tries in `found.js` may not fit any more. Nothing breaks: it goes on looking from there, which takes longer.

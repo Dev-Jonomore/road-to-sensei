@@ -1,7 +1,7 @@
 // worker/discord/handlers.js: what each command, button, menu and form does. The game itself is in
 // ../game.js, shared with the web API.
 import { oilText } from "../../shared/format.js";
-import { ACTIVITIES } from "../../shared/rules.js";
+import { ACTIVITIES, OUTSIDE, hasFireflies, isInSpring } from "../../shared/rules.js";
 import { STORY } from "../../shared/story.js";
 import { FIRST_PLACE, PLACES, restIn } from "../../shared/world.js";
 import { GameError, badRequest } from "../errors.js";
@@ -22,7 +22,7 @@ const COMMANDS = {
   train: (c, { activity }) => train(c, activity),
   pour: (c, options) => touchByName(c, "pour", options),
   drain: (c, options) => touchByName(c, "drain", options),
-  visit: visitByName,
+  visit: visitByName, news: (c) => show(c, render.newsCard()),
   outside: (c, { place }) => outside(c, place),
   umbrella: (c, options) => touchByName(c, "umbrella", options),
   head: (c, options) => touchByName(c, game.putOnHead(parseHeadThing(options.thing)), options),
@@ -30,7 +30,7 @@ const COMMANDS = {
 const COMPONENTS = {
   status, train, fill, log: showNotes, read: readNotes, everyone: showEveryones, lamps: showLamps, shop: showShop, chest: fillChest, buy, intro, visit,
   pour: (c, targetId) => openNoteForm(c, "pour", targetId), drain: (c, targetId) => openNoteForm(c, "drain", targetId),
-  outside, inside, look, meet, umbrella: lendUmbrella, head: putOnHead,
+  outside, fireflies: followFireflies, inside, look, meet, umbrella: lendUmbrella, head: putOnHead,
   list: showList, "list-now": startNow, "list-add": addToList, "list-drop": takeOffList,
   light: fill, targets: showLamps, // on messages from before the light stayed on
 };
@@ -138,6 +138,15 @@ async function outside(c, place, says) {
   const to = Object.hasOwn(PLACES, place ?? "") ? place : at ?? FIRST_PLACE;
   if (at !== to) snapshot = await game.goOutside(c.env, c.userId, restIn(to));
   return show(c, render.outsideCard(snapshot, await game.listPlayers(c.env, c.userId), c.origin, says));
+}
+
+/** Through the bamboo, behind the fireflies. They only come to somebody who has been sitting there for a while. */
+async function followFireflies(c) {
+  const { state } = await game.sync(c.env, c.userId);
+  const { place, x, y } = OUTSIDE.SPRING;
+  if (hasFireflies(state, Date.now())) await game.goOutside(c.env, c.userId, { place, x, y });
+  else if (!isInSpring(state.outside)) return outside(c, place, { name: "It's dark", says: "All you see is what your lamp shows you. Sit still for a few minutes, then the fireflies come." });
+  return outside(c, place);
 }
 
 /** Looks at one of the things out there. @param value "market.signpost" */

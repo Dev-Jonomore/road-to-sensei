@@ -84,7 +84,7 @@ starts.
 
 ### Outside
 
-The places are `dojo`, `street` and `market`, each 480 wide and 520 high, and `x` and `y` are whole numbers in there. Names and
+The places are `dojo`, `street`, `market` and `grove`, each 480 wide and 520 high, and `x` and `y` are whole numbers in there. Names and
 ways are in `shared/world.js`.
 
 Whoever is outside meditates at half speed. The list waits, the tea shop is closed, and no oil burns at home. `activityId` is
@@ -100,6 +100,10 @@ there's room for one thing from everybody. It changes nothing but how they look.
 ```
 
 The umbrella comes along to another place and goes back when they go in. Whatever is on the head falls off as soon as they get up.
+
+`grove` is the bamboo, with a maze that changes every Monday, 00:00 UTC. Its hot spring stays where it is: whoever sits close to
+`outside.SPRING` from `GET /api/rules` is in the water and as fast as in their room. From then on they have `"towel": true` until
+they go in.
 
 ### Coming by
 

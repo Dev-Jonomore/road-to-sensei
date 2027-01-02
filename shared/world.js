@@ -6,6 +6,7 @@
  * spots: by the same names as in src/scene/pixel/places/, each with
  *   name: on the small sign next to it. says: what you think when you look at it.
  *   card: what it opens, one of "friends", "training", "shop", "lamp". So nothing out here can do more than the menu.
+ *   hidden: not on the card in DMs, because you have to get there yourself.
  *   to: [place, spot] where the way leads. inside: "dojo" or "tea_house", a door with work behind it.
  */
 export const PLACES = {
@@ -26,7 +27,7 @@ export const PLACES = {
       lookout: { name: "The railing", says: "The whole city is down there, and the last train. It's never really the last one." },
       dark_lamp: { name: "A dark lamp", says: "Nobody has lit this one yet." },
       steps_down: { name: "Down to the street", to: ["street", "dojo_steps"] },
-      grove_path: { name: "Into the bamboo", says: "Too dark to go on. Nobody has lit the way yet." },
+      grove_path: { name: "Into the bamboo", to: ["grove", "way_out"] },
     },
   },
   street: {
@@ -67,6 +68,30 @@ export const PLACES = {
       oil_boat: { name: "Lamp oil and sardines", card: "lamp" },
     },
   },
+  // Another maze every week, see src/scene/pixel/places/grove/. Not every one of these is in there every week.
+  grove: {
+    name: "The bamboo",
+    rest: [448, 350],
+    spots: {
+      way_out: { name: "Back to the yard", to: ["dojo", "grove_path"] },
+      way_home: { name: "A gap in the bamboo", hidden: true, to: ["dojo", "grove_path"] },
+      hot_spring: { name: "The hot spring", hidden: true, says: "They make room for you. Nobody says a word." },
+      flat_rock: { name: "The flat rock", hidden: true, says: "Whoever makes it here leaves something for the next one." },
+      towels: { name: "The towels", hidden: true, says: "Folded. You'd like to know who does that. So would the monkeys." },
+      drinks_machine: { name: "A drinks machine", says: "In the middle of the bamboo. It's plugged in, and you don't want to know where." },
+      signpost: { name: "A signpost", says: "It points straight into the bamboo. It's very sure about that." },
+      sleeping_cat: { name: "A cat", says: "Asleep. It isn't lost, it lives in the moment." },
+      frog: { name: "A frog", says: "It was here first. Now it isn't." },
+      one_sandal: { name: "One sandal", says: "Somebody hopped home." },
+      other_sandal: { name: "Another sandal", says: "It's not the same size." },
+      radish: { name: "A radish", says: "It grows in the middle of the path. It isn't in your way, you're in its." },
+      dead_lantern: { name: "A paper lantern", says: "It has gone out. Somebody was in a hurry." },
+      mushrooms: { name: "Mushrooms", says: "You leave them alone. They look like they'd say the same." },
+      lost_umbrella: { name: "An umbrella", says: "In here it hardly rains, so here it was forgotten." },
+      kite: { name: "A kite", says: "There's no sky anywhere near." },
+      ball: { name: "A red ball", says: "It rolled in here by itself. It says." },
+    },
+  },
 };
 
 /** What friends put on the head of whoever sits out there, by the names of their pictures in src/scene/pixel/outside/people.js. */
@@ -81,6 +106,9 @@ export const SIZE = [480, 520]; // of every place, in cells
 /** True for { place, x, y }, somewhere outside. */
 export const isOutside = (at) => Object.hasOwn(PLACES, at?.place ?? "")
   && [at.x, at.y].every((n, i) => Number.isInteger(n) && n >= 0 && n < SIZE[i]);
+
+/** The number of a week, from Monday to Monday in UTC. The bamboo is another one every week. */
+export const weekOf = (now) => Math.floor((now - Date.UTC(2026, 11, 28)) / 604_800_000) + 1;
 
 /** Where somebody sits who came here without walking. */
 export const restIn = (place) => ({ place, x: PLACES[place].rest[0], y: PLACES[place].rest[1] });

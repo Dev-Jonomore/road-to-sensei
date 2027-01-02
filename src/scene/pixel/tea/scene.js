@@ -35,7 +35,7 @@ export function createTeaScene(canvas, { still = false, onLayout, onThing, onLes
       lesson = null;
       room.set({ hint: null });
     }
-    // Without oil the room is closed: dim, and the curtain is taken in.
+    // Without oil the room is closed: dim, and the curtain hangs in front of the door.
     room.set({ tables: TEAS.slice(0, tables).map((tea) => ({ tea })), cups, leaves, oil: oil > 0 ? oil : null });
     guests.set({
       belt, cups, tables, isOpen: isOpen && !still, worksAlone: !still,

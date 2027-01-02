@@ -38,5 +38,6 @@ export const CROWD = {
     { id: "friend-2", friend: true, speed: 40, waits: [6, 14], stops: ["middle", "edge"] },
     { id: "friend-3", friend: true, speed: 40, waits: [6, 14], stops: ["right", "back"] },
   ],
+  grove: [], // in there everybody is alone
 };
-export const STOPS = { street: STREET, market: MARKET, dojo: DOJO };
+export const STOPS = { street: STREET, market: MARKET, dojo: DOJO, grove: {} };

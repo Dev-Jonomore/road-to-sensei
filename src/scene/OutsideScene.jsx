@@ -7,8 +7,9 @@ import { prefersStillness } from "./canvas.js";
 /**
  * @param from    where you come out, { place, spot }, or where you sat the last time, { place, x, y }
  * @param friends what seenOutside() in game/outside.js says
- * @param carried what carries() says about yourself: what's on your head, and whether an umbrella is over you
- * @param closed  the tea shops whose curtain is taken in, see closedShops() in game/outside.js
+ * @param worn    what wornOutside() in there says about yourself: what's on your head, and whose umbrella is over you
+ * @param week    the number of this week, for the bamboo
+ * @param closed  the tea shops that are closed, see closedShops() in there
  * @param isLeft  true once nobody has touched anything for a while
  * @param quiet   what the sign says while he sits there
  * @param onPlace hears { place, x, y } whenever he comes into a place or sits down in one
@@ -18,7 +19,7 @@ import { prefersStillness } from "./canvas.js";
  * @param onFail  when the pictures didn't load
  * @param children what lies on top of the picture
  */
-export function OutsideScene({ from, belt, friends, carried, closed, isLeft, quiet, onPlace, onInside, onCard, onStart, onFail, children }) {
+export function OutsideScene({ from, belt, friends, worn, week, closed, isLeft, quiet, onPlace, onInside, onCard, onStart, onFail, children }) {
   const canvasRef = useRef(null);
   const anchorRef = useRef(null);
   const worldRef = useRef(null);
@@ -26,7 +27,7 @@ export function OutsideScene({ from, belt, friends, carried, closed, isLeft, qui
   const [sign, setSign] = useState(null); // { name, says } of what he's next to. Without `says` he hasn't had a look yet
   const [sits, setSits] = useState(false);
   const latest = useRef(null);
-  useEffect(() => { latest.current = { from, belt, friends, carried, closed, onPlace, onInside, onCard, onStart, onFail }; });
+  useEffect(() => { latest.current = { from, belt, friends, worn, week, closed, onPlace, onInside, onCard, onStart, onFail }; });
 
   useEffect(() => {
     let isOver = false;
@@ -40,7 +41,7 @@ export function OutsideScene({ from, belt, friends, carried, closed, isLeft, qui
       latest.current.onCard(name, anchorRef.current, whom);
     }
 
-    function hear({ type, where, whom, place: here, at }) {
+    function hear({ type, who, where, whom, place: here, at }) {
       const { spots } = PLACES[here];
       const spot = spots[where];
       const friend = whom && latest.current.friends.find(({ id }) => id === whom);
@@ -55,6 +56,7 @@ export function OutsideScene({ from, belt, friends, carried, closed, isLeft, qui
       if (type === "stands") isBack = false;
       // While he's on his feet the others see him where nobody is in anybody's way. Not in the door he just came out of.
       if (type === "enters" && where) latest.current.onPlace(restIn(here));
+      if (type === "bathes" && who === "me") worldRef.current.sit(); // in the water there's nothing else to do
       if (type === "sits" && !isBack) latest.current.onPlace({ place: here, x: at[0], y: at[1] });
       if (type === "sits" || type === "stands") setSits(type === "sits");
       return type === "leaves"; // it stays dark until the room is there
@@ -62,8 +64,8 @@ export function OutsideScene({ from, belt, friends, carried, closed, isLeft, qui
 
     import("./pixel/outside/outside.js").then(({ createOutside }) => {
       if (isOver) return undefined;
-      const { from: { place: first, spot, x, y }, belt: wears, friends: others, carried: over, closed: shut } = latest.current;
-      world = createOutside(canvasRef.current, { place: first, from: spot ?? [x, y], belt: wears, friends: others, ...over, closed: shut, still: prefersStillness(), onEvent: hear });
+      const { from: { place: first, spot, x, y }, belt: wears, friends: others, worn: over, week: number, closed: shut } = latest.current;
+      world = createOutside(canvasRef.current, { place: first, from: spot ?? [x, y], belt: wears, friends: others, ...over, week: number, closed: shut, still: prefersStillness(), onEvent: hear });
       worldRef.current = world;
       return world.ready;
     }).catch((error) => {
@@ -79,8 +81,8 @@ export function OutsideScene({ from, belt, friends, carried, closed, isLeft, qui
 
   const others = JSON.stringify(friends);
   useEffect(() => worldRef.current?.set({ belt, friends: JSON.parse(others) }), [belt, others]);
-  const over = JSON.stringify(carried);
-  useEffect(() => worldRef.current?.set(JSON.parse(over)), [over]); // not together with the others: what fell off stays off
+  const over = JSON.stringify(worn);
+  useEffect(() => worldRef.current?.set(JSON.parse(over)), [over]);
   const shut = closed.join();
   useEffect(() => worldRef.current?.set({ closed: shut.split(",") }), [shut]);
   useEffect(() => { if (isLeft) worldRef.current?.sit(); }, [isLeft]);

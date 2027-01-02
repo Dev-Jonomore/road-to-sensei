@@ -5,6 +5,7 @@ import {
   friendsShopText, headText, NO_NOTES, READ_NOTES, outsideText, rankName, shopSize, shopText,
 } from "../../shared/format.js";
 import { STORY } from "../../shared/story.js";
+import { VERSIONS, shortVersion } from "../../shared/versions.js";
 import { ON_HEADS, PLACES } from "../../shared/world.js";
 import { GameError } from "../errors.js";
 
@@ -136,6 +137,7 @@ const DEED_EMOJI = { drained: "🐈", helped: "🫗", visited: "🍵", umbrella:
 
 /** Why it goes at half speed, if it does. */
 function slowText({ outside, oil }, now) {
+  if (rules.isInSpring(outside)) return ", warm in the hot spring";
   if (outside) return rules.isDry({ outside }, now) ? ", dry under an umbrella" : ", half speed in the rain";
   return oil.leftMs > 0 ? "" : ", half speed without oil";
 }
@@ -198,17 +200,20 @@ export function outsideCard({ summary: s }, { players, serverTime: now }, origin
   const { place, until } = s.outside;
   const { name, spots } = PLACES[place];
   const others = players.filter((p) => p.outside?.place === place);
-  const lookOf = ({ outside }) => [rules.isDry({ outside }, now) && "under an umbrella", outside.head?.length > 0 && `${headText(outside.head)} on the head`].filter(Boolean).join(", ");
+  const isWarm = rules.isInSpring(s.outside);
+  const lookOf = ({ outside }) => [rules.isInSpring(outside) ? "in the hot spring" : rules.isDry({ outside }, now) && "under an umbrella", outside.head?.length > 0 && `${headText(outside.head)} on the head`].filter(Boolean).join(", ");
   const inWords = (p) => `**${clip(plain(p.name), 60)}**${lookOf(p) && ` (${lookOf(p)})`}`;
-  const ways = Object.values(spots).filter(({ to, inside }) => to || inside);
-  const things = Object.entries(spots).filter(([, { to, inside }]) => !to && !inside);
+  const ways = Object.values(spots).filter(({ to, inside, hidden }) => (to || inside) && !hidden);
+  const things = Object.entries(spots).filter(([, { to, inside, hidden }]) => !to && !inside && !hidden);
   return message({
     embeds: [{
       title: name,
       color: colorOf(s.activityId),
       description: [
         thing && `**${thing.name}.** ${thing.says}\n`,
-        `🧘 You sit down in the rain and meditate, +${amount(s.perHour)} an hour. ${outsideText(s, now)}`,
+        `${isWarm ? "♨️ You sit in the hot spring, between five monkeys," : "🧘 You sit down in the rain"} and meditate, +${amount(s.perHour)} an hour. ${outsideText(s, now)}`,
+        place === rules.OUTSIDE.SPRING.place && !isWarm && "All you see is what your lamp shows you. But it's said that fireflies come to whoever sits still for a while.",
+        s.outside.towel && "There's a towel on your head. You keep it until you go back in, and everybody can see where you've been.",
         s.outside.head?.length > 0 && `On your head: ${headText(s.outside.head)}. It falls off once you get up.`,
         others.length > 0 && `${others.slice(0, 10).map(inWords).join(", ")} ${others.length > 1 ? "sit" : "sits"} here, too.`,
         `Your list waits until you go back in. At the latest that's ${at(until, "f")}.`,
@@ -225,6 +230,7 @@ export function outsideCard({ summary: s }, { players, serverTime: now }, origin
         options: others.slice(0, MAX_OPTIONS).map((p) => ({ label: clip(p.name, 100), value: p.id, ...(lookOf(p) && { description: clip(lookOf(p), 100) }) })),
       }),
       row(
+        ...(place === rules.OUTSIDE.SPRING.place && !isWarm ? [button("fireflies", "Follow the fireflies", { emoji: "✨" })] : []),
         ...ways.map(({ name: label, to, inside }) => button(to ? `outside:${to[0]}` : `inside:${inside}`, label)),
         button("inside", "Go home", { emoji: "🏮", style: PRIMARY }),
         button("status", "Your training"),
@@ -244,7 +250,7 @@ export function friendCard({ summary: mine, player }, friend, now, headline) {
       title: name,
       color: colorOf(rules.OUTSIDE.ACTIVITY),
       description: !outside ? `**${name}** has gone inside.` : [
-        rules.isDry(friend, now)
+        rules.isInSpring(outside) ? "♨️ Sits in the hot spring, in the middle of the bamboo, as fast as in a room." : rules.isDry(friend, now)
           ? `☂️ Sits under a friend's umbrella, as fast as in a room. It's theirs until ${at(outside.umbrella.until, "t")}.`
           : "🌧️ Sits in the rain and meditates, half as fast as in a room.",
         outside.head?.length > 0 && `On the head, from the bottom up: ${headText(outside.head)}.`,
@@ -450,6 +456,14 @@ export function welcomeText(name) {
     + "🐈 **Send the cat to your friends' lamps** with `/drain`, or help them out with `/pour`. It only ever costs time, "
     + "never what anyone has earned. They can do the same to you.\n\n**Your way in:**";
 }
+
+/** The last few versions of the game. All of them are in the menu of the page. */
+export const newsCard = () => message({
+  embeds: VERSIONS.slice(0, 3).map(({ id, name, news }) => ({
+    title: `${shortVersion(id)}: ${name}`, color: FLAME, description: news.map((line) => `- ${line}`).join("\n"),
+  })),
+  components: [row(button("status", "Your training"))],
+});
 
 /** The intro, one card per shot. The pictures are made by tools/intro/cards.py. @param shot counts from 0 */
 export function introCard(shot, origin) {

@@ -141,7 +141,10 @@ export const LAMP = Object.freeze({
 export const OUTSIDE = Object.freeze({
   ACTIVITY: "meditation",
   SPEED: 0.5, // the same as without oil
-  DRY_SPEED: 1, // under a friend's umbrella. The same as with oil in his room, and never more
+  DRY_SPEED: 1, // under a friend's umbrella, or in the hot spring. The same as with oil in his room, and never more
+  // The hot spring in the middle of the bamboo. The ways there change every week, but not where it is. Whoever sits this close is in.
+  SPRING: Object.freeze({ place: "grove", x: 242, y: 290, REACH: 34 }),
+  FIREFLIES_MS: 3 * MINUTE, // in DMs nobody walks there. Whoever has sat in the bamboo this long gets shown the way
   LIMIT_MS: 3 * DAY, // without coming by. Then he goes home by himself, and starts on his list
 });
 
@@ -428,11 +431,16 @@ function withGuests(shop, guests) {
 /** Until when a friend's umbrella keeps him dry. 0 without one. */
 const dryUntil = ({ outside }) => outside?.umbrella?.until ?? 0;
 export const isDry = (state, now) => dryUntil(state) > now;
+/** In the hot water. @param outside from any state, or null */
+export const isInSpring = (outside) => outside?.place === OUTSIDE.SPRING.place
+  && (outside.x - OUTSIDE.SPRING.x) ** 2 + (outside.y - OUTSIDE.SPRING.y) ** 2 < OUTSIDE.SPRING.REACH ** 2;
+/** Whether the fireflies have come to whoever sits in the bamboo. */
+export const hasFireflies = ({ outside, movedAt }, now) => outside?.place === OUTSIDE.SPRING.place && !isInSpring(outside) && now - movedAt >= OUTSIDE.FIREFLIES_MS;
 
 /** Progress per hour from each source, if that source is running. */
 export function hourlyRates(state) {
   const inside = oilLeft(state, state.settledAt) > 0 ? 1 : LAMP.EMPTY_SPEED;
-  const outside = isDry(state, state.settledAt) ? OUTSIDE.DRY_SPEED : OUTSIDE.SPEED;
+  const outside = isDry(state, state.settledAt) || isInSpring(state.outside) ? OUTSIDE.DRY_SPEED : OUTSIDE.SPEED;
   const speed = state.outside ? outside : inside;
   return {
     training: isAsleep(state) ? 0 : PROGRESSION.BASE_PER_HOUR * ACTIVITIES[activityOf(state)].yieldMultiplier * speed,
@@ -538,12 +546,14 @@ export const workBehind = (door, state) => (door === "tea_house" ? SHOP.ACTIVITY
   : orderOf(state).find((id) => id !== SHOP.ACTIVITY) ?? DEFAULT_ACTIVITY);
 
 /**
- * Goes outside, or to another place out there. What's on the list waits until he goes back in. A friend's umbrella comes along,
- * and whatever was on his head falls off. @param at { place, x, y }
+ * Goes outside, or to another place out there. What's on the list waits until he goes back in. A friend's umbrella comes along, and
+ * so does the towel from the hot spring. Whatever else was on his head falls off. @param at { place, x, y }
  */
 export function goOutside(state, at, now) {
   const s = checkIn(state, now);
-  return { ...s, outside: isDry(s, now) ? { ...at, umbrella: s.outside.umbrella } : at, movedAt: now };
+  const umbrella = isDry(s, now) && { umbrella: s.outside.umbrella };
+  const towel = (s.outside?.towel || isInSpring(at)) && { towel: true };
+  return { ...s, outside: { ...at, ...umbrella, ...towel }, movedAt: now };
 }
 
 /** Replaces the whole list. Time already passed is credited to the old one first. */
@@ -686,6 +696,7 @@ export const umbrellasLeft = (state, now) => Math.max(0, FRIENDS.UMBRELLAS_PER_D
 /** Why somebody can't have my umbrella, or null. @param left how many I have */
 function umbrellaRefusal(left, them, now) {
   if (!them.outside) return "THEY_ARE_INSIDE";
+  if (isInSpring(them.outside)) return "IN_HOT_WATER";
   if (isDry(them, now)) return "ALREADY_DRY";
   return left === 0 ? "UMBRELLA_IS_OUT" : null;
 }
