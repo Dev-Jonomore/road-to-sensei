@@ -92,23 +92,83 @@ function distances(set) {
   return far;
 }
 
-/** @returns {{mark: "flower" | "double" | "circle" | null, covered: number, beside: number}} both shares go from 0 to 1 */
-export function judge(ink, mask) {
-  const [toInk, toWord] = [distances(ink), distances(mask)];
+const boxOf = (set) => {
+  let [left, top, right, bottom] = [WIDTH, HEIGHT, 0, 0];
+  for (let i = 0; i < set.length; i += 1) {
+    if (!set[i]) continue;
+    const [x, y] = [i % WIDTH, Math.floor(i / WIDTH)];
+    left = Math.min(left, x);
+    top = Math.min(top, y);
+    right = Math.max(right, x + 1);
+    bottom = Math.max(bottom, y + 1);
+  }
+  return { left, top, width: right - left, height: bottom - top };
+};
+
+/** What the judge needs to know about a word. */
+export const asWord = (text, mask) => ({ text, mask, far: distances(mask), box: boxOf(mask) });
+const asInk = (cells) => ({ cells, far: distances(cells) });
+
+/** The ink, moved and stretched until it fills the same box as the word. Null when that would take too much stretching. */
+function fitted({ cells }, { box: to }) {
+  const from = boxOf(cells);
+  const [wide, tall] = [from.width / to.width, from.height / to.height];
+  if (!(Math.min(wide, tall) > 0.5 && Math.max(wide, tall) < 1.5 && Math.max(wide / tall, tall / wide) < 1.5)) return null;
+  const moved = new Uint8Array(cells.length);
+  for (let y = 0; y < to.height; y += 1) {
+    const row = (from.top + Math.floor((y + 0.5) * tall)) * WIDTH + from.left;
+    for (let x = 0; x < to.width; x += 1) moved[(to.top + y) * WIDTH + to.left + x] = cells[row + Math.floor((x + 0.5) * wide)] ? 1 : 0;
+  }
+  return asInk(moved);
+}
+
+/** How much of the word has ink on it, and how much of the ink is beside the word. Both forgive a few cells. */
+function compare(ink, { mask, far }, near = 2.5, off = 3.5) {
   let [word, covered, all, beside] = [0, 0, 0, 0];
   for (let i = 0; i < mask.length; i += 1) {
     if (mask[i]) {
       word += 1;
-      if (toInk[i] <= 2.5) covered += 1;
+      if (ink.far[i] <= near) covered += 1;
     }
-    if (ink[i]) {
+    if (ink.cells[i]) {
       all += 1;
-      if (toWord[i] > 3.5) beside += 1;
+      if (far[i] > off) beside += 1;
     }
   }
-  const shares = { covered: word ? covered / word : 0, beside: all ? beside / all : 0 };
-  // Generous on purpose: nobody gets a bad mark, and a kid with a thumb gets a flower.
-  const reached = (least, most) => shares.covered >= least && shares.beside <= most;
-  const mark = reached(0.86, 0.12) ? "flower" : reached(0.74, 0.22) ? "double" : reached(0.58, 0.3) ? "circle" : null;
-  return { mark, ...shares };
+  return { covered: word ? covered / word : 0, beside: all ? beside / all : 0 };
+}
+
+/** The same as one number, and strict: 1 is cell for cell. A scribble fits every word a little and none of them well. */
+function fits(ink, word) {
+  if (!ink) return -1;
+  const { covered, beside } = compare(ink, word, 1.5, 1.5);
+  return covered - beside;
+}
+
+/**
+ * How close did somebody come to this word? `others` are the words it could be taken for.
+ * @returns {{mark: "flower" | "double" | "circle" | null, covered: number, beside: number, reads: string | null}}
+ *   both shares go from 0 to 1, and `reads` is the word it says, if it says one
+ */
+export function judge(cells, word, others = []) {
+  const ink = asInk(cells);
+  const shares = compare(ink, word);
+  const isClose = ({ covered, beside }, least, most) => covered >= least && beside <= most;
+  const rivals = others.filter(({ text }) => text !== word.text)
+    .map((other) => ({ text: other.text, asIs: fits(ink, other), moved: fits(fitted(ink, other), other) }));
+  const best = (how) => Math.max(-1, ...rivals.map((rival) => rival[how]));
+
+  // Generous on purpose: nobody gets a bad mark, and a kid with a thumb gets a flower. It only has to be this word.
+  const marks = [["flower", 0.86, 0.12], ["double", 0.74, 0.22], ["circle", 0.58, 0.3]];
+  const [mark] = marks.find(([, least, most]) => isClose(shares, least, most)) ?? [];
+  if (mark && fits(ink, word) >= best("asIs") + 0.05) return { mark, ...shares, reads: word.text };
+  // Written beside the grey word, or smaller, and still that word: that's fine, too.
+  const moved = fitted(ink, word);
+  if (moved && isClose(compare(moved, word), 0.66, 0.25) && fits(moved, word) >= best("moved") + 0.1) {
+    return { mark: "circle", ...shares, reads: word.text };
+  }
+  // Another word, then? Only if it says so clearly.
+  const [first, second] = rivals.map((rival) => [Math.max(rival.asIs, rival.moved), rival.text]).sort((a, b) => b[0] - a[0]);
+  const isClear = first && first[0] >= 0.5 && first[0] >= (second?.[0] ?? 0) + 0.15;
+  return { mark: null, ...shares, reads: isClear ? first[1] : null };
 }

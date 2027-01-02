@@ -4,7 +4,7 @@
 // ink.js is the brush and the ink, words.js the words to practice, places.js the table, the wall and the scroll.
 import { HEIGHT, Ink, WIDTH } from "./ink.js";
 import { SCROLL, SEAL_SIZE, drawScroll, drawSeal, drawTable, drawWall, layer } from "./places.js";
-import { WORDS, judge, maskOf } from "./words.js";
+import { WORDS, asWord, judge, maskOf } from "./words.js";
 
 export { HEIGHT, WIDTH, WORDS };
 
@@ -89,6 +89,8 @@ export function createBrush(canvas, { onEvent = () => {}, margins = () => ({}), 
   let guideLeft = 0;
   let word = null;
   let wanted = 0; // counts the calls of word(), so a slow one can't overtake
+  const known = new Map(); // the words he can tell apart
+  let learning = null;
   let sheetDirty = true;
   let finger = null; // { id, x, y } while the brush is on the paper
   let lastInk = -9;
@@ -580,6 +582,14 @@ export function createBrush(canvas, { onEvent = () => {}, margins = () => ({}), 
 
   // ---- what the page can ask for
 
+  /** All the words, one after the other and only while the brush is in the air, so that no stroke stutters. */
+  async function learn() {
+    for (const [text] of WORDS) {
+      do await new Promise((resolve) => { setTimeout(resolve, 50); }); while (finger);
+      known.set(text, asWord(text, await maskOf(text)));
+    }
+  }
+
   function freshSheet() {
     ink.clear();
     drawMark(null);
@@ -617,7 +627,8 @@ export function createBrush(canvas, { onEvent = () => {}, margins = () => ({}), 
       const mine = wanted;
       const mask = await maskOf(text);
       if (mine !== wanted) return false;
-      [guide, guideLeft, word] = [mask, 1, { text, mask }];
+      [guide, guideLeft, word] = [mask, 1, asWord(text, mask)];
+      learning ??= learn();
       sheetDirty = true;
       return true;
     },
@@ -632,7 +643,7 @@ export function createBrush(canvas, { onEvent = () => {}, margins = () => ({}), 
     mark() {
       if (scene !== "table" || drawing) return null;
       liftBrush();
-      const result = word ? judge(ink.shade, word.mask) : { mark: null, covered: 0, beside: 0 };
+      const result = word ? judge(ink.shade, word, [...known.values()]) : { mark: null, covered: 0, beside: 0, reads: null };
       if (guide && result.mark) guideLeft = 0.99;
       drawMark(result.mark);
       if (result.mark) drawing.done = () => emit("mark", result);

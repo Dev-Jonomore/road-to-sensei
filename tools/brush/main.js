@@ -6,17 +6,18 @@ import { WORDS, createBrush } from "../../src/brush/brush.js";
 const query = new URLSearchParams(window.location.search);
 const find = (id) => document.getElementById(id);
 const PRAISE = { circle: "fine!", double: "good!", flower: "really good. that's a flower!" };
+const nameOf = (text) => WORDS.find(([word]) => word === text).slice(1).join(", ");
 const sideways = window.matchMedia("(orientation: landscape) and (max-height: 540px)");
 
 const brush = createBrush(find("sheet"), {
   clock: query.get("clock") === "hand" ? "hand" : "screen",
   margins: () => (sideways.matches ? { right: find("panel").offsetWidth } : { bottom: find("panel").offsetHeight }),
-  onEvent({ type, mark, what }) {
+  onEvent({ type, mark, reads, what }) {
     if (type === "stroke" && mode === "draw") {
       say("");
       find("buttons").children[1].className = "primary"; // now there's something to hang up
     }
-    if (type === "mark" && mark) say(PRAISE[mark]);
+    if (type === "mark") say(PRAISE[mark] ?? (reads ? `that says ${nameOf(reads)}` : "the cat can't read that"));
     if (type === "cat" && what === "steps in") say("");
   },
 });

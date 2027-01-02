@@ -20,8 +20,10 @@ await brush.ready;
 ```
 
 - **`word("月")`** lays down a new sheet with the word in pale grey, one to three letters. **`clear()`** lays down an empty one.
-- **`mark()`** has the old sensei look at it. It answers at once with `{ mark, covered, beside }`, and then you watch him draw it:
-  `"circle"` is fine, `"double"` is good, `"flower"` is the hanamaru. `null`: too far off, or no word. Then the cat looks at it, then at you.
+- **`mark()`** has the old sensei look at it. It answers at once with `{ mark, covered, beside, reads }`, and then you watch him draw it:
+  `"circle"` is fine, `"double"` is good, `"flower"` is the hanamaru. `null`: not this word, or no word on the sheet. Then the cat looks at it, then at you.
+  He compares it with all twelve words, so a scribble gets nothing, and whoever writes a cat where the road should be has it in
+  `reads`.
 - **`cat()`** sends the cat across. While it walks nothing dries. Wet ink sticks to its paws, dry ink doesn't.
 - **`hang()`** stamps the seal and hangs it up. It resolves once it's on the wall. `clear()` or `word()` leads back to the table.
 - **`data()`** is the sheet as text, **always 4994 characters**, safe in a URL or JSON: a letter for the mark, one for the
