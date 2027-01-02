@@ -37,7 +37,7 @@ const FLIES = {
   L: { from: [-6, 2], bend: [-70, 2], to: [-25, 38], away: [-1, 0] },
   R: { from: [6, 2], bend: [70, 2], to: [25, 38], away: [1, 0] },
   U: { from: [0, -6], bend: [0, -46], to: [0, 8], away: [0, -1] },
-  D: { from: [10, 24], bend: [48, 74], to: [0, 72], away: [0, 1] },
+  D: { from: [10, 24], bend: [50, 62], to: [0, 59], away: [0, 1] }, // at his feet, not below them: on a monitor the buttons are there
 };
 const LANDS_SOON = 0.3; // seconds. From then on the corners around the place light up
 
