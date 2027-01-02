@@ -197,6 +197,31 @@ export function createDojo(key) {
     return answer;
   }
 
+  /**
+   * A can, or a kick, at a drinks machine. A refusal isn't a notice, since the machine covers the page: it comes back as words.
+   * @returns {Promise<{ can } | { refusal: string }>}
+   */
+  async function atMachine(path, body) {
+    if (changes.length > 0) await sync(); // so that the server knows where he stands
+    try {
+      const answer = await request(key, "POST", path, { body: { ...body, seen: isLooking() } });
+      accept(answer);
+      noticeLamp(answer);
+      return { can: answer.can };
+    } catch (error) {
+      if (error instanceof Unreachable) {
+        show({ online: false });
+        return { refusal: "The dojo can't be reached. Try again once you're connected." };
+      }
+      if (!(error instanceof Refused)) throw error;
+      if (error.status === 401) {
+        stop();
+        show({ locked: error.message });
+      } else await Promise.all([sync(), refreshDojo()]); // this page was behind, such as on which cans are gone
+      return { refusal: error.message };
+    }
+  }
+
   /** Anything that also works offline: it counts here at once, and the server hears about it when it can. */
   function change(what) {
     note(what);
@@ -276,6 +301,10 @@ export function createDojo(key) {
     /** Starts the list from the top again, as coming by does. */
     wakeUp: () => change({}),
     fillLamp: () => act("/api/fill", {}),
+    buyCan: (place, slot) => atMachine("/api/can", { place, slot }),
+    kickMachine: (place) => atMachine("/api/kick", { place }),
+    /** Who else is here, right now. */
+    refresh: refreshDojo,
     fillChest: () => act("/api/chest", {}),
     buy: (what, step) => act("/api/buy", { what, step }),
     pourFor: (targetId, message) => act("/api/pour", { targetId, message }),

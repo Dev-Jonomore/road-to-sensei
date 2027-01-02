@@ -6,6 +6,7 @@ import { VERSION, shortVersion } from "../shared/versions.js";
 import { weekOf } from "../shared/world.js";
 import { Arrival } from "./components/Arrival.jsx";
 import { Card } from "./components/Card.jsx";
+import { Found } from "./components/Found.jsx";
 import { Friend } from "./components/Friend.jsx";
 import { Gate } from "./components/Gate.jsx";
 import { Hud, toggleFullScreen } from "./components/Hud.jsx";
@@ -21,7 +22,7 @@ import { Plates } from "./components/Plates.jsx";
 import { Scrolls } from "./components/Scrolls.jsx";
 import { Shop } from "./components/Shop.jsx";
 import { Lamp, Standing } from "./components/Status.jsx";
-import { standInMachine } from "./game/machine.js";
+import { serverMachine } from "./game/machine.js";
 import { closedShops, outOf, seenOutside, wornOutside } from "./game/outside.js";
 import { readIntro, readKey, storeIntro, storeKey, takeKeyFromUrl } from "./game/storage.js";
 import { useDojo } from "./game/useDojo.js";
@@ -71,7 +72,7 @@ function Dojo({ playerKey, onKey }) {
   const [hostId, setHostId] = useState(null); // whose tea shop you're in, if it isn't yours
   const [door, setDoor] = useState(null); // { place, spot } you're just going out of
   const [card, setCard] = useState(null); // { name, anchor, place, whom } of the small panel that's open
-  const [machine, setMachine] = useState(null); // { isRich, cans } of the drinks machine you're in front of, see game/machine.js
+  const [machine, setMachine] = useState(null); // { where, cans } of the drinks machine you're in front of, see game/machine.js
   const [finds, setFinds] = useState([]); // what came out of it, the last three. You carry them on your head as you walk on
   const closeCard = useCallback(() => setCard(null), []);
   const isIdle = useIdle(QUIET_AFTER_MS);
@@ -173,6 +174,7 @@ function Dojo({ playerKey, onKey }) {
     notes: <Pile notes={view.notes} now={view.now} busy={busy} onOlder={dojo.readOlderNotes} onRead={() => whileBusy(dojo.markNotesRead())} />,
     training: <Scrolls summary={summary} onChoose={(id) => dojo.switchActivity(id)} />,
     list: <List summary={summary} now={view.now} onChange={(list) => dojo.setList(list)} onWake={dojo.wakeUp} />,
+    found: Object.values(summary.things).some((n) => n > 0) && <Found things={summary.things} />,
     shop: <Shop summary={summary} busy={busy} onFill={() => whileBusy(dojo.fillChest())} onBuy={(what, step) => whileBusy(dojo.buy(what, step))} />,
     music: isOutside ? <SongOutside place={outside.place} music={music} activityId={songsFor} /> : <Songs music={music} activityId={songsFor} summary={summary} />,
     friends: (
@@ -217,12 +219,13 @@ function Dojo({ playerKey, onKey }) {
           onPlace={(at) => { dojo.goOutside(at); setDoor(null); }}
           onInside={(behind) => { setDoor(null); setFinds([]); dojo.switchActivity(workBehind(behind, view.state)); }}
           onCard={(name, anchor, whom) => setCard({ name, anchor, place: "outside", whom })} onStart={closeCard} onFail={goHome}
-          onCloseUp={(name, where) => { closeCard(); setMachine({ isRich: where === "grove", cans: standInMachine(where) }); }}
+          onCloseUp={(name, where) => { closeCard(); setMachine({ where, cans: serverMachine(where, dojo) }); }}
         >
           {hud}
           {machine && (
             <MachineScene
-              machine={machine.cans} isRich={machine.isRich}
+              machine={machine.cans} isRich={machine.where === "grove"}
+              price={summary.machine.price} coins={summary.coins} left={summary.machine.left[machine.where]}
               onFound={(what) => setFinds((before) => [...before, what].slice(-3))} onClose={() => setMachine(null)}
             />
           )}
@@ -240,7 +243,7 @@ function Dojo({ playerKey, onKey }) {
       {card && <Card isBelow={card.name === "music"} key={card.name} anchor={card.anchor} label={cards[card.name][0]} onClose={closeCard}>{cards[card.name].slice(1)}</Card>}
       {isMenuOpen && (
         <Menu onClose={() => setMenuOpen(false)}>
-          {[parts.you, parts.lamp, parts.notes, parts.training, parts.list, parts.shop, parts.friends, parts.music]}
+          {[parts.you, parts.lamp, parts.notes, parts.training, parts.list, parts.shop, parts.found, parts.friends, parts.music]}
           <Connection view={view} onRetry={dojo.retry} />
           <p className="extras">
             <button type="button" onClick={() => setNews(true)}>New in {shortVersion(VERSION)}</button>

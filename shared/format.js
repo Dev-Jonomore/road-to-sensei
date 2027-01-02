@@ -61,6 +61,9 @@ export function shopText({ shop, activityId, oil, asleep }) {
 /** What it's worth to be outside. @param s from rules.describe(), while he's out there */
 export function outsideText({ oil, outside }, now) {
   if (isInSpring(outside)) return "As fast as in your room, because the water is hot and nobody says a word.";
+  if (isDry({ outside }, now) && !outside.umbrella.by) {
+    return `As fast as in your room, because your soup or your small umbrella keeps you dry for another ${hours(outside.umbrella.until - now)}.`;
+  }
   if (isDry({ outside }, now)) return `As fast as in your room, because a friend's umbrella keeps you dry for another ${hours(outside.umbrella.until - now)}.`;
   return oil.leftMs > 0
     ? "Half as fast as in your room. Your lamp at home waits for you."
