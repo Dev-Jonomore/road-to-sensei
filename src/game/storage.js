@@ -61,6 +61,9 @@ export const readFirstBreath = () => read(MIND) === "seen";
 
 export const storeFirstBreath = () => write(MIND, "seen");
 
+/** Everybody has begun again, so this browser is new here, too: the story, the lessons, and which songs it knows. */
+export const forgetFirstTimes = () => [INTRO, KATA, BOUT, MIND, HEARD, PICKS].forEach((name) => write(name, ""));
+
 // Saves are marked with the end of their key. Two players can share a browser, even in two tabs at
 // once, and neither should see the other's save.
 const markOf = (key) => key.slice(-8);

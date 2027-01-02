@@ -144,12 +144,9 @@ function lampText({ oil, outside, nextDayAt }, now) {
 }
 
 function recapText({ state, summary, recap, serverTime }) {
-  if (!rules.isRecapDue(state, recap, serverTime)) return "";
-  const dayOne = recap.isNewRoad && `**${NEW_ROAD.title}**\n${NEW_ROAD.says} ${NEW_ROAD.keeps}\n`;
-  if (!rules.wasAway(state, recap, serverTime)) return dayOne.trim();
+  if (!rules.wasAway(state, recap, serverTime)) return "";
   const earned = Object.entries(recap.progress);
   return [
-    dayOne,
     `**While you were away** (${duration(serverTime - recap.since)})`,
     ...earned.map(([id, n]) => `${rules.ACTIVITIES[id]?.emoji ?? "•"} ${activityName(id)} +${amount(n)}`),
     earned.length === 0 && "No training happened.",
@@ -946,6 +943,16 @@ export function introCard(shot, origin, isNobody) {
       : row(button(`intro:${shot + 1}`, "Next", { style: PRIMARY }), button("status", "Skip"))],
   });
 }
+
+/** Everybody has begun again. It should feel like the first evening, so it starts with the story, too. */
+export const dayOneCard = ({ summary: s }, origin) => message({
+  embeds: [{
+    title: NEW_ROAD.title, color: FLAME,
+    description: [NEW_ROAD.says, NEW_ROAD.keeps, NEW_ROAD.early(s.level)].filter(Boolean).join("\n\n"),
+    image: { url: `${origin}/art/intro/1.gif` },
+  }],
+  components: [row(button("intro:0", "Watch the story", { emoji: "🎬", style: PRIMARY }), button(s.skin ? "status" : "who", "Skip it"))],
+});
 
 export const linkMessage = (link, intro) => message({
   content: `${intro}\n<${link}>\n\nThis link is your key, so anyone who has it can play as you. It works on your phone `

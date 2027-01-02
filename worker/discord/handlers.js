@@ -11,7 +11,7 @@ import { FIRST_PLACE, PLACES, restIn } from "../../shared/world.js";
 import { GameError, badRequest, refusal } from "../errors.js";
 import * as game from "../game.js";
 import { getKey, linkFor, revokeKey, rotateKey } from "../keys.js";
-import { findPlayer, savePlayer, setAlerts } from "../store.js";
+import { findPlayer, isStillToHear, savePlayer, setAlerts } from "../store.js";
 import { parseHeadThing, parseMachinePlace, parseMessage, parseNoteId, parsePlayerId, parseSkin, parseSlot, parseThought } from "../validate.js";
 import * as render from "./render.js";
 import { editReply, sendLink } from "./rest.js";
@@ -51,6 +51,9 @@ const CARDS = { friends: showLamps, training: showList, shop: showShop, lamp: st
 /** What one player can do to another. */
 const DEEDS = { pour: game.pourFor, drain: game.drain, umbrella: game.lendUmbrella };
 const WORKS_WITHOUT_ACCOUNT = ["play", "botkey"];
+/** Once everybody has begun again, whoever comes by hears about it first. These don't wait for that: what has to do with keys, and the
+ *  way through the story itself. */
+const DOES_NOT_WAIT = [...WORKS_WITHOUT_ACCOUNT, "newkey", "alerts", "news", "intro", "who", "that-is-me"];
 
 /** @returns {Promise<object>} the interaction response to send back */
 export async function respond(interaction, env, ctx, origin) {
@@ -67,9 +70,12 @@ export async function respond(interaction, env, ctx, origin) {
     throw new GameError(404, "NOT_JOINED", "You haven't joined the dojo yet. Run /play in the server to start.");
   }
 
+  const [action, argument] = (data.custom_id ?? "").split(":");
+  const wants = type === COMMAND ? data.name : type === COMPONENT ? action : null;
+  if (wants && !DOES_NOT_WAIT.includes(wants) && await isStillToHear(env.DB, c.userId, Date.now())) return beginAgain(c);
+
   if (type === COMMAND && COMMANDS[data.name]) return COMMANDS[data.name](c, readOptions(data.options));
   if (type === AUTOCOMPLETE) return suggestPlayers(c, data.options);
-  const [action, argument] = (data.custom_id ?? "").split(":");
   if (type === COMPONENT && COMPONENTS[action]) return COMPONENTS[action](c, data.values?.[0] ?? argument);
   if (type === FORM && action === "mind-add") return submitThought(c, argument, data.components);
   if (type === FORM && DEEDS[action]) return submitNoteForm(c, action, argument, data.components);
@@ -113,6 +119,9 @@ async function intro(c, shot) {
   if (number > 0) return show(c, card);
   return c.inServer ? privately(card) : { type: REPLY, data: card };
 }
+
+/** Day one. Whatever they wanted can wait for that, it's from before. */
+const beginAgain = async (c) => show(c, render.dayOneCard(await game.sync(c.env, c.userId, { seen: true, told: "discord" }), c.origin));
 
 /** Who stands in the door. Once he has said who he is, that's who he is. @param skin whoever he's looking at, from the menu */
 async function showWho(c, skin) {

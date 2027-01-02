@@ -122,9 +122,11 @@ const daysText = (ms) => {
 /** What everybody is told once the real road has begun. */
 export const NEW_ROAD = {
   title: "Day one",
-  says: "The rehearsal is over, and the real road has begun. Everybody is at level 1 again, you too, with a full lamp. It's half a year to "
+  says: "The rehearsal is over, and the real road has begun. Everybody started again at level 1, with a full lamp. It's half a year to "
     + "Sensei from here, and a belt every 30 levels.",
-  keeps: "You're still who you were. What's on your mind is still there, and whatever you know by heart.",
+  keeps: "What's on your mind is still there, and whatever you know by heart.",
+  /** For whoever comes by later. Training doesn't wait for anybody. */
+  early: (level) => (level > 1 ? `The training didn't wait for you, by the way. You're at level ${level} already.` : null),
 };
 /** And before that. @param when such as "Sunday, 12:00 PM" */
 export const rehearsalText = (when) => `This is still the rehearsal. Everybody begins again at level 1 on ${when}, and then the real road starts.`;

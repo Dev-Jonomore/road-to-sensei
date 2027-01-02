@@ -27,10 +27,11 @@ export async function getState(env, playerId) {
  * @param options.changes see rules.replayChanges(). Without it, the call itself counts as coming by
  * @param options.reported what the page thinks it earned. Checked, never used.
  * @param options.seen true if the player is looking at the result, which clears their recap
+ * @param options.told "page" or "discord", once the player knows that everybody has begun again, see saveStatements()
  */
-export async function sync(env, playerId, { changes = [{ agoMs: 0 }], reported = null, seen = false } = {}) {
+export async function sync(env, playerId, { changes = [{ agoMs: 0 }], reported = null, seen = false, told = null } = {}) {
   const result = await update(env, playerId, (player, now) => ({
-    state: rules.replayChanges(player.state, changes, now), seen,
+    state: rules.replayChanges(player.state, changes, now), seen, told: rules.seasonOf(now) > 0 ? told : null,
   }));
   const actual = result.state.progress;
   const corrected = Object.entries(reported ?? {})
@@ -243,7 +244,7 @@ async function doTo(env, ctx, playerId, targetId, { kind, act, detail: what = {}
  */
 export async function listPlayers(env, viewerId) {
   const now = Date.now();
-  const [all, bouts] = await Promise.all([loadPlayers(env.DB, now), readBouts(env.DB, now - BOUTS_KEPT)]);
+  const [all, bouts] = await Promise.all([loadPlayers(env.DB, now), readBouts(env.DB, Math.max(now - BOUTS_KEPT, rules.seasonStart(now) - 1))]);
   const { held, passed, sweeps } = kata.standings(bouts, now);
   const howItDid = ({ row: { id }, state }) => ({ moves: kata.ownKataOf(rules.settle(state, now)).length, held: held[id] ?? 0, passed: passed[id] ?? 0 });
   const you = all.find(({ row }) => row.id === viewerId);
@@ -305,16 +306,16 @@ async function readPage(env, { before, limit = LOG_PAGE_SIZE, notesOf }) {
 /**
  * Loads a player, applies `change`, and saves. If another request saved first, the database undoes
  * the whole batch and this starts over from fresh state with a fresh clock reading.
- * @param change (player, now) => { state, seen?, also?: D1 statements, extra?: response fields }
+ * @param change (player, now) => { state, seen?, told?, also?: D1 statements, extra?: response fields }
  */
 async function update(env, playerId, change) {
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
     const now = Date.now();
     const player = await loadPlayer(env.DB, playerId, now);
     if (!player) throw unknownPlayer();
-    const { state, seen = false, also = [], extra = {} } = await change(player, now);
+    const { state, seen = false, told = null, also = [], extra = {} } = await change(player, now);
     try {
-      await env.DB.batch([...saveStatements(env.DB, player, state, { now, seen }), ...also]);
+      await env.DB.batch([...saveStatements(env.DB, player, state, { now, seen, told }), ...also]);
       return { ...snapshot(env, player, state, now), ...extra };
     } catch (error) {
       if (!isStale(error)) throw error;
@@ -345,7 +346,7 @@ function snapshot(env, player, state, now) {
       progress: Object.fromEntries(gained.filter(([, n]) => n >= 1)), // less would be listed as +0
       shop: { coins: state.shop.earned - seenShop.earned, guests: state.shop.guests - seenShop.guests },
       lamp: lampNews,
-      isNewRoad, // everybody has begun again at level 1, and this player hasn't seen that yet
+      isNewRoad, // everybody has begun again at level 1, and this player hasn't seen that on the page yet
       blowOuts: [],
     },
   };

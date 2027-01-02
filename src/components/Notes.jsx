@@ -9,22 +9,17 @@ import { Dialog } from "./Dialog.jsx";
 export function Recap({ recap, summary, onClose, onFillChest }) {
   const earned = Object.entries(recap.progress);
   return (
-    <Dialog title={recap.isNewRoad ? NEW_ROAD.title : "While you were away..."} onClose={onClose}>
-      {recap.isNewRoad && <><p>{NEW_ROAD.says}</p><p>{NEW_ROAD.keeps}</p></>}
-      {recap.wasAway && (
-        <>
-          <p className="away">{duration(recap.until - recap.since)} passed.</p>
-          {earned.length > 0 ? (
-            <ul className="earned">
-              {earned.map(([id, n]) => <li key={id}><span>{activityName(id)}</span><b>+{amount(n)}</b></li>)}
-            </ul>
-          ) : <p>No training happened.</p>}
-          {recap.shop.coins >= 1 && <p className="till">{amount(Math.round(recap.shop.guests))} guests left you <Coins amount={Math.round(recap.shop.coins)} /></p>}
-          {leavesNews(summary) && <p>{leavesNews(summary)}</p>}
-          {recap.lamp.map((news) => <LampNews key={`${news.at} ${news.by.id}`} news={news} />)}
-          {recap.lamp.every(({ kind }) => kind === "visited") && earned.length > 0 && <p>Nobody touched your lamp.</p>}
-        </>
-      )}
+    <Dialog title="While you were away..." onClose={onClose}>
+      <p className="away">{duration(recap.until - recap.since)} passed.</p>
+      {earned.length > 0 ? (
+        <ul className="earned">
+          {earned.map(([id, n]) => <li key={id}><span>{activityName(id)}</span><b>+{amount(n)}</b></li>)}
+        </ul>
+      ) : <p>No training happened.</p>}
+      {recap.shop.coins >= 1 && <p className="till">{amount(Math.round(recap.shop.guests))} guests left you <Coins amount={Math.round(recap.shop.coins)} /></p>}
+      {leavesNews(summary) && <p>{leavesNews(summary)}</p>}
+      {recap.lamp.map((news) => <LampNews key={`${news.at} ${news.by.id}`} news={news} />)}
+      {recap.lamp.every(({ kind }) => kind === "visited") && earned.length > 0 && <p>Nobody touched your lamp.</p>}
       <div className="choices">
         {leavesNews(summary) && (
           <button type="button" className="primary" onClick={() => { onClose(); onFillChest(); }}>
@@ -48,10 +43,16 @@ export function LampNews({ news }) {
   );
 }
 
-export function Welcome({ name, onClose }) {
+/**
+ * The first thing somebody reads in here.
+ * @param isAgain everybody has started over, so they've been here before
+ */
+export function Welcome({ name, level, isAgain, onClose }) {
   return (
-    <Dialog title={`Welcome to the dojo, ${name}`} onClose={onClose}>
-      <p>{GOAL}</p>
+    <Dialog title={isAgain ? NEW_ROAD.title : `Welcome to the dojo, ${name}`} onClose={onClose}>
+      {isAgain
+        ? [NEW_ROAD.says, NEW_ROAD.keeps, NEW_ROAD.early(level)].filter(Boolean).map((line) => <p key={line}>{line}</p>)
+        : <p>{GOAL}</p>}
       <ol className="steps">
         <li>
           <b>Choose what to do.</b> Line up more than one thing and you can be away for days. It all happens with the page

@@ -31,7 +31,7 @@ const NOISY = { ...process.env, WRANGLER_HIDE_BANNER: "true", WRANGLER_SEND_METR
 const SUITES = {
   "dev-server": { isCopy: true, seconds: 30 },
   arcade: { isCopy: true, seconds: 50 },
-  reset: { isCopy: true, noonIn: 75, seconds: 90 },
+  reset: { isCopy: true, noonIn: 75, seconds: 110 },
   "kata-page": { env: { PART: "desktop" }, seconds: 50 },
   "kata-phone": { file: "kata-page", env: { PART: "phone" }, seconds: 35 },
   "spar-page": { env: { PART: "desktop" }, seconds: 55 },

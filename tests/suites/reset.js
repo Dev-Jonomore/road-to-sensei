@@ -1,5 +1,5 @@
-// The reset, on a server and with a page open. Needs noon.sh with NOON_IN=50.
-import { api, BASE as B, command, DIR, join, SHOTS, sleep, sql, warp } from "../lib.js";
+// The reset, on a server and with a page open: everybody begins again, and it feels like the first evening. run.js moves noon to a moment after the start.
+import { api, BASE as B, command, DIR, join, press, SHOTS, sleep, sql, warp } from "../lib.js";
 import { chromium } from "../browser.js";
 import assert from "node:assert";
 const R = await import(DIR + "/shared/rules.js");
@@ -7,19 +7,21 @@ const NOON = R.SEASON.STARTS_AT;
 const ok = (t) => console.log("  ok " + t);
 const S = SHOTS;
 const at = BigInt(Date.now()) * 1000n;
-const ID = Object.fromEntries(["Open", "Away", "Dm", "Late", "Pal"].map((n, i) => [n, String(860000000000000000n + at + BigInt(i))]));
+const ID = Object.fromEntries(["Open", "Away", "Dm", "Late", "Pal", "Btn"].map((n, i) => [n, String(860000000000000000n + at + BigInt(i))]));
 const K = {};
-for (const n of ["Open", "Away", "Dm", "Pal"]) K[n] = await join(ID[n], n);
+for (const n of ["Open", "Away", "Dm", "Pal", "Btn"]) K[n] = await join(ID[n], n);
 const text = (r) => {
   const d = r.json.data;
   return [d.content, ...d.embeds.flatMap((e) => [e.title, e.description, ...(e.fields ?? []).map((f) => f.name + "\n" + f.value)])].join("\n");
 };
-for (const n of ["Open", "Away", "Dm", "Pal"]) {
+for (const n of ["Open", "Away", "Dm", "Pal", "Btn"]) {
   await api("POST", "/api/activity", K[n], { activityId: "tea_ceremony" });
   await api("POST", "/api/sync", K[n], { seen: true });
 }
 warp(70);
-for (const n of ["Open", "Away", "Dm", "Pal"]) await api("POST", "/api/sync", K[n], { seen: true });
+for (const n of ["Open", "Away", "Dm", "Pal", "Btn"]) await api("POST", "/api/sync", K[n], { seen: true });
+assert.equal((await api("POST", "/api/pour", K.Pal, { targetId: ID.Open, message: "before noon" })).status, 200);
+assert.equal((await api("GET", "/api/log", K.Open)).entries.length, 1);
 await api("POST", "/api/mind/add", K.Away, { text: "one two three four", isVerse: true });
 const b4 = await api("GET", "/api/state", K.Away);
 assert(b4.summary.level > 5 && b4.summary.coins > 10, `${b4.summary.level} ${b4.summary.coins}`);
@@ -45,19 +47,56 @@ await p.waitForSelector("text=This is still the rehearsal");
 await p.screenshot({ path: `${S}/t37-before.png` });
 await p.keyboard.press("m");
 const beforeSign = await p.textContent(".sign-you");
-await p.waitForSelector("dialog:has-text('Day one')", { timeout: NOON - Date.now() + 8000 });
+await p.evaluate(() => ["intro", "kata", "bout", "mind"].forEach((name) => window.localStorage.setItem(`sensei.${name}`, "seen")));
+await p.keyboard.press("o"); // out for a walk, and with the menu open
+await p.waitForSelector(".outside");
+await sleep(500);
+assert((await api("GET", "/api/state", K.Open)).state.outside);
+await p.keyboard.press("m");
+await p.waitForSelector("text=It starts with a light going out", { timeout: NOON - Date.now() + 8000 });
 const took = Date.now() - NOON;
 await sleep(400);
-await p.screenshot({ path: `${S}/t37-day-one.png` });
+await p.screenshot({ path: `${S}/t37-the-story.png` });
 assert.match(await p.textContent(".sign-you"), /level 1$/);
-await p.locator("dialog[open] button").last().click();
+assert.equal(await p.$(".outside"), null, "still outside");
+assert.equal(await p.$(".menu"), null);
+assert.deepEqual(await p.evaluate(() => ["kata", "bout", "mind"].map((name) => window.localStorage.getItem(`sensei.${name}`))), ["", "", ""]);
+await p.click("text=Watch the story");
+await p.waitForSelector("text=Every valley used to have a light at night.");
+await p.keyboard.press("Escape");
+await p.waitForSelector(".arrival");
+await p.click(".arrival-turn[data-side=right]");
+await p.waitForSelector(".arrival-name >> text=The duelist");
+await p.screenshot({ path: `${S}/t37-who.png` });
+await p.reload(); // not read to the end yet, so it comes again
+await p.waitForSelector("text=Skip it");
+await p.click("text=Skip it");
+await p.waitForSelector(".arrival");
+await p.click(".arrival-turn[data-side=right]");
+await p.click("text=That's me");
+await p.waitForSelector("dialog:has-text('Day one')");
+await sleep(300);
+await p.screenshot({ path: `${S}/t37-day-one.png` });
+const note = await p.textContent("dialog[open]");
+assert.match(note, /real road has begun/);
+assert.match(note, /Keep your lamp filled/);
+assert(!/the way/.test(note), note);
+await p.click("text=Step inside");
 await sleep(800);
 assert.equal(await p.$("dialog[open]"), null);
 await p.reload();
 await p.waitForSelector(".hud");
 await sleep(1500);
 assert.equal(await p.$("dialog[open]"), null, "told twice");
-ok(`the open page: "${beforeSign}", and ${(took / 1000).toFixed(1)} s after noon level 1 and the note, once`);
+const open = await api("GET", "/api/state", K.Open);
+assert.equal(open.state.skin, "duelist");
+assert.equal(open.state.outside, null);
+assert.equal(open.recap.isNewRoad, false);
+assert.deepEqual(open.recap.lamp, []);
+assert.deepEqual((await api("GET", "/api/log", K.Open)).entries, []);
+r = await command(ID.Open, "Open", "status");
+assert(!/Day one/.test(text(r)));
+ok(`the open page: "${beforeSign}", and ${(took / 1000).toFixed(1)} s after noon the story, the door, level 1 and the note, once`);
 const g = await api("GET", "/api/state", K.Away);
 assert.equal(g.summary.level, 1);
 assert.equal(g.recap.isNewRoad, true);
@@ -65,14 +104,16 @@ assert.equal(sql("SELECT count(*) n FROM activity_progress WHERE player_id = ?",
 const list = (await api("GET", "/api/players", K.Open)).players;
 assert.deepEqual(
   list.map((x) => x.level),
-  [1, 1, 1],
+  [1, 1, 1, 1],
 );
 assert(list.every((x) => x.belt === "white" && x.shop.guests < 50));
 ok("whoever hasn't come by yet is at level 1 for everybody, too, and nothing is saved by looking");
 let z = await api("POST", "/api/sync", K.Away, {});
 assert.equal(z.recap.isNewRoad, true);
 z = await api("POST", "/api/sync", K.Away, { seen: true });
-assert.equal(z.recap.isNewRoad, true);
+z = await api("POST", "/api/sync", K.Away, {});
+assert.equal(z.recap.isNewRoad, true, "looking isn't reading");
+z = await api("POST", "/api/sync", K.Away, { seen: true, sawRoad: true });
 z = await api("POST", "/api/sync", K.Away, {});
 assert.equal(z.recap.isNewRoad, false);
 assert.equal(z.state.season, 1);
@@ -89,19 +130,37 @@ assert(
   JSON.stringify(rows),
 );
 ok("saved: the old rows are gone, a copy of them is kept, and the thought is still there");
-r = await command(ID.Dm, "Dm", "status");
-assert.match(text(r), /\*\*Day one\*\*/);
-assert.match(text(r), /level 1\b/);
-console.log(
-  text(r)
-    .split("\n")
-    .slice(0, 9)
-    .map((l) => "    | " + l)
-    .join("\n"),
-);
+const buttons = (answer) => answer.json.data.components.flatMap((row) => row.components).map((one) => one.custom_id);
+r = await command(ID.Dm, "Dm", "list");
+assert.match(text(r), /^.*Day one\n/);
+assert.match(r.json.data.embeds[0].image.url, /intro\/1\.gif$/);
+assert.deepEqual(buttons(r), ["intro:0", "who"]);
+r = await press(ID.Dm, "Dm", "intro:0");
+assert.match(text(r), /Every valley used to have a light at night/);
 r = await command(ID.Dm, "Dm", "status");
 assert(!/Day one|rehearsal/.test(text(r)));
-ok("in DMs it's said once, too");
+assert.match(text(r), /level 1\b/);
+assert(buttons(r).includes("who"));
+assert.equal((await api("GET", "/api/state", K.Dm)).recap.isNewRoad, true, "the page hasn't told the story yet");
+r = await press(ID.Dm, "Dm", "that-is-me:cat");
+assert.match(text(r), /Your shoes are on the shelf/);
+ok("in DMs it's the story and the door, too, and only once");
+r = await press(ID.Btn, "Btn", "chest");
+assert.equal(r.json.type, 7);
+assert.match(text(r), /Day one/);
+r = await command(ID.Btn, "Btn", "play", {}, { guild: true });
+assert(!/Day one/.test(text(r)));
+ok("a button from before noon says it as well");
+{
+  const d = await (await b.newContext()).newPage();
+  d.on("pageerror", (e) => errs.push(e.message));
+  await d.goto(`${B}/#key=${K.Dm}`);
+  await d.click("text=Skip it");
+  await d.waitForSelector("dialog:has-text('Day one')");
+  assert.equal(await d.$(".arrival"), null, "they said who they are already");
+  await d.close();
+}
+ok("the page tells the story even if Discord was first, and asks nobody twice");
 K.Late = await join(ID.Late, "Late");
 r = await command(ID.Late, "Late", "status");
 assert(!/Day one|rehearsal/.test(text(r)));

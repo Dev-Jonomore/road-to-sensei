@@ -133,8 +133,10 @@ whoever isn't. What came before was a rehearsal, on a short road to level 50, so
 
 - **Nobody has to press anything.** The moment is a number in `shared/rules.js`, `SEASON.STARTS_AT`, and the page, the server and the
   bot all go by it. Until then it can be moved.
-- **What stays:** who you are, your key, your alerts, what's on your mind and what you know by heart.
-- **What starts over:** levels, belts, coins and the tea shop, moves, and what you found.
+- **It feels like the first evening.** The page goes quiet, and then it's the story, the front door, and who you are. Lessons come up again,
+  and notes from before are gone. In Discord the first thing you do after it gets you the same, card by card.
+- **What stays:** your key, your alerts, what's on your mind, what you know by heart, and what was on your list.
+- **What starts over:** levels, belts, coins and the tea shop, moves, what you found, and who you are.
 - **A copy is kept.** What everybody had the moment before is in `players.more` as `rehearsal`, should we ever want it back.
 
 **It never turns into a crawl.** The first level takes 4 and a half hours, and each one a little longer than the last, until

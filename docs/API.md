@@ -13,7 +13,7 @@ Authorization: Bearer <key>
 | `GET /api/rules` | | Every rule and number, and the activities. Needs no key |
 | `GET /api/health` | | Whether the server and its database are there, and which `migrations/` it has. Needs no key |
 | `GET /api/state` | | Where you stand. Changes nothing |
-| `POST /api/sync` | `{ "seen": true }` | Saves your training up to now. `seen` marks the recap as read. For a page that stays open there's `changes`, see [below](#coming-by) |
+| `POST /api/sync` | `{ "seen": true }` | Saves your training up to now. `seen` marks the recap as read. For a page that stays open there's `changes`, see [below](#coming-by) `"sawRoad": true` says that you know about the reset, and `recap.isNewRoad` is false from then on |
 | `POST /api/activity` | `{ "activityId": "tea_ceremony" }` | Does this now, and the rest of your list after it |
 | `POST /api/list` | `{ "list": ["meditation", "martial_arts"] }` | Replaces your whole list. `listFits` says how long it can be |
 | `POST /api/outside` | `{ "outside": { "place": "street", "x": 334, "y": 283 } }` | Goes outside and sits down there. See [below](#outside) |

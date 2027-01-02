@@ -100,6 +100,22 @@ function Dojo({ playerKey, onKey }) {
     setHostId(null);
     setDoor(from);
   }
+  const [cameAs, setCameAs] = useState(null);
+  if (view.newcomer !== cameAs) {
+    setCameAs(view.newcomer);
+    if (view.newcomer === "again") { // everybody has started over, so the evening begins at the front door
+      setSawIntro(false);
+      setWho("asked");
+      setHostId(null);
+      setDoor(null);
+      setCard(null);
+      setMenuOpen(false);
+      setLessonStep(null);
+      setMachine(null);
+      setFinds([]);
+    }
+  }
+  const isPlaying = isTraining || sits !== null || isAtTheArcade; // a round that's still going on may end first
   const summary = view.state && describe(view.state, view.now);
   const skin = summary && skinOf(summary);
   const isAtTheDoor = Boolean(summary) && (who === "enters" || (who === "asked" && !summary.skin && view.online !== null && !view.recap && !replaying && (!view.newcomer || sawIntro)));
@@ -316,7 +332,7 @@ function Dojo({ playerKey, onKey }) {
       {view.recap && (
         <Recap recap={view.recap} summary={summary} onClose={dojo.dismissRecap} onFillChest={() => whileBusy(dojo.fillChest())} />
       )}
-      {((view.newcomer && !sawIntro) || replaying) && (
+      {((view.newcomer && !sawIntro && !isPlaying) || replaying) && (
         <Intro
           music={music} ask={!replaying}
           onClose={() => { storeIntro(); setSawIntro(true); setReplaying(false); }}
@@ -328,7 +344,9 @@ function Dojo({ playerKey, onKey }) {
           onPick={async (id) => { setWho("enters"); const isSaved = Boolean(await dojo.arriveAs(id)); if (!isSaved) setWho("asked"); return isSaved; }}
         />
       )}
-      {view.newcomer && sawIntro && !replaying && !isAtTheDoor && <Welcome name={view.player.name} onClose={dojo.dismissWelcome} />}
+      {view.newcomer && sawIntro && !replaying && !isAtTheDoor && (
+        <Welcome name={view.player.name} level={summary.level} isAgain={view.newcomer === "again"} onClose={dojo.dismissWelcome} />
+      )}
       {news && <News onClose={() => setNews(false)} />}
       {credits && <Credits onClose={() => setCredits(false)} />}
       {everyones && <EveryonesLog log={view.everyones} now={view.now} onOlder={dojo.readOlderEveryones} onClose={() => setEveryones(false)} />}

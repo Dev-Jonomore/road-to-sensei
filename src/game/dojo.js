@@ -8,7 +8,7 @@ import * as rules from "../../shared/rules.js";
 import { Refused, Unreachable, request } from "./api.js";
 import { isOutside } from "../../shared/world.js";
 import { createClock } from "./clock.js";
-import { readSave, writeSave } from "./storage.js";
+import { forgetFirstTimes, readSave, writeSave } from "./storage.js";
 
 const TICK_MS = 1000;
 
@@ -31,7 +31,7 @@ export function createDojo(key) {
     notes: null,         // { entries, nextBefore }, what the others did to the lamp
     everyones: null,     // the same for the whole dojo, once the owner asks for it
     recap: null,         // open until dismissed
-    newcomer: false,     // true on the very first visit, until the welcome note is closed
+    newcomer: null,      // "first" on the very first visit and "again" after the reset, until the welcome note is closed
     notice: null,        // { text, retryAt } or { news }, something that was done to the lamp
     online: null,        // null until the first answer
     syncedAt: save?.syncedAt ?? null,
@@ -86,12 +86,14 @@ export function createDojo(key) {
     version ??= answer.version;
     show({ player: answer.player, now: clock.now(), state: predict(), online: true, syncedAt: answer.serverTime });
     persist();
-    if (answer.recap.isNewRoad && !wasToldOfRoad && isLooking()) {
-      wasToldOfRoad = true;
-      showRecap(answer);
+    if (!answer.recap.isNewRoad) road = road === "seen" ? "known" : road;
+    else if (road === "unknown" && isLooking()) {
+      road = "told";
+      forgetFirstTimes();
+      show({ newcomer: "again", notice: null });
     }
   }
-  let wasToldOfRoad = false;
+  let road = "unknown"; // "told" once everybody has begun again and the page says so, "seen" when that's over, "known" once the server knows
   const showRecap = ({ state, recap, serverTime: until }) => show({ recap: { ...recap, until, wasAway: rules.wasAway(state, recap, until) }, notice: null });
 
   /** Runs a request, and turns failures into something the page can show. @returns the answer or null */
@@ -126,6 +128,7 @@ export function createDojo(key) {
             changes: sent.map(({ at, ...change }) => ({ ...change, secondsAgo: Math.max(0, now - at) / 1000 })),
             progress: base ? predict().progress : {},
             seen,
+            ...(road === "seen" && { sawRoad: true }),
           },
         });
       } catch (error) {
@@ -154,8 +157,8 @@ export function createDojo(key) {
     refreshDojo();
     if (!isLooking()) return; // a note is still open from last time
     // Someone new hasn't missed anything yet, and gets the welcome note instead.
-    if (answer.player.isNew) show({ newcomer: true });
-    else if (rules.isRecapDue(answer.state, answer.recap, answer.serverTime)) {
+    if (answer.player.isNew) show({ newcomer: "first" });
+    else if (rules.wasAway(answer.state, answer.recap, answer.serverTime)) {
       showRecap(answer);
     } else {
       sync({ seen: true });
@@ -371,7 +374,8 @@ export function createDojo(key) {
     },
     /** The welcome note was read. Only now does the first visit count as seen. */
     async dismissWelcome() {
-      show({ newcomer: false });
+      if (view.newcomer === "again") road = "seen";
+      show({ newcomer: null });
       const answer = await sync({ seen: true });
       if (answer) noticeLamp(answer);
     },

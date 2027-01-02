@@ -24,6 +24,7 @@ const ROUTES = {
     changes: parseChanges(body.changes),
     reported: parseReportedProgress(body.progress),
     seen: parseBoolean(body.seen, "seen"),
+    told: parseBoolean(body.sawRoad, "sawRoad") ? "page" : null,
   }),
   "POST /api/activity": ({ env, playerId, body }) => game.switchActivity(env, playerId, body.activityId, {
     seen: parseBoolean(body.seen, "seen"),

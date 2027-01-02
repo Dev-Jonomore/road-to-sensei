@@ -39,12 +39,12 @@ assert.equal(d.coins, 0);
 assert.deepEqual(at.kata.moves, []);
 assert.deepEqual(at.things, {});
 assert.equal(at.shop.cup, 0);
-assert.equal(at.skin, "cat");
+assert.equal(at.skin, null);
 assert.equal(at.seed, 77);
 assert.equal(at.mind.thoughts.length, 1);
 assert.deepEqual(R.orderOf(at), R.orderOf(last).slice(0, R.listFits(at)));
 assert.equal(R.oilLeft(at, NOON), R.LAMP.TANKS[0].holdsMs);
-ok(`from level ${before.level} to 1 within a millisecond, with a full lamp, and he's still himself`);
+ok(`from level ${before.level} to 1 within a millisecond, with a full lamp, and somebody at the door asks who he is`);
 {
   const a = R.settle(s, NOON + 9 * H),
     b = R.settle(R.settle(R.settle(s, NOON - H), NOON + H), NOON + 9 * H);
@@ -76,9 +76,10 @@ ok(`from level ${before.level} to 1 within a millisecond, with a full lamp, and 
 {
   const o = R.goOutside(s, { place: "street", x: 100, y: 200 }, NOON - H).state ?? R.goOutside(s, { place: "street", x: 100, y: 200 }, NOON - H);
   const a = R.settle(o, NOON + 60e3);
-  assert.deepEqual(a.outside, { place: "street", x: 100, y: 200 });
-  assert.equal(R.describe(a, NOON + 60e3).activityId, "meditation");
-  ok("whoever is outside stays there");
+  assert.equal(R.settle(o, NOON - 1).outside.place, "street");
+  assert.equal(a.outside, null);
+  assert.equal(R.describe(a, NOON + 60e3).activityId, "tea_ceremony");
+  ok("whoever is outside comes in through the front door");
 }
 {
   const top = { ...R.createState(NOON), progress: { meditation: R.progressForLevel(240) } };

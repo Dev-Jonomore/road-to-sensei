@@ -5,6 +5,14 @@
 /** id, date, name, and news: what a player notices, one thing a line. */
 export const VERSIONS = [
   {
+    id: "1.20.2", date: "2027-01-02", name: "The first evening",
+    news: [
+      "When everybody begins again on Sunday, it starts where it started: with the story, the front door, and who you are",
+      "The flame you breathe with is painted now",
+      "Fifteen more haiku to learn by heart, and a lot more nonsense that drifts by while you try",
+    ],
+  },
+  {
     id: "1.20.1", date: "2027-01-02", name: "From closer up",
     news: [
       "When you train martial arts, your picture in Discord is taken in the dojo now",
