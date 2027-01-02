@@ -21,6 +21,7 @@ What moves in front of the door: the dojo's yard, the street and the market. The
 | `carry.js` | What lies on a head that walks, and the glasses |
 | `people/wants.png` | What somebody can want from you, ten small pictures (`WANTS` in `people.js`) |
 | `wants.js` | The bubble they are in, with the time that's left along its edge |
+| `machine.js` | The small drinks machine: its light, and how it shakes. From close up it's in [`../machine/`](../machine/README.md) |
 | `crowd.js` | Who is always around in which place, and where they like to stand |
 | `map.js` | Collects the places, and knows the way from any of them to any other |
 | [`shared/world.js`](../../../../shared/world.js) | The same world in words: names, what you think when you look at something, and where each way leads. The Discord cards read it, too |
@@ -74,6 +75,9 @@ outside.pull("bed_2"); // only in the fields: a carrot, a radish or a mole. Fals
   `outside.set({ locals: { grandma: { wants: "soup", left: 0.8 } } })`, always all of them at once. `left` goes from 1 to 0, set it as often
   as you like, the line has 56 cells. `wants: "heart"` is the thanks, at 0 the scribble comes by itself, and both go after a second.
   `null` takes it away without either.
+- **The drinks machines:** `arrived` at `drinks_machine` is the moment to show [the one from close up](../machine/README.md). `outside.set({ machines: { street: "sold",
+  grove: "full" } })`, or the same at the start: an empty one glows low. `outside.kicks()` while he stands in front of it: he kicks, and it shakes. Most
+  of what comes out fits on a head, by the same names: `carries: ["rubber_duck"]`.
 - **Another skin:** a PNG of eleven frames, its line in `PEOPLE`, its jacket in `SKINS` and its line in `SIT` in `people.js`.
 - **A place can bring something along** that no other place has: `brings` in its `places.js` is asked for more things to draw, its own
   dark, and where a tap leads. The list is at the top of [`../places/grove/alive.js`](../places/grove/alive.js).

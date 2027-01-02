@@ -7,10 +7,10 @@ export default defineConfig({
   plugins: [react()],
   // Keep small fonts as files: inlining them all would triple the stylesheet, and the
   // Content-Security-Policy in public/_headers only allows fonts that are files.
-  // The other pages are for trying out the tea room, the street, the exchange, the brush and the dojo, at /tools/tea/,
-  // /tools/street/, /tools/exchange/, /tools/brush/ and /tools/dojo/.
+  // The other pages are for trying out the tea room, the street, the exchange, the brush, the dojo, the drinks machine and the front door,
+  // at /tools/tea/, /tools/street/, /tools/exchange/, /tools/brush/, /tools/dojo/, /tools/machine/ and /tools/arrive/.
   build: {
     assetsInlineLimit: 0,
-    rollupOptions: { input: ["index.html", ...["tea", "street", "exchange", "brush", "dojo"].map((name) => `tools/${name}/index.html`)] },
+    rollupOptions: { input: ["index.html", ...["tea", "street", "exchange", "brush", "dojo", "machine", "arrive"].map((name) => `tools/${name}/index.html`)] },
   },
 });

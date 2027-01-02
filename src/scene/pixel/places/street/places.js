@@ -28,6 +28,7 @@ export const PLACES = {
     lantern_pole: { cut: [84, 97, 13, 107], at: [386, 184], foot: 290 },
     lanterns: { cut: [98, 97, 83, 27], at: [395, 182], foot: 292 },
     signpost: { cut: [0, 205, 42, 40], at: [424, 251], foot: 290 },
+    drinks_machine: { cut: [0, 246, 30, 54], at: [82, 190], foot: 243 },
   },
   spots: {
     tea_house: {
@@ -45,6 +46,7 @@ export const PLACES = {
       tap: [38, 194, 66, 242],
     },
     ramen_stand: { at: [290, 251], what: "the open stand, he looks at the pots", face: "back", tap: [277, 178, 338, 244] },
+    drinks_machine: { at: [97, 250], what: "the drinks machine between the two tea houses, nobody knows what is in the cans", face: "back", tap: [83, 191, 111, 245] },
     bridge: { at: [216, 308], what: "the middle of the bridge over the canal", face: "front", tap: [194, 294, 238, 326] },
     dojo_steps: {
       zone: [244, 92, 266, 100],

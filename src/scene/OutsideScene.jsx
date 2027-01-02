@@ -16,10 +16,11 @@ import { prefersStillness } from "./canvas.js";
  * @param onInside hears "dojo" or "tea_house" when he goes in there
  * @param onCard  opens the panel with this name, next to this element. The one called "friend" comes with the friend's id, too.
  *   onStart closes it again, when he walks on
+ * @param onCloseUp hears (name, place) when he stands in front of something one sees from up close
  * @param onFail  when the pictures didn't load
  * @param children what lies on top of the picture
  */
-export function OutsideScene({ from, belt, friends, worn, week, closed, isLeft, quiet, onPlace, onInside, onCard, onStart, onFail, children }) {
+export function OutsideScene({ from, belt, friends, worn, week, closed, isLeft, quiet, onPlace, onInside, onCard, onCloseUp, onStart, onFail, children }) {
   const canvasRef = useRef(null);
   const anchorRef = useRef(null);
   const worldRef = useRef(null);
@@ -27,7 +28,7 @@ export function OutsideScene({ from, belt, friends, worn, week, closed, isLeft, 
   const [sign, setSign] = useState(null); // { name, says } of what he's next to. Without `says` he hasn't had a look yet
   const [sits, setSits] = useState(false);
   const latest = useRef(null);
-  useEffect(() => { latest.current = { from, belt, friends, worn, week, closed, onPlace, onInside, onCard, onStart, onFail }; });
+  useEffect(() => { latest.current = { from, belt, friends, worn, week, closed, onPlace, onInside, onCard, onCloseUp, onStart, onFail }; });
 
   useEffect(() => {
     let isOver = false;
@@ -50,6 +51,7 @@ export function OutsideScene({ from, belt, friends, worn, week, closed, isLeft, 
       else if (type === "enters") setPlace(here);
       else if (type === "near") setSign(friend ? { name: friend.name } : spot ? { name: spot.name } : null);
       else if (type === "arrived" && spot?.card) openCard(spot.card, where);
+      else if (type === "arrived" && spot?.closeUp) latest.current.onCloseUp(spot.closeUp, here);
       else if (type === "arrived" && spot) setSign(spot);
       else if (type === "meets" && friend) openCard("friend", whom, whom);
       if (type === "enters") isBack = !where;

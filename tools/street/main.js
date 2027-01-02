@@ -115,6 +115,12 @@ button(() => {
   soup = (soup + 1) % (SOUPS.length - HARVEST.length + 1);
   outside.set({ carries: soup ? [SOUPS[soup - 1]] : [] });
 }, find("places"), "soup on your head");
+button(() => outside.kicks(), find("places"), "kick the drinks machine");
+let isSold = false;
+button(() => {
+  isSold = !isSold;
+  outside.set({ machines: { street: isSold ? "sold" : "full", grove: isSold ? "sold" : "full" } });
+}, find("places"), "the drinks machines are empty, or full");
 button(() => give("head", THINGS.length), find("places"), "something on your head");
 for (const [to, spot] of Object.entries({ dojo: "yard", street: "ramen_stand", market: "square", grove: PLACES.grove.rest, fields: "moon_fields" })) {
   button(() => outside.goTo(to, spot), find("places"), `walk to the ${to}`);
