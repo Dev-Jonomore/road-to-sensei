@@ -73,7 +73,7 @@ function readPlace(name) {
  *   locals: { grandma: { wants, left, glasses } }, the same for the ones who live there. glasses: "hair" or "nose", grandma's
  *   carries: what somebody has on the head while walking, for friends and for himself: ["soup"]
  *   still: nothing moves but him
- *   closed: the shops that are closed, by the names in `doors` in places.js. Their curtain is taken in, and the paper is dark
+ *   closed: the shops that are closed, by the names in `doors` in places.js. The curtain hangs in front of the whole door, and the paper is dark
  *   onEvent hears { type, who, where, whom, place }, see README.md. When it answers "leaves" with true, the picture
  *   stays dark, because you show the next screen.
  *   clock: "hand" means time only moves through advance(seconds)
@@ -222,19 +222,23 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
   }
 
   function hangDoors() {
-    doors = Object.entries(place.doors ?? {}).map(([name, { box, line, opening, shadow, curtain: { thing: cloth, rod, halves } }]) => {
+    doors = Object.entries(place.doors ?? {}).map(([name, { box, line, opening, shadow, curtain: { thing: cloth, rod, loops = [], tones } }]) => {
       const { cut: [cutX, cutY, wide, tall], at: [x, y] } = place.things[cloth];
       const image = layer(wide, tall);
-      image.getContext("2d").drawImage(art.things, cutX, cutY, wide, tall, 0, 0, wide, tall);
-      const rows = Array.from({ length: 13 }, (_, row) => rod + row);
-      const draws = createDoor({ box, curtain: { image, at: [x, y + rod], halves, rows }, inside: true, spill: 30, shadow });
+      const c = image.getContext("2d");
+      c.drawImage(art.things, cutX, cutY, wide, tall, 0, 0, wide, tall);
+      const colors = tones.map((tone) => (Array.isArray(tone) ? `rgb(${c.getImageData(...tone, 1, 1).data.slice(0, 3)})` : tone));
+      for (const loop of loops) c.drawImage(image, loop + 1, rod - 1, 1, 1, loop, rod - 1, 1, 1);
+      const draws = createDoor({ box, curtain: { tones: colors, over: 2 }, inside: true, spill: 30, shadow });
       return { slide: life.doors[name], box, line, opening, draws, rod: () => g.drawImage(image, 0, 0, wide, rod, x, y, wide, rod) };
     });
   }
 
   function drawDoorways() {
     for (const { slide, box: [x, y, wide], draws } of doors) {
-      // In the picture the curtain hangs on the wall itself. The posts go on up where it was.
+      // In the picture a short curtain hangs on the wall itself. The posts go on up where it was, and below the rod it is dark.
+      g.fillStyle = "#070315";
+      g.fillRect(x - 2, y - 1, wide + 4, 1);
       for (const post of [x - 4, x + wide]) g.drawImage(art.ground, post, y + 15, 4, 15, post, y, 4, 15);
       draws.back(g, slide);
       draws.light(g, slide);
@@ -522,7 +526,8 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
       ...place.sellers.map(({ thing: name, at, foot }, i) => [foot, () => drawSitter(name, at, i + 1)]),
       ...doors.flatMap(({ slide, line, draws, rod }) => [
         [line, () => draws.halves(g, slide, now())],
-        [line + 5, () => { rod(); draws.cloth(g, slide); }],
+        [line + 0.5, () => draws.cloth(g, slide, now())], // the cat on the step sits in front of it
+        [line + 5, rod],
       ]),
       ...life.people.filter((who) => !who.gone).map((who) => [who.y, () => drawWho(who)]),
       ...umbrellas.parts(),
@@ -794,7 +799,7 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
     /** What there is to see, as plain data. */
     look: () => ({
       place: place.name, time: life.time, dark: life.dark, skin: wears.look, near: life.near(), goal,
-      doors: Object.fromEntries(Object.entries(life.doors).map(([name, { open, curtain, lit }]) => [name, { open, curtain, lit }])),
+      doors: Object.fromEntries(Object.entries(life.doors).map(([name, { open, hangs, lit }]) => [name, { open, hangs, lit }])),
       people: life.people.filter((p) => !p.gone).map((p) => ({
         id: p.id, name: p.name, x: p.x, y: p.y, lift: p.lift, face: p.face, flip: p.flip, walks: p.walks, busy: Boolean(p.busy), idle: !p.does, sits: Boolean(p.sits),
         onGround: life.ground.isFree(p.x, p.y),

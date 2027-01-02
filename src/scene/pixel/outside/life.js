@@ -3,7 +3,7 @@
 // One of them is you. Nobody steps aside for anybody: you walk around the others, and they walk around you. Only
 // when two people really can't get past each other do they squeeze through, so nobody is ever stuck.
 // Everybody else has a generator that says what he does, as in the tea room.
-import { WIDE, createSlide } from "../door.js";
+import { createSlide } from "../door.js";
 import { createGround, isClose } from "./walk.js";
 
 const SPEED = 64; // cells a second, yours
@@ -17,6 +17,7 @@ const NEAR = [24, 26]; // from here on he can use something
 const TALKS = 26; // as long as you're this close, somebody you went to stays
 const AWAY = [8, 20]; // seconds somebody is gone who left the picture
 const AHEAD = 32; // cells before a door at which it opens for him: half a second
+const ROLLS_UP = 18; // and so many more when the curtain has to go up first
 const INDOORS = 9; // cells behind a door he stops at, while the picture goes dark
 
 const inside = ([x0, y0, x1, y1], x, y) => x >= x0 && x <= x1 && y >= y0 && y <= y1;
@@ -26,14 +27,14 @@ const between = ([from, to]) => from + Math.random() * (to - from);
  * @param place one of MAP
  * @param ways  its line in WAYS
  * @param mask  walk.png, as getImageData gives it
- * @param closedShops  the doors whose curtain is taken in
+ * @param closedShops  the doors with the curtain down
  * @param emit  hears what happens. Answer "leaves" with true and it stays dark
  */
 export function createLife({ place, ways, mask, stops = {}, closedShops = [] }, emit) {
   const ground = createGround(mask);
   const { bridge, spots, doors = {} } = place;
   const life = { time: 0, step: 0, people: [], dark: 0, ground, closedShops };
-  life.doors = Object.fromEntries(Object.keys(doors).map((name) => [name, createSlide({ lit: Number(!closedShops.includes(name)), hangs: Number(!closedShops.includes(name)) })]));
+  life.doors = Object.fromEntries(Object.keys(doors).map((name) => [name, createSlide({ closed: closedShops.includes(name) })]));
   let keys = [0, 0];
   let wish = null; // what he starts on as soon as he's out of the door
 
@@ -101,7 +102,7 @@ export function createLife({ place, ways, mask, stops = {}, closedShops = [] }, 
   /** Nobody steps into a door that is not open yet, and the others have no business in there. */
   function isShut(p, x, y) {
     const door = doorAt(x, y);
-    return Boolean(door) && !doorAt(p.x, p.y) && (!p.mine || life.doors[door].open < WIDE);
+    return Boolean(door) && !doorAt(p.x, p.y) && (!p.mine || !life.doors[door].isFree);
   }
 
   /** Is he on his way through this door, and close to it? */
@@ -109,11 +110,12 @@ export function createLife({ place, ways, mask, stops = {}, closedShops = [] }, 
     const { opening: [left, top, right, bottom] } = doors[name];
     if (inside(doors[name].opening, p.x, p.y) || p.comesOut === name) return true;
     if (!p.mine || p.busy || p.y < top) return false;
+    const ahead = AHEAD + (life.closedShops.includes(name) ? ROLLS_UP : 0);
     if (keys[0] || keys[1]) {
       // Where the keys take him. Along the wall he feels his way in, so a bit beside it counts there.
       const x = p.x + keys[0] * (p.y - bottom);
       const beside = p.y < bottom + 8 ? 12 : 4;
-      return keys[1] < 0 && p.y < bottom + AHEAD && x > left - beside && x < right + beside;
+      return keys[1] < 0 && p.y < bottom + ahead && x > left - beside && x < right + beside;
     }
     let far = 0;
     let from = [p.x, p.y];
@@ -121,20 +123,16 @@ export function createLife({ place, ways, mask, stops = {}, closedShops = [] }, 
       far += Math.hypot(to[0] - from[0], to[1] - from[1]);
       from = to;
     }
-    return p.way.length > 0 && far < AHEAD && inside(doors[name].opening, ...from);
+    return p.way.length > 0 && far < ahead && inside(doors[name].opening, ...from);
   }
 
   function moveDoors(step) {
     for (const [name, slide] of Object.entries(life.doors)) {
-      const { opening: [left, top, right, bottom] } = doors[name];
-      const isOpen = !life.closedShops.includes(name);
       // Somebody sat down there earlier, and is in the picture all at once: then the door is, too.
-      if (slide.open < WIDE && life.people.some((p) => p.sits && inside(doors[name].opening, p.x, p.y))) slide.openAtOnce();
+      if (!slide.isFree && life.people.some((p) => p.sits && inside(doors[name].opening, p.x, p.y))) slide.openAtOnce();
       const turns = slide.tick(step, {
         wants: life.people.some((p) => wantsIn(p, name)),
-        passes: life.people.some((p) => inside([left, top - 2, right, bottom + 1], p.x, p.y)),
-        isLit: isOpen,
-        isHung: isOpen,
+        closed: life.closedShops.includes(name),
       });
       if (turns !== null) emit({ type: "door", where: name, opens: turns });
     }

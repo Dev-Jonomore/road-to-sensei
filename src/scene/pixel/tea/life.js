@@ -3,7 +3,7 @@
 // Everybody has one generator that says what he does, and every step of the clock moves each of them on by
 // one `yield`. Cups and pots are things that exist once and are always in one place, so none can get lost.
 // Money, stars and who likes what are not in here either: whoever calls this hears events and decides.
-import { WIDE, createSlide } from "../door.js";
+import { createSlide } from "../door.js";
 import { PLACES } from "./places.js";
 import { createGround } from "./walk.js";
 
@@ -24,6 +24,7 @@ const STACK = 3; // used cups one can carry
 const DRAWER = PLACES.drawer.portions * 2 - 1; // the most one sees in a drawer
 const ORDERS = 3; // how many things can be tapped ahead
 const AHEAD = 28; // cells before the door at which it opens for somebody: half a second
+const ROLLS_UP = 18; // and so many more when the curtain has to go up first
 const { spots, street, hearth, door: DOOR } = PLACES;
 const SIDES = [0, 1]; // left, right
 
@@ -94,7 +95,7 @@ export function createLife(emit) {
     const [left, top, right, bottom] = DOOR.near;
     if (isInside(DOOR.near, p.x, p.y)) return true;
     const far = Math.hypot(Math.max(left - p.x, 0, p.x - right), Math.max(top - p.y, 0, p.y - bottom));
-    if (p.sits || p.tub !== null || far > AHEAD) return false;
+    if (p.sits || p.tub !== null || far > AHEAD + (life.open ? 0 : ROLLS_UP)) return false;
     const isIn = p.y < top;
     if (steering?.id === p.id) return p.x > left && p.x < right && (isIn ? steering.dy > 0 : steering.dy < 0);
     return p.walks && ((p.goal[1] < top) !== isIn || (p.leaves && p.goal[1] === street.inside[1]));
@@ -102,18 +103,15 @@ export function createLife(emit) {
 
   /** Nobody walks into it before it is open. dx, dy: where he is going. */
   function waitsForDoor(p, dx, dy) {
-    if (life.door.open >= WIDE || isInside(DOOR.opening, p.x, p.y)) return false;
+    if (life.door.isFree || isInside(DOOR.opening, p.x, p.y)) return false;
     const part = Math.min(1, (SPEED * life.step) / (Math.hypot(dx, dy) || 1));
     return isInside(DOOR.opening, p.x + dx * part, p.y + dy * part);
   }
 
   function moveDoor(step) {
-    const [left, top, right, bottom] = DOOR.opening;
     const turns = life.door.tick(step, {
       wants: life.people.some(wantsDoor),
-      passes: life.people.some((p) => isInside([left, top + 9, right, bottom + 3], p.x, p.y)),
-      isLit: life.open,
-      isHung: life.open, // the curtain is the sign: taken in means closed
+      closed: !life.open,
     });
     if (turns !== null) emit({ type: "door", where: "street", opens: turns });
   }

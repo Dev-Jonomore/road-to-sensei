@@ -1,18 +1,20 @@
 // src/scene/pixel/door.js: the sliding door of the tea shop, the same one seen from outside and from the room.
 //
-// Two halves that part to both sides, with a curtain in front of them. createSlide() is how far they are open and
-// how the curtain swings, without drawing anything. createDoor() draws a door of any size in whole cells.
+// Two halves that part to both sides. When the shop is closed a curtain hangs in front of all of it. createSlide() is how far
+// they are open and how far it is down, without drawing anything. createDoor() draws a door of any size in whole cells.
 const OPENS = 0.3; // seconds
 const SHUTS = 0.35;
 const LINGERS = 0.06; // seconds without anybody in it before it shuts
 const FADES = 0.7; // seconds until the paper is lit or dark
 const BOUNCE = 0.1; // of the way: with eleven cells that is one
-const PUSH = { pull: 480, brake: 40 }; // the curtain, while somebody parts it
-const SWING = { pull: 160, brake: 9 }; // and when it swings back
+const FALLS = 0.5; // the curtain, when the shop closes
+const ROLLS = 0.4; // and when it opens again
+const HURRIES = 0.26; // and when somebody wants in although it is closed
+const HOP = 0.035; // of its way, when it is down: one cell
 const WALK = { every: 15, speed: 7 }; // the shadow behind the paper: seconds from one to the next, cells a second
 
 /** So far that somebody fits through. */
-export const WIDE = 0.8;
+const WIDE = 0.8;
 
 // All of them are out of ground.png.
 const EDGE = "#070315";
@@ -23,6 +25,24 @@ const INSIDE = {
   plank: "#c86144", under: "#2b1221", cup: "#f0cda0", shade: "#b69c86", flame: "#fdef8a", lantern: "#fdc655", rib: "#de8449",
 };
 const LIGHT = "255, 138, 42";
+const ROLL = 3; // rows: the roll at the lower edge of the curtain
+// What shops in Japan hang out on their day off: on the left somebody stands, on the right is a tree.
+const SIGN = {
+  paper: "#f6dfb4", rim: "#b98a5e", ink: "#2b1221", shade: "rgba(20, 2, 24, 0.35)",
+  rest: [
+    "..#...#....",
+    "..#...#....",
+    ".#....#....",
+    ".#.########",
+    "##...###...",
+    ".#...##.#..",
+    ".#..#.#.#..",
+    ".#..#.#..#.",
+    ".#.#..#...#",
+    ".#....#....",
+    ".#....#....",
+  ],
+};
 
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 const soft = (t) => t * t * (3 - 2 * t);
@@ -30,26 +50,31 @@ const towards = (value, goal, step) => value + clamp(goal - value, -step, step);
 /** Always the same number between 0 and 1 for the same n. */
 const chance = (n) => Math.abs(Math.sin(n * 127.1 + 11.7) * 43758.5) % 1;
 
-/** @returns { open, curtain, lit, hangs, tick, openAtOnce }. open: 0 to 1, for a moment a bit more. curtain: 1 is parted */
-export function createSlide({ lit = 1, hangs = 1 } = {}) {
+/** @returns { open, lit, hangs, isFree, tick, openAtOnce }. open: 0 to 1, for a moment a bit more. hangs: 1 is down to the step */
+export function createSlide({ closed = false } = {}) {
   let move = { from: 0, to: 0, at: 1, long: 1 };
+  let roll = { from: 0, to: 0, at: 1, long: 1 };
   let unused = 0;
-  let speed = 0;
   const slide = {
-    open: 0, curtain: 0, lit, hangs,
+    open: 0, lit: Number(!closed), hangs: Number(closed),
+    /** Nothing is in the way of somebody who walks through. */
+    get isFree() { return slide.open >= WIDE && slide.hangs < 0.03; },
     /**
-     * @param now { wants: somebody is on his way, passes: somebody is in the curtain, isLit, isHung }
+     * @param now { wants: somebody is on his way, closed: the shop is }
      * @returns true when it begins to open, false when it begins to shut, otherwise null
      */
-    tick(step, { wants, passes, isLit = true, isHung = true }) {
-      slide.lit = towards(slide.lit, Number(isLit), step / FADES);
-      slide.hangs = towards(slide.hangs, Number(isHung), step / FADES);
-      const { pull, brake } = passes ? PUSH : SWING;
-      speed += ((Number(passes) - slide.curtain) * pull - speed * brake) * step;
-      slide.curtain += speed * step;
+    tick(step, { wants, closed: isClosed = false }) {
+      slide.lit = towards(slide.lit, Number(!isClosed), step / FADES);
+
+      // The curtain only comes down in front of a shut door, and the door only opens when most of it is up.
+      const down = Number(isClosed && !wants && slide.open === 0);
+      if (down !== roll.to) roll = { from: slide.hangs, to: down, at: 0, long: (down ? FALLS : wants ? HURRIES : ROLLS) * Math.sqrt(Math.abs(down - slide.hangs)) };
+      roll.at = Math.min(1, roll.at + step / roll.long);
+      const falls = roll.at < 0.8 ? (roll.at / 0.8) ** 2 : 1 - HOP * Math.sin(((roll.at - 0.8) / 0.2) * Math.PI);
+      slide.hangs = roll.from + (roll.to - roll.from) * (roll.at === 1 ? 1 : down ? falls : soft(roll.at));
 
       unused = wants ? 0 : unused + step;
-      const to = wants || (move.to && unused < LINGERS) ? 1 : 0;
+      const to = (wants && slide.hangs < 0.5) || (move.to && unused < LINGERS) ? 1 : 0;
       const turns = to !== move.to;
       if (turns) move = { from: slide.open, to, at: 0, long: (to ? OPENS : SHUTS) * Math.sqrt(Math.abs(to - slide.open)) };
       move.at = Math.min(1, move.at + step / move.long);
@@ -61,7 +86,8 @@ export function createSlide({ lit = 1, hangs = 1 } = {}) {
     /** Somebody is already in it when the picture begins. */
     openAtOnce() {
       move = { from: 1, to: 1, at: 1, long: 1 };
-      [slide.open, slide.curtain] = [1, 1];
+      roll = { from: 0, to: 0, at: 1, long: 1 };
+      [slide.open, slide.hangs] = [1, 0];
     },
   };
   return slide;
@@ -79,10 +105,10 @@ const sheet = (width, height) => {
 
 /**
  * @param shape { box: [x, y, width, height], curtain, stays, lattice: [cells from bar to bar, and down], inside, spill, shadow }
- *   curtain: { image, at: [x, y], halves: [[left, width], [left, width]], rows: [row of the image, ...] }
+ *   curtain: { tones: [light, middle, dark], over: how many cells it is wider than the box on each side }
  *   stays: how many cells of each half one still sees when it is open
  *   inside: also paints what is behind it. spill: how far its light falls, in cells. shadow: somebody passes behind the paper
- * @returns { back(g, slide), light(g, slide), halves(g, slide, time), cloth(g, slide), within(g, paint) }
+ * @returns { back(g, slide), light(g, slide), halves(g, slide, time), cloth(g, slide, time), within(g, paint) }
  */
 export function createDoor({ box: [left, top, width, height], curtain, stays = 1, lattice, inside = false, spill = 0, shadow = false }) {
   const half = width / 2;
@@ -178,16 +204,33 @@ export function createDoor({ box: [left, top, width, height], curtain, stays = 1
     g.globalAlpha = 1;
   }
 
-  /** The cloth by itself: what is nearly black around it is not part of it. */
-  function cut({ image, rows }) {
-    const { canvas, c } = sheet(image.width, rows.length);
-    rows.forEach((row, y) => c.drawImage(image, 0, row, image.width, 1, 0, y, image.width, 1));
-    const pixels = c.getImageData(0, 0, canvas.width, canvas.height);
-    for (let i = 0; i < pixels.data.length; i += 4) if (Math.max(...pixels.data.subarray(i, i + 3)) < 72) pixels.data[i + 3] = 0;
-    c.putImageData(pixels, 0, 0);
+  /** One piece of cloth with soft folds, and the sign in its middle. Its last rows are the roll at the lower edge. */
+  function paintCloth({ tones: [light, middle, low], over }) {
+    const { canvas, dot } = sheet(width + over * 2, height + 1);
+    const [wide, tall] = [canvas.width, canvas.height];
+    for (let y = 0; y < tall; y += 1) {
+      for (let x = 0; x < wide; x += 1) {
+        const from = (x + 0.5 - wide / 2) * (1 - (y / tall) * 0.08); // the folds get a bit wider further down
+        const fold = Math.sin(from * 0.95 + Math.sin(from * 0.37) * 0.9);
+        dot(x, y, 1, 1, fold > 0.62 ? light : fold > -0.45 ? middle : low);
+        if (fold < -0.9) dot(x, y, 1, 1, SIGN.shade);
+      }
+    }
+    dot(0, 0, wide, 1, SIGN.shade); // below the rod
+    dot(0, tall - ROLL - 1, wide, 1, SIGN.shade);
+    [light, middle, low].forEach((tone, row) => dot(0, tall - ROLL + row, wide, 1, tone));
+    for (const x of [0, wide - 1]) dot(x, tall - ROLL, 1, ROLL, low);
+    const [x, y] = [Math.floor(wide / 2) - 8, Math.floor((tall - ROLL) / 2) - 8];
+    for (let row = 0; row < 17; row += 1) {
+      for (let column = 0; column < 17; column += 1) {
+        const far = Math.hypot(column - 8, row - 8);
+        if (far < 8.6) dot(x + column, y + row, 1, 1, far < 7.6 ? SIGN.paper : SIGN.rim);
+      }
+    }
+    SIGN.rest.forEach((cells, row) => [...cells].forEach((cell, column) => cell === "#" && dot(x + 3 + column, y + 3 + row, 1, 1, SIGN.ink)));
     return canvas;
   }
-  const cloth = curtain && cut(curtain);
+  const cloth = paintCloth(curtain);
 
   const within = (g, draw) => {
     g.save();
@@ -247,26 +290,14 @@ export function createDoor({ box: [left, top, width, height], curtain, stays = 1
       });
     },
 
-    /** Each half of the cloth is pushed to its side, at the hem more than at the rod. */
-    cloth(g, slide) {
-      if (!cloth) return;
+    /** As much of it as is off the rod. It hardly moves: one cell at the hem, every few seconds. */
+    cloth(g, slide, time = 0) {
       const tall = Math.round(cloth.height * slide.hangs);
-      const [x, y] = curtain.at;
-      if (Math.abs(slide.curtain) < 0.03) { // it hangs still
-        if (tall) g.drawImage(cloth, 0, 0, cloth.width, tall, x, y, cloth.width, tall);
-        return;
-      }
-      const folds = `rgba(20, 2, 24, ${(clamp(slide.curtain, 0, 1) * 0.4).toFixed(2)})`;
+      const [x, y] = [left - curtain.over, top - 1];
+      const sway = Math.max(0, Math.sin(time * 1.3 + left)) * 0.8;
       for (let row = 0; row < tall; row += 1) {
-        const pushed = slide.curtain * (0.3 + 0.7 * ((row + 1) / cloth.height));
-        curtain.halves.forEach(([from, wide], i) => {
-          const narrow = clamp(wide - Math.round(pushed * wide * 0.6), 2, wide + 2);
-          const at = x + from + (i ? wide - narrow : 0);
-          g.drawImage(cloth, from, row, wide, 1, at, y + row, narrow, 1);
-          // It lies in folds then.
-          g.fillStyle = folds;
-          for (let fold = 2; fold < narrow - 1; fold += 3) g.fillRect(at + fold, y + row, 1, 1);
-        });
+        const from = row < tall - ROLL ? row : cloth.height - tall + row; // the roll is always at its lower edge
+        g.drawImage(cloth, 0, from, cloth.width, 1, x + Math.round(sway * (row / cloth.height) ** 2), y + row, cloth.width, 1);
       }
     },
   };
