@@ -23,11 +23,11 @@ export async function loadPlayer(db, id, now) {
   const [players, progress, news] = await db.batch([
     db.prepare(`SELECT p.*, ${OLD_LAMP} FROM players p WHERE p.id = ?1`).bind(id),
     db.prepare("SELECT * FROM activity_progress WHERE player_id = ?1").bind(id),
-    // What others did to this player's lamp that they haven't seen yet, for the recap.
+    // What others did at this player's that they haven't seen yet, for the recap.
     db.prepare(
       `SELECT l.at, l.kind, l.detail, a.id AS actor_id, a.name AS actor_name
        FROM dojo_log l JOIN players p ON p.id = l.target_id JOIN players a ON a.id = l.actor_id
-       WHERE l.target_id = ?1 AND l.kind IN ('drained', 'helped') AND l.at > p.seen_at
+       WHERE l.target_id = ?1 AND l.kind IN ('drained', 'helped', 'visited') AND l.at > p.seen_at
        ORDER BY l.at, l.id`,
     ).bind(id),
   ]);
@@ -135,6 +135,12 @@ export function logStatement(db, { at, kind, actorId, targetId = null, detail = 
   return db.prepare("INSERT INTO dojo_log (at, kind, actor_id, target_id, detail) VALUES (?1, ?2, ?3, ?4, ?5)")
     .bind(at, kind, actorId, targetId, JSON.stringify(detail));
 }
+
+/** Writes down that somebody came by, unless they already did since then. */
+export const logVisit = (db, { at, since, actorId, targetId, isOpen }) => db.prepare(
+  `INSERT INTO dojo_log (at, kind, actor_id, target_id, detail) SELECT ?1, 'visited', ?2, ?3, ?4
+   WHERE NOT EXISTS (SELECT 1 FROM dojo_log WHERE target_id = ?3 AND at > ?5 AND actor_id = ?2 AND kind = 'visited')`,
+).bind(at, actorId, targetId, JSON.stringify({ isOpen, message: "" }), since).run();
 
 /**
  * Newest first. Pass the last entry's id as `before` for the next page.

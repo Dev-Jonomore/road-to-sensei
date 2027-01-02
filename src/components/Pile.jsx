@@ -12,7 +12,7 @@ export function Pile({ notes, now, onOlder }) {
   return (
     <section aria-labelledby="pile-title">
       <h2 id="pile-title">Notes by your lamp</h2>
-      {entries.length === 0 && <p className="hint">None yet. Whoever pours oil into your lamp or drains it leaves one here.</p>}
+      {entries.length === 0 && <p className="hint">None yet. Whoever comes by, pours oil into your lamp or drains it leaves one here.</p>}
       <ol className="pile" data-more={!isOpen && rest > 0}>
         {(isOpen ? entries : entries.slice(0, 1)).map((note, i) => (
           <li key={note.id} className="slip" style={{ zIndex: -i }}>

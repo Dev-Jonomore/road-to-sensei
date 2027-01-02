@@ -24,6 +24,7 @@ const PLAYER_COMMANDS = [
   },
   { name: "list", description: "Line up what to do, so you can be away for days" },
   { name: "shop", description: "See your tea shop and your coins, and buy things for it" },
+  { name: "visit", description: "Go to a friend's tea shop and see how it's doing", options: forSomeone("Whose tea shop").slice(0, 1) },
   { name: "fill", description: "Fill your lamp. You train twice as fast while there's oil in it" },
   { name: "pour", description: "Pour some of your oil into a friend's lamp", options: forSomeone("Whose lamp to fill up") },
   { name: "drain", description: "Send the cat to someone's lamp. They lose time, never progress", options: forSomeone("Whose oil") },

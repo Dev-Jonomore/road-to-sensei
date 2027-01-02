@@ -4,14 +4,16 @@
 import { createGuests } from "./guests.js";
 
 const TEAS = ["green", "roasted", "cherry"]; // what each table serves
+const JACKETS = ["teal", "plum", "ochre", "red"]; // friends wear one of these, always the same one
 // What else can be tapped in the room, beside everything he works with: [left, top, right, bottom].
 const THINGS = { chest: [107, 76, 186, 90], shelf: [102, 30, 190, 56], lamp: [236, 140, 264, 172], door: [122, 172, 168, 200] };
 
 /**
  * @param still true draws one picture per change, without guests walking around
  * @param onLayout hears { name: [x, y, width, height] } in CSS pixels, for what can be tapped, whenever the size changes
- * @returns { set(state), stop() }. state: { oil, leaves, belt, cups, tables, isOpen }, where oil and leaves are
- *   the share left in the lamp and in the tea chest, from 1 to 0
+ * @returns { set(state), stop() }. state: { oil, leaves, belt, cups, tables, isOpen, host }, where oil and leaves are
+ *   the share left in the lamp and in the tea chest, from 1 to 0, and host is who it belongs to if it isn't yours:
+ *   { id, name, belt }
  */
 export function createTeaScene(canvas, { still = false, onLayout } = {}) {
   let room = null;
@@ -20,10 +22,13 @@ export function createTeaScene(canvas, { still = false, onLayout } = {}) {
   let stopped = false;
 
   function apply(before = null) {
-    const { oil, leaves, tables, cups, belt, isOpen } = state;
+    const { oil, leaves, tables, cups, belt, isOpen, host } = state;
     // Without oil the room is closed: dim, and the curtain is taken in.
     room.set({ tables: TEAS.slice(0, tables).map((tea) => ({ tea })), cups, leaves, oil: oil > 0 ? oil : null });
-    guests.set({ belt, cups, tables, isOpen: isOpen && !still, worksAlone: !still });
+    guests.set({
+      belt, cups, tables, isOpen: isOpen && !still, worksAlone: !still,
+      host: host && { name: host.name, belt: host.belt, jacket: JACKETS[[...host.id].reduce((sum, digit) => sum + digit.charCodeAt(0), 0) % JACKETS.length] },
+    });
     if (still) room.advance(0.1);
     else if (before && leaves - before.leaves > 0.05) TEAS.slice(0, tables).forEach((_, n) => room.pop(`pot-${n + 1}`, "leaf"));
   }

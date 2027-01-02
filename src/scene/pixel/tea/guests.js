@@ -9,12 +9,15 @@ const AT_ONCE = 2; // he is alone, so no more than two wait for their tea
 const LINGERS = [15, 40]; // seconds they stay sitting after it, so the room fills up without anybody waiting for long
 const ME = "me";
 
+const HOST = "host";
+
 const between = ([from, to]) => from + Math.random() * (to - from);
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 
 /**
- * @returns { set(state), hear(event) }. state: { isOpen, cups, tables, belt, worksAlone }, where worksAlone means the
- *   student starts by himself, not only once nobody has tapped for a while. Pass every event of the room to hear()
+ * @returns { set(state), hear(event) }. state: { isOpen, cups, tables, belt, worksAlone, host }, where worksAlone means
+ *   the student starts by himself, not only once nobody has tapped for a while. With a host it's their shop: they do the
+ *   work while it's open, and you're a guest. host: { name, belt, jacket }. Pass every event of the room to hear()
  */
 export function createGuests(room) {
   let state = { isOpen: false, cups: 1, tables: 1, belt: "white", worksAlone: true };
@@ -24,9 +27,12 @@ export function createGuests(room) {
   let nextAt = 1;
 
   function show() {
+    const { host, belt, isOpen, worksAlone } = state;
+    const me = { id: ME, look: "student", jacket: "night", belt };
     room.set({
       people: [
-        { id: ME, look: "student", jacket: "night", belt: state.belt, job: "hands", away: state.worksAlone, at: [196, 142] },
+        ...(host ? [{ ...me, job: "visit", lingers: LINGERS[0] }] : [{ ...me, job: "hands", away: worksAlone, at: [196, 142] }]),
+        ...(host && isOpen ? [{ id: HOST, look: "student", ...host, job: "help", at: [196, 97] }] : []),
         ...guests.map(({ id, looks, table, side, lingers }) => ({ id, ...looks, table, side, lingers, job: "guest" })),
       ],
     });
@@ -43,10 +49,11 @@ export function createGuests(room) {
     ]);
     const free = [];
     for (let table = 0; table < state.tables; table += 1) for (const side of [0, 1]) if (!taken.has(`${table} ${side}`)) free.push({ table, side });
-    if (free.length === 0) return;
+    const isMySeatOpen = state.host && !people.find(({ id }) => id === ME)?.seat;
+    if (free.length === 0 || (isMySeatOpen && free.length === 1)) return; // the last one is for whoever is visiting
     const here = new Set(guests.map(({ looks }) => looks));
     number += 1;
-    guests.push({ id: `guest-${number}`, looks: pick(LOOKS.filter((looks) => !here.has(looks))), ...pick(free), lingers: between(LINGERS), done: false });
+    guests.push({ id: `guest-${number}`, looks: pick(LOOKS.filter((looks) => !here.has(looks) && (!looks.jacket || looks.jacket !== state.host?.jacket))), ...pick(free), lingers: between(LINGERS), done: false });
     nextAt = time + between(NEXT);
     show();
   }
@@ -60,7 +67,7 @@ export function createGuests(room) {
       if (type === "tick") {
         time += seconds;
         invite();
-      } else if (type === "tasted" && who !== ME) {
+      } else if (type === "tasted" && (who !== ME || state.host)) {
         const guest = guests.find(({ id }) => id === who);
         if (guest) guest.done = true;
         room.pop(who, tea === wish ? "heart" : "half");

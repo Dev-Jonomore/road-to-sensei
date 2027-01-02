@@ -21,9 +21,10 @@ const COMMANDS = {
   train: (c, { activity }) => train(c, activity),
   pour: (c, options) => touchByName(c, "pour", options),
   drain: (c, options) => touchByName(c, "drain", options),
+  visit: visitByName,
 };
 const COMPONENTS = {
-  status, train, fill, log: showNotes, everyone: showEveryones, lamps: showLamps, shop: showShop, chest: fillChest, buy, intro,
+  status, train, fill, log: showNotes, everyone: showEveryones, lamps: showLamps, shop: showShop, chest: fillChest, buy, intro, visit,
   pour: (c, targetId) => openNoteForm(c, "pour", targetId), drain: (c, targetId) => openNoteForm(c, "drain", targetId),
   list: showList, "list-now": startNow, "list-add": addToList, "list-drop": takeOffList,
   light: fill, targets: showLamps, // on messages from before the light stayed on
@@ -167,6 +168,18 @@ async function buy(c, thing) {
   return show(c, render.shopCard(await game.buy(c.env, c.userId, what, Number(step))));
 }
 
+async function visit(c, hostId) {
+  return show(c, render.visitCard(await game.visit(c.env, c.userId, parsePlayerId(hostId))));
+}
+
+async function visitByName(c, { player }) {
+  const host = await resolvePlayer(c, player);
+  const answer = await game.visit(c.env, c.userId, host.id);
+  // As with the lamps: in a channel everyone sees it.
+  if (c.inServer) return { type: REPLY, data: render.visitText(c.name, answer) };
+  return show(c, render.visitCard(answer));
+}
+
 async function showLamps(c) {
   const [mine, others] = await Promise.all([game.getState(c.env, c.userId), game.listPlayers(c.env, c.userId)]);
   return show(c, render.lampsCard(mine, others));
@@ -195,7 +208,7 @@ async function touchByName(c, deed, { player, message }) {
 async function resolvePlayer(c, value) {
   const { players } = await game.listPlayers(c.env, c.userId);
   const matches = players.filter((p) => p.id === value || p.name.toLowerCase() === value.trim().toLowerCase());
-  if (value === c.userId) throw badRequest("That's your own lamp.");
+  if (value === c.userId) throw badRequest("That's you. Pick one of your friends.");
   if (matches.length === 0) throw badRequest("Nobody by that name is in the dojo. Pick someone from the list.");
   if (matches.length > 1) throw badRequest("More than one person has that name. Pick one from the list.");
   return matches[0];

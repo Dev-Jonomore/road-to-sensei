@@ -21,11 +21,12 @@ Authorization: Bearer <key>
 | `POST /api/buy` | `{ "what": "cup", "step": 1 }` | Buys something for your tea shop: `cup`, `table`, `tea` or `chest`. Take `step` from `summary.shop.next`, so a repeated request can't buy two |
 | `POST /api/pour` | `{ "targetId": "...", "message": "..." }` | Pours up to 2 hours of your oil into someone else's lamp. The note is optional |
 | `POST /api/drain` | `{ "targetId": "...", "message": "..." }` | Sends your cat, which drinks up to 2 hours of someone's oil. The note is optional |
-| `GET /api/players` | | Everyone else. `oilUntil` is when their oil runs out, `holdsMs` how much their lamp holds |
+| `GET /api/players` | | Everyone else. `oilUntil` is when their oil runs out, `holdsMs` how much their lamp holds, `shop` their tea shop. It's open while `guestsPerHour` is over 0 |
+| `POST /api/visit` | `{ "targetId": "..." }` | Comes by a friend's tea shop. Answers with `visited`, the same as their entry in `players`. They find one note a day about it, and nothing else changes |
 | `GET /api/log` | | The notes by your lamp, newest first: what the others did to it. For more, add `?before=` with `nextBefore` |
 | `GET /api/admin/log` | | What everyone did. Only for the dojo's owner |
 
-Everything except `rules`, `players` and `log` answers with the same shape:
+Everything except `rules`, `players`, `visit` and `log` answers with the same shape:
 
 ```json
 {

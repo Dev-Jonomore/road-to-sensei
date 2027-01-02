@@ -8,9 +8,10 @@ import { Flask } from "./Status.jsx";
 
 /**
  * @param children the sign for the music
+ * @param visiting whose tea shop this is, if it isn't yours: { name, text, size }. With the way home, onLeave
  * @param onLamp, onShop, onYou open the panel for it. They get the click, to know where
  */
-export function Hud({ name, summary: s, online, isMenuOpen, onMenu, onLamp, onShop, onYou, children }) {
+export function Hud({ name, summary: s, online, isMenuOpen, onMenu, onLamp, onShop, onYou, visiting, onLeave, children }) {
   return (
     <div className="hud">
       <button type="button" className="sign-you" aria-label={`${name}, ${s.rank.name}, level ${s.level}`} onClick={onYou}>
@@ -19,6 +20,12 @@ export function Hud({ name, summary: s, online, isMenuOpen, onMenu, onLamp, onSh
         <progress value={s.isDone ? 1 : s.into / s.size} aria-hidden="true" />
       </button>
       {online === false && <p className="offline">Offline</p>}
+      {visiting && (
+        <div className="sign-visit">
+          <p role="status"><b>{visiting.name}&apos;s tea shop</b><span>{visiting.text}</span><span>{visiting.size}</span></p>
+          <button type="button" onClick={onLeave}>Go home</button>
+        </div>
+      )}
       <div className="tools">
         {children}
         <FullScreen />

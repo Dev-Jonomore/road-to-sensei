@@ -270,6 +270,8 @@ export function createDojo(key) {
     buy: (what, step) => act("/api/buy", { what, step }),
     pourFor: (targetId, message) => act("/api/pour", { targetId, message }),
     drain: (targetId, message) => act("/api/drain", { targetId, message }),
+    /** They find a note about it. Nobody has to wait for the answer: what's there is known already. */
+    visit: (targetId) => attempt(() => request(key, "POST", "/api/visit", { body: { targetId } })),
     readOlderNotes: () => readOn("notes", "/api/log"),
     /** Only works for the owner. */
     openEveryones() {

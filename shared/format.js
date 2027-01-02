@@ -62,10 +62,22 @@ export const chestText = ({ refusal, leavesLeft, chestHolds }) => (refusal === n
   ? `Leaves for ${amount(chestHolds - leavesLeft)} guests`
   : "It's full");
 
-/** What somebody did to a lamp, to follow their name. @param whose "your" or "Mira's" */
-export const lampDeed = ({ kind, ms }, whose) => (kind === "drained"
-  ? `drained ${oilText(ms)} from ${whose} lamp, and blames the cat.`
-  : `poured ${oilText(ms)} into ${whose} lamp.`);
+/** What somebody did at a friend's, to follow their name. @param whose "your" or "Mira's" */
+export function lampDeed({ kind, ms, isOpen }, whose) {
+  if (kind === "visited") return `came by ${whose} tea shop${isOpen ? " for a cup of tea." : ", but it was closed."}`;
+  return kind === "drained" ? `drained ${oilText(ms)} from ${whose} lamp, and blames the cat.` : `poured ${oilText(ms)} into ${whose} lamp.`;
+}
+
+/** How a friend's tea shop is doing. @param friend an entry of GET /api/players @param clean escapes names for wherever they'll be shown */
+export function friendsShopText({ name, activityId, asleep, shop }, hasOil, clean = (text) => text) {
+  if (shop.guestsPerHour > 0 && hasOil) return `Open. ${shop.guestsPerHour} guests come every hour.`;
+  if (asleep) return `Closed. ${clean(name)} is asleep.`;
+  if (activityId !== SHOP.ACTIVITY) return `Closed. ${clean(name)} is ${ACTIVITIES[activityId].doing}.`;
+  return hasOil ? "Closed. The tea leaves are gone." : "Closed. There's no oil in the lamp.";
+}
+
+/** What's in a tea shop, as in "1 table and 2 cups". */
+export const shopSize = ({ tables, cups }) => `${tables} ${tables === 1 ? "table" : "tables"} and ${cups} ${cups === 1 ? "cup" : "cups"}`;
 
 /** What somebody did to your lamp, to follow their name. @param note an entry of the log */
 export const noteText = (note) => (note.kind === "blew_out" ? "blew out your lamp." : lampDeed(note, "your")); // that was before the light stayed on
@@ -83,6 +95,7 @@ export function logSentence(entry, clean = (text) => text) {
     }
     case "drained":
     case "helped":
+    case "visited":
       return `${actor} ${lampDeed(entry, `${clean(entry.target.name)}'s`)}`;
     case "blew_out": // from before the light stayed on
       return `${actor} blew out ${clean(entry.target.name)}'s lamp.`;

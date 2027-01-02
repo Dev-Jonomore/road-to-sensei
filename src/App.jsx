@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { amount, duration, hours, oilText } from "../shared/format.js";
-import { SHOP, describe, seasonAt } from "../shared/rules.js";
+import { amount, duration, friendsShopText, hours, oilText, shopSize } from "../shared/format.js";
+import { SHOP, describe, oilLeft, seasonAt } from "../shared/rules.js";
 import { Card } from "./components/Card.jsx";
 import { Gate } from "./components/Gate.jsx";
 import { Hud, toggleFullScreen } from "./components/Hud.jsx";
@@ -53,16 +53,19 @@ function Dojo({ playerKey, onKey }) {
   const [replaying, setReplaying] = useState(false);
   const [busy, setBusy] = useState(false);
   const [isMenuOpen, setMenuOpen] = useState(false);
+  const [hostId, setHostId] = useState(null); // whose tea shop you're in, if it isn't yours
   const [card, setCard] = useState(null); // { name, anchor, place } of the small panel that's open
   const closeCard = useCallback(() => setCard(null), []);
   const isIdle = useIdle(QUIET_AFTER_MS);
   useHotkeys({
     KeyM: () => setMenuOpen(!isMenuOpen),
     KeyF: toggleFullScreen,
-    Escape: () => (card ? closeCard() : setMenuOpen(false)),
+    Escape: () => (card ? closeCard() : isMenuOpen ? setMenuOpen(false) : setHostId(null)),
   });
   const summary = view.state && describe(view.state, view.now);
-  const music = useMusic(summary);
+  const friend = view.players.find(({ id }) => id === hostId);
+  const friendsOil = friend && oilLeft(friend, view.now);
+  const music = useMusic(summary, friend && { hasOil: friendsOil > 0 });
   const timeLeft = summary?.oil.leftMs > 0 ? hours(summary.oil.leftMs) : null;
   useEffect(() => { document.title = timeLeft ? `${timeLeft} · Road to Sensei` : "Road to Sensei"; }, [timeLeft]);
 
@@ -89,7 +92,8 @@ function Dojo({ playerKey, onKey }) {
 
   const { oil, shop } = summary;
   const notes = view.notes?.entries.length ?? 0;
-  const place = summary.activityId === SHOP.ACTIVITY && !summary.asleep ? "tea room" : "dojo";
+  const place = friend ? friend.id : summary.activityId === SHOP.ACTIVITY && !summary.asleep ? "tea room" : "dojo";
+  const songsFor = friend ? SHOP.ACTIVITY : summary.activityId;
   if (card && card.place !== place) setCard(null); // what it belongs to is in the other room
   const open = (name) => ({ currentTarget: anchor }) => setCard(card?.anchor === anchor ? null : { name, anchor, place });
   const spots = {
@@ -99,6 +103,16 @@ function Dojo({ playerKey, onKey }) {
     lamp: { label: `Your lamp, ${oil.leftMs > 0 ? oilText(oil.leftMs) : "no oil left"}`, onTap: open("lamp") },
     notes: notes > 0 && { label: "Notes by your lamp", onTap: open("notes") },
   };
+  const spotsAtFriends = friend && {
+    lamp: { label: `${friend.name}'s lamp, ${friendsOil > 0 ? oilText(friendsOil) : "no oil left"}`, onTap: open("friends") },
+    door: { label: "Go home", onTap: () => setHostId(null) },
+  };
+  function visit(id) {
+    closeCard();
+    setMenuOpen(false);
+    setHostId(id);
+    dojo.visit(id);
+  }
   const spotsInShop = {
     shelf: { label: `Your tea shop, ${amount(summary.coins)} coins`, onTap: open("shop") },
     chest: {
@@ -106,6 +120,7 @@ function Dojo({ playerKey, onKey }) {
       onTap: () => { if (!shop.refusal && !busy) whileBusy(dojo.fillChest()); },
     },
     lamp: spots.lamp,
+    door: view.players.length > 0 && { label: "Out the door, to a friend's", onTap: open("friends") },
   };
   const parts = {
     you: <Standing name={view.player.name} summary={summary} />,
@@ -114,13 +129,14 @@ function Dojo({ playerKey, onKey }) {
     training: <Scrolls summary={summary} onChoose={(id) => dojo.switchActivity(id)} />,
     list: <List summary={summary} now={view.now} onChange={(list) => dojo.setList(list)} onWake={dojo.wakeUp} />,
     shop: <Shop summary={summary} busy={busy} onFill={() => whileBusy(dojo.fillChest())} onBuy={(what, step) => whileBusy(dojo.buy(what, step))} />,
-    music: <Songs music={music} summary={summary} />,
+    music: <Songs music={music} activityId={songsFor} summary={summary} />,
     friends: (
       <Plates
         me={{ id: view.player.id, name: view.player.name, level: summary.level, rank: summary.rank.name }}
         summary={summary} players={view.players} now={view.now} busy={busy}
         onPour={(targetId, message) => whileBusy(dojo.pourFor(targetId, message))}
         onDrain={(targetId, message) => whileBusy(dojo.drain(targetId, message))}
+        onVisit={visit}
       />
     ),
   };
@@ -133,15 +149,18 @@ function Dojo({ playerKey, onKey }) {
     <Hud
       name={view.player.name} summary={summary} online={view.online} isMenuOpen={isMenuOpen} onMenu={() => { closeCard(); setMenuOpen(!isMenuOpen); }}
       onYou={open("you")} onLamp={open("lamp")} onShop={open("shop")}
+      visiting={friend && { name: friend.name, text: friendsShopText(friend, friendsOil > 0), size: `${shopSize(friend.shop)}, ${amount(friend.shop.guests)} served so far` }} onLeave={() => setHostId(null)}
     >
-      <MusicSign music={music} summary={summary} isOpen={card?.name === "music"} onOpen={open("music")} />
+      <MusicSign music={music} activityId={songsFor} summary={summary} isOpen={card?.name === "music"} onOpen={open("music")} />
     </Hud>
   );
 
   return (
     <main className="dojo" data-menu={isMenuOpen} data-quiet={isIdle && !card && !isMenuOpen} data-card={card !== null}>
-      {place === "tea room" ? (
-        <TeaScene oil={oil} shop={shop} belt={summary.belt} spots={spotsInShop}>{hud}</TeaScene>
+      {friend ? (
+        <TeaScene key={friend.id} host={friend} oil={{ share: friendsOil / friend.holdsMs }} shop={friend.shop} belt={summary.belt} spots={spotsAtFriends}>{hud}</TeaScene>
+      ) : place === "tea room" ? (
+        <TeaScene key="mine" oil={oil} shop={shop} belt={summary.belt} spots={spotsInShop}>{hud}</TeaScene>
       ) : (
         <PixelScene
           activityId={summary.activityId} oil={oil} season={seasonAt(view.now)} asleep={summary.asleep} belt={summary.belt}

@@ -44,7 +44,7 @@ npm run warp -- 4 --remote
 - [ ] Pour some of your oil into their lamp. They have up to 2 hours more, and you have that much less to pour today
 
 ## Discord only
-- [ ] In DMs with the bot, do all of it without the page: `/status`, `/train`, `/list`, `/shop`, `/fill`, `/pour`, `/drain`, `/notes`
+- [ ] In DMs with the bot, do all of it without the page: `/status`, `/train`, `/list`, `/shop`, `/visit`, `/fill`, `/pour`, `/drain`, `/notes`
 - [ ] The buttons under `/status` work too
 - [ ] `/alerts on:True`, then have someone drain your lamp. You get one DM
 

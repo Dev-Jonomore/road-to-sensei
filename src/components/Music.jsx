@@ -23,9 +23,9 @@ export function Music({ music: { view, toggle } }) {
 }
 
 /** The sign on the picture that opens the songs. It has a dot while there's one that hasn't played here yet. */
-export function MusicSign({ music: { view }, summary, isOpen, onOpen }) {
+export function MusicSign({ music: { view }, activityId, summary, isOpen, onOpen }) {
   const text = textOf(view);
-  const hasNew = unlockedOf(summary).some((song) => !view.heard.includes(song)) && view.heard.length > 0;
+  const hasNew = unlockedOf(activityId, summary).some((song) => !view.heard.includes(song)) && view.heard.length > 0;
   return (
     <button
       type="button" className="music" data-on={view.on} data-new={hasNew} aria-expanded={isOpen}
@@ -37,12 +37,12 @@ export function MusicSign({ music: { view }, summary, isOpen, onOpen }) {
 }
 
 const levelIn = ({ activities }, activityId) => activities.find(({ id }) => id === activityId).level;
-const unlockedOf = (summary) => songsAt(summary.activityId, levelIn(summary, summary.activityId));
+const unlockedOf = (activityId, summary) => songsAt(activityId, levelIn(summary, activityId));
 
-/** The songs for what's going on now: shuffled, or always the same one. */
-export function Songs({ music: { view, toggle, choose }, summary }) {
-  const activity = ACTIVITIES[summary.activityId];
-  const unlocked = unlockedOf(summary);
+/** The songs for what's going on now: shuffled, or always the same one. @param activityId whose songs these are */
+export function Songs({ music: { view, toggle, choose }, activityId, summary }) {
+  const activity = ACTIVITIES[activityId];
+  const unlocked = unlockedOf(activityId, summary);
   const group = useId(); // the panel and the menu can both be open
   const row = (id, name, hint, isLocked = false) => (
     <li key={id}>

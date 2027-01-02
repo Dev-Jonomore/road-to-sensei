@@ -2,7 +2,7 @@
 import * as rules from "../../shared/rules.js";
 import {
   GOAL, UPGRADES, activityName, amount, chestText, duration, lampDeed, leavesNews, logSentence, nextBeltText, noteText, oilText,
-  rankName, shopText,
+  friendsShopText, rankName, shopSize, shopText,
 } from "../../shared/format.js";
 import { STORY } from "../../shared/story.js";
 import { GameError } from "../errors.js";
@@ -127,7 +127,7 @@ function recapText({ state, summary, recap, serverTime }) {
   ].filter(Boolean).join("\n");
 }
 
-const DEED_EMOJI = { drained: "🐈", helped: "🫗" };
+const DEED_EMOJI = { drained: "🐈", helped: "🫗", visited: "🍵" };
 
 /** When each thing on the list ends, if nobody comes by. */
 function planLines({ list }) {
@@ -206,6 +206,27 @@ export function shopCard({ summary: s }) {
   });
 }
 
+const visitEmbed = ({ visited, serverTime }) => ({
+  title: clip(`${plain(visited.name)}'s tea shop`, 200),
+  color: colorOf(rules.SHOP.ACTIVITY),
+  description: [
+    `${friendsShopText(visited, rules.oilLeft(visited, serverTime) > 0, plain)}\n`,
+    `${shopSize(visited.shop)}. Every guest pays ${visited.shop.pays} coins. ${amount(visited.shop.guests)} served so far.`,
+  ].join("\n"),
+});
+
+/** A friend's tea shop, from the inside. */
+export const visitCard = (answer) => message({
+  embeds: [visitEmbed(answer)],
+  components: [row(button(`pour:${answer.visited.id}`, "Pour oil into their lamp", { emoji: "🫗" }), button("lamps", "Your friends"), button("status", "Go home"))],
+});
+
+/** The same for the channel it happened in. */
+export const visitText = (actorName, answer) => message({
+  content: `🍵 **${plain(actorName)}** ${lampDeed({ kind: "visited", isOpen: answer.visited.shop.guestsPerHour > 0 }, `**${plain(answer.visited.name)}**'s`)}`,
+  embeds: [visitEmbed(answer)],
+});
+
 // ---------------------------------------------------------------------------
 // Friends' lamps
 // ---------------------------------------------------------------------------
@@ -217,12 +238,12 @@ const oilOf = (player, now) => {
 
 /** Everyone's oil, with a menu to pour some in and one to drain some. */
 export function lampsCard({ summary: mine }, { players, serverTime: now }) {
-  const menu = (custom_id, placeholder, choices) => choices.length > 0 && row({
+  const menu = (custom_id, placeholder, choices, textOf = (p) => `Level ${p.level}, ${oilOf(p, now)}`) => choices.length > 0 && row({
     type: SELECT,
     custom_id,
     placeholder,
     options: choices.slice(0, MAX_OPTIONS).map((p) =>
-      ({ label: clip(p.name, 100), value: p.id, description: `Level ${p.level}, ${oilOf(p, now)}` })),
+      ({ label: clip(p.name, 100), value: p.id, description: clip(textOf(p), 100) })),
   });
   const hasRoom = (p) => p.holdsMs - rules.oilLeft(p, now) >= rules.MINUTE;
   const cat = mine.drainsLeft > 0 ? `Your cat has room for ${mine.drainsLeft} more today.` : `Your cat is full until ${at(mine.nextDayAt, "t")}.`;
@@ -239,6 +260,7 @@ export function lampsCard({ summary: mine }, { players, serverTime: now }) {
     components: [
       mine.oil.todayMs >= rules.MINUTE && menu("pour", "Pour some oil in", players.filter(hasRoom)),
       mine.drainsLeft > 0 && menu("drain", "Send the cat", players.filter((p) => rules.oilLeft(p, now) > 0)),
+      menu("visit", "Visit a tea shop", players, (p) => friendsShopText(p, rules.oilLeft(p, now) > 0)),
       row(button("status", "Back")),
     ].filter(Boolean),
   });
@@ -291,7 +313,7 @@ export function notesCard({ entries, nextBefore }, { isOwner }) {
   return message({
     embeds: [{
       title: "Notes by your lamp",
-      description: lines.join("\n") || "None yet. Whoever pours oil into your lamp or drains it leaves one here.",
+      description: lines.join("\n") || "None yet. Whoever comes by, pours oil into your lamp or drains it leaves one here.",
     }],
     components: [row(
       ...(nextBefore ? [button(`log:${nextBefore}`, "Older")] : []),

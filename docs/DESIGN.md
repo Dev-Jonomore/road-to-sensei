@@ -312,6 +312,10 @@ tub.
 - **The hot tub** brings inner peace too. It's free for a while, then it costs coins.
 - **Close friends can merge their shops.**
 
+**Visiting works already.** Tap the cat or your own door, pick a friend, and you walk in, take a seat and get your tea, as long as
+their student is running the shop. Their lamp hangs there too, so you can pour oil in right away. They find a note that you came
+by, one a day at most. In DMs it's `/visit`. Helping, and trouble, come later.
+
 **Your oil is your opening hours.** So there's one timer instead of two, and whoever drains it closes your shop early.
 
 **While your student runs it, you see the room,** with your own tables and cups, and the curtain down when it's closed. He works

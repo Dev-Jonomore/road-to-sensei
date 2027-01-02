@@ -467,7 +467,7 @@ export function createLife(emit) {
   }
 
   function* comeIn(p) {
-    const guest = p.job === "guest";
+    const guest = ["guest", "visit"].includes(p.job);
     yield* walk(p, ...street.door);
     yield* walk(p, ...street.step);
     if (guest) {
@@ -494,6 +494,15 @@ export function createLife(emit) {
     tell("left", p, "street");
   }
 
+  const serves = ({ job }) => job === "hands" || jobsOf(job).includes("serve");
+
+  /** Who visits takes a seat by himself, so there's something to see even if nobody taps. */
+  function* arrive(p) {
+    p.arrives = false;
+    const seat = freeSeat();
+    if (seat) yield* sit(p, seat.n, seat.side);
+  }
+
   function* asGuest(p) {
     if (!p.sits) {
       let seat = p.seat ?? p.wants;
@@ -501,6 +510,10 @@ export function createLife(emit) {
       p.wants = null;
       yield* sit(p, seat.n, seat.side);
       if (!p.sits) return;
+    }
+    if (p.job === "visit" && !life.people.some(serves)) {
+      yield* pause(1); // nobody here to ask for tea, so he just sits
+      return;
     }
     yield* drink(p);
     if (!p.stays) p.leaves = true;
@@ -573,6 +586,7 @@ export function createLife(emit) {
   function plan(p) {
     if (p.soaks) return p.job === "soak" || p.steered ? null : rise(p);
     if (p.sits || p.job === "guest") return asGuest(p);
+    if (p.job === "visit") return p.arrives ? arrive(p) : null;
     if (p.job === "soak") return soak(p);
     if (p.job === "hands" && !isAway(p)) {
       // What is left after serving goes back onto the sideboard, so that his hands are free for the next tap.
@@ -700,7 +714,7 @@ export function createLife(emit) {
       for (const id of gone) if (!ids.has(id)) gone.delete(id);
       for (const wanted of list) {
         const p = person(wanted.id);
-        const steered = wanted.job === "hands";
+        const steered = ["hands", "visit"].includes(wanted.job);
         const { id, name, look: kind = "student", jacket = "night", belt = "white", job = "guest", stays = job !== "guest", lingers = 0, away = false } = wanted;
         if (p) {
           const changed = String(p.job) !== String(job); // it may be a list
@@ -716,6 +730,7 @@ export function createLife(emit) {
           id, name, look: kind, jacket, belt, job, stays, lingers, steered, x, y, lift: 0, face: "front", flip: false, walked: 0, walks: false, goal: null,
           queue: [], pot: null, lastPot: null, turns: false, seat: null, wants: null, sits: false, waiting: false, drinks: false, dozes: false, tub: null, soaks: false, busy: false,
           doing: null, task: null, shakes: -9, since: life.time, idleSince: life.time, orderedAt: away ? -Infinity : life.time, entering: !wanted.at, leaves: false, shoes: false,
+          arrives: job === "visit", // until he has sat down once, or somebody tells him where to go
         };
         if (wanted.table !== undefined) fresh.seat = { n: wanted.table, side: wanted.side ?? freeSeat(wanted.table)?.side ?? 0 };
         fresh.act = live(fresh);
@@ -765,9 +780,12 @@ export function createLife(emit) {
       const p = person(id);
       if (!p || p.leaves) return false;
       p.orderedAt = life.time;
+      p.arrives = false;
       let task = typeof spot === "string" ? { ...readSpot(spot), ...at } : { spot: "floor", kind: "floor", x: spot[0], y: spot[1] };
       if (["table", "seat", "pot"].includes(task.kind) && !life.tables[task.n]) return false;
-      if (task.kind === "table" && p.job === "guest") {
+      if (p.job === "visit" && ["pot", "sink"].includes(task.kind)) return false; // somebody else's kitchen
+      if (task.kind === "table" && ["guest", "visit"].includes(p.job)) {
+        if (p.seat?.n === task.n) return false; // he's there already
         const seat = freeSeat(task.n);
         if (!seat) return false;
         task = { ...task, kind: "seat", spot: `seat-${task.n + 1}`, side: seat.side };
@@ -792,7 +810,7 @@ export function createLife(emit) {
       }
       const held = steering && person(steering.id);
       for (const p of [...life.people]) {
-        if (p === held) p.orderedAt = life.time;
+        if (p === held) Object.assign(p, { orderedAt: life.time, arrives: false });
         if (p === held && !p.busy && !p.leaves) {
           if (p.sits || p.tub !== null || p.dozes) {
             p.queue = [];

@@ -18,7 +18,7 @@ export function Recap({ recap, summary, onClose, onFillChest }) {
       {recap.shop.coins >= 1 && <p className="till">{amount(Math.round(recap.shop.guests))} guests left you <Coins amount={Math.round(recap.shop.coins)} /></p>}
       {leavesNews(summary) && <p>{leavesNews(summary)}</p>}
       {recap.lamp.map((news) => <LampNews key={`${news.at} ${news.by.id}`} news={news} />)}
-      {recap.lamp.length === 0 && earned.length > 0 && <p>Nobody touched your lamp.</p>}
+      {recap.lamp.every(({ kind }) => kind === "visited") && earned.length > 0 && <p>Nobody touched your lamp.</p>}
       <div className="choices">
         {leavesNews(summary) && (
           <button type="button" className="primary" onClick={() => { onClose(); onFillChest(); }}>

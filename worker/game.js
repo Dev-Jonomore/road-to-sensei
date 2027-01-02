@@ -2,11 +2,12 @@
 // two can't behave differently. The server's clock is the only one used.
 import * as rules from "../shared/rules.js";
 import { GameError, badRequest, refusal } from "./errors.js";
-import { isStale, loadPlayer, loadPlayers, logStatement, readLog, saveStatements } from "./store.js";
+import { isStale, loadPlayer, loadPlayers, logStatement, logVisit, readLog, saveStatements } from "./store.js";
 import { alertAboutLamp } from "./discord/rest.js";
 
 const MAX_ATTEMPTS = 5;
 export const LOG_PAGE_SIZE = 20;
+const VISIT_NOTE_EVERY = 20 * rules.HOUR; // not a whole day, or somebody with a habit would slip later and later
 
 /** Current state without saving anything. Leaves the recap unread. */
 export async function getState(env, playerId) {
@@ -115,25 +116,39 @@ async function touchLamp(env, ctx, playerId, targetId, { kind, act, message = ""
 export async function listPlayers(env, viewerId) {
   const now = Date.now();
   const players = (await loadPlayers(env.DB, now)).filter(({ row }) => row.id !== viewerId);
+  return { serverTime: now, players: players.map((player) => seenByOthers(player, now)).sort((a, b) => b.level - a.level) };
+}
+
+/** What everybody may know about a player. */
+function seenByOthers({ row, state }, now) {
+  const s = rules.settle(state, now);
+  const { shop: { cups, tables, pays, chestHolds, leavesLeft, guestsPerHour, guests }, belt } = rules.describe(s, now);
   return {
-    serverTime: now,
-    players: players.map(({ row, state }) => {
-      const s = rules.settle(state, now);
-      return {
-        id: row.id,
-        name: row.name,
-        level: rules.levelOf(s),
-        rank: rules.rankOf(s).name,
-        activityId: s.list[0],
-        asleep: rules.isAsleep(s),
-        oilUntil: s.oilUntil,
-        holdsMs: rules.tankOf(s),
-      };
-    }).sort((a, b) => b.level - a.level),
+    id: row.id,
+    name: row.name,
+    level: rules.levelOf(s),
+    rank: rules.rankOf(s).name,
+    belt,
+    activityId: s.list[0],
+    asleep: rules.isAsleep(s),
+    oilUntil: s.oilUntil,
+    holdsMs: rules.tankOf(s),
+    shop: { cups, tables, pays, chestHolds, leavesLeft, guestsPerHour, guests },
   };
 }
 
-/** The notes by a player's lamp: what the others did to it, newest first. */
+/** Comes by a friend's tea shop. They find a note about it, one a day at most. Nothing else changes. */
+export async function visit(env, playerId, hostId) {
+  if (hostId === playerId) throw badRequest("That's your own tea shop.");
+  const now = Date.now();
+  const host = await loadPlayer(env.DB, hostId, now);
+  if (!host) throw unknownPlayer();
+  const visited = seenByOthers(host, now);
+  await logVisit(env.DB, { at: now, since: now - VISIT_NOTE_EVERY, actorId: playerId, targetId: hostId, isOpen: visited.shop.guestsPerHour > 0 });
+  return { serverTime: now, visited };
+}
+
+/** The notes by a player's lamp: what the others did there, newest first. */
 export const getNotes = (env, playerId, options) => readPage(env, { ...options, targetId: playerId });
 
 /** Everything everyone did, newest first. Only for the owner, so check that first. */

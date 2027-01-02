@@ -102,6 +102,15 @@ kbd { padding: 0.05rem 0.4rem; border-radius: 4px; background: var(--wall-raised
 .sign-you progress::-webkit-progress-value { background: var(--text); }
 .sign-you progress::-moz-progress-bar { background: var(--text); }
 .offline { position: absolute; top: 5.6rem; left: max(0.75rem, env(safe-area-inset-left)); padding: 0.3rem 0.8rem; border-radius: 8px; background: var(--flame); color: #2b1206; font-size: 0.85rem; font-weight: 700; }
+.sign-visit {
+  position: absolute; top: calc(max(0.75rem, env(safe-area-inset-top)) + 5.1rem); left: max(0.75rem, env(safe-area-inset-left));
+  display: grid; gap: 0.6rem; justify-items: start; max-width: min(15rem, 62vw); padding: 0.7rem 0.8rem 0.8rem; border-radius: 8px; background: rgb(18 12 26 / 0.72);
+}
+.sign-visit p { display: grid; gap: 0.15rem; }
+.sign-visit b { overflow-wrap: anywhere; }
+.sign-visit span { color: var(--muted); font-size: 0.85rem; }
+.hud .sign-visit button { min-height: 44px; padding: 0.4rem 1rem; background: var(--flame); color: #2b1206; font-weight: 700; }
+.hud:has(.sign-visit) .offline { top: auto; bottom: 4.5rem; }
 .tools { position: absolute; top: max(0.75rem, env(safe-area-inset-top)); right: max(0.75rem, env(safe-area-inset-right)); display: flex; gap: 0.5rem; }
 .tools .music { position: relative; top: auto; right: auto; justify-content: center; min-width: 44px; }
 .tool { display: flex; align-items: center; justify-content: center; gap: 0.5rem; min-width: 44px; min-height: 44px; padding: 0.4rem 0.8rem; font-size: 0.9rem; }
@@ -115,6 +124,11 @@ kbd { padding: 0.05rem 0.4rem; border-radius: 4px; background: var(--wall-raised
 @media (max-width: 700px) { .tools .music span { display: none; } .tools .music, .tool { padding-inline: 0.75rem; } }
 @media (max-width: 380px) { .menu-button span { display: none; } .sign-you { max-width: 42vw; } }
 
+/* Who's who in the tea room. Real text over the canvas, so every script works. */
+.tea-name {
+  position: absolute; top: 0; left: 0; max-width: 10rem; overflow: hidden; padding: 0.1rem 0.5rem; border-radius: 5px; background: rgb(18 12 26 / 0.72);
+  color: #ffe9c9; font-size: 0.8rem; text-overflow: ellipsis; white-space: nowrap; pointer-events: none;
+}
 .spot { position: absolute; padding: 0; background: none; transition: opacity 0.6s; }
 /* A small glint in the corner says: this one can be tapped. */
 .spot::before {
@@ -294,9 +308,10 @@ kbd { padding: 0.05rem 0.4rem; border-radius: 4px; background: var(--wall-raised
 }
 .plate b { overflow-wrap: anywhere; }
 .plate span { font-size: 0.85rem; color: #4d3822; }
-.plate-deeds { display: flex; gap: 0.4rem; margin-top: 0.5rem; }
+.plate-deeds { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.5rem; }
 .plate button { flex: 1; padding: 0.55rem 0.5rem; background: var(--ink); color: var(--paper); }
 .plate button:hover:not(:disabled) { background: #483729; }
+.plate .visit { flex-basis: 100%; }
 .plate-state::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: #7d6446; }
 .plate[data-lit="true"] .plate-state::before { background: #ff6a1f; box-shadow: 0 0 5px 1px #ff8b4a; }
 .hint { margin-top: 0.75rem; font-size: 0.9rem; }

@@ -51,7 +51,8 @@ made one after the other.
   `make`, `serve`, `wash`, a list like `["make", "wash"]`, and `help` (all three) always work by themselves. `make` keeps
   ready what guests want, and otherwise one pot of each. Somebody who only serves needs somebody who makes. `guest`
   drinks and leaves (`lingers: 20` keeps him sitting 20 seconds longer, `stays: true` until you take him off the list,
-  with one tea after the other), `soak` goes into the tub.
+  with one tea after the other), `soak` goes into the tub. `visit` is a guest steered by you: he comes in, sits down, gets
+  one tea after the other as long as somebody serves, and goes where you tap. Pots and the sink aren't his.
 - **Looks:** `student`, `grandma`, `kid`, `teal`, `beard`. Only students can carry, soak and doze off.
 - **Spots for `go`:** `pot-1` to `pot-3`, `table-1` to `table-3`, `sink`, `tub`, `street`, and `seat-1-left` and so on
   to sit down. At a table he pours if he has a pot, otherwise he takes the used cups. Up to three can be queued.
