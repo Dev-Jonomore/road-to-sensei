@@ -42,7 +42,7 @@
     },
     "koto": {
       "stem": "melody",
-      "level_db": 8.5,
+      "level_db": 6,
       "pan": -0.05,
       "choke": "same",
       "play": [

@@ -88,7 +88,7 @@
     },
     "pad": {
       "stem": "texture",
-      "level_db": -11,
+      "level_db": -13,
       "play": [{"samples": "pad_warm", "attack_ms": 320, "release_ms": 900, "early_ms": 130, "loose_cents": 2}],
       "eq": [["highpass", 230], ["bell", 420, -3, 0.7], ["lowpass", 2200]],
       "duck_db": 3,
