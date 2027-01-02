@@ -2,7 +2,7 @@
 """Prepares the one instrument that isn't in this repository: a real Tsugaru shamisen.
 
 It comes from https://okubo-shamisen.com/?p=7981. Using it in music and games is allowed, passing on the
-recordings themselves is not. So everyone who wants to render Neon Kata gets them from that page:
+recordings themselves is not. So everyone who wants to render Neon Kata, Leave the Light On or Exact Change gets them from that page:
 
 1. Download the three sounds there (the button at the right end of each player).
 2. python shamisen.py folder/with/the/downloads

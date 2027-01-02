@@ -13,7 +13,7 @@ import { Intro } from "./components/Intro.jsx";
 import { Lesson } from "./components/Lesson.jsx";
 import { List } from "./components/List.jsx";
 import { Menu } from "./components/Menu.jsx";
-import { MusicSign, Songs } from "./components/Music.jsx";
+import { MusicSign, SongOutside, Songs } from "./components/Music.jsx";
 import { Credits, News, Recap, Welcome } from "./components/Notes.jsx";
 import { Notice } from "./components/Notice.jsx";
 import { EveryonesLog, Pile } from "./components/Pile.jsx";
@@ -86,9 +86,10 @@ function Dojo({ playerKey, onKey }) {
   const isAtTheDoor = Boolean(summary) && (who === "enters" || (who === "asked" && !summary.skin && view.online !== null && !view.recap && !replaying && (!view.newcomer || sawIntro)));
   const friend = view.players.find(({ id }) => id === hostId);
   const friendsOil = friend && oilLeft(friend, view.now);
-  const music = useMusic(summary, friend && { hasOil: friendsOil > 0 });
   const room = summary?.activityId === SHOP.ACTIVITY && !summary.asleep ? "tea room" : "dojo";
   const outside = door ?? summary?.outside;
+  const isOutside = Boolean(outside) && !friend;
+  const music = useMusic(summary, friend && { hasOil: friendsOil > 0 }, isOutside ? outside.place : null, isMenuOpen);
   const toggleOutside = () => (outside ? goHome() : goOutside(outOf(room)));
   useHotkeys({
     KeyM: () => setMenuOpen(!isMenuOpen),
@@ -168,7 +169,7 @@ function Dojo({ playerKey, onKey }) {
     training: <Scrolls summary={summary} onChoose={(id) => dojo.switchActivity(id)} />,
     list: <List summary={summary} now={view.now} onChange={(list) => dojo.setList(list)} onWake={dojo.wakeUp} />,
     shop: <Shop summary={summary} busy={busy} onFill={() => whileBusy(dojo.fillChest())} onBuy={(what, step) => whileBusy(dojo.buy(what, step))} />,
-    music: <Songs music={music} activityId={songsFor} summary={summary} />,
+    music: isOutside ? <SongOutside place={outside.place} music={music} activityId={songsFor} /> : <Songs music={music} activityId={songsFor} summary={summary} />,
     friends: (
       <Plates
         me={{ id: view.player.id, name: view.player.name, level: summary.level, rank: titleOf(summary).name }}
@@ -195,7 +196,7 @@ function Dojo({ playerKey, onKey }) {
       isOutside={Boolean(outside)} onOutside={friend ? null : toggleOutside}
       lesson={isLesson && !isMenuOpen && <Lesson id={SHOP.ACTIVITY} done={lessonStep} onClose={() => setLessonStep(null)} />}
     >
-      <MusicSign music={music} activityId={songsFor} summary={summary} isOpen={card?.name === "music"} onOpen={open("music")} />
+      <MusicSign music={music} activityId={songsFor} isOutside={isOutside} summary={summary} isOpen={card?.name === "music"} onOpen={open("music")} />
     </Hud>
   );
 

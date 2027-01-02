@@ -1,7 +1,8 @@
 // src/components/Music.jsx: the switch for the music, and which song plays.
 import { useId } from "react";
 import { ACTIVITIES, songsAt } from "../../shared/rules.js";
-import { SHUFFLE } from "../game/music.js";
+import { THEME, songOf } from "../../shared/world.js";
+import { INSIDE, SHUFFLE, THERE } from "../game/music.js";
 
 const textOf = ({ on, status, name }) => (!on ? "Music" : { loading: "Loading", failed: "Didn't load, try again" }[status] ?? (name || "Music"));
 
@@ -23,9 +24,9 @@ export function Music({ music: { view, toggle } }) {
 }
 
 /** The sign on the picture that opens the songs. It has a dot while there's one that hasn't played here yet. */
-export function MusicSign({ music: { view }, activityId, summary, isOpen, onOpen }) {
+export function MusicSign({ music: { view }, activityId, isOutside, summary, isOpen, onOpen }) {
   const text = textOf(view);
-  const hasNew = unlockedOf(activityId, summary).some((song) => !view.heard.includes(song)) && view.heard.length > 0;
+  const hasNew = !isOutside && unlockedOf(activityId, summary).some((song) => !view.heard.includes(song)) && view.heard.length > 0;
   return (
     <button
       type="button" className="music" data-on={view.on} data-new={hasNew} aria-expanded={isOpen}
@@ -39,31 +40,62 @@ export function MusicSign({ music: { view }, activityId, summary, isOpen, onOpen
 const levelIn = ({ activities }, activityId) => activities.find(({ id }) => id === activityId).level;
 const unlockedOf = (activityId, summary) => songsAt(activityId, levelIn(summary, activityId));
 
+/** Turns it on and off. */
+const Switch = ({ music: { view, toggle } }) => (
+  <button type="button" className={view.on ? "quiet" : "primary"} aria-pressed={view.on} onClick={toggle}>
+    {view.on && view.status === "failed" ? "Didn't load, try again" : view.on ? "Turn it off" : "Turn it on"}
+  </button>
+);
+
+/** One song to choose. */
+const Choice = ({ group, name, hint, isChosen, isLocked = false, onChoose }) => (
+  <li>
+    <label>
+      <input type="radio" name={group} checked={isChosen} disabled={isLocked} onChange={onChoose} />
+      <b>{name}</b> {hint && <span>{hint}</span>}
+    </label>
+  </li>
+);
+
 /** The songs for what's going on now: shuffled, or always the same one. @param activityId whose songs these are */
-export function Songs({ music: { view, toggle, choose }, activityId, summary }) {
+export function Songs({ music, activityId, summary }) {
+  const { view, choose } = music;
   const activity = ACTIVITIES[activityId];
   const unlocked = unlockedOf(activityId, summary);
   const group = useId(); // the panel and the menu can both be open
-  const row = (id, name, hint, isLocked = false) => (
-    <li key={id}>
-      <label>
-        <input type="radio" name={group} checked={view.pick === id} disabled={isLocked} onChange={() => choose(id)} />
-        <b>{name}</b> {hint && <span>{hint}</span>}
-      </label>
-    </li>
+  const row = (id, name, hint, isLocked) => (
+    <Choice key={id} group={group} name={name} hint={hint} isChosen={view.pick === id} isLocked={isLocked} onChoose={() => choose(id)} />
   );
   return (
-    <section className="songs" aria-labelledby="songs-title">
-      <h2 id="songs-title">Music for {activity.name.toLowerCase()}</h2>
-      <button type="button" className={view.on ? "quiet" : "primary"} aria-pressed={view.on} onClick={toggle}>
-        {view.on && view.status === "failed" ? "Didn't load, try again" : view.on ? "Turn it off" : "Turn it on"}
-      </button>
+    <section className="songs" aria-labelledby={`${group}-title`}>
+      <h2 id={`${group}-title`}>Music for {activity.name.toLowerCase()}</h2>
+      <Switch music={music} />
       <ul style={{ "--accent": activity.color }}>
         {row(SHUFFLE, "Shuffle", unlocked.length > 1 ? "one after the other, in any order" : "as soon as there's more than one")}
         {activity.songs.map(({ id, name, level }) => {
           if (!unlocked.includes(id)) return row(id, name, `at level ${level} in ${activity.name.toLowerCase()}`, true);
           return row(id, name, view.song === id ? "playing" : !view.heard.includes(id) && "new");
         })}
+      </ul>
+    </section>
+  );
+}
+
+/** The song for this place outside, or still the ones from inside. */
+export function SongOutside({ music, place, activityId }) {
+  const { view, chooseOutside } = music;
+  const group = useId();
+  const song = songOf(place);
+  const row = (id, name, hint) => (
+    <Choice group={group} name={name} hint={hint} isChosen={view.pickOutside === id} onChoose={() => chooseOutside(id)} />
+  );
+  return (
+    <section className="songs" aria-labelledby={`${group}-title`}>
+      <h2 id={`${group}-title`}>Music outside</h2>
+      <Switch music={music} />
+      <ul>
+        {row(THERE, song.name, song === THEME ? "the song of the street" : "only here")}
+        {row(INSIDE, "What plays inside", `your songs for ${ACTIVITIES[activityId].name.toLowerCase()}`)}
       </ul>
     </section>
   );

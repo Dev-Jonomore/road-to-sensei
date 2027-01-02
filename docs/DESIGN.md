@@ -86,23 +86,31 @@ each activity. Notes, instruments and credits are in [music/](../music/README.md
 - **Rain or crackle, never both.** Meditation has the rain, tea the crackle of an old record.
 - It's the one thing DMs can't do: bots can't play sound there.
 
-**Draft:** once there's a world to walk around in, a loop for each region instead of each activity.
+**Outside there's one song for nearly everything,** Leave the Light On, with the whole band. Only the market has one of its own:
+Exact Change, the same five notes in major, with somebody haggling in the middle. They go on out there while you're in, so you
+come out into the middle of them. Whoever prefers their own songs outside can keep them.
+
+**The menu starts small.** While it's open you hear the theme again, but at first it's a single flute in an empty street. Then a
+koto comes along, a bass, drums, a shamisen, and if you stay, in the end they're all there. Close it, and your own song goes on.
+
+**Draft:** the intro is the theme backwards: everybody plays, and with every light that goes out somebody stops, until only the
+flute is left. That's where you come in.
 
 ## The path
 
 Every belt brings a new name. From foot soldier up, that's the order people really had back then.
 
-| Belt | Level | At home | On the road |
-|---|---|---|---|
-| White | 1 | Minarai, apprentice | |
-| Yellow | 4 | Deshi, pupil | |
-| Orange | 9 | Kenshi, sword fighter | |
-| Green | 15 | Ashigaru, foot soldier | |
-| Blue | 22 | Samurai, one who serves | Ronin |
-| Purple | 30 | Hatamoto, guard of the shogun | Shugyosha, on a journey to get better |
-| Brown | 40 | Daimyo, lord | Yojinbo, bodyguard for hire |
-| Black | 50 | Shogun, ruler of the land | Kengo, the sword fighter everyone has heard of |
-| | | Sensei, teacher | |
+| Belt | Level now | After the reset | At home | On the road |
+|---|---|---|---|---|
+| White | 1 | 1 | Minarai, apprentice | |
+| Yellow | 4 | 30 | Deshi, pupil | |
+| Orange | 9 | 60 | Kenshi, sword fighter | |
+| Green | 15 | 90 | Ashigaru, foot soldier | |
+| Blue | 22 | 120 | Samurai, one who serves | Ronin |
+| Purple | 30 | 150 | Hatamoto, guard of the shogun | Shugyosha, on a journey to get better |
+| Brown | 40 | 180 | Daimyo, lord | Yojinbo, bodyguard for hire |
+| Black | 50 | 210 | Shogun, ruler of the land | Kengo, the sword fighter everyone has heard of |
+| | | 240 | Sensei, teacher | |
 
 - **From Samurai on the road is open.** You can take the last train whenever you like and go after the old sensei. People
   really did that: they left their school and wandered the country alone to get better. It's called *musha shugyo*.
@@ -115,11 +123,51 @@ Every belt brings a new name. From foot soldier up, that's the order people real
 
 More about both is [further down](#sensei-and-ronin).
 
-**Coming: six months to Sensei,** with 200 levels or more. A long path also suits a long list: 4 days away is a sixth of 25 days,
-and next to nothing of 180. And Sensei is a big moment, but not the end. There are more names after it.
+### Six months to Sensei
 
-Until then level 50 is the top, and the path isn't in the game yet. The fastest anyone can get there is about 22 days, and
-progress past it still counts.
+**A belt every 30 levels, and at 240 you can be Sensei.** That takes half a year for somebody who never leaves the page and plays three
+good rounds a day. The road is finished in `shared/rules.js`, but it's asleep.
+
+**It starts with the reset,** once the three activities of the white belt are done: meditating, martial arts and the tea
+shop. Then everyone begins again at level 1. Until then we stay on the short road to level 50, for two reasons. New belts
+should come quickly while we try things out, and the real road would take belts away from people who have earned them.
+
+**It never turns into a crawl.** The first level takes 4 and a half hours, and each one a little longer than the last, until
+one takes a whole day of oil. That's level 71, after about 5 weeks. From there on every level takes exactly a day, all
+the way to the top.
+
+The day each belt comes, from `npm run simulate`:
+
+| | Once a day, 5 days in 7 | Three times a day | Never away |
+|---|---|---|---|
+| Good rounds a day | 1 | 2 | 3 |
+| Yellow | 16 | 10 | 9 |
+| Orange | 44 | 30 | 28 |
+| Green | 89 | 57 | 53 |
+| Blue | 127 | 85 | 79 |
+| Purple | 167 | 112 | 105 |
+| Brown | 203 | 139 | 130 |
+| Black | 239 | 166 | 156 |
+| **Level 240** | **274** | **193** | **181** |
+| Without ever playing yourself | 287 | 214 | 211 |
+| 9 cats at your lamp every day | 312 | 236 | 221 |
+
+A long path also suits a long list: 4 days away is a sixth of 25 days, and next to nothing of 180.
+
+### Past Sensei
+
+Sensei is a big moment, but not the end. In real kendo three titles come after it, and you don't get those for fighting
+alone. You have to be able to teach.
+
+**Draft:** you start over as somebody else, and who you were becomes their teacher. With a teacher in the house everything goes
+twice as fast, so the next one takes three months.
+
+| Title | When |
+|---|---|
+| Renshi | Your second one is Sensei |
+| Kyoshi | The third |
+| Hanshi | The fourth |
+| Living National Treasure | All eight have made it. In Japan only 116 people can hold that title at once. Here it's one |
 
 ## Next: a to-do list, and what each activity gives you
 
@@ -177,7 +225,7 @@ The light stays on. What runs out is the oil, and that's what everyone is after.
 - **A bigger tank:** 16 hours with the green belt, 20 with the purple one, 24 with the black one. Once there are coins, you'll
   buy them instead.
 
-Days to level 50, from `npm run simulate`:
+Days to level 50 on the short road, without playing yourself:
 
 | | Once a day, 5 days in 7 | Three times a day | Never away |
 |---|---|---|---|
@@ -199,7 +247,9 @@ hang it is a habit, and habits can be read.
 
 With the page open you can take over and play, and in DMs there's a version with buttons. One rule for all of it, so it's
 worth doing without being a duty: **a good round is worth an hour of whatever he's doing, and three rounds a day count.**
-Whoever never misses one gets to level 50 about 10% sooner.
+With every belt a round
+is worth 5 minutes more, because there's one more move in it: an hour and 35 minutes for a black belt. Whoever never misses one
+is Sensei a month sooner.
 
 | | On the page | In DMs |
 |---|---|---|
@@ -295,12 +345,20 @@ The one that's useful outside of the game too. It's also the quietest: you do it
 ### Martial arts
 
 - **Outdoors or in the dojo.** Which one he likes better comes from what you have him do, and from a little luck.
-- **A kata is a row of moves.** Every belt teaches you one. You put your own together, and that's what he trains while you're
-  gone.
+- **A round of kata:** somebody shows you a row of cuts, left, up, right and down, and you do them back, with swipes or the
+  arrow keys, in DMs with four buttons. Three rows make a round: half a minute with a white belt, a good minute with a black one.
+  The server makes up a new row every time, out of the moves you know.
+- **Only the order counts.** Being on the beat of Neon Kata gives points for style and nothing else, because headphones lag,
+  some people play without sound, and DMs have no beat.
+- **A move is a short row of cuts with a name,** as in Copykata, the owner's own game. ←↑→ is a roundhouse, ↓↓↑ a kiai. You don't get
+  all of them: you choose one of three, so after a while no two of you have the same ones.
+- **Lots of moves.** One new move per belt would be one a month. **Draft:** you choose one every ten levels, 24 on the way to
+  Sensei, out of 60 to 80 in five families: hands, feet, throws, sword, breath. Nobody sees them all on the first try, and
+  the engine doesn't mind how many there are: a move is one line in a table.
+- **You put your own kata together** from your moves. He trains it while you're gone, and it's what your friends have to get past.
+- **Sparring.** A friend's kata comes at you, and you block by swiping toward the sword. It works while they're away, too.
 - **Your flashcards.** Three straw dummies hold three answers, and you cut down the right one. The wrong ones come from your
-  other cards, so you only type in the question and the answer.
-- **Sparring.** A friend's kata comes at you, and you counter on the beat. It works while they're away, too. With flashcards
-  you get their deck.
+  other cards, so you only type in the question and the answer, or paste a whole set from Quizlet. They're private until you share them.
 - **Better gear and better places** cost coins. Better moves come with levels.
 
 **Whatever you can't pick up by watching has a tutorial you can skip.** You learn it by doing it, in three steps or so, with an
@@ -349,7 +407,7 @@ the leaves. When they're gone he goes on with the next thing on the list, and on
 So the leaves are how long the shop can do without you, and a fuller shop needs a bigger chest. Once there's a market and the tea
 fields are lit, you'll get the leaves there.
 
-**How long it takes,** from `npm run simulate`, with tea first on the list:
+**How long it takes,** from `npm run simulate -- short`, with tea first on the list:
 
 | | 4 cups | Full house | Full house with 9 cats at your lamp every day |
 |---|---|---|---|
@@ -444,7 +502,12 @@ Until then everyone talks in Discord.
 For later, in no particular order.
 
 - **Fishing:** sardines turn into lamp oil. The cat wants them too.
-- **The arcade in the city:** small games as cabinets, with everybody's best score on them.
+- **The arcade in the city:** small games as cabinets, with everybody's best score on them. The first three are there already, all
+  by the owner: Copykata, Nine Tells and Shurikat. More will follow, so a cabinet is a folder and a line in a list.
+  - **A cabinet is the whole game,** as it is, and it opens right on the page.
+  - **In DMs** you get the link to it, and the game as a single HTML file to download and play on a computer.
+  - **An evening at the arcade** goes on the list like any other activity. When you play yourself, three good rounds a day count,
+    an hour each. High scores are for showing off: the browser counts them, so nothing depends on them.
 
 ### Sensei and Ronin
 
@@ -502,7 +565,8 @@ More questions are waiting on the map: [WORLD.md](WORLD.md#still-blank).
 
 **After some playtesting**
 
-- Once the design is final, the database gets reset. Everyone should know that before they start playing.
+- Everyone's progress gets reset once the three activities of the white belt are done, and then [the real road](#six-months-to-sensei)
+  begins. Everyone should know that before they start playing.
 
 **For the list**
 
@@ -511,12 +575,11 @@ More questions are waiting on the map: [WORLD.md](WORLD.md#still-blank).
 **For shopping and trading**
 
 - What are the six kinds of things? They should be worth drawing.
-- Do stats do anything before level 50?
+- Do stats do anything before Sensei?
 - Can a Sensei take on jobs with other players too, or only a Ronin?
 
-**Before anyone reaches level 50**
+**Before anyone is Sensei**
 
-- With 200 levels, when does each belt come?
 - Who are the characters, and what are the bounties? Guarding a night market, walking someone home, finding a lost cat?
 - The second style takes about as long as the first and feels the same. Should it bring new activities?
 

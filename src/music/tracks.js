@@ -1,12 +1,16 @@
 // src/music/tracks.js: the recordings of every song, by its id in shared/rules.js. The MP3s come out of
 // music/render.py --game: one with the drums, one with everything else, so the drums can stop when the
-// lamp goes out.
+// lamp goes out. Outside there's no lamp,
+// so those are in one piece.
+import exactChange from "./exact-change.mp3";
 import lanternRiverDrums from "./lantern-river-drums.mp3";
 import lanternRiver from "./lantern-river.mp3";
 import lastGuestDrums from "./last-guest-drums.mp3";
 import lastGuest from "./last-guest.mp3";
 import lastTrainDrums from "./last-train-drums.mp3";
 import lastTrain from "./last-train.mp3";
+import leaveTheLightOnGrows from "./leave-the-light-on-grows.mp3";
+import leaveTheLightOn from "./leave-the-light-on.mp3";
 import midnightOilDrums from "./midnight-oil-drums.mp3";
 import midnightOil from "./midnight-oil.mp3";
 import neonKataDrums from "./neon-kata-drums.mp3";
@@ -33,3 +37,9 @@ export const RECORDINGS = {
   "three-cups": { base: threeCups, drums: threeCupsDrums },
   "last-guest": { base: lastGuest, drums: lastGuestDrums },
 };
+
+/** What plays outside, by the ids in shared/world.js. */
+export const RECORDINGS_OUTSIDE = { "leave-the-light-on": leaveTheLightOn, "exact-change": exactChange };
+
+/** For the menu: the theme, but it starts with a single flute, and the band comes back one by one. In step with the other one. */
+export const MENU_RECORDING = leaveTheLightOnGrows;

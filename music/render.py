@@ -11,8 +11,11 @@ The track is treated as a circle. A note that rings past the last bar carries on
 one, and every filter, echo and reverb runs around the circle too. So the loop has no seam.
 """
 import argparse
+import concurrent.futures
 import json
+import os
 import re
+import shutil
 import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -519,35 +522,57 @@ def channel(x, spec, part, kicks, beat):
     return x + echo(x, beat, spec["echo"]) if "echo" in spec else x
 
 
-def mix_track(slug, log=print):
-    """Returns the four stems, already at their final level, and everything the report needs."""
+def at_once(jobs):
+    """Runs (name, function, arguments) on all processors. @returns {name: result}"""
+    results = {}
+    with concurrent.futures.ThreadPoolExecutor(os.cpu_count()) as pool:  # numpy lets go of the lock while it works
+        waiting = {name: pool.submit(work, *args) for name, work, args in jobs}
+        for name, job in waiting.items():
+            results[name] = job.result()
+    return results
+
+
+def play_all(slug):
+    """Every instrument of a song on its own, before any room: what has to be worked out only once."""
     mix = json.loads((HERE / "tracks" / f"{slug}.mix.json").read_text())
     parts, markers, beat = read_midi(HERE / "tracks" / f"{slug}.mid")
     frames = round(mix["bars"] * mix["beats_per_bar"] * beat * SR)
-    library = Library(HERE / "samples")
     missing = set(parts) ^ set(mix["tracks"])
     if missing:
         raise SystemExit(f"{slug}: these tracks are only in the MIDI or only in the mix file: {sorted(missing)}")
-
-    dry = {s: np.zeros((frames, 2)) for s in STEMS}
-    sends, solo = {}, {}
+    library = Library(HERE / "samples")
     kicks = parts[mix["kick"]].notes if "kick" in mix else []
-    for i, (name, spec) in enumerate(mix["tracks"].items()):
-        x = channel(perform(parts[name], spec, library, frames, seed=100 + i), spec, parts[name], kicks, beat)
-        dry[spec["stem"]] += x
+    def one(i, name, spec):
+        return channel(perform(parts[name], spec, library, frames, seed=100 + i), spec, parts[name], kicks, beat)
+
+    solo = at_once([(name, one, (i, name, spec)) for i, (name, spec) in enumerate(mix["tracks"].items())])
+    return {"mix": mix, "parts": parts, "markers": markers, "beat": beat, "frames": frames, "solo": solo,
+            "rooms": {room: make_room(spec, frames, seed=7 + i) for i, (room, spec) in enumerate(mix["rooms"].items())}}
+
+
+def mix_track(slug, log=print):
+    """Returns the four stems, already at their final level, and everything the report needs."""
+    return together(play_all(slug), log=log)
+
+
+def together(played, names=None, master=None, room_db=None, log=print):
+    """Puts the instruments into the same rooms and onto the same tape. @param names who's playing, or None for everybody"""
+    mix, frames = played["mix"], played["frames"]
+    dry = {s: np.zeros((frames, 2)) for s in STEMS}
+    sends = {}
+    for name, spec in mix["tracks"].items():
+        if names is not None and name not in names:
+            continue
+        dry[spec["stem"]] += played["solo"][name]
         for room, level in spec.get("send_db", {}).items():
             key = (spec["stem"], room)
-            sends[key] = sends.get(key, 0) + x * gain(level)
-        solo[name] = x.astype(np.float32)
+            sends[key] = sends.get(key, 0) + played["solo"][name] * gain(level + (room_db or {}).get(room, 0))
 
-    for i, (room, spec) in enumerate(mix["rooms"].items()):
-        response = make_room(spec, frames, seed=7 + i)
-        for stem in STEMS:
-            if (stem, room) in sends:
-                dry[stem] += back(spectrum(sends[stem, room]) * response, frames)
+    for (stem, room), sent in sends.items():
+        dry[stem] += back(spectrum(sent) * played["rooms"][room], frames)
 
     # From here on everything is the same for each stem, so the stems always add up to the mix.
-    master = mix["master"]
+    master = {**mix["master"], **(master or {})}
     for stem, spec in master.get("stems", {}).items():
         dry[stem] = saturate(dry[stem], spec["saturate_db"])
     freqs = fft.rfftfreq(frames, 1 / SR)
@@ -569,8 +594,25 @@ def mix_track(slug, log=print):
         lift = room_left
     for stem in STEMS:
         dry[stem] *= gain(lift)
-    return {"mix": mix, "parts": parts, "markers": markers, "beat": beat, "frames": frames,
-            "stems": dry, "solo": solo, "lift": lift}
+    return {**played, "stems": dry, "lift": lift}
+
+
+def growing(played, join_s=0.5):
+    """The same song with a band that grows: the first one plays alone, and whoever comes next stays until the end."""
+    mix, t = played["mix"], np.arange(played["frames"]) / SR
+    seconds, bar = played["frames"] / SR, played["beat"] * mix["beats_per_bar"]
+    starts = [(entry["from_bar"] - 1) * bar for entry in mix["grows"]] + [seconds]
+
+    def one(n, entry):
+        playing = [name for earlier in mix["grows"][:n + 1] for name in earlier["joins"]]
+        done = together(played, playing, {k: entry[k] for k in ("loudness_lufs",) if k in entry}, entry.get("room_db"))
+        since, left = (t - starts[n] + seconds / 2) % seconds - seconds / 2, (starts[n + 1] - t + seconds / 2) % seconds - seconds / 2
+        if starts[n + 1] - starts[n] > seconds / 2:
+            raise SystemExit("one line-up can't play for more than half of the song")
+        fade = np.clip(since / join_s + 0.5, 0, 1) * np.clip(left / join_s + 0.5, 0, 1)
+        return sum(done["stems"].values()) * fade[:, None]
+
+    return sum(at_once([(n, one, (n, entry)) for n, entry in enumerate(mix["grows"])]).values())
 
 
 def loudness(x):
@@ -704,20 +746,28 @@ def main():
     args = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     args.add_argument("slugs", nargs="*", help="track names, for example midnight-oil")
     args.add_argument("--stems", action="store_true", help="also write drums, bass, melody and texture")
-    args.add_argument("--game", action="store_true", help="also write what the game plays, into src/music: the drums, and everything else")
+    args.add_argument("--game", action="store_true", help="also write what the game plays, into src/music: the drums, and everything else. Or one for outside, where there's no lamp")
     args = args.parse_args()
     out = HERE / "out"
     out.mkdir(exist_ok=True)
     for slug in args.slugs or sorted(p.stem for p in (HERE / "tracks").glob("*.mid")):
         print(slug)
-        done = mix_track(slug)
+        played = play_all(slug)
+        done = together(played)
         total = sum(done["stems"].values())
         info = describe(slug, done, total)
         write_mp3(out / f"{slug}.mp3", total)
+        grown = growing(played) if "grows" in played["mix"] else None
+        if grown is not None:
+            write_mp3(out / f"{slug}-grows.mp3", grown)
         if args.stems:
             for stem, audio in done["stems"].items():
                 write_mp3(out / f"{slug}.{stem}.mp3", audio)
-        if args.game:  # two layers, so the drums can stop when the lamp goes out
+        if args.game and "one_file" in played["mix"]:
+            write_mp3(GAME / f"{slug}.mp3", total, "160k")
+            if grown is not None:
+                write_mp3(GAME / f"{slug}-grows.mp3", grown, "160k")
+        elif args.game:  # two layers, so the drums can stop when the lamp goes out
             drums = done["stems"]["drums"]
             write_mp3(GAME / f"{slug}.mp3", total - drums, "160k")
             write_mp3(GAME / f"{slug}-drums.mp3", drums, "128k")

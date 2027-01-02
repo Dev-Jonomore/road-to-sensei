@@ -112,3 +112,13 @@ export const weekOf = (now) => Math.floor((now - Date.UTC(2026, 11, 28)) / 604_8
 
 /** Where somebody sits who came here without walking. */
 export const restIn = (place) => ({ place, x: PLACES[place].rest[0], y: PLACES[place].rest[1] });
+
+/** The song that plays out there. The menu has it too, but there it starts with a single flute. */
+export const THEME = { id: "leave-the-light-on", name: "Leave the Light On" };
+
+/** Places with a song of their own instead. The recordings are in src/music/. */
+export const SONGS_OF_PLACES = {
+  market: { id: "exact-change", name: "Exact Change" },
+};
+
+export const songOf = (place) => SONGS_OF_PLACES[place] ?? THEME;
