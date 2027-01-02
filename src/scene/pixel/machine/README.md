@@ -5,9 +5,9 @@ A coin goes in, and nobody tells you what's in the cans. Try it at `/tools/machi
 **In the game** it opens as soon as somebody looks at a `drinks_machine` outside: `closeUp: "machine"` in `shared/world.js`, then
 [`src/scene/MachineScene.jsx`](../../MachineScene.jsx). The last three things that came out lie on your head as you walk on.
 
-**What comes out is a stand-in so far:** [`src/game/machine.js`](../../../game/machine.js) rolls the dice in the browser. It costs nothing,
-nobody keeps anything, and only you see which cans are gone. To make it real, `ask()` and `take()` in there ask the server and
-answer the same way. If `ask()` fails, the coin comes back.
+**What comes out is the server's say:** [`src/game/machine.js`](../../../game/machine.js) asks it, and the rules are `buyCan` and
+`kickMachine` in [`shared/rules.js`](../../../../shared/rules.js): the price, the chances, three a day, and a can that's gone for everybody.
+When the server says no, the coin comes back and the words say why.
 
 | File | What's in it |
 |---|---|

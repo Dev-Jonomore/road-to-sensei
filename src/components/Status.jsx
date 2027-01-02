@@ -32,7 +32,7 @@ export function Lamp({ summary: s, now, busy, onFill }) {
       <p className={isEmpty ? "timer out" : "timer"}>{isEmpty ? "No oil left" : hours(oil.leftMs)}</p>
       <p className="detail">
         {s.outside
-          ? `${isEmpty ? "" : "of oil left, for when you're back inside. "}${isInSpring(s.outside) ? "In the hot spring you meditate at full speed" : isDry(s, now) ? `${wordsAt(now).mine} you meditate at full speed` : "Out here you meditate half as fast"}: +${amount(s.perHour)} an hour.`
+          ? `${isEmpty ? "" : "of oil left, for when you're back inside. "}${isInSpring(s.outside) ? "In the hot spring you meditate at full speed" : isDry(s, now) ? `${s.outside.umbrella.by ? wordsAt(now).mine : "Warm and dry"} you meditate at full speed` : "Out here you meditate half as fast"}: +${amount(s.perHour)} an hour.`
           : isEmpty
             ? `You still train, but only half as fast: +${amount(s.perHour)} an hour.`
             : `of oil left, until ${clockTime(oil.until)}. With oil you train at full speed, +${amount(s.perHour)} an hour.`}

@@ -12,7 +12,7 @@
 //
 // STATE: functions never mutate. They return new state, or { ok, code?, state } for actions.
 
-export const RULES_VERSION = "4.5.0"; // bump when a rule, number or activity changes
+export const RULES_VERSION = "4.6.0"; // bump when a rule, number or activity changes
 
 export const MINUTE = 60_000;
 export const HOUR = 60 * MINUTE;
@@ -242,6 +242,22 @@ export const STUDENTS = Object.freeze({
   UNATTENDED_MS: 48 * HOUR,
 });
 
+// The drinks machines outside. Nothing says what's in a can: a coin goes in, and chance decides. What the things are is in
+// shared/finds.js.
+export const MACHINE = Object.freeze({
+  PRICE: 10,                  // coins
+  CANS: 12,                   // cans in each machine
+  PER_DAY: 3,                 // how many one player may buy per machine and day
+  // Out of 100, what kind of thing comes. The rest: nothing comes. The one in the bamboo is better, hardly anybody gets that far.
+  CHANCES: Object.freeze({ street: Object.freeze({ trade: 62, useful: 12, joke: 8 }), grove: Object.freeze({ trade: 34, useful: 34, joke: 26 }) }),
+  // After nothing came, a kick, out of 100. The rest is a can, and `second` percent of those are two.
+  KICK: Object.freeze({ nothing: 30, coin_back: 30, second: 25 }),
+  LEAVES: 20,                 // what a tin of tea leaves puts back into the chest, in guests
+  SOUP_MS: 30 * MINUTE,       // how long hot corn soup keeps him warm and dry outside
+  UMBRELLA_MS: 2 * HOUR,      // and a small umbrella
+  BIGGER_COIN: 30,            // coins
+});
+
 // ---------------------------------------------------------------------------
 // State
 // ---------------------------------------------------------------------------
@@ -256,10 +272,12 @@ export function createState(now) {
     oilUntil: now + LAMP.TANKS[0].holdsMs, // when the oil runs out. The old sensei left the lamp full
     today: freshDay(now),
     settledAt: now,             // progress is credited up to here
-    outside: null,              // { place, x, y, umbrella?: { by, until }, head?: [{ what, by }] } while he's outside. Only the
+    outside: null,              // { place, x, y, umbrella?: { by, until, small? }, head?: [{ what, by }] } while he's outside. Only the
                                 // eye cares where (see shared/world.js). `by` is a friend's id, `head` goes from the bottom up
     movedAt: now,               // when he last went out, in, or somewhere else out there
     shop: freshShop(),
+    cans: freshCans(now),       // today at the drinks machines, see MACHINE
+    things: {},                 // { [find id]: how many } of what came out of them and is kept
     skin: null,                 // who he is, from shared/skins.js, once he has said so. No rule ever asks for it
 
     // After the black belt. Nothing in Phase 1 changes these.
@@ -277,6 +295,11 @@ const freshShop = () => ({
   earned: 0, spent: 0,          // coins. What's in the till is the difference
   leavesUsed: 0,                // since somebody last filled the chest, in guests
 });
+
+// Which cans he has had today, what's owed to him, and for which day that counts.
+const freshCans = (now) => ({ day: dayIndex(now), street: [], grove: [], owes: null });
+/** Today's. What's from another day counts as nothing, coins owed too. */
+export const todayCans = ({ cans }, now) => (cans?.day === dayIndex(now) ? cans : freshCans(now));
 
 // Counters carry the time they were last changed. That tells which day they're for, so they reset by
 // themselves and need no scheduled job.
@@ -800,6 +823,82 @@ export function buy(state, what, step, now) {
 }
 
 // ---------------------------------------------------------------------------
+// The drinks machines
+// ---------------------------------------------------------------------------
+// Chance comes in as `dice`, a function returning [0, 1), and what there is to get as `finds`, { [id]: { kind } } from shared/finds.js.
+
+const isMachine = (place) => typeof place === "string" && Object.hasOwn(MACHINE.CHANCES, place);
+const sumOf = ({ trade, useful, joke }) => trade + useful + joke;
+
+/** One thing of the kind that `roll`, from 0 to the sum of the chances, falls on. */
+function thingFor(place, roll, { dice, finds }) {
+  const { trade, useful } = MACHINE.CHANCES[place];
+  const kind = roll < trade ? "trade" : roll < trade + useful ? "useful" : "joke";
+  const ids = Object.keys(finds).filter((id) => finds[id].kind === kind);
+  return ids[Math.floor(dice() * ids.length)];
+}
+
+// Out of the warm soup or under his own small umbrella. A friend's umbrella that lasts longer stays as it is. `small`: it can be seen.
+function keptDry(s, ms, now, small = false) {
+  if (!s.outside || dryUntil(s) >= now + ms) return s;
+  return { ...s, outside: { ...s.outside, umbrella: { by: null, until: now + ms, ...(small && { small }) } } };
+}
+
+/** Takes in what came out. Some of it is used up at once, and the rest is kept. */
+function receive(s, id, now) {
+  if (id === "bigger_coin") return { ...s, shop: { ...s.shop, spent: s.shop.spent - MACHINE.BIGGER_COIN } };
+  if (id === "tea_leaves") return { ...s, shop: { ...s.shop, leavesUsed: Math.max(0, s.shop.leavesUsed - MACHINE.LEAVES) } };
+  if (id === "corn_soup") return keptDry(s, MACHINE.SOUP_MS, now);
+  if (id === "small_umbrella") return keptDry(s, MACHINE.UMBRELLA_MS, now, true);
+  return { ...s, things: { ...s.things, [id]: (s.things?.[id] ?? 0) + 1 } };
+}
+
+/**
+ * A coin into the machine at `place`, and the can in this slot.
+ * @param options { gone: slots the others took there today, dice, finds }
+ * @returns {{ ok, code?, state, can?: { what: id | null } }} what: null when nothing came. Then the machine owes him
+ */
+export function buyCan(state, place, slot, { gone = [], dice, finds }, now) {
+  const s = checkIn(state, now);
+  const no = (code) => ({ ok: false, code, state: s });
+  if (!isMachine(place) || !Number.isInteger(slot) || slot < 0 || slot >= MACHINE.CANS) return no("UNKNOWN_CAN");
+  if (s.outside?.place !== place) return no("NOT_THERE");
+  const cans = todayCans(s, now);
+  if (gone.includes(slot) || cans[place].includes(slot)) return no("CAN_GONE");
+  if (cans[place].length >= MACHINE.PER_DAY) return no("NO_MORE_CANS");
+  if (coinsOf(s) < MACHINE.PRICE) return no("NOT_ENOUGH_COINS");
+  const roll = dice() * 100;
+  const what = roll < sumOf(MACHINE.CHANCES[place]) ? thingFor(place, roll, { dice, finds }) : null;
+  const paid = {
+    ...s, shop: { ...s.shop, spent: s.shop.spent + MACHINE.PRICE },
+    cans: { ...cans, [place]: [...cans[place], slot], owes: what === null ? place : null },
+  };
+  return { ok: true, state: what === null ? paid : receive(paid, what, now), can: { what } };
+}
+
+/**
+ * A kick, for a machine that took the coin and gave nothing.
+ * @returns {{ ok, code?, state, can?: { what: id | "coin_back" | null, more?: id } }}
+ */
+export function kickMachine(state, place, { dice, finds }, now) {
+  const s = checkIn(state, now);
+  const cans = todayCans(s, now);
+  if (!isMachine(place) || cans.owes !== place || s.outside?.place !== place) return { ok: false, code: "NOTHING_OWED", state: s };
+  const settled = { ...s, cans: { ...cans, owes: null } };
+  const { nothing, coin_back: coinBack, second } = MACHINE.KICK;
+  const roll = dice() * 100;
+  if (roll < nothing) return { ok: true, state: settled, can: { what: null } };
+  if (roll < nothing + coinBack) {
+    return { ok: true, state: { ...settled, shop: { ...s.shop, spent: s.shop.spent - MACHINE.PRICE } }, can: { what: "coin_back" } };
+  }
+  const any = () => thingFor(place, dice() * sumOf(MACHINE.CHANCES[place]), { dice, finds });
+  const what = any();
+  const more = dice() * 100 < second ? any() : undefined;
+  const got = receive(settled, what, now);
+  return { ok: true, state: more ? receive(got, more, now) : got, can: { what, ...(more && { more }) } };
+}
+
+// ---------------------------------------------------------------------------
 // Everything a player may want to see, in one place
 // ---------------------------------------------------------------------------
 
@@ -862,6 +961,17 @@ export function describe(state, now) {
     nextDayAt: nextDayAt(now),
     coins: coinsOf(s),
     shop: describeShop(s),
+    machine: describeMachine(s, now),
+    things: s.things ?? {},                           // what he keeps out of the machines
+  };
+}
+
+function describeMachine(s, now) {
+  const cans = todayCans(s, now);
+  return {
+    price: MACHINE.PRICE,
+    left: Object.fromEntries(Object.keys(MACHINE.CHANCES).map((place) => [place, MACHINE.PER_DAY - cans[place].length])), // for him, today
+    owes: cans.owes,                                // the place whose machine owes him a kick's worth, or null
   };
 }
 

@@ -23,7 +23,7 @@ export function Friend({ friend, me, summary, now, busy, onUmbrella, onHead, ...
         <>
           <p className="detail">
             {isInSpring(friend.outside) ? "Sits in the hot spring with the monkeys, as fast as in a room." : isDry(friend, now)
-              ? `Sits ${words.friends} for another ${hours(friend.outside.umbrella.until - now)}, as fast as in a room.`
+              ? `${friend.outside.umbrella.by ? `Sits ${words.friends}` : words.alone} for another ${hours(friend.outside.umbrella.until - now)}, as fast as in a room.`
               : `Sits ${words.there}, only ${OUTSIDE.SPEED === 0.5 ? "half" : `${OUTSIDE.SPEED} times`} as fast as in a room.`}
           </p>
           {umbrella === null && (

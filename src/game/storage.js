@@ -6,7 +6,6 @@ const MUSIC = "sensei.music";
 const PICKS = "sensei.songs";
 const HEARD = "sensei.heard";
 const INTRO = "sensei.intro";
-const CANS = "sensei.cans";
 const BEDS = "sensei.beds";
 const FARMER = "sensei.farmer";
 
@@ -28,11 +27,6 @@ export const storePicks = (picks) => write(PICKS, JSON.stringify(picks));
 export const readHeard = () => readJson(HEARD, []);
 
 export const storeHeard = (ids) => write(HEARD, JSON.stringify(ids));
-
-/** Which cans are gone from the drinks machine in a place, { day, cans: [slot] }. See machine.js */
-export const readCans = (place) => readJson(`${CANS}.${place}`, {});
-
-export const storeCans = (place, cans) => write(`${CANS}.${place}`, JSON.stringify(cans));
 
 /** What came out of the carrot beds, { day, out: { bed_1: ["carrot", ...] } }. See beds.js */
 export const readBeds = () => readJson(BEDS, {});

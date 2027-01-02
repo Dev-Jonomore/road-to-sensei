@@ -4,6 +4,7 @@ import {
   GOAL, UPGRADES, activityName, amount, chestText, duration, lampDeed, leavesNews, logSentence, nextBeltText, noteText, oilText,
   friendsShopText, headText, NO_NOTES, READ_NOTES, outsideText, rankName, shopSize, shopText,
 } from "../../shared/format.js";
+import { FINDS } from "../../shared/finds.js";
 import { SKINS, skinOf, titleOf } from "../../shared/skins.js";
 import { STORY } from "../../shared/story.js";
 import { VERSIONS, shortVersion } from "../../shared/versions.js";
@@ -143,7 +144,7 @@ const emojiOf = ({ kind, at: when }) => (kind === "umbrella" ? wordsAt(when ?? D
 /** Why it goes at half speed, if it does. */
 function slowText({ outside, oil }, now) {
   if (rules.isInSpring(outside)) return ", warm in the hot spring";
-  if (outside) return rules.isDry({ outside }, now) ? `, ${wordsAt(now).safe}` : `, half speed ${wordsAt(now).there}`;
+  if (outside) return rules.isDry({ outside }, now) ? `, ${outside.umbrella.by ? wordsAt(now).safe : "warm and dry"}` : `, half speed ${wordsAt(now).there}`;
   return oil.leftMs > 0 ? "" : ", half speed without oil";
 }
 
@@ -206,7 +207,7 @@ export function outsideCard({ summary: s }, { players, serverTime: now }, origin
   const { name, spots } = PLACES[place];
   const others = players.filter((p) => p.outside?.place === place);
   const isWarm = rules.isInSpring(s.outside);
-  const lookOf = ({ outside }) => [rules.isInSpring(outside) ? "in the hot spring" : rules.isDry({ outside }, now) && wordsAt(now).under, outside.head?.length > 0 && `${headText(outside.head)} on the head`].filter(Boolean).join(", ");
+  const lookOf = ({ outside }) => [rules.isInSpring(outside) ? "in the hot spring" : rules.isDry({ outside }, now) && (outside.umbrella.by ? wordsAt(now).under : "warm and dry"), outside.head?.length > 0 && `${headText(outside.head)} on the head`].filter(Boolean).join(", ");
   const inWords = (p) => `**${clip(plain(p.name), 60)}**${lookOf(p) && ` (${lookOf(p)})`}`;
   const ways = Object.values(spots).filter(({ to, inside, hidden }) => (to || inside) && !hidden);
   const wayOut = ({ name: label, to, inside }) => button(to ? `outside:${to[0]}` : `inside:${inside}`, label);
@@ -247,6 +248,16 @@ export function outsideCard({ summary: s }, { players, serverTime: now }, origin
   });
 }
 
+/** How somebody sits out there. */
+function sitsText({ outside }, now) {
+  if (rules.isInSpring(outside)) return "♨️ Sits in the hot spring, in the middle of the bamboo, as fast as in a room.";
+  const words = wordsAt(now);
+  if (!rules.isDry({ outside }, now)) return `${words.emoji} Sits ${words.there} and meditates, half as fast as in a room.`;
+  return outside.umbrella.by
+    ? `${words.giftEmoji} Sits ${words.friends}, as fast as in a room. It's theirs until ${at(outside.umbrella.until, "t")}.`
+    : `${words.giftEmoji} ${words.alone}, as fast as in a room, until ${at(outside.umbrella.until, "t")}.`;
+}
+
 /** A friend who sits outside, and what you can do for them, or to them. */
 export function friendCard({ summary: mine, player }, friend, now, headline) {
   const { umbrella, head } = rules.refusalsOutside(friend, mine, player.id, now);
@@ -259,9 +270,7 @@ export function friendCard({ summary: mine, player }, friend, now, headline) {
       title: name,
       color: colorOf(rules.OUTSIDE.ACTIVITY),
       description: !outside ? `**${name}** has gone inside.` : [
-        rules.isInSpring(outside) ? "♨️ Sits in the hot spring, in the middle of the bamboo, as fast as in a room." : rules.isDry(friend, now)
-          ? `${words.giftEmoji} Sits ${words.friends}, as fast as in a room. It's theirs until ${at(outside.umbrella.until, "t")}.`
-          : `${words.emoji} Sits ${words.there} and meditates, half as fast as in a room.`,
+        sitsText(friend, now),
         outside.head?.length > 0 && `On the head, from the bottom up: ${headText(outside.head)}.`,
         umbrella === null && `\nWith your ${words.gift} it's as fast as in a room, for ${duration(rules.FRIENDS.UMBRELLA_MS)}. You have it back tomorrow.`,
         umbrella === "UMBRELLA_IS_OUT" && `\nYour own ${words.gift} is out until ${at(mine.nextDayAt, "t")}.`,
@@ -279,6 +288,71 @@ export function friendCard({ summary: mine, player }, friend, now, headline) {
         button("outside", "Look around"),
       ),
     ].filter(Boolean),
+  });
+}
+
+// ---------------------------------------------------------------------------
+// The drinks machines
+// ---------------------------------------------------------------------------
+
+/** The machine in a place, or null. @returns [its name in shared/world.js, its words] */
+const machineIn = (place) => Object.entries(PLACES[place].spots).find(([, { closeUp }]) => closeUp === "machine");
+
+const thingText = (id) => `**${FINDS[id].name}.** ${FINDS[id].says}`;
+
+/** What came of the coin or the kick. @param can { what, more } from the game */
+function canText({ what, more }, isKick) {
+  if (what === "coin_back") return "Your coin drops back into the tray.";
+  if (what === null) return isKick ? "Nothing. The machine doesn't feel it." : "Nothing comes. The machine hums to itself, with your coin in it.";
+  return [what, more].filter(Boolean).map(thingText).join("\n");
+}
+
+/**
+ * The machine from close up, with a button for every can.
+ * @param can what came just now, if anything was asked of it. isKick: it was a kick
+ */
+export function machineCard({ state, summary: s, serverTime: now }, { players }, place, can, isKick = false) {
+  const [, thing] = machineIn(place);
+  const gone = new Set([...rules.todayCans(state, now)[place], ...players.flatMap((p) => p.cans[place])]);
+  const left = s.machine.left[place];
+  const owes = s.machine.owes === place;
+  const slots = Array.from({ length: rules.MACHINE.CANS }, (_, slot) => slot);
+  return message({
+    embeds: [{
+      title: "A drinks machine",
+      color: colorOf(s.activityId),
+      description: [
+        `${thing.says}\n`,
+        can && `${canText(can, isKick)}\n`,
+        `${s.machine.price} coins a can. 🪙 You have ${amount(s.coins)}.`,
+        left > 0 ? `You can have ${left} more from this one today.` : "That's all from this one today.",
+        owes && "It still has your coin.",
+      ].filter(Boolean).join("\n"),
+    }],
+    components: [
+      // Only a question mark on each, so no label.
+      ...chunk(slots, 4).map((group) => row(...group.map((slot) => ({
+        type: BUTTON, style: SECONDARY, custom_id: `can:${place}.${slot}`, disabled: gone.has(slot), emoji: { name: gone.has(slot) ? "🔴" : "❔" },
+      })))),
+      row(
+        button(`kick:${place}`, "Kick it", { emoji: "🦶", style: owes ? PRIMARY : SECONDARY, disabled: !owes }),
+        button(`found:${place}`, "What you've found", { emoji: "🎒" }),
+        button("outside", "Look around"),
+      ),
+    ],
+  });
+}
+
+/** What's kept of it all. @param place the machine to go back to */
+export function foundCard({ summary: s }, place) {
+  const lines = Object.entries(FINDS).filter(([id]) => s.things[id] > 0).map(([id, { name }]) => `• **${name}**${s.things[id] > 1 ? ` × ${s.things[id]}` : ""}`);
+  return message({
+    embeds: [{
+      title: "What you've found",
+      color: colorOf(s.activityId),
+      description: lines.join("\n") || "Nothing yet. There's a machine right here.",
+    }],
+    components: [row(button(`look:${place}.${machineIn(place)[0]}`, "The machine", { emoji: "🥤" }), button("outside", "Look around"))],
   });
 }
 

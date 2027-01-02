@@ -18,10 +18,14 @@ export function withOneMore(carried, name) {
   return [...carried.filter((_, i) => i !== tooMany), name];
 }
 
-/** What somebody has on them out there, as the picture takes it: whose umbrella, what friends piled up, and the towel from the spring. */
+/**
+ * What somebody has on them out there, as the picture takes it: whose umbrella, what friends piled up, and the towel from the
+ * spring. Soup keeps them dry, too, but there's nothing to see.
+ */
 export const wornOutside = ({ outside }, now) => ({
   head: (outside?.head ?? []).map(({ what }) => what).filter((what) => Object.hasOwn(ON_HEADS, what)),
-  umbrella: isDry({ outside }, now) ? outside.umbrella.by : null, carries: outside?.towel ? ["towel"] : [],
+  umbrella: isDry({ outside }, now) ? outside.umbrella.by ?? outside.umbrella.small ?? null : null, // true is one of their own
+  carries: outside?.towel ? ["towel"] : [],
 });
 
 /** Who can be seen outside: whoever sits somewhere, and those who train martial arts, in front of the dojo. Only for the eye. */

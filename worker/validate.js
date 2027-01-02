@@ -50,6 +50,19 @@ export function parseHeadThing(value) {
   return value;
 }
 
+/** Where a drinks machine stands. */
+export function parseMachinePlace(value) {
+  const places = Object.keys(rules.MACHINE.CHANCES);
+  if (!places.includes(value)) throw badRequest(`place must be one of ${places.join(", ")}.`);
+  return value;
+}
+
+/** Which can of it, row by row. */
+export function parseSlot(value) {
+  if (!Number.isInteger(value) || value < 0 || value >= rules.MACHINE.CANS) throw badRequest(`slot must be a whole number from 0 to ${rules.MACHINE.CANS - 1}.`);
+  return value;
+}
+
 /** What the page believes it has earned. Only ever compared with the server's own numbers. */
 export function parseReportedProgress(value) {
   if (value === undefined) return null;
