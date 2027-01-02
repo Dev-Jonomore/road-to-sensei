@@ -31,9 +31,10 @@ const between = ([from, to]) => from + Math.random() * (to - from);
  * @param ways  its line in WAYS
  * @param mask  walk.png, as getImageData gives it
  * @param closedShops  the doors with the curtain down
+ * @param asks  (id) => whether this one wants something, so that he can go up to them like to a friend
  * @param emit  hears what happens. Answer "leaves" with true and it stays dark
  */
-export function createLife({ place, ways, mask, stops = {}, closedShops = [] }, emit) {
+export function createLife({ place, ways, mask, stops = {}, closedShops = [], asks = () => false }, emit) {
   const ground = createGround(mask);
   const { bridge, spots, doors = {} } = place;
   const life = { time: 0, step: 0, people: [], dark: 0, ground, closedShops };
@@ -343,7 +344,7 @@ export function createLife({ place, ways, mask, stops = {}, closedShops = [] }, 
       return [ax + (bx - ax) * part, ay + (by - ay) * part];
     };
     const things = Object.keys(spots).filter((name) => name !== "bridge").map((name) => ({ where: name, far: far(nearest(name)) }));
-    const people = othersOf(p).filter((o) => o.name).map((o) => ({ who: o.id, far: far([o.x, o.y]) + 0.15 }));
+    const people = othersOf(p).filter((o) => o.name || (asks(o.id) && !spots[o.id])).map((o) => ({ who: o.id, far: far([o.x, o.y]) + 0.15 }));
     const [best] = [...things, ...people].filter((thing) => thing.far < 1).sort((a, b) => a.far - b.far);
     return best ?? {};
   }
@@ -374,7 +375,7 @@ export function createLife({ place, ways, mask, stops = {}, closedShops = [] }, 
       }
       const end = life.time + between(p.waits);
       while (life.time < end || isHeld(p)) yield;
-      if (p.leavesBy && Math.random() < 0.3) yield* goesAway(p);
+      if (p.leavesBy && !asks(p.id) && Math.random() < 0.3) yield* goesAway(p);
     }
   }
 

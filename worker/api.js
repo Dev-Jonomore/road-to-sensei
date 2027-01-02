@@ -41,6 +41,12 @@ const ROUTES = {
     seen: parseBoolean(body.seen, "seen"),
   }),
   "POST /api/kick": ({ env, playerId, body }) => game.kickMachine(env, playerId, parseMachinePlace(body.place), { seen: parseBoolean(body.seen, "seen") }),
+  // Somebody out there would like something, see shared/favors.js.
+  "POST /api/favor": ({ env, playerId, body }) => game.takeFavor(env, playerId, String(body.id), { seen: parseBoolean(body.seen, "seen") }),
+  "POST /api/favor/step": ({ env, playerId, body }) => game.goOnWithFavor(env, playerId, {
+    step: body.step, where: String(body.where), answer: body.answer === undefined ? undefined : String(body.answer),
+  }, { seen: parseBoolean(body.seen, "seen") }),
+  "POST /api/pull": ({ env, playerId, body }) => game.pullBed(env, playerId, String(body.bed), parseBoolean(body.isBroad, "isBroad"), { seen: parseBoolean(body.seen, "seen") }),
   "POST /api/pour": touch(game.pourFor),
   "POST /api/drain": touch(game.drain),
   // Playing martial arts yourself, see shared/kata.js.

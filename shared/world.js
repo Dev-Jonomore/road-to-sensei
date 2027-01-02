@@ -10,7 +10,8 @@ const EMPTY = "Ten holes. It all grows back overnight, and nobody asks how.";
  *   card: what it opens, one of "friends", "training", "shop", "lamp". So nothing out here can do more than the menu.
  *   closeUp: what one sees from up close there, "machine", "kata" or "arcade". In DMs it's a card of its own.
  *   pulls: true for a bed, where something comes out of the ground. `empty` is what one thinks when nothing is left.
- *   gives: true for somebody one can bring something. What they say to it comes from src/game/farmer.js.
+ *   asks: true for somebody who lives there and never moves. What they want is in shared/favors.js, and so is what everybody else wants.
+ *   done: what one thinks when they've got it today.
  *   hidden: not on the card in DMs, because you have to get there yourself.
  *   to: [place, spot] where the way leads. inside: "dojo" or "tea_house", a door with work behind it.
  */
@@ -91,7 +92,7 @@ export const PLACES = {
       stall: { name: "The stall", says: "Nobody's here, only a tin box. Everybody pays. Nobody knows why." },
       persimmon_tree: { name: "The persimmon tree", says: "The ones at the top are for the crows. That was agreed on long ago." },
       hut: { name: "The farmer's hut", says: "The light is on, so somebody's home. She's outside, asleep." },
-      farmer: { name: "The farmer", gives: true, says: "Asleep. Ten carrots would wake her up." },
+      farmer: { name: "The farmer", asks: true, says: "Asleep. Ten carrots would wake her up.", done: "Asleep, with her hand on the pile. Tomorrow she wants ten again." },
       stove: { name: "The kettle", says: "It's almost boiling. It has been almost boiling for a while." },
       wheelbarrow: { name: "The wheelbarrow", says: "It squeaks. That's how she knows where it is." },
       dog: { name: "The dog", says: "It guards the house. From in here, with its eyes shut." },

@@ -1,6 +1,7 @@
 // worker/game.js: everything a player can do. The API and the Discord bot both call these, so the
 // two can't behave differently. The server's clock is the only one used.
 import * as kata from "../shared/kata.js";
+import * as favors from "../shared/favors.js";
 import { FINDS } from "../shared/finds.js";
 import * as mind from "../shared/mind.js";
 import * as rules from "../shared/rules.js";
@@ -194,6 +195,23 @@ export async function kickMachine(env, playerId, place, { seen = false } = {}) {
     return { state: result.state, seen, extra: { can: result.can } };
   });
 }
+
+// ---------- Favors, see shared/favors.js ----------
+
+const doFavor = (env, playerId, act, { seen = false } = {}) => update(env, playerId, (player, now) => {
+  const { ok, code, state, ...news } = act(player.state, now);
+  if (!ok) throw refusal(code, now);
+  return { state, seen, extra: { favor: news } };
+});
+
+/** Says yes to somebody. @returns the snapshot, and favor: { news, says, coins } */
+export const takeFavor = (env, playerId, id, options) => doFavor(env, playerId, (state, now) => favors.takeFavor(state, id, now), options);
+
+/** He's somewhere, or says something. @param play { step, where, answer } */
+export const goOnWithFavor = (env, playerId, play, options) => doFavor(env, playerId, (state, now) => favors.goOnWithFavor(state, play, now), options);
+
+/** Pulls something out of a bed in the fields. @returns the snapshot, and favor: { what, left } */
+export const pullBed = (env, playerId, bed, isBroad, options) => doFavor(env, playerId, (state, now) => favors.pullBed(state, bed, isBroad, dice, now), options);
 
 /** Drains someone's lamp. @param options { message, seen } */
 export const drain = (env, ctx, playerId, targetId, options) =>

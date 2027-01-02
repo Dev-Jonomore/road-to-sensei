@@ -3,9 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import { WORDS, saysAt } from "../../shared/weather.js";
 import { PLACES, restIn, saysPulled } from "../../shared/world.js";
+import { localsIn, waitsFor } from "../game/favors.js";
 import { prefersStillness } from "./canvas.js";
 
 const NEWS_MS = 6000;
+const THANKS_MS = 1500;
 
 /**
  * @param from    where you come out, { place, spot }, or where you sat the last time, { place, x, y }
@@ -16,8 +18,8 @@ const NEWS_MS = 6000;
  * @param closed  the tea shops that are closed, see closedShops() in there
  * @param weather "rain", "snow" or "clear", from weatherAt() in shared/weather.js. now: the same clock
  * @param lit     the dark places that are lit
- * @param beds    what's left in the carrot beds, { bed_1: 10 }
- * @param locals  what those who live out there want, { farmer: { wants, left } }
+ * @param favors  who out there wants something, and what's left in the carrot beds, from describeFavors()
+ * @param dojo    { takeFavor, goOnWithFavor, pullBed } from game/dojo.js
  * @param isLeft  true once nobody has touched anything for a while
  * @param quiet   what the sign says while he sits there
  * @param onPlace hears { place, x, y } whenever he comes into a place or sits down in one
@@ -25,21 +27,23 @@ const NEWS_MS = 6000;
  * @param onCard  opens the panel with this name, next to this element. The one called "friend" comes with the friend's id, too.
  *   onStart closes it again, when he walks on
  * @param onCloseUp hears (name, place) when he stands in front of something one sees from up close
- * @param onPull  (bed, isBroad) promises what comes out of a bed, { what }. onPulled hears it once it's on his head
- * @param onOffer hears who he stands in front of, and answers { says, takes }, see game/farmer.js
+ * @param onPulled hears what came out of a bed once it's on his head, and onGiven when somebody took all of it
  * @param onFall  when what he pulled falls off his head, because he sits down
  * @param onFail  when the pictures didn't load
  * @param children what lies on top of the picture
  */
-export function OutsideScene({ from, belt, skin, friends, worn, week, closed, weather, now, lit, beds, locals, isLeft, quiet, onPlace, onInside, onCard, onCloseUp, onPull, onPulled, onOffer, onFall, onStart, onFail, children }) {
+export function OutsideScene({ from, belt, skin, friends, worn, week, closed, weather, now, lit, favors, dojo, isLeft, quiet, onPlace, onInside, onCard, onCloseUp, onPulled, onGiven, onFall, onStart, onFail, children }) {
   const canvasRef = useRef(null);
   const anchorRef = useRef(null);
   const worldRef = useRef(null);
   const [place, setPlace] = useState(from.place);
   const [sign, setSign] = useState(null); // { name, says, more } of what he's next to. Without `says` he hasn't had a look yet, and with `more` there's more to get. isNews: it stays for a moment, also when nobody touches anything
   const [sits, setSits] = useState(false);
+  const [thanked, setThanked] = useState(null); // whoever has just got what they wanted
+  const locals = localsIn(place, favors, thanked, now);
+  const onHim = favors.open?.carries ? { ...worn, carries: [...worn.carries, favors.open.carries] } : worn;
   const latest = useRef(null);
-  useEffect(() => { latest.current = { from, belt, skin, friends, worn, week, closed, weather, lit, beds, locals, onPlace, onInside, onCard, onCloseUp, onPull, onPulled, onOffer, onFall, onStart, onFail }; });
+  useEffect(() => { latest.current = { from, belt, skin, friends, week, closed, weather, lit, favors, locals, worn: onHim, dojo, onPlace, onInside, onCard, onCloseUp, onPulled, onGiven, onFall, onStart, onFail }; });
 
   useEffect(() => {
     let isOver = false;
@@ -56,34 +60,72 @@ export function OutsideScene({ from, belt, skin, friends, worn, week, closed, we
     /** He has hold of it, so there's nothing to press until it is out. */
     function pull(bed, isBroad) {
       setSign(null);
-      return latest.current.onPull(bed, isBroad);
+      return latest.current.dojo.pullBed(bed, isBroad);
     }
 
-    let answer = null; // { name, says }, what she says once everything has landed with her
-    function offer(name, where) {
-      const { says, takes } = latest.current.onOffer(where);
-      answer = { name, says, isNews: true };
-      setSign(takes && world.hand(where) ? null : answer);
+    let isAsking = false;
+    let answer = null; // what she says once everything has landed with her
+    /** The server says what comes of it. @param name whoever says it, or where it happens */
+    async function ask(favor, send, name = favor.name) {
+      if (isAsking) return;
+      isAsking = true;
+      const { favor: news, refusal } = await send(latest.current.dojo);
+      isAsking = false;
+      if (isOver) return;
+      if (favor.kicks && news?.news === "step") world.kicks();
+      const says = refusal ?? news.says;
+      const sign = says ? { name: news?.news === "late" ? "Too late" : name, says, gets: news?.coins ? `+${news.coins} coins` : null, isNews: true } : null;
+      if (news?.news === "done" && favor.harvest) {
+        answer = sign;
+        setSign(world.hand(favor.who) ? null : sign);
+        latest.current.onGiven();
+        return;
+      }
+      if (news?.news === "done") setThanked({ who: favor.who, at: favor.at });
+      setSign(sign);
+    }
+
+    /** Somebody who lives here, and what they want. @returns false if it's nothing */
+    function talkTo(who, here) {
+      const { asking, open, harvest } = latest.current.favors;
+      const asks = asking.find((one) => one.who === who && one.at === here);
+      if (asks) {
+        const take = () => ask(asks, (dojo) => dojo.takeFavor(asks.id));
+        if (asks.harvest && harvest.carrot + harvest.radish >= asks.harvest) take();
+        else setSign({ name: asks.name, says: asks.asks, choices: [{ label: "I'll do it", more: `${asks.minutes} minutes`, act: take }, { label: "Not now", act: () => setSign(null) }] });
+        return true;
+      }
+      if (open?.who !== who || open.at !== here) return false;
+      const goOn = (said) => ask(open, (dojo) => dojo.goOnWithFavor({ step: open.step, where: here, answer: said }));
+      if (open.answers) setSign({ name: open.name, says: open.asks, choices: open.answers.map((said) => ({ label: said, act: () => goOn(said) })) });
+      else if (open.spot === null) goOn();
+      else setSign({ name: open.name, says: open.asks });
+      return true;
     }
 
     function hear({ type, who, where, whom, what, left, place: here, at }) {
       const { spots } = PLACES[here];
       const spot = spots[where];
       const friend = whom && latest.current.friends.find(({ id }) => id === whom);
+      const { favors } = latest.current;
+      const local = whom && !friend && [favors.open, ...favors.asking].find((one) => one?.who === whom && one.at === here);
+      const isNext = where && favors.open?.spot === where && favors.open.place === here;
       if (type === "leaves") latest.current.onInside(spot.inside);
       else if (type === "starts") latest.current.onStart();
       else if (type === "enters") setPlace(here);
-      else if (type === "near") setSign(friend ? { name: friend.name } : spot ? { name: spot.name } : null);
+      else if (type === "near") setSign(friend || local || spot ? { name: (friend || local || spot).name } : null);
+      else if (type === "arrived" && isNext) ask(favors.open, (dojo) => dojo.goOnWithFavor({ step: favors.open.step, where: `${here}.${where}` }), spot.name);
       else if (type === "arrived" && spot?.card) openCard(spot.card, where);
       else if (type === "arrived" && spot?.closeUp) latest.current.onCloseUp(spot.closeUp, here);
-      else if (type === "arrived" && spot?.pulls) { if (!latest.current.beds[where]) setSign({ name: spot.name, says: spot.empty }); } // else he pulls
-      else if (type === "arrived" && spot?.gives) offer(spot.name, where);
+      else if (type === "arrived" && spot?.pulls) { if (!favors.beds[where]) setSign({ name: spot.name, says: spot.empty }); } // else he pulls
+      else if (type === "arrived" && spot?.asks) { if (!talkTo(where, here)) setSign({ name: spot.name, says: favors.done.some((id) => id === "carrots") ? spot.done : spot.says }); }
       else if (type === "arrived" && spot) setSign(spot);
       else if (type === "pulls") {
         latest.current.onPulled(what);
         setSign({ name: spot.name, says: saysPulled(what, left), more: left > 0, isNews: true });
       } else if (type === "hands") setSign(answer);
       else if (type === "meets" && friend) openCard("friend", whom, whom);
+      else if (type === "meets") talkTo(whom, here);
       if (type === "enters") isBack = !where;
       if (type === "stands") isBack = false;
       // While he's on his feet the others see him where nobody is in anybody's way. Not in the door he just came out of.
@@ -97,7 +139,7 @@ export function OutsideScene({ from, belt, skin, friends, worn, week, closed, we
 
     import("./pixel/outside/outside.js").then(({ createOutside }) => {
       if (isOver) return undefined;
-      const { from: { place: first, spot, x, y }, belt: wears, skin: who, friends: others, worn: over, week: number, closed: shut, lit: shines, beds: grow, locals: living, weather: sky } = latest.current;
+      const { from: { place: first, spot, x, y }, belt: wears, skin: who, friends: others, worn: over, week: number, closed: shut, lit: shines, favors: { beds: grow }, locals: living, weather: sky } = latest.current;
       world = createOutside(canvasRef.current, { place: first, from: spot ?? [x, y], belt: wears, skin: who, friends: others, ...over, week: number, closed: shut, lit: shines, beds: grow, locals: living, weather: sky, still: prefersStillness(), onPull: pull, onEvent: hear });
       worldRef.current = world;
       return world.ready;
@@ -120,13 +162,26 @@ export function OutsideScene({ from, belt, skin, friends, worn, week, closed, we
 
   const others = JSON.stringify(friends);
   useEffect(() => worldRef.current?.set({ belt, skin, friends: JSON.parse(others) }), [belt, skin, others]);
-  const over = JSON.stringify(worn);
+  const over = JSON.stringify(onHim);
   useEffect(() => worldRef.current?.set(JSON.parse(over)), [over]);
   const shut = closed.join();
   useEffect(() => worldRef.current?.set({ closed: shut.split(",") }), [shut]);
   useEffect(() => worldRef.current?.set({ weather }), [weather]); // at midnight in Japan, while somebody watches
-  const around = JSON.stringify({ lit, beds, locals });
+  const around = JSON.stringify({ lit, beds: favors.beds, locals });
   useEffect(() => worldRef.current?.set(JSON.parse(around)), [around]);
+  useEffect(() => {
+    if (!thanked) return undefined;
+    const timer = setTimeout(() => setThanked(null), THANKS_MS);
+    return () => clearTimeout(timer);
+  }, [thanked]);
+  // Too late. It happens by itself, so he may be anywhere.
+  const missedAt = favors.missed && now - favors.missed.at < NEWS_MS ? favors.missed.at : null;
+  useEffect(() => {
+    if (!missedAt) return undefined;
+    const { says } = latest.current.favors.missed;
+    const timer = setTimeout(() => setSign({ name: "Too late", says, isNews: true }));
+    return () => clearTimeout(timer);
+  }, [missedAt]);
   useEffect(() => {
     if (!isLeft) return undefined;
     const sit = () => { if (worldRef.current?.sit()) clearInterval(timer); }; // not while he's in a door, or has hold of a carrot
@@ -150,11 +205,17 @@ export function OutsideScene({ from, belt, skin, friends, worn, week, closed, we
       {(sits || sign) && (
         <div className="here" data-news={Boolean(sign?.isNews)}>
           {sits || sign.says
-            ? <p role="status"><b>{sits ? "Meditating" : sign.name}</b><span>{sits ? quiet : saysAt(sign, now)}</span></p>
+            ? <p role="status"><b>{sits ? "Meditating" : sign.name}</b><span>{sits ? quiet : saysAt(sign, now)}</span>{!sits && sign.gets && <i>{sign.gets}</i>}</p>
             : null}
+          {!sits && sign.choices?.map(({ label, more, act }) => <button key={label} type="button" onClick={act}>{label}{more && <small>{more}</small>}</button>)}
           {!sits && (!sign.says || sign.more)
             && <button type="button" onClick={() => worldRef.current.act()}><kbd>E</kbd>{sign.more ? "Another one" : sign.name}</button>}
         </div>
+      )}
+      {favors.open && (
+        <button type="button" className="waits" onClick={() => setSign({ name: favors.open.name, says: favors.open.asks, isNews: true })}>
+          <b>{favors.open.name}</b> {waitsFor(favors.open, now)}
+        </button>
       )}
       {children}
     </div>

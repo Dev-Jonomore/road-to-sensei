@@ -741,7 +741,7 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
     isBroken = Boolean(place.shards) && Math.random() < 0.12;
     const sitsAt = Array.isArray(spot);
     const door = place.spots[spot]?.zone ? spot : Object.keys(place.ways)[0];
-    life = createLife({ place, ways: place.ways, mask: art.mask, stops: STOPS[name], closedShops: closed }, hear);
+    life = createLife({ place, ways: place.ways, mask: art.mask, stops: STOPS[name], closedShops: closed, asks: (id) => Boolean(living[id]?.wants) }, hear);
     hangDoors();
     weather.enter(place, art, snow);
     machine = place.things.drinks_machine ? createSmallMachine({ g, dot, thing, glow, now, place }, () => machines[name] === "sold") : null;

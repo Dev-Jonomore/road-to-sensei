@@ -12,7 +12,7 @@
 //
 // STATE: functions never mutate. They return new state, or { ok, code?, state } for actions.
 
-export const RULES_VERSION = "5.2.0"; // bump when a rule, number or activity changes
+export const RULES_VERSION = "5.3.0"; // bump when a rule, number or activity changes
 
 export const MINUTE = 60_000;
 export const HOUR = 60 * MINUTE;
@@ -284,6 +284,8 @@ export function createState(now) {
     seed: now,                  // what's drawn by lot for this player alone comes from this number. It never changes
     cans: freshCans(now),       // today at the drinks machines, see MACHINE
     things: {},                 // { [find id]: how many } of what came out of them and is kept
+    // Who asked him for something, what he has done today, his good name, and the beds in the fields. See favors.js
+    favors: { day: 0, done: [], open: null, missed: null, sulks: [], name: 0, beds: {}, harvest: { carrot: 0, radish: 0 } },
     skin: null,                 // who he is, from shared/skins.js, once he has said so. No rule ever asks for it
 
     // After the black belt. Nothing in Phase 1 changes these.
@@ -681,14 +683,24 @@ export const workBehind = (door, state) => (door === "tea_house" ? SHOP.ACTIVITY
 
 /**
  * Goes outside, or to another place out there. What's on the list waits until he goes back in. A friend's umbrella comes along, and
- * so does the towel from the hot spring. Whatever else was on his head falls off. @param at { place, x, y }
+ * so does the towel from the hot spring. Whatever else was on his head falls off, also what he pulled in the fields once he sits
+ * down somewhere else in the same place. @param at { place, x, y }
  */
 export function goOutside(state, at, now) {
-  const s = checkIn(state, now);
+  let s = checkIn(state, now);
+  if (s.outside?.place === at.place && (s.outside.x !== at.x || s.outside.y !== at.y)) s = withoutHarvest(s);
   const umbrella = isDry(s, now) && { umbrella: s.outside.umbrella };
   const towel = (s.outside?.towel || isInSpring(at)) && { towel: true };
   return { ...s, outside: { ...at, ...umbrella, ...towel }, movedAt: now };
 }
+
+const withoutHarvest = (s) => (s.favors.harvest.carrot + s.favors.harvest.radish > 0 ? { ...s, favors: { ...s.favors, harvest: { carrot: 0, radish: 0 } } } : s);
+
+/** He walks over to another place out there, on his feet, so he keeps what's on his head. Does nothing if that's where he is. @param at where somebody rests there */
+export const walkTo = (s, at, now) => (s.outside.place === at.place ? s : { ...s, outside: { ...s.outside, ...at }, movedAt: now });
+
+/** The same player with so many coins more. */
+export const withCoins = (s, coins) => ({ ...s, shop: { ...s.shop, spent: s.shop.spent - coins } });
 
 /** Replaces the whole list. Time already passed is credited to the old one first. */
 export function setList(state, list, now) {
@@ -942,7 +954,7 @@ function keptDry(s, ms, now, small = false) {
 
 /** Takes in what came out. Some of it is used up at once, and the rest is kept. */
 function receive(s, id, now) {
-  if (id === "bigger_coin") return { ...s, shop: { ...s.shop, spent: s.shop.spent - MACHINE.BIGGER_COIN } };
+  if (id === "bigger_coin") return withCoins(s, MACHINE.BIGGER_COIN);
   if (id === "tea_leaves") return { ...s, shop: { ...s.shop, leavesUsed: Math.max(0, s.shop.leavesUsed - MACHINE.LEAVES) } };
   if (id === "corn_soup") return keptDry(s, MACHINE.SOUP_MS, now);
   if (id === "small_umbrella") return keptDry(s, MACHINE.UMBRELLA_MS, now, true);
@@ -985,7 +997,7 @@ export function kickMachine(state, place, { dice, finds }, now) {
   const roll = dice() * 100;
   if (roll < nothing) return { ok: true, state: settled, can: { what: null } };
   if (roll < nothing + coinBack) {
-    return { ok: true, state: { ...settled, shop: { ...s.shop, spent: s.shop.spent - MACHINE.PRICE } }, can: { what: "coin_back" } };
+    return { ok: true, state: withCoins(settled, MACHINE.PRICE), can: { what: "coin_back" } };
   }
   const any = () => thingFor(place, dice() * sumOf(MACHINE.CHANCES[place]), { dice, finds });
   const what = any();

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { amount, duration, friendsShopText, headText, hours, oilText, outsideText, shopSize } from "../shared/format.js";
+import { describeFavors } from "../shared/favors.js";
 import { KATA, describeKata } from "../shared/kata.js";
 import { MIND, describeMind, thoughtAt } from "../shared/mind.js";
 import { SHOP, describe, oilLeft, seasonAt, weatherAt, workBehind } from "../shared/rules.js";
@@ -26,8 +27,6 @@ import { Plates } from "./components/Plates.jsx";
 import { Scrolls } from "./components/Scrolls.jsx";
 import { Shop } from "./components/Shop.jsx";
 import { Lamp, Standing } from "./components/Status.jsx";
-import { askBed, leftInBeds } from "./game/beds.js";
-import { offer, wantedOutside } from "./game/farmer.js";
 import { serverMachine } from "./game/machine.js";
 import { LIT, closedShops, outOf, seenOutside, withOneMore, withoutHarvest, wornOutside } from "./game/outside.js";
 import { readIntro, readKey, storeIntro, storeKey, takeKeyFromUrl } from "./game/storage.js";
@@ -245,9 +244,9 @@ function Dojo({ playerKey, onKey }) {
         <OutsideScene
           from={outside} belt={summary.belt} skin={skin} friends={seenOutside(view.players, view.now)} worn={{ ...worn, carries: [...worn.carries, ...finds] }} week={weekOf(view.now)} closed={closedShops(shop, view.players, view.now)} weather={weather} now={view.now}
           quiet={`${headText(summary.outside?.head) && `On your head: ${headText(summary.outside.head)}. `}${outsideText(summary, view.now)}`}
-          lit={LIT} beds={leftInBeds()} locals={wantedOutside()} onPull={askBed} onFall={() => setFinds(withoutHarvest)}
+          lit={LIT} favors={describeFavors(view.state, view.now)} dojo={dojo} onFall={() => setFinds(withoutHarvest)}
           onPulled={(what) => setFinds((before) => (GROWS[what] ? withOneMore(before, GROWS[what]) : [...before]))}
-          onOffer={() => { const answer = offer(finds); if (answer.takes) setFinds(withoutHarvest); return answer; }}
+          onGiven={() => setFinds(withoutHarvest)}
           isLeft={isLeft && !card && !isMenuOpen && !machine && !isTraining && !sits && !isAtTheArcade}
           onPlace={(at) => { dojo.goOutside(at); setDoor(null); }}
           onInside={(behind) => { setDoor(null); setFinds([]); dojo.switchActivity(workBehind(behind, view.state)); }}

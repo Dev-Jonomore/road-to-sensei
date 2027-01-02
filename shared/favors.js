@@ -3,8 +3,8 @@
 //
 // Like rules.js this never changes a state, it returns a new one, and chance comes in as `dice`. A new favor is one entry in FAVORS,
 // and the page and Discord can do it without another line of code.
-import { MINUTE, beltsEarned, checkIn, dayIndex, moveOutside, weatherAt, withCoins } from "./rules.js";
-import { PLACES } from "./world.js";
+import { MINUTE, beltsEarned, checkIn, dayIndex, walkTo, weatherAt, withCoins } from "./rules.js";
+import { PLACES, restIn } from "./world.js";
 
 export const FAVOR = Object.freeze({
   A_DAY: 3,          // so many ask you on one day, besides the farmer, who always does
@@ -121,6 +121,7 @@ function upToDate(state, now) {
     day: today,
     done: [...(isToday ? favors.done : []), ...(isLate && dayIndex(favors.open.until) === today ? [favors.open.id] : [])],
     beds: isToday ? favors.beds : {},
+    harvest: state.outside ? favors.harvest : { carrot: 0, radish: 0 }, // indoors it's only dinner
     open: isLate || (favors.open && !known(favors.open.id)) ? null : favors.open,
     missed: isLate ? { id: favors.open.id, at: favors.open.until } : favors.missed,
     sulks: late && !favors.sulks.includes(late.who) ? [...favors.sulks, late.who] : favors.sulks,
@@ -177,11 +178,11 @@ export function takeFavor(state, id, now) {
   const s = checkIn(state, now);
   const favors = upToDate(s, now);
   const at = { ...s, favors };
-  if (!s.outside) return { ok: false, code: "NOT_THERE", state: at };
+  if (!s.outside) return { ok: false, code: "NOT_OUT_THERE", state: at };
   if (favors.open) return { ok: false, code: "ALREADY_ON_IT", state: at };
   if (!known(id) || favors.done.includes(id) || !askersOn(s, now).includes(id)) return { ok: false, code: "NOBODY_ASKED", state: at };
   const favor = FAVORS[id];
-  const there = moveOutside(at, favor.at, now);
+  const there = walkTo(at, restIn(favor.at), now);
   if (favor.harvest && harvested(favors) >= favor.harvest) return finish(there, favors, id);
   const open = { id, step: 0, since: now, until: now + favor.minutes * MINUTE };
   return { ok: true, news: "took", says: favor.asks, state: { ...there, favors: { ...favors, open, missed: null } } };
@@ -202,7 +203,7 @@ export function goOnWithFavor(state, { step, where, answer }, now) {
   const s = checkIn(state, now);
   const favors = upToDate(s, now);
   const at = { ...s, favors };
-  if (!s.outside) return { ok: false, code: "NOT_THERE", state: at };
+  if (!s.outside) return { ok: false, code: "NOT_OUT_THERE", state: at };
   if (!favors.open) {
     const isJustOver = state.favors.open !== null;
     return isJustOver ? { ok: true, news: "late", says: FAVORS[favors.missed.id]?.late, state: at } : { ok: false, code: "NOBODY_ASKED", state: at };
@@ -217,7 +218,7 @@ export function goOnWithFavor(state, { step, where, answer }, now) {
     const open = { ...favors.open, until: favors.open.until - FAVOR.WRONG_MS };
     return { ok: true, news: "wrong", says: isThere ? favor.wrong : null, state: { ...at, favors: upToDate({ ...at, favors: { ...favors, open } }, now) } };
   }
-  const there = moveOutside(at, place, now);
+  const there = walkTo(at, restIn(place), now);
   if (favor.harvest && harvested(favors) < favor.harvest) return { ok: true, news: "more", says: countText(favors.harvest), state: there };
   if (!spot) return finish(there, favors, id);
   const { says, ends } = favor.steps[step];
@@ -235,7 +236,7 @@ export function pullBed(state, bed, isBroad, dice, now) {
   const favors = upToDate(s, now);
   const at = { ...s, favors };
   if (!BEDS.includes(bed)) return { ok: false, code: "UNKNOWN_BED", state: at };
-  if (s.outside?.place !== "fields") return { ok: false, code: "NOT_THERE", state: at };
+  if (s.outside?.place !== "fields") return { ok: false, code: "NOT_OUT_THERE", state: at };
   const { out, radish } = { out: 0, radish: false, ...favors.beds[bed] };
   const left = FAVOR.PER_BED - out;
   if (left <= 0) return { ok: true, state: at, what: null, left: 0 };
@@ -255,12 +256,13 @@ export function pullBed(state, bed, isBroad, dice, now) {
 export function describeFavors(state, now) {
   const favors = upToDate(state, now);
   const { open, done, beds, sulks, missed, harvest, name } = favors;
+  const mixed = (answers, n) => answers?.map((one, i) => [lot(n % 1e9 + i * 7907), one]).sort(([a], [b]) => a - b).map(([, one]) => one);
   const about = (id) => {
     const { who, at, name: called, wants, asks, minutes, answers, harvest: many } = FAVORS[id];
     const isSulky = isSulking(favors, { who });
     return {
       id, who, at, name: called, minutes, asks: isSulky ? `You get a bowl with a single noodle in it. ${asks}` : asks, coins: isSulky ? 0 : coinsFor(state),
-      wants: isSulky ? "noodle" : wants, isSulky, answers, harvest: many,
+      wants: isSulky ? "noodle" : wants, isSulky, answers: mixed(answers, open?.since ?? 0), harvest: many ?? null,
     };
   };
   const [place, spot] = open ? nextOf(favors) : [];
@@ -271,8 +273,8 @@ export function describeFavors(state, now) {
       carries: FAVORS[open.id].steps?.slice(0, open.step).findLast(({ gives }) => gives)?.gives ?? null,
       place, spot: spot ?? null, kicks: Boolean(FAVORS[open.id].steps?.[open.step]?.kicks),
     },
-    missed: missed && { ...missed, says: FAVORS[missed.id]?.late },
-    done: done.length,
+    missed: missed && known(missed.id) ? { ...missed, who: FAVORS[missed.id].who, place: FAVORS[missed.id].at, name: FAVORS[missed.id].name, says: FAVORS[missed.id].late } : null,
+    done, // today, their ids
     beds: Object.fromEntries(BEDS.map((bed) => [bed, FAVOR.PER_BED - (beds[bed]?.out ?? 0)])),
     harvest, name, sulks,
   };

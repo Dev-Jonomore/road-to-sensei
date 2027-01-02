@@ -326,6 +326,15 @@ export function createDojo(key) {
       if (answer.round?.bout) refreshDojo(); // who has the broom now
       return answer;
     },
+    /** Favors out there, see shared/favors.js. favor in the answer: { news, says, coins } */
+    takeFavor: (id) => actUpClose("/api/favor", { id }),
+    /** @param play { step, where, answer } */
+    goOnWithFavor: (play) => actUpClose("/api/favor/step", play),
+    /** @returns {Promise<{ what, left }>} what came out of the bed, null if nothing did */
+    async pullBed(bed, isBroad) {
+      const { favor } = await actUpClose("/api/pull", { bed, isBroad });
+      return favor ?? { what: null, left: 1 };
+    },
     chooseMove: (move) => actUpClose("/api/kata/move", { move }),
     /** Sparring, a round against a friend's kata. It ends with finishKata(). @param isSlow one move after the other, from memory */
     startBout: (targetId, isSlow) => actUpClose("/api/spar", { targetId, isSlow }),
