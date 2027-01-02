@@ -463,7 +463,7 @@ export function createLife(emit) {
     Object.assign(cup, { state: "used" });
     p.drinks = false;
     tell("tasted", p, `table-${n + 1}`, { tea, wish: p.wish, by: p.servedBy });
-    yield* pause(0.9);
+    yield* pause(0.9 + p.lingers);
   }
 
   function* comeIn(p) {
@@ -701,10 +701,10 @@ export function createLife(emit) {
       for (const wanted of list) {
         const p = person(wanted.id);
         const steered = wanted.job === "hands";
-        const { id, name, look: kind = "student", jacket = "night", belt = "white", job = "guest", stays = job !== "guest", away = false } = wanted;
+        const { id, name, look: kind = "student", jacket = "night", belt = "white", job = "guest", stays = job !== "guest", lingers = 0, away = false } = wanted;
         if (p) {
           const changed = String(p.job) !== String(job); // it may be a list
-          Object.assign(p, { name, look: kind, jacket, belt, job, stays, steered });
+          Object.assign(p, { name, look: kind, jacket, belt, job, stays, lingers, steered });
           if (changed && !p.busy && !p.entering && !p.leaves && (p.dozes || p.sits || p.soaks)) {
             p.act = (function* again() { yield* rise(p); yield* live(p); })();
           }
@@ -713,7 +713,7 @@ export function createLife(emit) {
         if (gone.has(id)) continue;
         const [x, y] = wanted.at ?? (Math.random() < 0.5 ? street.left : street.right);
         const fresh = {
-          id, name, look: kind, jacket, belt, job, stays, steered, x, y, lift: 0, face: "front", flip: false, walked: 0, walks: false, goal: null,
+          id, name, look: kind, jacket, belt, job, stays, lingers, steered, x, y, lift: 0, face: "front", flip: false, walked: 0, walks: false, goal: null,
           queue: [], pot: null, lastPot: null, turns: false, seat: null, wants: null, sits: false, waiting: false, drinks: false, dozes: false, tub: null, soaks: false, busy: false,
           doing: null, task: null, shakes: -9, since: life.time, idleSince: life.time, orderedAt: away ? -Infinity : life.time, entering: !wanted.at, leaves: false, shoes: false,
         };

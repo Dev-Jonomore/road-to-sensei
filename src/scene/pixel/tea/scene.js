@@ -7,8 +7,8 @@ const TEAS = ["green", "roasted", "cherry"]; // what each table serves
 
 /**
  * @param still true draws one picture per change, without guests walking around
- * @returns { set(state), stop() }. state: { oil, belt, cups, tables, isOpen }, where oil is the share left in
- *   the lamp, from 1 to 0
+ * @returns { set(state), stop() }. state: { oil, leaves, belt, cups, tables, isOpen }, where oil and leaves are
+ *   the share left in the lamp and in the tea chest, from 1 to 0
  */
 export function createTeaScene(canvas, { still = false } = {}) {
   let room = null;
@@ -17,10 +17,10 @@ export function createTeaScene(canvas, { still = false } = {}) {
   let stopped = false;
 
   function apply() {
-    const { oil, tables, cups, belt, isOpen } = state;
+    const { oil, leaves, tables, cups, belt, isOpen } = state;
     // Without oil the room is closed: dim, and the curtain is taken in.
-    room.set({ tables: TEAS.slice(0, tables).map((tea) => ({ tea })), cups, oil: oil > 0 ? oil : null });
-    guests.set({ belt, cups, tables, isOpen: isOpen && !still });
+    room.set({ tables: TEAS.slice(0, tables).map((tea) => ({ tea })), cups, leaves, oil: oil > 0 ? oil : null });
+    guests.set({ belt, cups, tables, isOpen: isOpen && !still, worksAlone: !still });
     if (still) room.advance(0.1);
   }
 

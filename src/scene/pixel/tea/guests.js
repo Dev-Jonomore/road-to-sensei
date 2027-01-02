@@ -4,16 +4,21 @@ const LOOKS = [
   { look: "grandma" }, { look: "kid" }, { look: "teal" }, { look: "beard" },
   { look: "student", jacket: "red", belt: "blue" }, { look: "student", jacket: "ochre", belt: "black" }, { look: "student", jacket: "plum", belt: "orange" },
 ];
-const NEXT = [3, 8]; // seconds until somebody comes for a free cup
+const NEXT = [3, 8]; // seconds until the next one comes
+const AT_ONCE = 2; // he is alone, so no more than two wait for their tea
+const LINGERS = [15, 40]; // seconds they stay sitting after it, so the room fills up without anybody waiting for long
 const ME = "me";
 
 const between = ([from, to]) => from + Math.random() * (to - from);
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 
-/** @returns { set(state), hear(event) }. Pass every event of the room to hear() */
+/**
+ * @returns { set(state), hear(event) }. state: { isOpen, cups, tables, belt, worksAlone }, where worksAlone means the
+ *   student starts by himself, not only once nobody has tapped for a while. Pass every event of the room to hear()
+ */
 export function createGuests(room) {
-  let state = { isOpen: false, cups: 1, tables: 1, belt: "white" };
-  let guests = []; // { id, looks, table, side, done }, done once they've had their tea
+  let state = { isOpen: false, cups: 1, tables: 1, belt: "white", worksAlone: true };
+  let guests = []; // { id, looks, table, side, lingers, done }, done once they've had their tea
   let number = 0;
   let time = 0;
   let nextAt = 1;
@@ -21,15 +26,15 @@ export function createGuests(room) {
   function show() {
     room.set({
       people: [
-        { id: ME, look: "student", jacket: "night", belt: state.belt, job: "hands", at: [196, 142] },
-        ...guests.map(({ id, looks, table, side }) => ({ id, ...looks, table, side, job: "guest" })),
+        { id: ME, look: "student", jacket: "night", belt: state.belt, job: "hands", away: state.worksAlone, at: [196, 142] },
+        ...guests.map(({ id, looks, table, side, lingers }) => ({ id, ...looks, table, side, lingers, job: "guest" })),
       ],
     });
   }
 
   function invite() {
     const waiting = guests.filter(({ done }) => !done).length;
-    if (!state.isOpen || time < nextAt || waiting >= state.cups) return;
+    if (!state.isOpen || time < nextAt || waiting >= Math.min(state.cups, AT_ONCE)) return;
     const { people, cups } = room.look();
     const taken = new Set([
       ...people.filter(({ seat }) => seat).map(({ seat }) => `${seat.n} ${seat.side}`),
@@ -41,7 +46,7 @@ export function createGuests(room) {
     if (free.length === 0) return;
     const here = new Set(guests.map(({ looks }) => looks));
     number += 1;
-    guests.push({ id: `guest-${number}`, looks: pick(LOOKS.filter((looks) => !here.has(looks))), ...pick(free), done: false });
+    guests.push({ id: `guest-${number}`, looks: pick(LOOKS.filter((looks) => !here.has(looks))), ...pick(free), lingers: between(LINGERS), done: false });
     nextAt = time + between(NEXT);
     show();
   }
