@@ -3,7 +3,8 @@
 import { CABINETS } from "../../shared/arcade.js";
 import { oilText } from "../../shared/format.js";
 import { MOVES, openRound } from "../../shared/kata.js";
-import { ACTIVITIES, OUTSIDE, hasFireflies, isInSpring } from "../../shared/rules.js";
+import { describeMind, openVerse } from "../../shared/mind.js";
+import { ACTIVITIES, DAY, OUTSIDE, hasFireflies, isInSpring } from "../../shared/rules.js";
 import { isSkin } from "../../shared/skins.js";
 import { STORY } from "../../shared/story.js";
 import { FIRST_PLACE, PLACES, restIn } from "../../shared/world.js";
@@ -11,7 +12,7 @@ import { GameError, badRequest, refusal } from "../errors.js";
 import * as game from "../game.js";
 import { getKey, linkFor, revokeKey, rotateKey } from "../keys.js";
 import { findPlayer, savePlayer, setAlerts } from "../store.js";
-import { parseHeadThing, parseMachinePlace, parseMessage, parseNoteId, parsePlayerId, parseSkin, parseSlot } from "../validate.js";
+import { parseHeadThing, parseMachinePlace, parseMessage, parseNoteId, parsePlayerId, parseSkin, parseSlot, parseThought } from "../validate.js";
 import * as render from "./render.js";
 import { editReply, sendLink } from "./rest.js";
 
@@ -21,7 +22,7 @@ const EPHEMERAL = 64;                                                 // only th
 
 const COMMANDS = {
   play, newkey, status, who: (c) => showWho(c), notes: showNotes, log: showNotes, botkey, alerts,
-  kata: (c) => showKata(c), arcade: (c) => showArcade(c), list: (c) => showList(c), shop: (c) => showShop(c), fill: (c) => fill(c),
+  kata: (c) => showKata(c), mind: (c) => showMind(c), arcade: (c) => showArcade(c), list: (c) => showList(c), shop: (c) => showShop(c), fill: (c) => fill(c),
   train: (c, { activity }) => train(c, activity),
   pour: (c, options) => touchByName(c, "pour", options),
   drain: (c, options) => touchByName(c, "drain", options),
@@ -37,6 +38,7 @@ const COMPONENTS = {
   outside, fireflies: followFireflies, inside, look, meet, umbrella: lendUmbrella, head: putOnHead,
   kata: showKata, "kata-start": startRound, "kata-ready": takeTurn, "kata-cut": cut,
   "kata-choose": showOffer, "kata-learn": learn, "kata-moves": showMoves,
+  mind: showMind, "mind-start": meditate, "mind-pick": pickWord, "mind-add": openThoughtForm, "mind-forget": letGo,
   arcade: showArcade, "arcade-file": sendGame,
   can: pressCan, kick: kickIt, found: showFound,
   list: showList, "list-now": startNow, "list-add": addToList, "list-drop": takeOffList,
@@ -67,6 +69,7 @@ export async function respond(interaction, env, ctx, origin) {
   if (type === AUTOCOMPLETE) return suggestPlayers(c, data.options);
   const [action, argument] = (data.custom_id ?? "").split(":");
   if (type === COMPONENT && COMPONENTS[action]) return COMPONENTS[action](c, data.values?.[0] ?? argument);
+  if (type === FORM && action === "mind-add") return submitThought(c, argument, data.components);
   if (type === FORM && DEEDS[action]) return submitNoteForm(c, action, argument, data.components);
   throw badRequest("I don't know that one. Try /status.");
 }
@@ -276,6 +279,62 @@ async function cut(c, value) {
   if (round.cuts > 0) return show(c, render.turnCard(snapshot));
   const headline = round.misses > from.misses ? render.missText(round.misses) : round.row > Number(row) ? "Right. Next one." : "";
   return show(c, render.lookCard(snapshot, headline));
+}
+
+// ---------- Meditation, and what's on your mind ----------
+
+async function showMind(c, _, snapshot, headline) {
+  return show(c, render.mindCard(snapshot ?? await game.sync(c.env, c.userId), headline));
+}
+
+/** @param verse from the menu or "Once more". Without it, what comes next */
+async function meditate(c, verse) {
+  return show(c, render.verseCard(await game.startVerse(c.env, c.userId, verse ?? null, { isShort: true })));
+}
+
+/** @param value "<round>.<pass>.<gap>.<misses>.<choice>", where the player was when the button was made */
+async function pickWord(c, value) {
+  const [roundId, pass, gap, misses, choice] = String(value).split(".");
+  // The round is gone once it has ended, and the last card shows its text.
+  const before = await game.getState(c.env, c.userId);
+  const played = openVerse(before.state, before.serverTime);
+  const snapshot = await game.pickWord(c.env, c.userId, roundId, `${pass}.${gap}.${misses}`, Number(choice));
+  const { news, worthMs } = snapshot.round;
+  if (news === "over" || news === "done") return show(c, render.verseOverCard(news, worthMs, snapshot, played));
+
+  // As with kata: told by what changed since the button was made, so the second of two presses says the same as the first.
+  const round = snapshot.state.mind.round;
+  const isMissed = round.pass === Number(pass) && round.gap === Number(gap) && round.misses > Number(misses);
+  return show(c, render.verseCard(snapshot, isMissed ? render.mindMissText(round.misses) : ""));
+}
+
+/** Says no before anything is typed, if there's no room. */
+async function openThoughtForm(c, kind) {
+  const { state, serverTime } = await game.getState(c.env, c.userId);
+  if (state.mind.thoughts.length >= describeMind(state, serverTime).holds) throw refusal("MIND_FULL", serverTime);
+  return { type: OPEN_FORM, data: render.thoughtModal(kind) };
+}
+
+async function submitThought(c, kind, components) {
+  const fields = Object.fromEntries(components.map(({ component }) => [component.custom_id, component.value]));
+  const isVerse = kind === "verse";
+  const until = isVerse ? null : endOfDayIn(fields.days);
+  const snapshot = await game.addThought(c.env, c.userId, parseThought({ text: fields.text, isVerse, until }));
+  return showMind(c, null, snapshot, isVerse
+    ? "It's on your mind now. Meditate on it whenever you like."
+    : "It's on your mind now. It drifts by while you meditate.");
+}
+
+/** "3" to the end of that day in UTC, and nothing to no day at all. */
+function endOfDayIn(typed = "") {
+  const days = typed.trim();
+  if (days === "") return null;
+  if (!/^\d{1,4}$/.test(days) || Number(days) > 3650) throw badRequest("For the days I need a whole number from 0 to 3650, or nothing.");
+  return (Math.floor(Date.now() / DAY) + Number(days) + 1) * DAY;
+}
+
+async function letGo(c, id) {
+  return showMind(c, null, await game.forgetThought(c.env, c.userId, String(id)), "You've let it go.");
 }
 
 // ---------- The arcade ----------
