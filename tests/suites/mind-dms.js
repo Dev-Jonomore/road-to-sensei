@@ -1,5 +1,5 @@
 // Meditating yourself in DMs: the card, the two forms, rounds by buttons, the status card, and the API routes.
-import { api, command, DIR, GUILD, join, press, raw, sleep, sql, warp } from "../lib.js";
+import { api, command, DIR, GUILD, join, press, SERVER_LOG, raw, sleep, sql, warp } from "../lib.js";
 import assert from "node:assert";
 import fs from "node:fs";
 const ok = (x) => console.log("  ok " + x);
@@ -421,7 +421,7 @@ for (const path of ["/api/mind", "/api/mind/done", "/api/mind/add", "/api/mind/f
 ok("the routes: long round, a wrong one, adding, forgetting, full, too short");
 assert(!/Narwhal|Ibex/.test(JSON.stringify(await api("GET", "/api/players", K.Ka))));
 await sleep(300);
-const log = fs.readFileSync(`${DIR}/dev.log`, "utf8");
+const log = fs.readFileSync(SERVER_LOG, "utf8");
 assert(log.includes("/discord/interactions") || log.length > 0);
 assert(!/Quokka|Zebra|Yak|Narwhal|Ibex/.test(log), "a text in the log");
 assert(!/Quokka|Zebra|Yak|Narwhal|Ibex/.test(JSON.stringify(sql("SELECT * FROM dojo_log"))));

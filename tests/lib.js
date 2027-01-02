@@ -5,10 +5,10 @@ import fs from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import path from "node:path";
 
-const { BASE, DIR, SHOTS, STATE, DISCORD, SIGNING_KEY } = process.env;
+const { BASE, DIR, SHOTS, SERVER_LOG, STATE, DISCORD, SIGNING_KEY } = process.env;
 if (!BASE) throw new Error("Start it with: node tests/run.js, and the name of the suite");
-/** BASE: the address of the server. DIR: the code it runs, for importing its rules. SHOTS: a folder for screenshots. */
-export { BASE, DIR, SHOTS };
+/** BASE: the address of the server. DIR: the code it runs, for importing its rules. SHOTS: a folder for screenshots. SERVER_LOG: what the server said. */
+export { BASE, DIR, SERVER_LOG, SHOTS };
 export const GUILD = "800000000000000001";
 export const OWNER = "100000000000000001";
 const key = createPrivateKey(fs.readFileSync(SIGNING_KEY));

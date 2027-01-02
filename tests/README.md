@@ -27,6 +27,8 @@ That builds the page and runs everything, about five minutes. Before the first t
 
 **When one fails,** its last lines are right there. The rest is in `.tests/<suite>/`: `said.txt`, `server.log`, and `shots/` with its
 screenshots. On GitHub the same files are at the bottom of the run, for a week.
+To read a red run without an account: `https://api.github.com/repos/Dev-Jonomore/road-to-sensei/actions/runs?branch=NAME`, then the run's `/jobs`, and then
+`https://api.github.com/repos/Dev-Jonomore/road-to-sensei/check-runs/JOB_ID/annotations`.
 
 **"Only on the second try"** means that it failed while others were running, and passed alone. Kata and sparring are played to a beat, and a busy computer
 misses it. Once is nothing. If it's the same one every time, it's a bug.

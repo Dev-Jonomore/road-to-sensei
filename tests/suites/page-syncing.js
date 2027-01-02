@@ -1,6 +1,6 @@
 // The page and the server: saving, syncing, going offline, two tabs, a wrong clock.
 import { api, BASE, join, SHOTS, sleep, warp } from "../lib.js";
-import { withMenu as chromium } from "../browser.js";
+import { AXE, withMenu as chromium } from "../browser.js";
 import assert from "node:assert";
 import fs from "node:fs";
 const B = BASE + "/";
@@ -270,7 +270,7 @@ await Promise.all([
   }),
   test("accessibility scan (axe)", async () => {
     const { page, c } = await open(P.Axe);
-    const src = fs.readFileSync("./node_modules/axe-core/axe.min.js", "utf8");
+    const src = fs.readFileSync(AXE, "utf8");
     const scan = async () =>
       (
         await (

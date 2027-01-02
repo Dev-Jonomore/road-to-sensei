@@ -26,16 +26,17 @@ const NOISY = { ...process.env, WRANGLER_HIDE_BANNER: "true", WRANGLER_SEND_METR
 /**
  * What's special about some of them. seconds: about how long it takes, so that the long ones begin first.
  * file: the name of the file, when there are several of one. env: what it gets besides the usual.
- * isCopy: it changes the code it runs, so it gets a copy of it. noonIn: the season begins so many seconds after the start, see SEASON.
+ * isCopy: it changes the code or the page it runs, so it gets a copy of it. noonIn: the season begins so many seconds after the start, see SEASON.
  */
 const SUITES = {
   "dev-server": { isCopy: true, seconds: 30 },
+  arcade: { isCopy: true, seconds: 50 },
   reset: { isCopy: true, noonIn: 75, seconds: 90 },
   "kata-page": { env: { PART: "desktop" }, seconds: 50 },
   "kata-phone": { file: "kata-page", env: { PART: "phone" }, seconds: 35 },
   "spar-page": { env: { PART: "desktop" }, seconds: 55 },
   "spar-phone": { file: "spar-page", env: { PART: "phone" }, seconds: 60 },
-  exchange: { seconds: 63 }, page: { seconds: 35 }, arcade: { seconds: 36 }, "page-syncing": { seconds: 40 }, "drinks-machine": { seconds: 31 }, visiting: { seconds: 30 },
+  exchange: { seconds: 63 }, page: { seconds: 35 }, "page-syncing": { seconds: 40 }, "drinks-machine": { seconds: 31 }, visiting: { seconds: 30 },
   songs: { seconds: 25 }, bamboo: { seconds: 26 }, "outside-page": { seconds: 24 }, "tea-tutorial": { seconds: 25 }, "mind-page": { seconds: 15 }, "kata-music": { seconds: 15 },
 };
 
@@ -157,7 +158,7 @@ async function runSuite(name) {
   if (await answers(`${base}/api/rules`, 90)) {
     result = await ended(start(process.execPath, [path.join(ROOT, "tests", "suites", `${file}.js`)], {
       cwd: folder, log,
-      env: { ...NOISY, BASE: base, DISCORD: discord, DIR: code, STATE: path.join(home, ".wrangler", "state"), SHOTS: path.join(folder, "shots"), SIGNING_KEY: keys.file, ...env },
+      env: { ...NOISY, BASE: base, DISCORD: discord, DIR: code, STATE: path.join(home, ".wrangler", "state"), SHOTS: path.join(folder, "shots"), SERVER_LOG: path.join(folder, "server.log"), SIGNING_KEY: keys.file, ...env },
     }), PATIENCE_MS);
   }
   friends.forEach(stop);
@@ -222,6 +223,12 @@ const summary = [
   failed.length ? `Failed: ${failed.join(", ")}. What they said is in .tests/, one folder each.` : null,
 ].filter(Boolean).join(" ");
 console.log(`\n${summary}`);
+if (process.env.GITHUB_ACTIONS) { // as notes on the run, which anybody can read without an account: see README.md
+  for (const { name, result, said } of results) {
+    if (result !== 0) console.log(`::error title=${name}::${said.trim().split("\n").slice(-30).join("\n").slice(0, 3500).replaceAll("%", "%25").replaceAll("\n", "%0A")}`);
+  }
+  if (shaky.length) console.log(`::warning title=Only on the second try::${shaky.join(", ")}`);
+}
 if (process.env.GITHUB_STEP_SUMMARY) {
   fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${summary}\n\n${results.filter(({ result }) => result !== 0).map(({ name, said }) => `**${name}**\n\`\`\`\n${said.trim().split("\n").slice(-30).join("\n")}\n\`\`\`\n`).join("\n")}`);
 }
