@@ -17,6 +17,11 @@ All files may be shared and used commercially. Four sets need the credit lines b
 ### city_hum
 - City ambience by gezortenplotz (https://freesound.org/people/gezortenplotz/sounds/44796/), licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), edited by Porrumentzio for Blanket; cut, joined, made mono and looped for this game.
 
+## Used with permission, not in this repository
+
+### shamisen
+- 津軽三味線フリー音源 (free Tsugaru shamisen sounds) by 澤田勝邦, 大久保津軽三味線教室: https://okubo-shamisen.com/?p=7981. Allowed for any purpose in music, games and products, also commercial and changed. Not allowed: passing on or selling the recordings themselves, linking straight to the sound files, and works with adult content or horror. A credit with a link is welcome. Cut into strokes, tuned and mixed for this game.
+
 ## Public domain (CC0 or equivalent), no credit required
 
 - **koto**: Freesound recording by RutgerMuller, cut into notes by ohmpacks. By RutgerMuller. CC0 1.0. https://github.com/singpentinkhappy/ohmpacks/tree/b1b43dd9a6463c4cb754dfa8266c4971663a91e3/sounds/world-extra

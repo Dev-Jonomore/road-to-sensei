@@ -55,14 +55,21 @@ class Library:
     """Loads samples the first time a track asks for them."""
 
     def __init__(self, folder):
-        self.folder = folder
-        self.sets = json.loads((folder / "manifest.json").read_text())["instruments"]
+        self.sets, self.home = {}, {}
+        for place in (folder, folder.with_name("samples-private")):  # the second one is only there for who made it, see shamisen.py
+            if (place / "manifest.json").exists():
+                sets = json.loads((place / "manifest.json").read_text())["instruments"]
+                self.sets.update(sets)
+                self.home.update(dict.fromkeys(sets, place))
         self.loaded = {}
 
     def find(self, prefix):
         """'koto' is a whole set, 'lofi_kit/snare_lofi' is every snare in the kit."""
         if prefix not in self.loaded:
-            files = self.sets[prefix.split("/")[0]]["files"]
+            name = prefix.split("/")[0]
+            if name not in self.sets:
+                raise SystemExit(f"The {name} isn't in this repository. {name}.py says how to get it.")
+            files = self.sets[name]["files"]
             picked = [f for f in files if (f["file"] + "/").startswith(prefix)]
             if not picked:
                 raise SystemExit(f"No sample matches '{prefix}'")
@@ -70,7 +77,7 @@ class Library:
         return self.loaded[prefix]
 
     def load(self, info):
-        audio, rate = sf.read(self.folder / info["file"], always_2d=True)
+        audio, rate = sf.read(self.home[info["file"].split("/")[0]] / info["file"], always_2d=True)
         assert rate == SR, f"{info['file']} is not {SR} Hz"
         loop = (info["loop_start"], info["loop_end"]) if "loop_start" in info else None
         pitch = info["midi"] - info.get("tune_cents", 0) / 100 if "midi" in info else None

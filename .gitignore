@@ -12,3 +12,4 @@ dist/
 music/out/
 music/.venv/
 __pycache__/
+music/samples-private/
