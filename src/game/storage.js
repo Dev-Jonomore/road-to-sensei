@@ -7,6 +7,7 @@ const PICKS = "sensei.songs";
 const HEARD = "sensei.heard";
 const INTRO = "sensei.intro";
 const KATA = "sensei.kata";
+const MIND = "sensei.mind";
 const BEDS = "sensei.beds";
 const FARMER = "sensei.farmer";
 
@@ -48,6 +49,11 @@ export const storeIntro = () => write(INTRO, "seen");
 export const readFirstSteps = () => read(KATA) === "seen";
 
 export const storeFirstSteps = () => write(KATA, "seen");
+
+/** The same for meditating. */
+export const readFirstBreath = () => read(MIND) === "seen";
+
+export const storeFirstBreath = () => write(MIND, "seen");
 
 // Saves are marked with the end of their key. Two players can share a browser, even in two tabs at
 // once, and neither should see the other's save.

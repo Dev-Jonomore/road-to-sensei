@@ -3,7 +3,7 @@ import { duration, hours } from "../../shared/format.js";
 import { FRIENDS, OUTSIDE, isDry, isInSpring, refusalsOutside } from "../../shared/rules.js";
 import { wordsAt } from "../../shared/weather.js";
 import { ON_HEADS } from "../../shared/world.js";
-import { HEADS, ON_HEADS as PICTURES } from "../scene/pixel/outside/people.js";
+import { HeadThing } from "./HeadThing.jsx";
 import { Plate } from "./Plates.jsx";
 
 /**
@@ -47,11 +47,4 @@ export function Friend({ friend, me, summary, now, busy, onUmbrella, onHead, ...
       <ul className="plates"><Plate player={friend} summary={summary} now={now} busy={busy} {...deeds} /></ul>
     </section>
   );
-}
-
-const ZOOM = 3, SHEET = [91, 9]; // the size of heads.png
-function HeadThing({ what }) {
-  const { cut: [x, y, wide, tall] } = PICTURES[what];
-  const [width, height, left, top] = [wide, tall, -x, -y].map((cells) => `${cells * ZOOM}px`);
-  return <i style={{ width, height, backgroundImage: `url("${HEADS}")`, backgroundPosition: `${left} ${top}`, backgroundSize: SHEET.map((cells) => `${cells * ZOOM}px`).join(" ") }} />;
 }

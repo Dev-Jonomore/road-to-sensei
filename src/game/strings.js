@@ -1,6 +1,8 @@
-// src/game/strings.js: a plucked string for every cut, so a row is a small melody and can be remembered with the ears, too. All
+// src/game/strings.js: a plucked string for every cut, so a row is a small melody and can be remembered with the ears, too, and for
+// every word while you meditate. All
 // four belong to the scale of Neon Kata, whatever part of the song is playing. Made up on the spot, there's nothing to download.
 const NOTES = { D: 220, L: 293.66, R: 329.63, U: 440 }; // A, D, E and A
+const CALM = [293.66, 311.13, 392, 440, 466.16, 587.33]; // D, E flat, G, A, B flat and D: the scale of the songs for meditation
 const WRONG = 116.54; // and the B flat that doesn't
 const RINGS = 1.1;    // seconds
 
@@ -40,6 +42,9 @@ export function createStrings() {
   return {
     /** @param isMine louder than when it's only shown */
     cut: (cut, isMine) => play(NOTES[cut], isMine ? 0.5 : 0.3),
+    /** One for every word that comes back to you. @param n the how many-th it is. It goes up and comes down again */
+    word: (n) => play(CALM[n % 10 < 6 ? n % 10 : 10 - (n % 10)], 0.28, { dull: 0.997 }),
+    calm() { [0, 3, 5].forEach((note, n) => play(CALM[note], 0.26, { dull: 0.997, after: 0.12 + n * 0.2 })); },
     miss: () => play(WRONG, 0.5, { dull: 0.93 }),
     done() { [NOTES.D, NOTES.R, NOTES.U, NOTES.R * 2].forEach((pitch, n) => play(pitch, 0.32, { after: 0.12 + n * 0.09 })); },
     stop() { ctx?.close(); ctx = null; painted.clear(); },

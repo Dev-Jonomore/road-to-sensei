@@ -308,6 +308,13 @@ export function createDojo(key) {
     /** @param played { id, answers, misses } */
     finishKata: (played) => actUpClose("/api/kata/done", played),
     chooseMove: (move) => actUpClose("/api/kata/move", { move }),
+    /** A round of meditation: what to do is in state.mind.round of the answer. @param verse what to meditate on, or nothing for what's next */
+    startVerse: (verse) => actUpClose("/api/mind", { verse }),
+    /** @param played { id, answers, misses } */
+    finishVerse: (played) => actUpClose("/api/mind/done", played),
+    /** @param thought { text, isVerse, until } */
+    addThought: (thought) => actUpClose("/api/mind/add", thought),
+    forgetThought: (id) => actUpClose("/api/mind/forget", { id }),
     /** Who else is here, right now. */
     refresh: refreshDojo,
     fillChest: () => act("/api/chest", {}),

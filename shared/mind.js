@@ -109,6 +109,13 @@ const shuffled = (list, dice) => {
 /** How many words are missing in the end, for somebody who is that far. */
 const gapsAt = (words, { stage }) => Math.min(words.length, Math.max(2, Math.ceil((words.length * (stage + 1)) / MIND.STAGES)));
 
+/** A word written the way the missing one is, or the capital at the start of a sentence would give it away. "I" always has one. */
+function dressedLike(word, right) {
+  const [first] = word;
+  const isBig = right[0] !== right[0].toLocaleLowerCase("en") && !/^I\b/.test(right);
+  return /^I\b/.test(word) ? word : (isBig ? first.toLocaleUpperCase("en") : first.toLocaleLowerCase("en")) + word.slice(first.length);
+}
+
 /** So many gaps, in order: [[which word, what there is to pick from], ...]. The long words go first, they say more. */
 function rollGaps(words, many, dice) {
   const all = shuffled(words.map((_, i) => i), dice);
@@ -121,7 +128,7 @@ function rollGaps(words, many, dice) {
       const fits = pool.filter((word) => !isSame(word, words[i]));
       while (choices.length < MIND.CHOICES && fits.length > 0) {
         const word = drawFrom(fits, dice);
-        if (!choices.some((one) => isSame(one, word))) choices.push(word);
+        if (!choices.some((one) => isSame(one, word))) choices.push(dressedLike(word, words[i]));
       }
     }
     return [i, shuffled(choices, dice)];
@@ -165,7 +172,8 @@ function finished(s, now) {
 }
 const lost = (s, now) => ({ ok: true, state: closed(s, false, now), news: "over", worthMs: 0 });
 
-const isRight = (round, [word, choices], choice) => choices[choice] !== undefined && isSame(choices[choice], wordsOf(round.text)[word]);
+/** Whether that's the word. @param gap [which word, what there is to pick from], one of a pass */
+export const isRight = (round, [word, choices], choice) => choices[choice] !== undefined && isSame(choices[choice], wordsOf(round.text)[word]);
 
 /**
  * A whole round at once, from the page, where it's played.
@@ -206,7 +214,7 @@ export function pickWord(state, id, step, choice, now) {
 // ---------------------------------------------------------------------------
 
 /** share: how much of it is missing by now, 0 to 1. isByHeart, and next: then it comes back at that moment. */
-function progressOf(state, id) {
+export function progressOf(state, id) {
   const learned = learnedOf(state, id);
   return { stage: learned.stage, share: Math.min(1, learned.stage / MIND.STAGES), isByHeart: isByHeart(learned), next: isByHeart(learned) ? learned.next : null };
 }

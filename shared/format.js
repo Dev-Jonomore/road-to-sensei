@@ -1,4 +1,5 @@
 // shared/format.js: wording shared by the Discord cards and the web page. No rules live here.
+import { MIND } from "./mind.js";
 import { ACTIVITIES, DAY, HOUR, NOTES, RANKS, SHOP, isDry, isInSpring } from "./rules.js";
 import { titleOf } from "./skins.js";
 import { wordsAt } from "./weather.js";
@@ -103,6 +104,18 @@ export function friendsShopText({ name, activityId, asleep, outside, shop }, has
 
 /** What's in a tea shop, as in "1 table and 2 cups". */
 export const shopSize = ({ tables, cups }) => `${tables} ${tables === 1 ? "table" : "tables"} and ${cups} ${cups === 1 ? "cup" : "cups"}`;
+
+/** How far somebody is with a text they learn by heart. @param one { stage, isByHeart, next } from describeMind() */
+export function heartText({ stage, isByHeart, next }, now) {
+  if (isByHeart) return next > now ? `by heart, back in ${duration(next - now)}` : "by heart, and due again";
+  return stage === 0 ? "new" : `${stage} of ${MIND.STAGES}`;
+}
+
+/** And after a good round: what comes next. */
+export function nextVerseText({ stage, isByHeart, next }, now) {
+  if (isByHeart) return `You know this one by heart. It comes back in ${duration(next - now)}.`;
+  return stage === MIND.STAGES ? "Next time all of it is missing." : "Next time more of it is missing.";
+}
 
 export const NO_NOTES = "None right now. Whoever comes by, pours oil into your lamp or drains it leaves one here.";
 export const READ_NOTES = `Once you've read them they stay for ${NOTES.READ_KEPT_MS / DAY} days. Then they're gone.`;

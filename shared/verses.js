@@ -36,7 +36,7 @@ export const SILLY = Object.freeze([
   { says: "That thing I said three years ago." },
   { says: "Who feeds the frogs?" },
   { says: "Something smells of sardines.", icon: "sardine" },
-  { says: "Is it still raining? It's still raining." },
+  { says: "What's the weather doing? Weather things." },
   { says: "I'm not thinking of anything. That was a thought." },
   { says: "Where does the last train go?" },
   { says: "One sock is missing." },
