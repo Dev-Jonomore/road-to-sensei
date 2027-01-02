@@ -1,7 +1,7 @@
 // src/scene/OutsideScene.jsx: the world outside, where you walk around yourself: in front of the dojo, the street and
 // the market. Leave him alone and he sits down where he is and meditates.
 import { useEffect, useRef, useState } from "react";
-import { ALONE } from "../../shared/format.js";
+import { ALONE, SUBURI } from "../../shared/format.js";
 import { WORDS, saysAt } from "../../shared/weather.js";
 import { PLACES, restIn, saysPulled } from "../../shared/world.js";
 import { localsIn, waitsFor } from "../game/favors.js";
@@ -207,7 +207,7 @@ export function OutsideScene({ from, belt, skin, friends, worn, week, closed, we
       {(rests || sign) && (
         <div className="here" data-news={Boolean(sign?.isNews)}>
           {rests || sign.says
-            ? <p role="status"><b>{rests ? (isTraining ? ALONE : "Meditating") : sign.name}</b><span>{rests ? quiet : saysAt(sign, now)}</span>{!rests && sign.gets && <i>{sign.gets}</i>}</p>
+            ? <p role="status"><b>{rests ? (isTraining ? <>{ALONE} <span lang="ja">{SUBURI.written}</span></> : "Meditating") : sign.name}</b><span>{rests ? quiet : saysAt(sign, now)}</span>{!rests && sign.gets && <i>{sign.gets}</i>}</p>
             : null}
           {!rests && sign.choices?.map(({ label, more, act }) => <button key={label} type="button" onClick={act}>{label}{more && <small>{more}</small>}</button>)}
           {!rests && (!sign.says || sign.more)

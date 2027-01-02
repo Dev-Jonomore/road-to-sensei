@@ -827,15 +827,18 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
     rings.push({ x: Math.round(x), y: Math.round(y), since: life.time });
     hear({ type: "starts", who: "me" });
     const far = ([x0, y0, x1, y1]) => Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(y0 - y, 0, y - y1));
+    const wants = (p) => Boolean(living[p.id]?.wants);
     const person = life.people.filter((p) => !p.mine && !p.gone && !place.spots[p.id])
-      .map((p) => ({ id: p.id, away: far([p.x - 9, p.y - (p.name ? 56 : 38), p.x + 9, p.y]) })) // the name counts, too
-      .sort((a, b) => a.away - b.away)[0];
+      .map((p) => ({ id: p.id, away: far([p.x - 9, p.y - (p.name ? 56 : 38) - wishes.heightOf(p), p.x + 9, p.y]), room: wants(p) ? FINGER / view.scale : 1 })) // the name counts, too, and the picture over the head
+      .filter(({ away, room }) => away < room).sort((a, b) => a.away - b.away)[0];
     const cat = place.cats.find(({ at }) => far([at[0] - 8, at[1] - 16, at[0] + 8, at[1]]) < 3);
     if (cat) {
       life.pet(cat);
       return;
     }
-    if (person?.away < 1) {
+    // Somebody who wants something may be running around, so near enough will do. Unless it was meant for something else.
+    const isMeant = ([x0, y0, x1, y1]) => x >= x0 && x <= x1 && y >= y0 && y <= y1;
+    if (person && (person.away < 1 || !Object.values(place.spots).some(({ tap: at }) => isMeant(at)))) {
       life.meet(person.id);
       return;
     }

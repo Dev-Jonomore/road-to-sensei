@@ -48,7 +48,7 @@ async function open(key, [width, height, more]) {
 async function ready(p) {
   await p.waitForSelector(".scene.outside canvas");
   await sleep(1000);
-  for (let i = 0; i < 3 && (await p.$("dialog[open]")); i++) {
+  for (let i = 0; i < 3 && (await p.$("dialog[open]")); i++) { // the news
     await p.locator("dialog[open] button").last().click();
     await sleep(250);
   }
@@ -91,14 +91,16 @@ const choose = (p, words) => p.click(`.here button >> text=${words}`);
 
 const SCREENS = { desktop: [1280, 720, {}], phone: [390, 844, { hasTouch: true, isMobile: true, deviceScaleFactor: 2 }] };
 const results = [];
+const ONLY = process.env.ONLY && new RegExp(process.env.ONLY); // to look at one alone
 const test = async (name, f) => {
+  if (ONLY && !ONLY.test(name)) return;
   const began = Date.now();
   try {
     await f();
     results.push(`  ok ${name} (${Math.round((Date.now() - began) / 1000)} s)`);
   } catch (e) {
     results.push(`FAIL ${name}: ${e.message.split("\n").slice(0, 8).join(" | ")}`);
-    for (const c of b.contexts()) for (const p of c.pages()) await p.screenshot({ path: `${SHOTS}/fail-${results.length}.png` }).catch(() => {});
+    for (const c of b.contexts()) for (const p of c.pages()) await p.screenshot({ path: `${SHOTS}/fail-${p.viewportSize().width}-${results.length}.png` }).catch(() => {});
   }
 };
 const shotOf = (screen) => (p, name) => p.screenshot({ path: `${SHOTS}/${screen}-${name}.png` });

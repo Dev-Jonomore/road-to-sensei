@@ -15,7 +15,7 @@ export const VERSIONS = [
   {
     id: "1.23.0", date: "2027-01-02", name: "Left alone in the yard",
     news: [
-      "Whoever you leave alone in front of the dojo trains martial arts there, slowly, with the wooden sword",
+      "Whoever you leave alone in front of the dojo trains martial arts there, one slow cut after the other. It's called Yard Work, and the real word is suburi",
       "On the stairs and on the quiet rock it's still meditation, as everywhere else outside",
       "It's worth as much as sitting out there always was: half as much in the rain, and as much as inside on a clear night or under an umbrella",
     ],
