@@ -345,7 +345,7 @@ function Dojo({ playerKey, onKey }) {
         />
       )}
       {view.newcomer && sawIntro && !replaying && !isAtTheDoor && (
-        <Welcome name={view.player.name} level={summary.level} isAgain={view.newcomer === "again"} onClose={dojo.dismissWelcome} />
+        <Welcome name={view.player.name} level={summary.level} oil={oil} isAgain={view.newcomer === "again"} onClose={dojo.dismissWelcome} />
       )}
       {news && <News onClose={() => setNews(false)} />}
       {credits && <Credits onClose={() => setCredits(false)} />}

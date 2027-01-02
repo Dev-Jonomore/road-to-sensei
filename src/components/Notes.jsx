@@ -1,6 +1,6 @@
 // src/components/Notes.jsx: the paper notes that open over the page.
-import { GOAL, NEW_ROAD, activityName, amount, chestText, duration, leavesNews, noteText } from "../../shared/format.js";
-import { ACTIVITIES, LAMP } from "../../shared/rules.js";
+import { GOAL, NEW_ROAD, activityName, amount, chestText, duration, firstOilText, leavesNews, noteText } from "../../shared/format.js";
+import { ACTIVITIES } from "../../shared/rules.js";
 import { VERSIONS, shortVersion } from "../../shared/versions.js";
 import { Coins } from "./Coins.jsx";
 import { Dialog } from "./Dialog.jsx";
@@ -47,7 +47,7 @@ export function LampNews({ news }) {
  * The first thing somebody reads in here.
  * @param isAgain everybody has started over, so they've been here before
  */
-export function Welcome({ name, level, isAgain, onClose }) {
+export function Welcome({ name, level, oil, isAgain, onClose }) {
   return (
     <Dialog title={isAgain ? NEW_ROAD.title : `Welcome to the dojo, ${name}`} onClose={onClose}>
       {isAgain
@@ -59,8 +59,7 @@ export function Welcome({ name, level, isAgain, onClose }) {
           closed, too.
         </li>
         <li>
-          <b>Keep your lamp filled.</b> You train twice as fast while there&apos;s oil in it. It&apos;s full now, which
-          lasts {duration(LAMP.TANKS[0].holdsMs)}.
+          <b>Keep your lamp filled.</b> You train twice as fast while there&apos;s oil in it. {firstOilText(oil)}
         </li>
         <li>
           <b>Visit your friends&apos; lamps.</b> Pour some of your oil in, or send the cat to drain it. That only ever costs

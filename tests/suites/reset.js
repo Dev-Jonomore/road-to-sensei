@@ -196,6 +196,21 @@ assert.equal(rules.belts[1].level, 30);
 assert.equal(rules.season.STARTS_AT, NOON);
 assert.equal(sql("SELECT count(*) n FROM dojo_log WHERE kind = 'ranked_up' AND at >= ?", NOON)[0].n, 0);
 ok("nobody was congratulated on losing a belt");
+warp(13);
+{
+  const d = await (await b.newContext()).newPage();
+  d.on("pageerror", (e) => errs.push(e.message));
+  await d.goto(`${B}/#key=${K.Btn}`);
+  await d.click("text=Skip it");
+  await d.click("text=That's me");
+  await d.waitForSelector("dialog:has-text('Day one')");
+  const late = await d.textContent("dialog[open]");
+  assert.match(late, /You're at level [2-9] already/);
+  assert.match(late, /It's empty by now/, "the lamp burned out an hour ago");
+  await d.screenshot({ path: `${S}/t37-half-a-day-later.png` });
+  await d.close();
+}
+ok("half a day later the note knows that the lamp has burned out");
 assert.deepEqual(errs, []);
 await b.close();
 console.log("ALL PASSED");
