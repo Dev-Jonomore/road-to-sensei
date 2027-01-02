@@ -33,4 +33,7 @@ on the floor, `stirs`, `rises`. The middle between the feet is column 40, in the
 - **Keep the wall free** where the board, the three lanterns and the three plates hang: 70 cells to both sides, from 28 to 68 above the
   floor. They're drawn by `kata.js`, because they change.
 
+The Discord card for martial arts is a moment of this, taken by [`tools/cards/`](../../../../tools/cards/README.md). Take it again after changing a
+figure, the room or what hangs on the wall: `node tools/cards/take.js martial`.
+
 What happens when is in `src/game/kata.js`, the rules in `shared/kata.js`, and the moves in `shared/moves.js`: one line each.

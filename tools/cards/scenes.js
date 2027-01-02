@@ -5,6 +5,7 @@ import { ACTIVITIES, OUTSIDE } from "../../shared/rules.js";
 import { PLACES } from "../../shared/world.js";
 import { BELTS } from "../../src/scene/pixel/belts.js";
 import { createOutside } from "../../src/scene/pixel/outside/outside.js";
+import { createKata } from "../../src/scene/pixel/kata/kata.js";
 import { brush } from "../../src/scene/pixel/scroll.js";
 import { createStage } from "../../src/scene/pixel/stage.js";
 import { createTeaRoom } from "../../src/scene/pixel/tea/room.js";
@@ -13,7 +14,7 @@ const ROOM = [300, 168]; // cells. Four pixels each are 1200 x 672, what Discord
 const SHOP = [400, 224]; // three pixels each
 const CLOSE = [200, 112]; // six
 
-/** One of the two things he does in his room. @param seconds the moment */
+/** What he does in the quiet room. @param seconds the moment */
 const room = (activityId, seconds) => ({
   size: ROOM,
   async open(canvas, skin) {
@@ -35,6 +36,34 @@ const room = (activityId, seconds) => ({
     };
   },
 });
+
+const DONE = ["L", "U", "D", "R"]; // of the row on the board. The last one is the cut he's in
+const TO_COME = ["L", "R"];
+const ARRIVED = 0.15; // seconds after a cut begins: the sword is there, and its trail still hangs in the air
+
+/** In the dojo, in the middle of a row. His last cut went to the right, that's where one sees the belt and both hands of everybody. */
+const hall = {
+  size: ROOM,
+  below: 24, // in front of him there's only floor, and so there's more of the window
+  async open(canvas, skin) {
+    // The belt is in his sheet from the start, so there's one of him for each. They share the canvas, and whoever is worn draws last.
+    const katas = Object.fromEntries(Object.keys(BELTS).map((belt) => [belt, createKata(canvas, { skin, belt, clock: "hand", weather: "clear" })]));
+    await Promise.all(Object.values(katas).map(({ ready }) => ready));
+    const row = [...DONE, ...TO_COME].map((cut, i) => ({ cut, look: i < DONE.length ? "gold" : i === DONE.length ? "next" : "off" }));
+    for (const kata of Object.values(katas)) {
+      kata.rise();
+      kata.advance(1);
+      kata.set({ row, plates: 1 });
+      kata.beat();
+      kata.cut("me", DONE.at(-1), true);
+      kata.advance(ARRIVED);
+    }
+    return {
+      wear: (belt) => katas[belt].advance(0),
+      stop: () => Object.values(katas).forEach((kata) => kata.stop()),
+    };
+  },
+};
 
 // Who is there. None of them could be you: the eight never sit there as guests.
 const GUESTS = [
@@ -117,7 +146,7 @@ const WEATHERS = ["rain", "snow", "clear"];
 /** By the names the files have. */
 export const SCENES = {
   meditation: room("meditation", 33.1),
-  martial_arts: room("martial_arts", 2.5),
+  martial_arts: hall,
   tea_ceremony: shop,
   ...Object.fromEntries(Object.entries(PIECES).flatMap(([name, piece]) => WEATHERS.map((weather) =>
     [`${name}-${weather}`, outside(name === "spring" ? OUTSIDE.SPRING.place : name, weather, piece)]))),
