@@ -70,6 +70,12 @@ export const PLACES = {
     dark_lamp: { at: [150, 412], what: "the lamp nobody has lit yet, he shrugs", face: "front", tap: [128, 354, 148, 402] },
     dark_path: { zone: [0, 408, 5, 446], at: [3, 429], out: [34, 427], what: "the path into the dark, for later", tap: [0, 410, 16, 444] },
   },
+  // `box` is the hole in the wall, `opening` where feet are in the door, `line` where its halves stand on the ground.
+  // `curtain` is which thing hangs there: its first `rod` rows are the rod, below it the two halves of the cloth.
+  doors: {
+    tea_house: { box: [155, 199, 24, 35], line: 234, opening: [150, 229, 182, 239], curtain: { thing: "curtain", rod: 5, halves: [[3, 13], [16, 13]] } },
+    neighbour_door: { box: [41, 199, 22, 35], line: 234, opening: [36, 229, 68, 239], curtain: { thing: "curtain_2", rod: 4, halves: [[3, 13], [16, 13]] } },
+  },
   bridge: [201, 282, 231, 330],
   water: [0, 299, 480, 315],
   gap: [186, 249],

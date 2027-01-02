@@ -2,6 +2,7 @@
 //
 // The same manner as the tea room: a small canvas where one unit is one pixel of the art, enlarged by a whole
 // number. Who goes where is in life.js, the way in walk.js, the colours in sprites.js, the names in places.js.
+import { createDoor } from "../door.js";
 import { createLife } from "./life.js";
 import { PLACES } from "./places.js";
 import { FRAME, SKINS, layer, loadSprites } from "./sprites.js";
@@ -20,7 +21,8 @@ const ARROWS = {
   tea_house: [0, -1], neighbour_door: [0, -1], dojo_steps: [0, -1], market_road: [1, 0], field_path: [0, 1], dark_path: [-1, 0],
 };
 const NEON = Object.entries(PLACES.things).filter(([name]) => name.startsWith("sign_"));
-const COVERS = Object.entries(PLACES.things).filter(([, { foot }]) => foot > 0);
+const DOORS = Object.entries(PLACES.doors);
+const COVERS = Object.entries(PLACES.things).filter(([name, { foot }]) => foot > 0 && !DOORS.some(([, { curtain }]) => curtain.thing === name));
 const KEYS = {
   ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], KeyA: [-1, 0], KeyD: [1, 0], KeyW: [0, -1], KeyS: [0, 1],
 };
@@ -35,14 +37,14 @@ const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 
 /**
  * @param canvas  the visible canvas; its parent decides the size
- * @param options { skin, belt, jacket, from, onEvent(event), keys, clock }
+ * @param options { skin, belt, jacket, from, closed, onEvent(event), keys, clock }
  *   from: the spot he comes out of at the start, "tea_house" when nobody says
- *   onEvent hears { type, who, where }: arrived, leaves, comes, shrugs, pets. When it answers "leaves" with true,
+ *   onEvent hears { type, who, where }: arrived, leaves, comes, shrugs, pets, door (with `opens`). When it answers "leaves" with true,
  *   the picture stays dark, because you show the next screen.
  *   clock: "hand" means time only moves through advance(seconds)
  * @returns { ready, go, set, advance, look, pointOf, face, stop }, see README.md
  */
-export function createStreet(canvas, { skin = "student", belt = "yellow", jacket, from = "tea_house", onEvent, keys = true, clock = "screen" } = {}) {
+export function createStreet(canvas, { skin = "student", belt = "yellow", jacket, from = "tea_house", closed = [], onEvent, keys = true, clock = "screen" } = {}) {
   const g = canvas.getContext("2d");
   const holder = canvas.parentElement;
   const listeners = new AbortController();
@@ -52,6 +54,7 @@ export function createStreet(canvas, { skin = "student", belt = "yellow", jacket
   let wears = { look: skin, belt, jacket };
   let art = null;
   let life = null;
+  let doors = []; // { slide, line, rod(), draws }
   let view = { width: 1, height: 1, scale: 1, x: 0, y: 0 };
   let rings = [];
   let hearts = [];
@@ -158,6 +161,32 @@ export function createStreet(canvas, { skin = "student", belt = "yellow", jacket
       const isOut = (t < 0.07 || (t > 0.16 && t < 0.24) || (t > 0.3 && t < 0.34)) && i !== 1;
       if (!isOut) thing(name, ...at);
     });
+  }
+
+  // ---- the doors ----------------------------------------------------------------------
+
+  function hangDoors() {
+    doors = DOORS.map(([name, { box, line, opening, curtain: { thing: cloth, rod, halves } }]) => {
+      const { cut: [cutX, cutY, wide, tall], at: [x, y] } = PLACES.things[cloth];
+      const image = layer(wide, tall);
+      image.getContext("2d").drawImage(art.things, cutX, cutY, wide, tall, 0, 0, wide, tall);
+      const rows = Array.from({ length: 13 }, (_, row) => rod + row);
+      const draws = createDoor({ box, curtain: { image, at: [x, y + rod], halves, rows }, inside: true, spill: 30, shadow: name === "tea_house" });
+      return { slide: life.doors[name], box, line, opening, draws, rod: () => g.drawImage(image, 0, 0, wide, rod, x, y, wide, rod) };
+    });
+    // In the picture the curtain hangs on the wall itself. The posts go on up where it was.
+    const wall = layer(WIDTH, HEIGHT);
+    const c = wall.getContext("2d");
+    c.drawImage(art.ground, 0, 0);
+    for (const { box: [x, y, wide] } of doors) for (const post of [x - 4, x + wide]) c.drawImage(art.ground, post, 214, 4, 15, post, y, 4, 15);
+    art = { ...art, ground: wall };
+  }
+
+  /** Whoever is in the shop is seen through the door only. */
+  function drawWho(p) {
+    const door = doors.find(({ line, opening: [left, , right] }) => p.y < line && p.y > line - 20 && p.x > left && p.x < right);
+    if (door) door.draws.within(g, () => drawPerson(p));
+    else drawPerson(p);
   }
 
   function drawCat({ name, at: [x, y], eyes, lid }, i) {
@@ -323,14 +352,22 @@ export function createStreet(canvas, { skin = "student", belt = "yellow", jacket
     g.translate(-view.left, -view.top);
     drawWater();
     drawSigns();
+    doors.forEach(({ slide, draws }) => {
+      draws.back(g, slide);
+      draws.light(g, slide);
+    });
     PLACES.steam.forEach((at, i) => steam(at, i * 2 + 1));
 
     // From the back to the front: everything has a line on the ground where it stands.
     [
       ...COVERS.map(([name, { at, foot }]) => [foot, () => thing(name, ...at)]),
+      ...doors.flatMap(({ slide, line, draws, rod }) => [
+        [line, () => draws.halves(g, slide, life.time)],
+        [line + 5, () => { rod(); draws.cloth(g, slide); }],
+      ]),
       ...CATS.map((cat, i) => [cat.at[1], () => drawCat(cat, i)]),
       [PLACES.stool[1], drawSitter],
-      ...life.people.filter((who) => !who.gone).map((who) => [who.y, () => drawPerson(who)]),
+      ...life.people.filter((who) => !who.gone).map((who) => [who.y, () => drawWho(who)]),
     ].sort(([a], [b]) => a - b).forEach(([, paint]) => paint());
 
     g.globalCompositeOperation = "lighter";
@@ -423,6 +460,8 @@ export function createStreet(canvas, { skin = "student", belt = "yellow", jacket
     if (stopped) return;
     art = sprites;
     life = createLife(art.mask, hear);
+    life.closed = closed;
+    hangDoors();
     life.add({ id: "me", look: wears.look, at: PLACES.spots.tea_house.at, mine: true });
     PASSERS.forEach(life.add);
     life.arrive(PLACES.spots[from]?.zone ? from : "tea_house");
@@ -436,8 +475,12 @@ export function createStreet(canvas, { skin = "student", belt = "yellow", jacket
     ready,
     /** What a button calls: go("dojo_steps"), or go([x, y]). False when he can not hear it now. */
     go: (where) => life?.go(where) ?? false,
-    /** Another skin, belt or jacket, also in the middle of a step. */
-    set(clothes) { wears = { ...wears, ...clothes }; },
+    /** Another skin, belt or jacket, also in the middle of a step. closed: ["neighbour_door"] takes in the curtain of that shop. */
+    set({ closed: shops, ...clothes }) {
+      wears = { ...wears, ...clothes };
+      if (shops) closed = shops;
+      if (shops && life) life.closed = shops;
+    },
     /** Moves the clock by hand and draws. */
     advance(seconds) {
       advance(seconds);
@@ -448,6 +491,7 @@ export function createStreet(canvas, { skin = "student", belt = "yellow", jacket
       time: life.time,
       dark: life.dark,
       skin: wears.look,
+      doors: Object.fromEntries(Object.entries(life.doors).map(([name, { open, curtain, lit }]) => [name, { open, curtain, lit }])),
       people: life.people.filter((p) => !p.gone).map((p) => ({
         id: p.id, x: p.x, y: p.y, lift: p.lift, face: p.face, flip: p.flip, walks: p.walks, busy: Boolean(p.busy), idle: !p.does,
         onGround: life.ground.isFree(p.x, p.y),
