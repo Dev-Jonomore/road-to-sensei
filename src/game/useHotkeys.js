@@ -11,7 +11,7 @@ export function useHotkeys(keys) {
     function onKeyDown(event) {
       const act = latest.current[event.code];
       if (!act || event.repeat || event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented) return;
-      if (event.target.closest?.("input, textarea, select, dialog") || document.querySelector("dialog[open]")) return;
+      if (event.target.closest?.("input:not([type=radio]), textarea, select, dialog") || document.querySelector("dialog[open]")) return;
       event.preventDefault();
       act();
     }

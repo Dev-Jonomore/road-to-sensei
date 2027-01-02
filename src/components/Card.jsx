@@ -5,7 +5,9 @@ const GAP = 12; // between it, what was tapped, and the edge of the window
 const clamp = (value, low, high) => Math.max(low, Math.min(Math.max(low, high), value));
 
 /** Where a card of this size goes: beside the thing if there's room, then above or below, and always inside the window. */
-function placeBy(box, { offsetWidth: width, offsetHeight: height }) {
+function placeBy(box, { offsetWidth: width, offsetHeight: height }, isBelow) {
+  // Those signs grow to the left when their text does, so only their right edge can be relied on.
+  if (isBelow) return [clamp(box.right - width, GAP, innerWidth - width - GAP), box.bottom + GAP];
   const room = { right: innerWidth - box.right, left: box.left, top: box.top, bottom: innerHeight - box.bottom };
   const side = ["right", "left"].filter((name) => room[name] >= width + 2 * GAP).sort((a, b) => room[b] - room[a])[0];
   const middle = clamp(box.top + box.height / 2 - height / 2, GAP, innerHeight - height - GAP);
@@ -18,14 +20,15 @@ function placeBy(box, { offsetWidth: width, offsetHeight: height }) {
 /**
  * On a phone it sits at the bottom instead.
  * @param anchor the element it belongs to. Gets the focus back at the end
+ * @param isBelow hangs it under the anchor, for the signs at the top right
  */
-export function Card({ anchor, label, onClose, children }) {
+export function Card({ anchor, label, isBelow = false, onClose, children }) {
   const ref = useRef(null);
 
   useLayoutEffect(() => {
     const card = ref.current;
     function place() {
-      const [left, top] = placeBy(anchor.getBoundingClientRect(), card);
+      const [left, top] = placeBy(anchor.getBoundingClientRect(), card, isBelow);
       card.style.setProperty("--left", `${left}px`);
       card.style.setProperty("--top", `${top}px`);
     }
@@ -37,7 +40,7 @@ export function Card({ anchor, label, onClose, children }) {
       observer.disconnect();
       window.removeEventListener("resize", place);
     };
-  }, [anchor]);
+  }, [anchor, isBelow]);
 
   useEffect(() => {
     const card = ref.current;

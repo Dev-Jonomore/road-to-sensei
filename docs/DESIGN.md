@@ -68,13 +68,21 @@ The student's belt changes color with their level, from white to black.
 
 Japanese instruments over techno and cyberpunk electronics, soft enough to leave on for hours.
 
-There are three loops so far, one for each activity: **Midnight Oil** for meditation, **Neon Kata** for martial arts and
-**Tea Money** for tea. All three share one tune of five notes. Notes, instruments and credits are in
-[music/](../music/README.md).
+Every activity has three songs, and they come with your level in it: the first one right away, the second at level 5, the
+third at level 15. They run into each other without a break, in any order.
 
-- It's off until you turn it on, and then it stays on. The button is in the corner of the picture.
+| | Level 1 | Level 5 | Level 15 |
+|---|---|---|---|
+| Meditation | Midnight Oil | Still Water | Lantern River |
+| Martial arts | Neon Kata | Last Train | Straw Dummies |
+| Tea | Tea Money | Three Cups | Last Guest |
+
+Shuffled, a song may come twice in a row but not three times. Or you pick one, and it stays. Each device remembers that for
+each activity. Notes, instruments and credits are in [music/](../music/README.md).
+
+- It's off until you turn it on, and then it stays on. The sign at the top of the picture opens the songs.
 - **The drums follow the oil.** When it runs out they stop, and they come back once there's more.
-- **Rain or crackle, never both.** Midnight Oil has the rain, Tea Money the crackle of an old record.
+- **Rain or crackle, never both.** Meditation has the rain, tea the crackle of an old record.
 - It's the one thing DMs can't do: bots can't play sound there.
 
 **Draft:** once there's a world to walk around in, a loop for each region instead of each activity.

@@ -7,7 +7,7 @@ import { Hud, toggleFullScreen } from "./components/Hud.jsx";
 import { Intro } from "./components/Intro.jsx";
 import { List } from "./components/List.jsx";
 import { Menu } from "./components/Menu.jsx";
-import { Music } from "./components/Music.jsx";
+import { MusicSign, Songs } from "./components/Music.jsx";
 import { Credits, Recap, Welcome } from "./components/Notes.jsx";
 import { Notice } from "./components/Notice.jsx";
 import { EveryonesLog, Pile } from "./components/Pile.jsx";
@@ -62,7 +62,7 @@ function Dojo({ playerKey, onKey }) {
     Escape: () => (card ? closeCard() : setMenuOpen(false)),
   });
   const summary = view.state && describe(view.state, view.now);
-  const music = useMusic(summary?.activityId, summary?.oil.leftMs > 0);
+  const music = useMusic(summary);
   const timeLeft = summary?.oil.leftMs > 0 ? hours(summary.oil.leftMs) : null;
   useEffect(() => { document.title = timeLeft ? `${timeLeft} · Road to Sensei` : "Road to Sensei"; }, [timeLeft]);
 
@@ -114,6 +114,7 @@ function Dojo({ playerKey, onKey }) {
     training: <Scrolls summary={summary} onChoose={(id) => dojo.switchActivity(id)} />,
     list: <List summary={summary} now={view.now} onChange={(list) => dojo.setList(list)} onWake={dojo.wakeUp} />,
     shop: <Shop summary={summary} busy={busy} onFill={() => whileBusy(dojo.fillChest())} onBuy={(what, step) => whileBusy(dojo.buy(what, step))} />,
+    music: <Songs music={music} summary={summary} />,
     friends: (
       <Plates
         me={{ id: view.player.id, name: view.player.name, level: summary.level, rank: summary.rank.name }}
@@ -126,13 +127,14 @@ function Dojo({ playerKey, onKey }) {
   const cards = { // what each small panel is called, and what's in it
     you: ["You", parts.you, parts.training, parts.list], lamp: ["Your lamp", parts.lamp, parts.notes], notes: ["Notes by your lamp", parts.notes],
     training: ["What to do next", parts.training, parts.list], shop: ["Your tea shop", parts.shop], friends: ["Your friends' lamps", parts.friends],
+    music: ["Music", parts.music],
   };
   const hud = (
     <Hud
       name={view.player.name} summary={summary} online={view.online} isMenuOpen={isMenuOpen} onMenu={() => { closeCard(); setMenuOpen(!isMenuOpen); }}
       onYou={open("you")} onLamp={open("lamp")} onShop={open("shop")}
     >
-      <Music music={music} />
+      <MusicSign music={music} summary={summary} isOpen={card?.name === "music"} onOpen={open("music")} />
     </Hud>
   );
 
@@ -148,10 +150,10 @@ function Dojo({ playerKey, onKey }) {
           {hud}
         </PixelScene>
       )}
-      {card && <Card key={card.name} anchor={card.anchor} label={cards[card.name][0]} onClose={closeCard}>{cards[card.name].slice(1)}</Card>}
+      {card && <Card isBelow={card.name === "music"} key={card.name} anchor={card.anchor} label={cards[card.name][0]} onClose={closeCard}>{cards[card.name].slice(1)}</Card>}
       {isMenuOpen && (
         <Menu onClose={() => setMenuOpen(false)}>
-          {[parts.you, parts.lamp, parts.notes, parts.training, parts.list, parts.shop, parts.friends]}
+          {[parts.you, parts.lamp, parts.notes, parts.training, parts.list, parts.shop, parts.friends, parts.music]}
           <Connection view={view} onRetry={dojo.retry} />
           <p className="extras">
             <button type="button" onClick={() => setReplaying(true)}>Watch the story</button>

@@ -13,7 +13,8 @@ const FILM = { activityId: "meditation", song: "midnight-oil" }; // the intro ha
 // In seconds. `filled` and `empty` are for the drums, when there's oil again and when it runs out.
 const FADE = { start: 0.6, next: 1.5, stop: 0.3, filled: 0.8, empty: 1.7 };
 // At a seam the old song goes on under the new one for a moment. Its drums don't, or there'd be two of them.
-const SEAM = { song: 0.8, drums: 0.05 };
+// And the new one comes in a blink early, with the very end of its own loop. Started cold, it would click.
+const SEAM = { song: 0.8, drums: 0.05, early: 0.012 };
 const LOOK_AHEAD = 20; // how long before a seam the next song is chosen and downloaded
 const LINE_UP = 1.5;   // and how long before it everything is set, because a hidden page wakes up only once a second
 const TWICE = 2;       // how often a song may come in a row when it's shuffled
@@ -54,10 +55,11 @@ export function createMusic() {
     gain.linearRampToValueAtTime(to, when + seconds);
   }
 
-  function createVoice(song, startedAt) {
+  /** @param startedAt when its first beat is. @param early how much sooner it can already be heard */
+  function createVoice(song, startedAt, early = 0) {
     const out = ctx.createGain();
     out.connect(ctx.destination);
-    return { song, out, startedAt, endsAt: startedAt + LOOP_SECONDS, sources: [], drums: null };
+    return { song, out, startedAt, early, endsAt: startedAt + LOOP_SECONDS, sources: [], drums: null };
   }
 
   /** Adds a recording to a voice, in step with what's already playing there. @returns its volume */
@@ -71,8 +73,8 @@ export function createMusic() {
     source.loopStart = buffer.duration > LOOP_SECONDS + 0.01 ? 0.08 : 0;
     source.loopEnd = source.loopStart + LOOP_SECONDS;
     source.connect(fader).connect(to.out);
-    const when = Math.max(to.startedAt, ctx.currentTime + 0.05);
-    source.start(when, source.loopStart + ((when - to.startedAt) % LOOP_SECONDS));
+    const when = Math.max(to.startedAt - to.early, ctx.currentTime + 0.05);
+    source.start(when, source.loopStart + ((when - to.startedAt + LOOP_SECONDS) % LOOP_SECONDS));
     to.sources.push(source);
     return fader.gain;
   }
@@ -201,7 +203,9 @@ export function createMusic() {
     coming = null;
     hush(leaving, FADE.stop);
     leaving = now;
-    voice = createVoice(next.song, now.endsAt);
+    voice = createVoice(next.song, now.endsAt, SEAM.early);
+    voice.out.gain.value = 0;
+    ramp(voice.out.gain, 1, SEAM.early, now.endsAt - SEAM.early);
     addLayer(voice, next.base, 1);
     if (next.drums && hasOil()) voice.drums = addLayer(voice, next.drums, 1);
     if (now.drums) ramp(now.drums, 0, SEAM.drums, now.endsAt);

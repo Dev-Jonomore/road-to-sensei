@@ -7,7 +7,7 @@ import { Coins } from "./Coins.jsx";
 import { Flask } from "./Status.jsx";
 
 /**
- * @param children the music switch
+ * @param children the sign for the music
  * @param onLamp, onShop, onYou open the panel for it. They get the click, to know where
  */
 export function Hud({ name, summary: s, online, isMenuOpen, onMenu, onLamp, onShop, onYou, children }) {

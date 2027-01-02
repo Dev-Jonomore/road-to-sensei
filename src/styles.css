@@ -103,7 +103,7 @@ kbd { padding: 0.05rem 0.4rem; border-radius: 4px; background: var(--wall-raised
 .sign-you progress::-moz-progress-bar { background: var(--text); }
 .offline { position: absolute; top: 5.6rem; left: max(0.75rem, env(safe-area-inset-left)); padding: 0.3rem 0.8rem; border-radius: 8px; background: var(--flame); color: #2b1206; font-size: 0.85rem; font-weight: 700; }
 .tools { position: absolute; top: max(0.75rem, env(safe-area-inset-top)); right: max(0.75rem, env(safe-area-inset-right)); display: flex; gap: 0.5rem; }
-.tools .music { position: static; justify-content: center; min-width: 44px; }
+.tools .music { position: relative; top: auto; right: auto; justify-content: center; min-width: 44px; }
 .tool { display: flex; align-items: center; justify-content: center; gap: 0.5rem; min-width: 44px; min-height: 44px; padding: 0.4rem 0.8rem; font-size: 0.9rem; }
 .tool svg { fill: currentColor; }
 .stock { position: absolute; bottom: max(0.75rem, env(safe-area-inset-bottom)); left: max(0.75rem, env(safe-area-inset-left)); display: flex; flex-wrap: wrap; gap: 0.5rem; }
@@ -161,8 +161,9 @@ kbd { padding: 0.05rem 0.4rem; border-radius: 4px; background: var(--wall-raised
   padding: 0.4rem 0.9rem 0.4rem 0.75rem; color: var(--muted); font-size: 0.9rem;
 }
 .music svg { fill: currentColor; }
-.music[aria-pressed="true"] { color: var(--text); }
-.music[aria-pressed="true"] svg { fill: var(--flame); }
+.music:is([aria-pressed="true"], [data-on="true"]) { color: var(--text); }
+.music:is([aria-pressed="true"], [data-on="true"]) svg { fill: var(--flame); }
+.music[data-new="true"]::after { content: ""; position: absolute; top: 7px; right: 7px; width: 7px; height: 7px; border-radius: 50%; background: var(--flame); }
 .sign text { font-family: "DotGothic16", sans-serif; }
 .hanging text { font-family: var(--brush); }
 
@@ -272,6 +273,16 @@ kbd { padding: 0.05rem 0.4rem; border-radius: 4px; background: var(--wall-raised
 .offers button:disabled { background: var(--wall-raised); color: var(--muted); opacity: 1; }
 .offers button:disabled i { opacity: 0.55; }
 .till { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.5rem; }
+
+/* ---------- Songs ---------- */
+
+.songs ul { margin-top: 0.75rem; }
+.songs label { display: flex; align-items: baseline; gap: 0.6rem; min-height: 2.75rem; padding: 0.55rem 0; cursor: pointer; }
+.songs li + li { border-top: 1px solid var(--line); }
+.songs input { flex: none; width: 1.1rem; height: 1.1rem; margin: 0; translate: 0 0.15rem; accent-color: var(--accent); }
+.songs span { margin-left: auto; color: var(--muted); font-size: 0.85rem; text-align: right; }
+.songs label:has(:disabled) { cursor: default; }
+.songs label:has(:disabled) b { color: var(--muted); font-weight: 500; }
 
 /* ---------- Name plates ---------- */
 

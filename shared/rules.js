@@ -33,6 +33,8 @@ export const DAY = 24 * HOUR;
 //   distracted       why its player noticed nothing when someone drained their lamp
 //   color            accent for the page and the Discord embed
 //   art              optional picture for the Discord card, served from public/
+//   songs            what plays on the page meanwhile, and the level in this activity that unlocks it. They share
+//                    tempo, key and length, so any of them can follow any other. Recordings: src/music/tracks.js
 export const ACTIVITIES = Object.freeze({
   meditation: {
     name: "Meditation",
@@ -343,6 +345,9 @@ export function studentCount(state) {
 export function isActivity(id) {
   return typeof id === "string" && Object.hasOwn(ACTIVITIES, id);
 }
+
+/** The ids of the songs somebody has for an activity, at this level in it. */
+export const songsAt = (activityId, level) => ACTIVITIES[activityId].songs.filter((song) => level >= song.level).map(({ id }) => id);
 
 /** How long the oil lasts from now. Works for anything with an oilUntil. */
 export function oilLeft({ oilUntil }, now) {
