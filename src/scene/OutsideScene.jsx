@@ -196,6 +196,7 @@ export function OutsideScene({ from, belt, skin, friends, worn, week, closed, we
     return () => document.removeEventListener("visibilitychange", leave, true);
   }, []);
 
+  const rests = sits && !sign?.isNews; // what somebody has to say comes first, also while he sits there
   return (
     <div className="scene outside" data-place={place} data-weather={weather}>
       <canvas
@@ -203,13 +204,13 @@ export function OutsideScene({ from, belt, skin, friends, worn, week, closed, we
         aria-label={`${PLACES[place].name}, ${WORDS[weather].night}. Tap where you want to go, or walk with the arrow keys and press E at whatever you want to look at.`}
       />
       <span ref={anchorRef} className="anchor" tabIndex={-1} onFocus={() => canvasRef.current.focus({ preventScroll: true })} />
-      {(sits || sign) && (
+      {(rests || sign) && (
         <div className="here" data-news={Boolean(sign?.isNews)}>
-          {sits || sign.says
-            ? <p role="status"><b>{sits ? (isTraining ? ALONE : "Meditating") : sign.name}</b><span>{sits ? quiet : saysAt(sign, now)}</span>{!sits && sign.gets && <i>{sign.gets}</i>}</p>
+          {rests || sign.says
+            ? <p role="status"><b>{rests ? (isTraining ? ALONE : "Meditating") : sign.name}</b><span>{rests ? quiet : saysAt(sign, now)}</span>{!rests && sign.gets && <i>{sign.gets}</i>}</p>
             : null}
-          {!sits && sign.choices?.map(({ label, more, act }) => <button key={label} type="button" onClick={act}>{label}{more && <small>{more}</small>}</button>)}
-          {!sits && (!sign.says || sign.more)
+          {!rests && sign.choices?.map(({ label, more, act }) => <button key={label} type="button" onClick={act}>{label}{more && <small>{more}</small>}</button>)}
+          {!rests && (!sign.says || sign.more)
             && <button type="button" onClick={() => worldRef.current.act()}><kbd>E</kbd>{sign.more ? "Another one" : sign.name}</button>}
         </div>
       )}
