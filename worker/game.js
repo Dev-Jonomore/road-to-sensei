@@ -17,11 +17,12 @@ export async function getState(env, playerId) {
 }
 
 /**
- * Saves training up to now, and applies any changes the page made to the list while offline.
+ * Saves training up to now, and applies what the player did on a page that may have been offline.
+ * @param options.changes see rules.replayChanges(). Without it, the call itself counts as coming by
  * @param options.reported what the page thinks it earned. Checked, never used.
  * @param options.seen true if the player is looking at the result, which clears their recap
  */
-export async function sync(env, playerId, { changes = [], reported = null, seen = false } = {}) {
+export async function sync(env, playerId, { changes = [{ agoMs: 0 }], reported = null, seen = false } = {}) {
   const result = await update(env, playerId, (player, now) => ({
     state: rules.replayChanges(player.state, changes, now), seen,
   }));
@@ -43,7 +44,7 @@ export async function switchActivity(env, playerId, activityId, { seen = false }
 /** @param change works out the new list from the current one, such as (list) => [...list, "tea_ceremony"] */
 export async function changeList(env, playerId, change, { seen = false } = {}) {
   return update(env, playerId, (player, now) => {
-    const current = rules.settle(player.state, now).list;
+    const current = rules.orderOf(player.state);
     const result = rules.setList(player.state, change(current), now);
     if (!result.ok) throw refusal(result.code, now);
     return { state: result.state, seen };
@@ -56,6 +57,15 @@ export async function fillLamp(env, playerId, { seen = false } = {}) {
     const result = rules.fillLamp(player.state, now);
     if (!result.ok) throw refusal(result.code, now);
     return { state: result.state, seen, extra: { poured: { ms: result.ms } } };
+  });
+}
+
+/** Fills up the player's tea chest. */
+export async function fillChest(env, playerId, { seen = false } = {}) {
+  return update(env, playerId, (player, now) => {
+    const result = rules.fillChest(player.state, now);
+    if (!result.ok) throw refusal(result.code, now);
+    return { state: result.state, seen };
   });
 }
 

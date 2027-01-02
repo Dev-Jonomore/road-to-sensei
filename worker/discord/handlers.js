@@ -23,7 +23,7 @@ const COMMANDS = {
   drain: (c, options) => touchByName(c, "drain", options),
 };
 const COMPONENTS = {
-  status, train, fill, log: showNotes, everyone: showEveryones, lamps: showLamps, shop: showShop, buy, intro,
+  status, train, fill, log: showNotes, everyone: showEveryones, lamps: showLamps, shop: showShop, chest: fillChest, buy, intro,
   pour: (c, targetId) => openNoteForm(c, "pour", targetId), drain: (c, targetId) => openNoteForm(c, "drain", targetId),
   list: showList, "list-now": startNow, "list-add": addToList, "list-drop": takeOffList,
   light: fill, targets: showLamps, // on messages from before the light stayed on
@@ -155,6 +155,10 @@ async function showEveryones(c, before) {
 
 async function showShop(c) {
   return show(c, render.shopCard(await game.sync(c.env, c.userId)));
+}
+
+async function fillChest(c) {
+  return show(c, render.shopCard(await game.fillChest(c.env, c.userId)));
 }
 
 /** @param thing "cup-2": what, and which step of it, from the button */

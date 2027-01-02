@@ -118,14 +118,17 @@ from a simulation, there to be argued with.
 ### The list
 
 You line up things to do, and your student does them one after the other, page open or closed. Every activity has a limit
-of its own. When it's reached, the next thing on the list starts. So the limits add up: you can be away for days, and
-something happens the whole time. Whenever you come by, it starts from the top again.
+of its own. When it's reached, or when what he needs for it is gone, the next thing on the list starts. So the limits add up:
+you can be away for days, and something happens the whole time. Whenever you come by, it starts from the top again.
+
+**Coming by is a moment:** opening the page, coming back to it, or doing something. A page that just stays open on your other
+monitor is the same as being away. Everything runs out there, too, so nobody does just one thing all the time.
 
 | Activity | Stops when | You gain |
 |---|---|---|
 | Meditation | its time is up | Inner peace and wisdom |
 | Martial Arts | its time is up | Strength and skill, with room for more stats |
-| Your tea shop | your oil runs out, that's closing time | Coins and a good name |
+| Your tea shop | the tea leaves are gone | Coins and a good name |
 | Drinking tea at someone's shop | they close, or you've had enough | Inner peace |
 | The hot tub | the coins you set aside are gone | Inner peace |
 | Shopping | the backpack is full, or the money you set aside is spent | Random things |
@@ -276,8 +279,7 @@ by himself until you tap somewhere. The guests you see are only for the eye: wha
 you watch or not. How the room works is in its [README](../src/scene/pixel/tea/README.md).
 
 **What a shop can do.** Every table seats two and has room for two cups, so a full house is six guests. A cup is good for five
-guests an hour. Guests come while your student runs the shop, as long as there's oil in the lamp and leaves in the chest. He
-goes on training either way.
+guests an hour. Guests come while your student runs the shop, as long as there's oil in the lamp and leaves in the chest.
 
 | | At first | What you can buy |
 |---|---|---|
@@ -286,8 +288,10 @@ goes on training either way.
 | Coins from every guest, after paying for the leaves | 2 | 3 for 240, 4 for 2,400 |
 | Tea chest, in guests it has leaves for | 60 | 150 for 150, 360 for 900, 720 for 3,000 |
 
-**Coming by fills the tea chest,** just like it starts your list from the top. So the leaves are how long the shop can do without
-you, and a fuller shop needs a bigger chest. Once there's a market and the tea fields are lit, you'll get the leaves there.
+**You fill the tea chest yourself,** the way you fill your lamp. It costs nothing, because what a guest pays is already without
+the leaves. When they're gone he goes on with the next thing on the list, and once you've filled the chest he's back in the shop.
+So the leaves are how long the shop can do without you, and a fuller shop needs a bigger chest. Once there's a market and the tea
+fields are lit, you'll get the leaves there.
 
 **How long it takes,** from `npm run simulate`, with tea first on the list:
 

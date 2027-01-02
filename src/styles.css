@@ -173,7 +173,9 @@ progress::-moz-progress-bar { background: var(--accent); }
 .plan b { color: var(--text); }
 .plan button { display: grid; place-content: center; width: 2.75rem; height: 2.75rem; padding: 0; background: none; color: var(--muted); }
 .plan button:hover { color: var(--text); }
-.plan .asleep { color: var(--muted); }
+.plan .asleep, .plan .done b { color: var(--muted); }
+.plan .done::before { opacity: 0.4; }
+.plan .wake { width: auto; padding: 0.6rem 1rem; color: var(--text); }
 .plan .asleep::before { background: none; box-shadow: inset 0 0 0 2px var(--muted); }
 .adds { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.5rem; }
 
@@ -185,6 +187,7 @@ progress::-moz-progress-bar { background: var(--accent); }
 .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .shop-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
 .shop-head .coins b { font-size: 1.5rem; }
+.shop-head ~ .fill { margin-block: 0.75rem 0.5rem; }
 .offers { list-style: none; margin: 0.6rem 0 0; padding: 0; }
 .offers li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.45rem 0; border-top: 1px solid var(--line); }
 .offers span { color: var(--muted); }

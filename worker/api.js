@@ -31,6 +31,7 @@ const ROUTES = {
     return game.changeList(env, playerId, () => list, { seen: parseBoolean(body.seen, "seen") });
   },
   "POST /api/fill": fill,
+  "POST /api/chest": ({ env, playerId, body }) => game.fillChest(env, playerId, { seen: parseBoolean(body.seen, "seen") }),
   "POST /api/buy": ({ env, playerId, body }) => game.buy(env, playerId, body.what, body.step, { seen: parseBoolean(body.seen, "seen") }),
   "POST /api/pour": touch(game.pourFor),
   "POST /api/drain": touch(game.drain),

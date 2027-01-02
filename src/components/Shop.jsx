@@ -1,10 +1,10 @@
 // src/components/Shop.jsx: the tea shop's numbers, and what there is to buy for it.
-import { UPGRADES, amount, shopText } from "../../shared/format.js";
+import { UPGRADES, amount, chestText, shopText } from "../../shared/format.js";
 import { Coins } from "./Coins.jsx";
 
 const counted = (n, one, many) => `${amount(n)} ${n === 1 ? one : many}`;
 
-export function Shop({ summary: s, busy, onBuy }) {
+export function Shop({ summary: s, busy, onFill, onBuy }) {
   const { shop } = s;
   const offers = Object.entries(shop.next).filter(([, next]) => next !== null);
   return (
@@ -14,6 +14,12 @@ export function Shop({ summary: s, busy, onBuy }) {
         <Coins amount={s.coins} />
       </div>
       <p>{shopText(s)}</p>
+      <button
+        type="button" className={shop.leavesLeft < shop.chestHolds / 2 ? "fill primary" : "fill quiet"}
+        disabled={busy || shop.refusal !== null} onClick={onFill}
+      >
+        Fill the tea chest<small>{chestText(shop)}</small>
+      </button>
       <p className="hint">
         {counted(shop.tables, "table", "tables")}, {counted(shop.cups, "cup", "cups")}, and a tea chest for {shop.chestHolds} guests.
         Every guest pays {shop.pays} coins. {amount(shop.guests)} served so far.

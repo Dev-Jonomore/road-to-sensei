@@ -89,8 +89,8 @@ function Dojo({ playerKey, onKey }) {
         <Lamp summary={summary} now={view.now} busy={busy} onFill={() => whileBusy(dojo.fillLamp())} />
         <Pile notes={view.notes} now={view.now} onOlder={dojo.readOlderNotes} />
         <Scrolls summary={summary} onChoose={(id) => dojo.switchActivity(id)} />
-        <List summary={summary} now={view.now} onChange={(list) => dojo.setList(list)} />
-        <Shop summary={summary} busy={busy} onBuy={(what, step) => whileBusy(dojo.buy(what, step))} />
+        <List summary={summary} now={view.now} onChange={(list) => dojo.setList(list)} onWake={dojo.wakeUp} />
+        <Shop summary={summary} busy={busy} onFill={() => whileBusy(dojo.fillChest())} onBuy={(what, step) => whileBusy(dojo.buy(what, step))} />
         <Plates
           me={{ id: view.player.id, name: view.player.name, level: summary.level, rank: summary.rank.name }}
           summary={summary} players={view.players} now={view.now} busy={busy}
@@ -105,7 +105,9 @@ function Dojo({ playerKey, onKey }) {
         </p>
       </div>
 
-      {view.recap && <Recap recap={view.recap} onClose={dojo.dismissRecap} />}
+      {view.recap && (
+        <Recap recap={view.recap} summary={summary} onClose={dojo.dismissRecap} onFillChest={() => whileBusy(dojo.fillChest())} />
+      )}
       {((view.newcomer && !sawIntro) || replaying) && (
         <Intro
           music={music} ask={!replaying}
@@ -124,7 +126,7 @@ function Connection({ view, onRetry }) {
   if (view.online === false) {
     return (
       <footer className="connection" data-online="false">
-        <p>Offline. You keep training here, and the dojo catches up when you&apos;re back. Filling your lamp and buying things have to wait.</p>
+        <p>Offline. You keep training here, and the dojo catches up when you&apos;re back. Filling your lamp and your tea chest, and buying things, have to wait.</p>
         <button type="button" className="quiet" onClick={onRetry}>Try now</button>
       </footer>
     );

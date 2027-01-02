@@ -30,6 +30,9 @@ npm run warp -- 4 --remote
 ## The tea shop
 - [ ] Put the tea shop first on your list and warp 4 hours. 20 guests have left 40 coins
 - [ ] Warp 13 hours more. The oil is gone, and no more guests came after that
+- [ ] Fill the lamp, warp 12 hours, fill it again. After 60 guests the leaves are gone, and the next thing on your list is going on
+- [ ] Fill the tea chest. Your student is back in the shop
+- [ ] Leave the page open and don't touch it. The leaves run out just the same
 - [ ] Buy a second cup. Twice as many guests come from then on
 - [ ] What's too expensive can't be bought, on the page and with the buttons under `/shop`
 

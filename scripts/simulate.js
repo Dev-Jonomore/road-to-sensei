@@ -139,7 +139,7 @@ console.table(Object.fromEntries(Object.entries(FRIENDS).map(([friends, what]) =
 
 // ---------- The tea shop ----------
 
-/** Keeps tea first on the list, and on every visit fills the lamp and buys the cheapest thing that helps. */
+/** Keeps tea first on the list, and on every visit fills the lamp and the tea chest and buys the cheapest thing that helps. */
 function runShop(name, drains, seed) {
   const visits = createRng(seed * 1000 + names.indexOf(name)), cats = createRng(seed * 1000 + 500);
   let state = rules.setActivity(rules.createState(START), rules.SHOP.ACTIVITY, START).state;
@@ -156,7 +156,7 @@ function runShop(name, drains, seed) {
       }
       // If the leaves ran out since the last visit, a bigger chest helps most.
       const ranOut = rules.describe(state, at).shop.leavesLeft === 0;
-      state = rules.fillLamp(state, at).state;
+      state = rules.fillChest(rules.fillLamp(state, at).state, at).state;
       for (;;) {
         const { shop } = rules.describe(state, at);
         const offers = Object.entries(shop.next).filter(([what, next]) => next && (what !== "chest" || ranOut)).sort(([, a], [, b]) => a.price - b.price);

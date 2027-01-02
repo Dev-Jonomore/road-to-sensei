@@ -61,6 +61,7 @@ function toState(row, rows, now) {
   const { oilUntil, extra } = row.oil_until === null ? takeOver(row, now) : { oilUntil: row.oil_until, extra: 0 };
   if (extra > 0) progress[list[0]] = (progress[list[0]] ?? 0) + extra;
   const fresh = rules.createState(row.settled_at);
+  const more = JSON.parse(row.more);
   return {
     ...fresh,
     list,
@@ -70,7 +71,8 @@ function toState(row, rows, now) {
     progress,
     oilUntil,
     today: { at: row.counted_at, pouredMs: row.poured_ms, drains: row.drains },
-    shop: { ...fresh.shop, ...JSON.parse(row.more).shop },
+    lastSeenAt: more.lastSeenAt ?? fresh.lastSeenAt,
+    shop: { ...fresh.shop, ...more.shop },
   };
 }
 
@@ -88,7 +90,9 @@ function listOf(row) {
 export function saveStatements(db, player, after, { now, seen = false }) {
   const { row, state: before, savedProgress, seenProgress, seenShop } = player;
   const { earned, guests } = after.shop;
-  const more = { ...JSON.parse(row.more), shop: after.shop, seenShop: seen ? { earned, guests } : seenShop };
+  const more = {
+    ...JSON.parse(row.more), lastSeenAt: after.lastSeenAt, shop: after.shop, seenShop: seen ? { earned, guests } : seenShop,
+  };
   const statements = [
     db.prepare(
       `UPDATE players SET rev = CASE WHEN rev = ?2 THEN rev + 1 ELSE 0 END,

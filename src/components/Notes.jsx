@@ -1,10 +1,11 @@
 // src/components/Notes.jsx: the paper notes that open over the page.
-import { GOAL, activityName, amount, duration, lampDeed } from "../../shared/format.js";
+import { GOAL, activityName, amount, chestText, duration, lampDeed, leavesNews } from "../../shared/format.js";
 import { ACTIVITIES, LAMP } from "../../shared/rules.js";
 import { Coins } from "./Coins.jsx";
 import { Dialog } from "./Dialog.jsx";
 
-export function Recap({ recap, onClose }) {
+/** @param onFillChest for when the shop is waiting for that */
+export function Recap({ recap, summary, onClose, onFillChest }) {
   const earned = Object.entries(recap.progress);
   return (
     <Dialog title="While you were away..." onClose={onClose}>
@@ -15,9 +16,17 @@ export function Recap({ recap, onClose }) {
         </ul>
       ) : <p>No training happened.</p>}
       {recap.shop.coins >= 1 && <p className="till">{amount(Math.round(recap.shop.guests))} guests left you <Coins amount={Math.round(recap.shop.coins)} /></p>}
+      {leavesNews(summary) && <p>{leavesNews(summary)}</p>}
       {recap.lamp.map((news) => <LampNews key={`${news.at} ${news.by.id}`} news={news} />)}
       {recap.lamp.length === 0 && earned.length > 0 && <p>Nobody touched your lamp.</p>}
-      <div className="choices"><button type="button" className="primary" onClick={onClose}>Back to training</button></div>
+      <div className="choices">
+        {leavesNews(summary) && (
+          <button type="button" className="primary" onClick={() => { onClose(); onFillChest(); }}>
+            Fill the tea chest<small>{chestText(summary.shop)}</small>
+          </button>
+        )}
+        <button type="button" className={leavesNews(summary) ? "quiet" : "primary"} onClick={onClose}>Back to training</button>
+      </div>
     </Dialog>
   );
 }
