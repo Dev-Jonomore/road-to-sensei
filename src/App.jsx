@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { describeCards } from "../shared/cards.js";
 import { amount, duration, friendsShopText, headText, hours, oilText, outsideText, shopSize } from "../shared/format.js";
 import { KATA, describeKata } from "../shared/kata.js";
 import { MIND, describeMind, thoughtAt } from "../shared/mind.js";
@@ -37,6 +38,7 @@ import { useHotkeys } from "./game/useHotkeys.js";
 import { useIdle } from "./game/useIdle.js";
 import { useMusic } from "./game/useMusic.js";
 import { ArcadeScene } from "./scene/ArcadeScene.jsx";
+import { CardsScene } from "./scene/CardsScene.jsx";
 import { KataScene } from "./scene/KataScene.jsx";
 import { MachineScene } from "./scene/MachineScene.jsx";
 import { OutsideScene } from "./scene/OutsideScene.jsx";
@@ -86,6 +88,7 @@ function Dojo({ playerKey, onKey }) {
   const [machine, setMachine] = useState(null); // { where, cans } of the drinks machine you're in front of, see game/machine.js
   const [isTraining, setTraining] = useState(false); // on the mat, in KataScene
   const [sits, setSits] = useState(null); // { verse } while you meditate yourself, in VerseScene. verse: what you chose, or null
+  const [isAtTheDummies, setAtTheDummies] = useState(false); // with your flashcards, in CardsScene
   const [isServing, setServing] = useState(false); // behind the counter, in ServeScene
   const [isAtTheArcade, setAtTheArcade] = useState(false); // in front of the cabinets, in ArcadeScene
   const [isPlayingAGame, setPlayingAGame] = useState(false); // one of them
@@ -121,7 +124,7 @@ function Dojo({ playerKey, onKey }) {
       setEveryones(false);
     }
   }
-  const isPlaying = isTraining || sits !== null || isServing || isAtTheArcade; // a round that's still going on may end first
+  const isPlaying = isTraining || isAtTheDummies || sits !== null || isServing || isAtTheArcade; // a round that's still going on may end first
   const summary = view.state && describe(view.state, view.now);
   const skin = summary && skinOf(summary);
   const isAtTheDoor = Boolean(summary) && (who === "enters" || (who === "asked" && !summary.skin && !view.turning && view.online !== null && !view.recap && !replaying && (!view.newcomer || sawIntro)));
@@ -130,7 +133,7 @@ function Dojo({ playerKey, onKey }) {
   const room = summary?.activityId === SHOP.ACTIVITY && !summary.asleep ? "tea room" : "dojo";
   const outside = door ?? summary?.outside;
   const isOutside = Boolean(outside) && !friend;
-  const music = useMusic(summary, friend && { hasOil: friendsOil > 0 }, isOutside ? outside.place : null, isMenuOpen, isTraining ? KATA.ACTIVITY : sits ? MIND.ACTIVITY : isServing ? SERVE.ACTIVITY : undefined, isPlayingAGame);
+  const music = useMusic(summary, friend && { hasOil: friendsOil > 0 }, isOutside ? outside.place : null, isMenuOpen, isTraining || isAtTheDummies ? KATA.ACTIVITY : sits ? MIND.ACTIVITY : isServing ? SERVE.ACTIVITY : undefined, isPlayingAGame);
   const toggleOutside = () => (outside ? goHome() : goOutside(outOf(room)));
   useHotkeys({
     KeyM: () => setMenuOpen(!isMenuOpen),
@@ -209,6 +212,11 @@ function Dojo({ playerKey, onKey }) {
     setMenuOpen(false);
     setSits({ verse });
   }
+  function toTheDummies() {
+    closeCard();
+    setMenuOpen(false);
+    setAtTheDummies(true);
+  }
   function serveTea() {
     closeCard();
     setMenuOpen(false);
@@ -228,7 +236,7 @@ function Dojo({ playerKey, onKey }) {
     you: <Standing name={view.player.name} summary={summary} now={view.now} />,
     lamp: <Lamp summary={summary} now={view.now} busy={busy} onFill={() => whileBusy(dojo.fillLamp())} />,
     notes: <Pile notes={view.notes} now={view.now} busy={busy} onOlder={dojo.readOlderNotes} onRead={() => whileBusy(dojo.markNotesRead())} />,
-    training: <Scrolls summary={summary} onChoose={(id) => dojo.switchActivity(id)} kata={kata} onKata={train} onMind={() => sitDown()} onServe={serveTea} />,
+    training: <Scrolls summary={summary} onChoose={(id) => dojo.switchActivity(id)} kata={kata} onKata={train} onMind={() => sitDown()} onServe={serveTea} onCards={toTheDummies} />,
     mind: <Mind mind={mind} now={view.now} dojo={dojo} onSit={sitDown} />,
     list: <List summary={summary} now={view.now} onChange={(list) => dojo.setList(list)} onWake={dojo.wakeUp} />,
     found: Object.values(summary.things).some((n) => n > 0) && <Found things={summary.things} />,
@@ -276,12 +284,13 @@ function Dojo({ playerKey, onKey }) {
           lit={LIT} beds={leftInBeds()} locals={wantedOutside()} onPull={askBed} onFall={() => setFinds(withoutHarvest)}
           onPulled={(what) => setFinds((before) => (GROWS[what] ? withOneMore(before, GROWS[what]) : [...before]))}
           onOffer={() => { const answer = offer(finds); if (answer.takes) setFinds(withoutHarvest); return answer; }}
-          isLeft={isLeft && !card && !isMenuOpen && !machine && !isTraining && !sits && !isAtTheArcade}
+          isLeft={isLeft && !card && !isMenuOpen && !machine && !isPlaying}
           onPlace={(at) => { dojo.goOutside(at); setDoor(null); }}
           onInside={(behind) => { setDoor(null); setFinds([]); dojo.switchActivity(workBehind(behind, view.state)); }}
           onCard={(name, anchor, whom) => setCard({ name, anchor, place: "outside", whom })} onStart={closeCard} onFail={goHome}
           onCloseUp={(name, where) => {
             if (name === "kata") train();
+            else if (name === "cards") toTheDummies();
             else if (name === "arcade") {
               closeCard();
               setAtTheArcade(true);
@@ -313,6 +322,13 @@ function Dojo({ playerKey, onKey }) {
       {isTraining && (
         <KataScene
           kata={kata} dojo={dojo} others={{ players: view.players, sweeps: view.sweeps, myId: view.player.id }} skin={skin} belt={summary.belt} beatOf={music.beatOf} hasSound={music.view.status === "playing"} weather={weather} onClose={() => setTraining(false)}
+          onCards={() => { setTraining(false); toTheDummies(); }}
+        />
+      )}
+      {isAtTheDummies && (
+        <CardsScene
+          cards={describeCards(view.state, view.now)} dojo={dojo} skin={skin} belt={summary.belt} weather={weather} hasSound={music.view.status === "playing"}
+          onKata={() => { setAtTheDummies(false); train(); }} onClose={() => setAtTheDummies(false)}
         />
       )}
       {drift}

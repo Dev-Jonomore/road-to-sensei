@@ -19,6 +19,20 @@ export const CARDS = Object.freeze({
   AGAIN_DAYS: Object.freeze([0, 1, 3, 7, 21, 60]), // once you've known it so many times in a row, it's back after that long
 });
 
+/** The dojo's own deck, for whoever has none yet. It's everybody's, and it takes no place on a shelf. */
+export const FIRST_WORDS = Object.freeze({
+  id: "first-words",
+  name: "First words of Japanese",
+  cards: [
+    ["ocha · お茶", "tea"], ["mizu · 水", "water"], ["neko · 猫", "cat"], ["inu · 犬", "dog"], ["ame · 雨", "rain"], ["yuki · 雪", "snow"],
+    ["yoru · 夜", "night"], ["asa · 朝", "morning"], ["tsuki · 月", "moon"], ["hoshi · 星", "star"], ["yama · 山", "mountain"], ["kawa · 川", "river"],
+    ["take · 竹", "bamboo"], ["sakura · 桜", "cherry blossom"], ["tomodachi · 友達", "friend"], ["sensei · 先生", "teacher"], ["katana · 刀", "sword"],
+    ["michi · 道", "road"], ["ie · 家", "house"], ["kasa · 傘", "umbrella"], ["yume · 夢", "dream"], ["ongaku · 音楽", "music"], ["hon · 本", "book"],
+    ["sakana · 魚", "fish"], ["akari · 明かり", "light, as from a lamp"], ["ohayō · おはよう", "good morning"], ["arigatō · ありがとう", "thank you"],
+    ["tadaima · ただいま", "I'm home"], ["okaeri · おかえり", "welcome back"], ["oyasumi · おやすみ", "good night"],
+  ],
+});
+
 // ---------------------------------------------------------------------------
 // A deck
 // ---------------------------------------------------------------------------
@@ -34,7 +48,7 @@ const BETWEEN = ["\t", " :: ", " | ", " – ", " - ", " = ", ";", ": ", ","];
  */
 export function readCards(text) {
   const lines = text.replace(/\r\n?/g, "\n").split("\n").filter((line) => line.trim() !== "");
-  const between = BETWEEN.find((one) => lines.filter((line) => line.includes(one)).length * 2 > lines.length);
+  const between = BETWEEN.find((one) => lines.filter((line) => line.includes(one)).length * 2 >= lines.length);
   const cards = [], known = new Set();
   let skipped = 0;
   for (const line of lines) {

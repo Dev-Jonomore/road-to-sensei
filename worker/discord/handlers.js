@@ -52,7 +52,7 @@ const COMPONENTS = {
   light: fill, targets: showLamps, // on messages from before the light stayed on
 };
 /** What the things outside open, by the names in shared/world.js. */
-const CARDS = { friends: showLamps, training: showList, shop: showShop, lamp: status, kata: showKata, arcade: showArcade };
+const CARDS = { friends: showLamps, training: showList, shop: showShop, lamp: status, kata: showKata, cards: showDecks, arcade: showArcade };
 /** What one player can do to another. */
 const DEEDS = { pour: game.pourFor, drain: game.drain, umbrella: game.lendUmbrella };
 const WORKS_WITHOUT_ACCOUNT = ["play", "botkey"];

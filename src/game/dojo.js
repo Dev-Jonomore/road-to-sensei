@@ -222,11 +222,18 @@ export function createDojo(key) {
    */
   async function actUpClose(path, body) {
     if (changes.length > 0) await sync(); // so that the server knows where he stands
-    try {
-      const answer = await request(key, "POST", path, { body: { ...body, seen: isLooking() } });
+    const answer = await askUpClose("POST", path, { ...body, seen: isLooking() });
+    if (answer.refusal === undefined) {
       accept(answer);
       noticeLamp(answer);
-      return answer;
+    }
+    return answer;
+  }
+
+  /** For what isn't part of the player's state. @returns {Promise<object | { refusal: string }>} */
+  async function askUpClose(method, path, body) {
+    try {
+      return await request(key, method, path, { body });
     } catch (error) {
       if (error instanceof Unreachable) {
         show({ online: false });
@@ -343,6 +350,16 @@ export function createDojo(key) {
     startServing: () => actUpClose("/api/serve", {}),
     /** @param played { id, pours, misses }. The answer's round.worthMs says what it was worth */
     finishServing: (played) => actUpClose("/api/serve/done", played),
+    /** A round of flashcards: what's asked is in state.cards.round of the answer. @param isTurned the answers are asked */
+    startCards: (deck, isTurned) => actUpClose("/api/cards", { deck, isTurned }),
+    /** @param played { id, choices } */
+    finishCards: (played) => actUpClose("/api/cards/done", played),
+    /** The decks themselves. All of these answer with { decks, fits } or { refusal }, and change nothing else in here. */
+    getDecks: () => askUpClose("GET", "/api/decks"),
+    getDeckText: (id) => askUpClose("GET", `/api/decks/text?id=${encodeURIComponent(id)}`), // { id, name, text }
+    saveDeck: (deck) => askUpClose("POST", "/api/decks", deck),
+    shareDeck: (id, isShared) => askUpClose("POST", "/api/decks/share", { id, isShared }),
+    dropDeck: (id) => askUpClose("POST", "/api/decks/drop", { id }),
     /** @param thought { text, isVerse, until } */
     addThought: (thought) => actUpClose("/api/mind/add", thought),
     forgetThought: (id) => actUpClose("/api/mind/forget", { id }),

@@ -481,7 +481,7 @@ export function verseOverCard(news, worthMs, { state, serverTime: now }, { verse
 // Your own flashcards, see shared/cards.js. What's on them is private unless somebody shares it, and these cards are only ever for one.
 
 const cardsEmbed = (description, title = "Flashcards") => ({ title, color: colorOf(CARDS.ACTIVITY), description });
-const deckName = ({ name, isMine, isShared, owner }) => `**${plain(name)}**${isMine ? (isShared ? ", shared" : "") : `, from ${plain(owner.name)}`}`;
+const deckName = ({ name, isMine, isShared, owner }) => `**${plain(name)}**${isMine ? (isShared ? ", shared" : "") : `, from ${owner ? plain(owner.name) : "the dojo"}`}`;
 
 /** The decks, and a menu to pick one. @param decks from game.getDecks() */
 export function decksCard({ state, summary, serverTime: now }, { decks, fits }, headline) {
@@ -491,18 +491,19 @@ export function decksCard({ state, summary, serverTime: now }, { decks, fits }, 
     embeds: [cardsEmbed(clip([
       headline,
       roundsText(describeCards(state, now), summary.nextDayAt),
-      lines.length > 0 ? lines.join("\n") : "No decks yet. Write one card on every line, the question first, then a dash or a tab, then the answer. What Quizlet exports fits as it is.",
+      lines.join("\n"),
+      mine === 0 && "None of them is yours yet. Write one card on every line, the question first, then a dash or a tab, then the answer. What Quizlet exports fits as it is.",
       `${mine} of ${fits} places on your shelf taken. Nobody sees your cards until you share them.`,
     ].filter(Boolean).join("\n\n"), MAX_DESCRIPTION))],
     components: [
-      decks.length > 0 && row({
+      row({
         type: SELECT, custom_id: "deck", placeholder: "Take one",
         options: decks.slice(0, MAX_OPTIONS).map((deck) => ({
-          label: clip(deck.name, 100), value: deck.id, description: clip(deck.isMine ? deckText(deck) : `From ${deck.owner.name}, ${deckText(deck)}`, 100),
+          label: clip(deck.name, 100), value: deck.id, description: clip(deck.isMine ? deckText(deck) : `From ${deck.owner?.name ?? "the dojo"}, ${deckText(deck)}`, 100),
         })),
       }),
-      row(...(mine < fits ? [button("deck-add", "New deck", { emoji: "🗂️", style: decks.length > 0 ? SECONDARY : PRIMARY })] : []), button("kata", "Kata"), button("status", "Back")),
-    ].filter(Boolean),
+      row(...(mine < fits ? [button("deck-add", "New deck", { emoji: "🗂️", style: mine > 0 ? SECONDARY : PRIMARY })] : []), button("kata", "Kata"), button("status", "Back")),
+    ],
   });
 }
 

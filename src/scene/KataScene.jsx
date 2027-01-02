@@ -19,11 +19,12 @@ const LOST = { answers: [], misses: KATA.MISSES };
 /**
  * @param kata   from describeKata() in shared/kata.js
  * @param dojo   { startKata, startBout, finishKata, chooseMove, setOwnKata } from game/dojo.js
+ * @param onCards goes over to the straw dummies, with your flashcards
  * @param others { players, sweeps, myId }: who there is to spar with, and who has the broom
  * @param beatOf where the beat of the music is, see game/music.js. hasSound: whether the music is on
  * @param weather what falls outside the window, see shared/weather.js. It stays what it was when he came in: at midnight in Japan no round begins anew
  */
-export function KataScene({ kata, dojo, others, skin, belt, beatOf, hasSound, weather, onClose }) {
+export function KataScene({ kata, dojo, others, skin, belt, beatOf, hasSound, weather, onCards, onClose }) {
   const dialogRef = useRef(null);
   const canvasRef = useRef(null);
   const drawn = useRef(null);
@@ -295,6 +296,7 @@ export function KataScene({ kata, dojo, others, skin, belt, beatOf, hasSound, we
           {knows && <button type="button" className="quiet" disabled={isBusy} onClick={() => setAt("friends")}>{friend ? "Somebody else" : "Spar"}</button>}
           {knows && at === "door" && moves.length > 0 && <button type="button" className="quiet" onClick={() => setAt("moves")}>Your moves</button>}
           {knows && at === "door" && <button type="button" className="quiet" onClick={teach}>How it works</button>}
+          {knows && at === "door" && <button type="button" className="quiet" onClick={onCards}>Flashcards</button>}
           <button type="button" className="quiet" onClick={onClose}>Leave</button>
           {knows && <small>{says && counts} {!offer && nextChoiceAt && `The next move to choose comes at level ${nextChoiceAt}.`}</small>}
         </div>

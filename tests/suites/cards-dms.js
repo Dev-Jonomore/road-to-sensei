@@ -30,9 +30,9 @@ const before = db().prepare("SELECT count(*) n FROM sqlite_master WHERE name IN 
 sql("DROP TABLE IF EXISTS deck_progress");
 sql("DROP TABLE IF EXISTS decks");
 let m = await command(ID.Ann, "Ann", "cards");
-assert.match(text(m), /No decks yet\. Write one card on every line/);
+assert.match(text(m), /\*\*First words of Japanese\*\*, from the dojo: 30 cards, all new\n\nNone of them is yours yet\. Write one card on every line/);
 assert.match(text(m), /0 of 5 places on your shelf taken\. Nobody sees your cards/);
-assert.deepEqual(ids(m), ["deck-add", "kata", "status"]);
+assert.deepEqual(ids(m), ["deck", "deck-add", "kata", "status"]);
 assert.equal(db().prepare("SELECT count(*) n FROM sqlite_master WHERE name IN ('decks', 'deck_progress')").get().n, 2);
 ok(`/cards, empty, and the tables make themselves (the migration had made ${before})`);
 
@@ -47,8 +47,8 @@ const [start, turned, , share, drop] = ids(m);
 const deckId = start.split(":")[1];
 assert.deepEqual([turned, share, drop], [`cards-start:${deckId}.turned`, `deck-share:${deckId}.yes`, `deck-drop:${deckId}`]);
 m = await command(ID.Ben, "Ben", "cards");
-assert.match(text(m), /No decks yet/);
-for (const bad of [`deck:${deckId}`, `cards-start:${deckId}`, `deck-share:${deckId}.yes`, `deck-drop:${deckId}.yes`, "deck:nothing", "deck", "cards-start"]) {
+assert.match(text(m), /None of them is yours yet/);
+for (const bad of [`deck:${deckId}`, `cards-start:${deckId}`, `deck-share:${deckId}.yes`, `deck-drop:${deckId}.yes`, "deck:nothing", "deck", "cards-start", "deck-share:first-words.yes", "deck-drop:first-words.yes"]) {
   assert.match(text(await P(bad, "Ben")), /isn't there any more, or nobody shares it with you/, bad);
 }
 ok("a deck comes in through the form, and it's nobody else's business");
@@ -102,14 +102,20 @@ assert.match(text(m), /All of them are down/);
 assert.match(text(await P(`deck-drop:${deckId}.yes`, "Ben")), /isn't there any more/);
 assert.match(text(await P(`deck-share:${deckId}.no`, "Ben")), /isn't there any more/);
 assert.equal(sql("SELECT count(*) n FROM deck_progress WHERE deck_id = ?", deckId)[0].n, 2);
+m = await P("deck", "Ben", { values: ["first-words"] });
+assert.deepEqual(ids(m), ["cards-start:first-words", "cards-start:first-words.turned", "cards"]);
+m = await play(await P("cards-start:first-words", "Ben"), "Ben");
+assert.match(text(m), /All of them are down/);
+assert.match(text(await command(ID.Ben, "Ben", "cards")), /from the dojo: 30 cards, 22 new\n/);
+assert.match(text(await P("deck:first-words")), /from the dojo\n30 cards, all new/, "everybody learns it on their own");
 ok("shared, a friend can train with it, knows their own part of it, and can't change it");
 
 m = await P(`deck-drop:${deckId}`);
 assert.match(text(m), /Throw it away, with everything anybody has learned of it\?/);
 m = await P(`deck-drop:${deckId}.yes`);
 assert.match(text(m), /It's gone\./);
-assert.match(text(m), /No decks yet/);
-assert.equal(sql("SELECT (SELECT count(*) FROM deck_progress) + (SELECT count(*) FROM decks) n")[0].n, 0);
+assert.match(text(m), /None of them is yours yet/);
+assert.equal(sql("SELECT (SELECT count(*) FROM deck_progress WHERE deck_id <> 'first-words') + (SELECT count(*) FROM decks) n")[0].n, 0);
 ok("thrown away, with what everybody knew of it");
 
 // The page's way
@@ -132,12 +138,12 @@ for (const bad of ["x", [3], [-1], [0.5], Array(20).fill(0), undefined]) assert.
 a = await api("POST", "/api/cards/done", K.Ann, { id: round.id, choices });
 assert.equal(a.round.worthMs, HOUR);
 a = await api("GET", "/api/decks", K.Ann);
-assert.deepEqual(a.decks.map(({ many, known, due, fresh }) => [many, known, due, fresh]), [[300, 0, 0, 292]]);
+assert.deepEqual(a.decks.map(({ many, known, due, fresh }) => [many, known, due, fresh]), [[300, 0, 0, 292], [30, 0, 0, 30]]);
 ok("over the API: 300 cards, a round of eight, and what it was worth");
 
 const edited = big.split("\n").toReversed().slice(0, 250).join("\n") + "\nsomething new\tnobody knows it";
 a = await api("POST", "/api/decks", K.Ann, { id, name: "Numbers", text: edited });
-assert.deepEqual([a.saved.id, a.saved.cards, a.decks.length], [id, 251, 1]);
+assert.deepEqual([a.saved.id, a.saved.cards, a.decks.length], [id, 251, 2]);
 const gone = round.asks.filter(({ question }) => Number(/\d+/.exec(question)[0]) < 50).length;
 assert.equal(a.decks[0].fresh, 251 - (8 - gone));
 for (let n = 0; n < 4; n += 1) assert.equal((await api("POST", "/api/decks", K.Ann, { name: `More ${n}`, text: QUIZLET })).status, 200);

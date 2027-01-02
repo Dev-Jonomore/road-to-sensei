@@ -1,6 +1,6 @@
 // worker/decks.js: the decks of flashcards in the database, and how far everybody is with them. They're too big to come along with every
 // answer, so they have tables of their own.
-import { CARDS, progressOf } from "../shared/cards.js";
+import { CARDS, FIRST_WORDS, progressOf } from "../shared/cards.js";
 
 // The same as in migrations/0005_decks.sql. A new version of the game is online before anybody has run a migration, so the first one who
 // needs the tables makes them.
@@ -32,19 +32,22 @@ const toDeck = (row, playerId) => ({
   isMine: row.owner_id === playerId, isShared: row.is_shared === 1, owner: { id: row.owner_id, name: row.owner_name },
 });
 
-/** Everything somebody can train with: their own, and what the others share. Without the cards themselves. */
+/** The dojo's own one. It's in the code and not in here, only what somebody knows of it is. */
+const firstWords = (row) => ({ ...FIRST_WORDS, learned: JSON.parse(row?.learned ?? "{}"), isMine: false, isShared: true, owner: null });
+const learnedOfFirstWords = (db, playerId) => db.prepare("SELECT learned FROM deck_progress WHERE player_id = ?1 AND deck_id = ?2").bind(playerId, FIRST_WORDS.id);
+
+/** Everything somebody can train with: their own, what the others share, and the dojo's. Without the cards themselves. */
 export async function listDecks(db, playerId, now) {
-  const { results } = await withTables(db, () => db.prepare(
-    `SELECT ${COLUMNS} WHERE d.owner_id = ?1 OR d.is_shared = 1 ORDER BY d.owner_id <> ?1, d.changed_at DESC LIMIT 100`,
-  ).bind(playerId).all());
-  return results.map((row) => {
-    const { cards, learned, ...deck } = toDeck(row, playerId);
-    return { ...deck, ...progressOf(cards, learned, now) };
-  });
+  const [{ results }, { results: [words] }] = await withTables(db, () => db.batch([
+    db.prepare(`SELECT ${COLUMNS} WHERE d.owner_id = ?1 OR d.is_shared = 1 ORDER BY d.owner_id <> ?1, d.changed_at DESC LIMIT 100`).bind(playerId),
+    learnedOfFirstWords(db, playerId),
+  ]));
+  return [...results.map((row) => toDeck(row, playerId)), firstWords(words)].map(({ cards, learned, ...deck }) => ({ ...deck, ...progressOf(cards, learned, now) }));
 }
 
 /** One of them with its cards, or null if it isn't there or isn't for them. */
 export async function findDeck(db, playerId, id) {
+  if (id === FIRST_WORDS.id) return firstWords(await withTables(db, () => learnedOfFirstWords(db, playerId).first()));
   const row = await withTables(db, () => db.prepare(
     `SELECT ${COLUMNS} WHERE d.id = ?2 AND (d.owner_id = ?1 OR d.is_shared = 1)`,
   ).bind(playerId, id).first());
@@ -87,9 +90,9 @@ export async function dropDeck(db, playerId, id) {
 
 /** What somebody knows of a deck from now on. For the batch that ends the round. */
 export const learnedStatement = (db, playerId, deckId, learned) => db.prepare(
-  `INSERT INTO deck_progress (player_id, deck_id, learned) SELECT ?1, ?2, ?3 WHERE EXISTS (SELECT 1 FROM decks WHERE id = ?2)
+  `INSERT INTO deck_progress (player_id, deck_id, learned) SELECT ?1, ?2, ?3 WHERE ?2 = ?4 OR EXISTS (SELECT 1 FROM decks WHERE id = ?2)
    ON CONFLICT (player_id, deck_id) DO UPDATE SET learned = excluded.learned`,
-).bind(playerId, deckId, JSON.stringify(learned));
+).bind(playerId, deckId, JSON.stringify(learned), FIRST_WORDS.id);
 
 /** How long the text of a deck may be that comes over the API, in characters of JSON. */
 export const LONGEST_BODY = CARDS.TEXT * 1.3;

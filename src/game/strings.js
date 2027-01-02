@@ -1,5 +1,5 @@
 // src/game/strings.js: a plucked string for every cut, so a row is a small melody and can be remembered with the ears, too, and for
-// every word while you meditate, and for every cup of tea. All
+// every word while you meditate, for every cup of tea, and for every dummy. All
 // four belong to the scale of Neon Kata, whatever part of the song is playing. Made up on the spot, there's nothing to download.
 const NOTES = { D: 220, L: 293.66, R: 329.63, U: 440 }; // A, D, E and A
 const CALM = [293.66, 311.13, 392, 440, 466.16, 587.33]; // D, E flat, G, A, B flat and D: the scale of the songs for meditation
