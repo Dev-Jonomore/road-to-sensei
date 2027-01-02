@@ -1,5 +1,5 @@
 // src/scene/pixel/heroes.js: the eight who can sit on the cushion, and what stage.js has to know about each. Which
-// jacket they wear when nobody picks one is in SKINS in street/sprites.js, who they are is in shared/skins.js.
+// jacket they wear when nobody picks one is in SKINS in outside/people.js, who they are is in shared/skins.js.
 import catUrl from "./hero_cat.png";
 import cookUrl from "./hero_cook.png";
 import duelistUrl from "./hero_duelist.png";

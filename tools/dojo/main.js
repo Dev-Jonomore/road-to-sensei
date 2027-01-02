@@ -8,7 +8,7 @@ import { prefersStillness } from "../../src/scene/canvas.js";
 import { BELTS } from "../../src/scene/pixel/belts.js";
 import { FRONT } from "../../src/scene/pixel/heroes.js";
 import { createStage } from "../../src/scene/pixel/stage.js";
-import { SKINS as JACKETS, dye } from "../../src/scene/pixel/street/sprites.js";
+import { SKINS as JACKETS, dye } from "../../src/scene/pixel/outside/people.js";
 
 const DOING = {
   tea: { activityId: "tea_ceremony" },

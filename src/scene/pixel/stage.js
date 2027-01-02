@@ -14,7 +14,7 @@ import tuxUrl from "./tux.png";
 import { BELTS } from "./belts.js";
 import { HEROES } from "./heroes.js";
 import { PAPER, brush } from "./scroll.js";
-import { SKINS, dye } from "./street/sprites.js";
+import { SKINS, dye } from "./outside/people.js";
 
 const FRAME_MS = 100; // ten pictures a second are plenty for pixel art, and kind to a page left open all night
 const MELT_MS = 250; // how long the old picture melts into the new one when somebody else sits down

@@ -21,7 +21,7 @@ Frames of `hero.png`: holds his tea, drinks, sits still, has dozed off (his list
 Feet and cushion stand on the bottom row. Column 46 is the middle when he sits.
 
 **Who sits there:** `set({ ..., skin: "robot" })`, or `<PixelScene skin="robot" />`. Without it it's the student. `jacket`, three colors from
-light to dark, is only needed for another one than their own in `SKINS` in `street/sprites.js`. `heroes.js` has what the scene knows
+light to dark, is only needed for another one than their own in `SKINS` in `outside/people.js`. `heroes.js` has what the scene knows
 about each of them, and `shared/skins.js` their names in words. Only the sheet of whoever sits there is loaded, and the one before stays until it's here.
 Try them at `/tools/dojo/`.
 
