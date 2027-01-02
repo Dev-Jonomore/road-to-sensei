@@ -60,7 +60,14 @@ export const ON_HEADS = {
   soup: { cut: [92, 0, 13, 9], rests: 6, steam: [6, 1] },
   soup_half: { cut: [106, 0, 13, 9], rests: 6, steam: [6, 2] },
   noodle: { cut: [120, 0, 13, 9], rests: 6 },
+  carrot: { cut: [134, 2, 15, 7], rests: 4 },
+  big_radish: { cut: [150, 0, 21, 9], rests: 6 },
 };
+/** What grows in the fields. He carries it home on his head, but once he has sat down it falls like everything else when he gets up. */
+export const HARVEST = ["carrot", "big_radish"];
+const CROOKED = [0, 1, -1, 0, -1, 1, 1];
+/** Nobody stacks carrots straight: how many cells the one at this height lies beside the middle. */
+export const besideOf = (name, i) => (HARVEST.includes(name) ? CROOKED[i % CROOKED.length] : 0);
 /** The same place on a head that walks, [row, column], for frames 0 to 8. */
 export const CARRY = {
   student: [[15, 18], [16, 18], [16, 18], [15, 18], [16, 18], [16, 18], [15, 18], [15, 18], [15, 18]],

@@ -193,6 +193,7 @@ export function outsideCard({ summary: s }, { players }, origin, thing) {
   const { name, spots } = PLACES[place];
   const others = players.filter((p) => p.outside?.place === place).map((p) => `**${clip(plain(p.name), 60)}**`);
   const ways = Object.values(spots).filter(({ to, inside, hidden }) => (to || inside) && !hidden);
+  const wayOut = ({ name: label, to, inside }) => button(to ? `outside:${to[0]}` : `inside:${inside}`, label);
   const things = Object.entries(spots).filter(([, { to, inside, hidden }]) => !to && !inside && !hidden);
   return message({
     embeds: [{
@@ -211,12 +212,14 @@ export function outsideCard({ summary: s }, { players }, origin, thing) {
         type: SELECT, custom_id: "look", placeholder: "Look at something",
         options: things.slice(0, MAX_OPTIONS).map(([spot, { name: label }]) => ({ label, value: `${place}.${spot}` })),
       }),
+      // Discord takes five buttons in a row, and the street has four ways out.
+      ways.length > 3 && row(...ways.map(wayOut)),
       row(
-        ...ways.map(({ name: label, to, inside }) => button(to ? `outside:${to[0]}` : `inside:${inside}`, label)),
+        ...(ways.length > 3 ? [] : ways.map(wayOut)),
         button("inside", "Go home", { emoji: "🏮", style: PRIMARY }),
         button("status", "Your training"),
       ),
-    ],
+    ].filter(Boolean),
   });
 }
 

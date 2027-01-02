@@ -10,7 +10,7 @@ import { CROWD, STOPS } from "./crowd.js";
 import { createFalls } from "./falls.js";
 import { createLife } from "./life.js";
 import { WAYS, placeIn, wayTo } from "./map.js";
-import { FRAME, ON_HEADS, SKINS, layer, loadPeople, loadPlace, pileOf } from "./people.js";
+import { FRAME, HARVEST, ON_HEADS, SKINS, headOf, layer, loadPeople, loadPlace, pileOf } from "./people.js";
 import { createUmbrellas } from "./umbrella.js";
 import { createWants } from "./wants.js";
 
@@ -26,6 +26,7 @@ const WAIST = 22; // what is above this row of somebody who sits or sells sinks 
 const NEON = ["sign_tea", "sign_music", "sign_bath", "sign_arcade"]; // these stumble now and then
 const IN_FRONT_OF_TRAIN = ["lamp_station", "board_station"];
 const TRAIN = { near: 105, far: 24, every: 52 }; // cells a second close by and far away, and seconds from one to the next
+const DUCKS = 9; // cells behind a door until nothing of what he carries sticks out above it
 const TURN = 7; // seconds until the big screen shows something else
 const KEYS = {
   ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], KeyA: [-1, 0], KeyD: [1, 0], KeyW: [0, -1], KeyS: [0, 1],
@@ -78,10 +79,11 @@ function readPlace(name, week) {
  *   onEvent hears { type, who, where, whom, place }, see README.md. When it answers "leaves" with true, the picture
  *   stays dark, because you show the next screen.
  *   week: which bamboo it is, any whole number. Without it the date says it. gift: what lies on its flat rock, a name in ON_HEADS
+ *   lit: the dark places somebody has lit: ["fields"]. beds: how many are left in the carrot beds there, { bed_1: 4 }
  *   clock: "hand" means time only moves through advance(seconds)
- * @returns { ready, enter, go, goTo, meet, act, sit, set, advance, look, pointOf, boxOf, face, stop }, see README.md
+ * @returns { ready, enter, go, goTo, pull, meet, act, sit, set, advance, look, pointOf, boxOf, face, stop }, see README.md
  */
-export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "student", belt = "white", jacket, head, umbrella, carries, locals = {}, friends = [], still = false, closed = [], onEvent, keys = true, clock = "screen", week, gift } = {}) {
+export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "student", belt = "white", jacket, head, umbrella, carries, locals = {}, friends = [], still = false, closed = [], onEvent, keys = true, clock = "screen", week, gift, lit = [], beds = {} } = {}) {
   const g = canvas.getContext("2d");
   const holder = canvas.parentElement;
   const listeners = new AbortController();
@@ -94,6 +96,9 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
   let real = friends;
   let living = locals;
   let lies = gift;
+  let shines = lit;
+  let grow = beds;
+  const soil = new Map(); // which carrots are still in the ground, also while he's elsewhere
   let people = null;
   let place = null;
   let art = null;
@@ -255,6 +260,17 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
     const door = doors.find(({ line, opening: [left, , right] }) => p.y < line && p.y > line - 20 && p.x > left && p.x < right);
     if (door) door.draws.within(g, paint);
     else paint();
+    // A whole tower doesn't fit through: what's above the door is gone row by row, as if he ducked.
+    const over = door && p.carries?.length > 2 ? 1 - (door.line - p.y) / DUCKS : 0;
+    if (over <= 0) return;
+    const [x, y, wide] = door.box;
+    const rows = Math.round((carriedHeight({ ...p, look: lookOf(p) }) - 30) * over);
+    g.save();
+    g.beginPath();
+    g.rect(x - 20, y - rows, wide + 40, rows);
+    g.clip();
+    paint();
+    g.restore();
   }
 
   /** From 0 to 1 on the last steps to a door, where an umbrella has to be folded. */
@@ -647,7 +663,7 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
     const door = place.spots[spot]?.zone ? spot : Object.keys(place.ways)[0];
     life = createLife({ place, ways: place.ways, mask: art.mask, stops: STOPS[name], closedShops: closed }, hear);
     hangDoors();
-    own = place.brings?.({ g, place, art, life, view, people, sheetOf, dot, now, hear, still, gift: () => lies }) ?? {};
+    own = place.brings?.({ g, place, art, life, view, people, sheetOf, dot, now, hear, still, gift: () => lies, soil, beds: () => grow, isLit: () => shines.includes(name), wears: () => wears, give }) ?? {};
     life.add({ id: "me", at: sitsAt ? life.ground.closest(...spot) : place.spots[door].at, mine: true, ...gifts });
     gather();
     if (!sitsAt) {
@@ -667,6 +683,23 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
       if (clock === "screen") frame = requestAnimationFrame((ms) => { drawnAt = ms; loop(ms); });
     }
     return true;
+  }
+
+  /** What he carries on his head from now on. */
+  function give(next) {
+    gifts = { ...gifts, carries: next };
+    Object.assign(life.me(), gifts);
+  }
+
+  /** What he pulled out of the ground lies loose: once he sits it belongs to the pile that falls when he gets up. */
+  function loosen(type) {
+    const loose = (gifts.carries ?? []).filter((name) => HARVEST.includes(name));
+    if (type === "sits" && loose.length) {
+      gifts = { ...gifts, carries: gifts.carries.filter((name) => !HARVEST.includes(name)), head: [...loose, ...headOf(life.me())] };
+    } else if (type === "stands" && gifts.head?.some((name) => HARVEST.includes(name))) {
+      gifts = { ...gifts, head: gifts.head.filter((name) => !HARVEST.includes(name)) };
+    } else return;
+    Object.assign(life.me(), gifts);
   }
 
   /** The next part of a longer way. */
@@ -743,6 +776,7 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
   function hear(event) {
     const { type, where } = event;
     own.hear?.(event);
+    if (event.who === "me") loosen(type);
     if (type === "leaves") {
       used.add(`${place.name} ${where}`);
       const way = place.ways[where];
@@ -757,7 +791,7 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
     }
     if (type === "arrived" && where === "signpost") isTurned = !isTurned;
     const answer = onEvent?.({ ...event, place: place.name });
-    if (type === "comes") goOn();
+    if (type === "comes" || type === "pulls") goOn();
     return answer;
   }
 
@@ -787,6 +821,11 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
       goal = { place: name, spot };
       if (life && !life.me().busy) goOn(); // else he goes on as soon as he has come in
     },
+    /** Pulls something out of one of the carrot beds. `what`: "carrot", "radish" or "mole", or it's whatever grows there. */
+    pull(spot, what) {
+      goal = null;
+      return own.pull?.(spot, what) ?? false;
+    },
     meet: (id) => life?.meet(id) ?? false,
     act,
     /** He sits down where he is. Anything he's asked to do gets him up again. False while he can't. */
@@ -794,10 +833,10 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
       goal = null;
       return life?.sit() ?? false;
     },
-    /** { skin, belt, jacket, head, umbrella, carries, locals, friends, closed, gift }, also in the middle of a step. */
-    set({ skin: look, friends: next, locals: others = living, closed: shops, gift: left = lies, ...more }) {
+    /** { skin, belt, jacket, head, umbrella, carries, locals, friends, closed, gift, lit, beds }, also in the middle of a step. */
+    set({ skin: look, friends: next, locals: others = living, closed: shops, gift: left = lies, lit: light = shines, beds: planted = grow, ...more }) {
       closed = shops ?? closed;
-      lies = left;
+      [lies, shines, grow] = [left, light, planted];
       if (life) life.closedShops = closed;
       const { head: onHead = gifts.head, umbrella: over = gifts.umbrella, carries: has = gifts.carries, ...clothes } = more;
       gifts = { head: onHead, umbrella: over, carries: has };

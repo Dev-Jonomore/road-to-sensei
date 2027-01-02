@@ -5,10 +5,11 @@
 // sees who wants nothing to move.
 // ?sit lets him sit where somebody sits who comes from Discord, with no friends around. The pictures in
 // public/art/outside/ are made like that, see src/scene/pixel/outside/README.md.
+// ?dark shows the fields before somebody has lit them.
 // ?clock=hand stops the time: then window.outside.advance(seconds) moves it.
 import { PLACES } from "../../shared/world.js";
 import { SKINS, createOutside, placeIn } from "../../src/scene/pixel/outside/outside.js";
-import { ON_HEADS, WANTS } from "../../src/scene/pixel/outside/people.js";
+import { HARVEST, ON_HEADS, WANTS } from "../../src/scene/pixel/outside/people.js";
 
 const query = new URLSearchParams(window.location.search);
 const find = (id) => document.getElementById(id);
@@ -31,10 +32,12 @@ const outside = createOutside(find("street"), {
   gift: query.get("gift") ?? "tangerine",
   friends,
   belt: "yellow",
+  lit: query.has("dark") ? [] : ["fields"],
   still: query.has("still"),
   clock: query.get("clock") === "hand" ? "hand" : "screen",
   onEvent({ type, where, place: here }) {
     if (type === "enters") showSpots(here);
+    if (type === "arrived" && where?.startsWith("bed_")) outside.pull(where);
     if (type === "near") find("near").textContent = where ?? "";
     if (type !== "leaves" || where !== "tea_house" || query.has("stay")) return false; // elsewhere he simply comes back
     window.location.href = "../tea/";
@@ -73,7 +76,7 @@ function show() {
 show();
 button(() => outside.sit(), find("places"), "sit down");
 // What friends leave with you: each press one more thing, and after the last one nothing. The umbrella comes in the colors of four friends.
-const SOUPS = ["soup", "soup_half", "noodle"];
+const SOUPS = ["soup", "soup_half", "noodle", ...HARVEST];
 const THINGS = Object.keys(ON_HEADS).filter((name) => !SOUPS.includes(name));
 const gifts = { umbrella: 0, head: 0 };
 function give(kind, most) {
@@ -109,11 +112,11 @@ button(() => {
 ask(null);
 let soup = 0;
 button(() => {
-  soup = (soup + 1) % (SOUPS.length + 1);
+  soup = (soup + 1) % (SOUPS.length - HARVEST.length + 1);
   outside.set({ carries: soup ? [SOUPS[soup - 1]] : [] });
 }, find("places"), "soup on your head");
 button(() => give("head", THINGS.length), find("places"), "something on your head");
-for (const [to, spot] of Object.entries({ dojo: "yard", street: "ramen_stand", market: "square", grove: PLACES.grove.rest })) {
+for (const [to, spot] of Object.entries({ dojo: "yard", street: "ramen_stand", market: "square", grove: PLACES.grove.rest, fields: "moon_fields" })) {
   button(() => outside.goTo(to, spot), find("places"), `walk to the ${to}`);
 }
 // The browser's back button out of the tea room shows this page as it was: dark. So it starts again.

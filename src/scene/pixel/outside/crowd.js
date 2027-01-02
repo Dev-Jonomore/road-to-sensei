@@ -17,6 +17,9 @@ const DOJO = {
   veranda: [300, 224, "front"], board: [166, 224, "back"], left: [126, 336, "back"], middle: [180, 340, "back"], right: [234, 336, "back"],
   edge: [306, 318, "side"], back: [150, 366, "front"], city: [350, 381, "front"],
 };
+const FIELDS = {
+  bench: [364, 186, "front"], yard: [448, 192, "front"], beds: [276, 262, "side"], water: [150, 274, "back"], tea: [392, 372, "front"],
+};
 
 export const CROWD = {
   street: [
@@ -38,6 +41,12 @@ export const CROWD = {
     { id: "friend-2", friend: true, speed: 40, waits: [6, 14], stops: ["middle", "edge"] },
     { id: "friend-3", friend: true, speed: 40, waits: [6, 14], stops: ["right", "back"] },
   ],
+  // She sits on her bench and nods off, places/fields/around.js draws her.
+  fields: [
+    { id: "farmer", look: "grandma", speed: 1, waits: [60, 90], stops: ["bench"] },
+    { id: "friend-1", friend: true, speed: 34, waits: [7, 15], stops: ["yard", "beds"] },
+    { id: "friend-2", friend: true, speed: 34, waits: [7, 15], stops: ["water", "tea"] },
+  ],
   grove: [], // in there everybody is alone
 };
-export const STOPS = { street: STREET, market: MARKET, dojo: DOJO, grove: {} };
+export const STOPS = { street: STREET, market: MARKET, dojo: DOJO, fields: FIELDS, grove: {} };

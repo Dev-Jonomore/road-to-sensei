@@ -1,8 +1,9 @@
 // src/scene/pixel/outside/carry.js: what people have on their heads while they walk: a bowl of soup, or their own glasses.
-import { CARRY, FRAME, GLASSES, ON_HEADS } from "./people.js";
+import { CARRY, FRAME, GLASSES, ON_HEADS, besideOf } from "./people.js";
 
 const SWINGS = 0.28; // how fast the pile sways, for every cell walked
 const LATER = 0.9; // and how much later each thing is than the one below it
+const HIGHER = 0.16; // from the fifth on each sways a bit more
 const GLINT = { every: 2.8, lasts: 0.36 };
 const wrap = (value, size) => ((value % size) + size) % size;
 /** In a mirrored picture column 18 stays where it is. */
@@ -25,8 +26,8 @@ export function createCarry({ g, dot, steam }) {
       let y = top + row + 1;
       p.carries.forEach((name, i) => {
         const { cut: [x0, y0, wide, tall], rests, steam: from } = ON_HEADS[name];
-        const sways = isWalking ? Math.round(Math.sin(p.walked * SWINGS - i * LATER) * 0.9) : 0;
-        const x = middle - Math.floor(wide / 2) + sways;
+        const sways = isWalking ? Math.round(Math.sin(p.walked * SWINGS - i * LATER) * (0.9 + Math.max(0, i - 3) * HIGHER)) : 0;
+        const x = middle - Math.floor(wide / 2) + sways + besideOf(name, i);
         g.drawImage(heads, x0, y0, wide, tall, x, y - tall, wide, tall);
         // His ears stand in front of the first thing.
         if (i === 0 && look === "cat") g.drawImage(image, frame * FRAME.width, 0, FRAME.width, row, left, top, FRAME.width, row);
