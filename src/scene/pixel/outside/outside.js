@@ -3,11 +3,15 @@
 // The same manner as the tea room: a small canvas where one unit is one pixel of the art, enlarged by a whole
 // number. Who goes where is in life.js, who is there in crowd.js, which place is next to which in map.js, the way
 // over the ground in walk.js, and the colours in people.js. What a place looks like is in ../places/.
+import { createDoor } from "../door.js";
 import { jacketOf, JACKETS } from "../jackets.js";
+import { carriedHeight, createCarry } from "./carry.js";
 import { CROWD, STOPS } from "./crowd.js";
 import { createLife } from "./life.js";
 import { WAYS, placeIn, wayTo } from "./map.js";
-import { FRAME, ON_HEADS, SKINS, layer, loadPeople, loadPlace } from "./people.js";
+import { FRAME, ON_HEADS, SKINS, layer, loadPeople, loadPlace, pileOf } from "./people.js";
+import { createUmbrellas } from "./umbrella.js";
+import { createWants } from "./wants.js";
 
 const STEP = 1 / 60;
 const FINGER = 14; // screen points around the finger in which a place still counts
@@ -35,7 +39,8 @@ function readPlace(name, week) {
   const place = placeIn(name, week);
   const { things, size: [width, height] } = place;
   const turning = [...(place.screens ?? []), ...(place.fuse ?? []), ...(place.signposts ?? [])];
-  const covers = Object.entries(things).filter(([thing, { foot }]) => foot > 0 && !CATS[thing] && !turning.includes(thing) && !thing.startsWith("seller_"));
+  const curtains = Object.values(place.doors ?? {}).map(({ curtain }) => curtain.thing);
+  const covers = Object.entries(things).filter(([thing, { foot }]) => foot > 0 && !curtains.includes(thing) && !CATS[thing] && !turning.includes(thing) && !thing.startsWith("seller_"));
   const middle = ({ cut: [, , wide, tall], at: [x, y] }) => [x + (wide >> 1), y + tall - 1];
   const [left, top, right, bottom] = place.water ?? [];
   const ways = WAYS[name];
@@ -60,16 +65,22 @@ function readPlace(name, week) {
  * @param canvas  the visible canvas; its parent decides the size
  * @param options { place, from, skin, belt, jacket, friends, still, onEvent(event), keys, clock }
  *   place, from: where he starts, and the spot he comes out of there, or the point [x, y] where he sits
- *   friends: [{ id, name, belt, place, at, head }], the real people who are out there. With `at`, [x, y], they sit there,
- *   and without it they walk around. head: what's piled up on the head of one who sits, by the names in ON_HEADS in people.js
+ *   friends: [{ id, name, belt, place, at, head, umbrella }], the real people who are out there. With `at`, [x, y], they sit there,
+ *   and without it they walk around. head: what's piled up on the head of one who sits, by the names in ON_HEADS in people.js.
+ *   umbrella: the id of the friend who left one over them
+ *   head, umbrella: the same for himself, while he sits
+ *   wants, left: what a friend would like from you, by the names in WANTS, and how much of the time is left, 1 to 0
+ *   locals: { grandma: { wants, left, glasses } }, the same for the ones who live there. glasses: "hair" or "nose", grandma's
+ *   carries: what somebody has on the head while walking, for friends and for himself: ["soup"]
  *   still: nothing moves but him
+ *   closed: the shops that are closed, by the names in `doors` in places.js. The curtain hangs in front of the whole door, and the paper is dark
  *   onEvent hears { type, who, where, whom, place }, see README.md. When it answers "leaves" with true, the picture
  *   stays dark, because you show the next screen.
  *   week: which bamboo it is, any whole number. Without it the date says it. gift: what lies on its flat rock, a name in ON_HEADS
  *   clock: "hand" means time only moves through advance(seconds)
  * @returns { ready, enter, go, goTo, meet, act, sit, set, advance, look, pointOf, boxOf, face, stop }, see README.md
  */
-export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "student", belt = "white", jacket, friends = [], still = false, onEvent, keys = true, clock = "screen", week, gift } = {}) {
+export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "student", belt = "white", jacket, head, umbrella, carries, locals = {}, friends = [], still = false, closed = [], onEvent, keys = true, clock = "screen", week, gift } = {}) {
   const g = canvas.getContext("2d");
   const holder = canvas.parentElement;
   const listeners = new AbortController();
@@ -78,12 +89,15 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
   const pressed = new Set();
   const names = new Map(); // what floats over the heads of real people
   let wears = { look: skin, belt, jacket };
+  let gifts = { head, umbrella, carries }; // what friends left with him
   let real = friends;
+  let living = locals;
   let lies = gift;
   let people = null;
   let place = null;
   let art = null;
   let life = null;
+  let doors = []; // { slide, box, line, opening, draws, rod() }
   let own = {}; // what only this place has, see places/grove/alive.js
   let view = { width: 1, height: 1, scale: 1, x: 0, y: 0, left: 0, top: 0 };
   let rings = [];
@@ -139,6 +153,10 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
     g.drawImage(art.things, left, top, width, height, Math.round(x), Math.round(y), width, height);
   };
 
+  const umbrellas = createUmbrellas({ g, dot, still });
+  const wishes = createWants({ g, dot, still });
+  const askAll = () => wishes.ask({ ...Object.fromEntries(real.map(({ id, wants, left }) => [id, { wants, left }])), ...living });
+
   function steam([x, y], seed) {
     for (let i = 0; i < 4; i += 1) {
       const t = wrap(now() / 2.6 + i / 4 + seed * 0.37, 1);
@@ -154,6 +172,8 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
       }
     }
   }
+
+  const carry = createCarry({ g, dot, steam });
 
   const glows = new Map();
   /** Light in steps, as it is drawn in pixel art. */
@@ -204,6 +224,37 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
     }
   }
 
+  function hangDoors() {
+    doors = Object.entries(place.doors ?? {}).map(([name, { box, line, opening, shadow, curtain: { thing: cloth, rod, loops = [], tones } }]) => {
+      const { cut: [cutX, cutY, wide, tall], at: [x, y] } = place.things[cloth];
+      const image = layer(wide, tall);
+      const c = image.getContext("2d");
+      c.drawImage(art.things, cutX, cutY, wide, tall, 0, 0, wide, tall);
+      const colors = tones.map((tone) => (Array.isArray(tone) ? `rgb(${c.getImageData(...tone, 1, 1).data.slice(0, 3)})` : tone));
+      for (const loop of loops) c.drawImage(image, loop + 1, rod - 1, 1, 1, loop, rod - 1, 1, 1);
+      const draws = createDoor({ box, curtain: { tones: colors, over: 2 }, inside: true, spill: 30, shadow });
+      return { slide: life.doors[name], box, line, opening, draws, rod: () => g.drawImage(image, 0, 0, wide, rod, x, y, wide, rod) };
+    });
+  }
+
+  function drawDoorways() {
+    for (const { slide, box: [x, y, wide], draws } of doors) {
+      // In the picture a short curtain hangs on the wall itself. The posts go on up where it was, and below the rod it is dark.
+      g.fillStyle = "#070315";
+      g.fillRect(x - 2, y - 1, wide + 4, 1);
+      for (const post of [x - 4, x + wide]) g.drawImage(art.ground, post, y + 15, 4, 15, post, y, 4, 15);
+      draws.back(g, slide);
+      draws.light(g, slide);
+    }
+  }
+
+  /** Whoever is in the shop is seen through the door only. */
+  function drawWho(p) {
+    const door = doors.find(({ line, opening: [left, , right] }) => p.y < line && p.y > line - 20 && p.x > left && p.x < right);
+    if (door) door.draws.within(g, () => drawPerson(p));
+    else drawPerson(p);
+  }
+
   /** The last train. Far below it is only a row of lit windows, drawn right after the ground. */
   function drawTrain() {
     const { y, enter, leave, clip } = place.track;
@@ -244,6 +295,7 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
 
   const picturesOf = (name) => placeIn(name, week).paint?.() ?? loadPlace(name);
 
+  const lookOf = (p) => (p.mine ? wears.look : p.look);
   const sheetOf = (p) => people.person(p.mine ? { ...wears, mine: true } : p);
 
   function drawPerson(p) {
@@ -256,8 +308,13 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
     dot(x - 5, Math.round(p.y) + 2, 11, 1, "rgba(16, 8, 40, 0.45)");
     const since = life.time - p.shrugs;
     if (p.sits) drawSeated(sheet, p, left, top);
-    else if (since < life.shrug) drawShrug(image, left, top, since);
-    else g.drawImage(image, frameOf(p) * FRAME.width, 0, FRAME.width, FRAME.height, left, top, FRAME.width, FRAME.height);
+    else {
+      const at = since < life.shrug ? 0 : frameOf(p);
+      if (since < life.shrug) drawShrug(image, left, top, since);
+      else g.drawImage(image, at * FRAME.width, 0, FRAME.width, FRAME.height, left, top, FRAME.width, FRAME.height);
+      carry.draw(p, lookOf(p), at, image, image === sheet.left, [left, top], people.heads, p.walks);
+      if (living[p.id]?.glasses) carry.drawGlasses(living[p.id].glasses, at, image === sheet.left, [left, top], people.glasses, now());
+    }
     if (p.look === "grandma" && place.things.umbrella) drawUmbrella(p, x, y);
   }
 
@@ -268,15 +325,17 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
   function drawSeated({ right, sit: { top: crown, middle, waist, ears } }, p, left, top) {
     const breath = (seconds) => (wrap(now() + p.x, seconds) > seconds * 0.55 ? 1 : 0);
     const sinks = breath(5.4);
-    const from = (life.time - (p.greets ?? -9) < 2.2 ? 10 : 9) * FRAME.width;
+    const from = (life.time - (p.greets ?? -9) < 2.2 || umbrellas.isNew(p) ? 10 : 9) * FRAME.width;
     g.drawImage(right, from, 0, FRAME.width, FRAME.height, left, top, FRAME.width, FRAME.height);
     if (sinks) g.drawImage(right, from, 0, FRAME.width, waist, left, top + 1, FRAME.width, waist);
     let y = top + crown + sinks + 1;
-    for (const [i, name] of (p.head ?? []).entries()) {
-      const { cut: [x0, y0, wide, tall], rests, waist: hips } = ON_HEADS[name];
+    const pile = pileOf(p);
+    for (const [i, name] of pile.entries()) {
+      const { cut: [x0, y0, wide, tall], rests, waist: hips, steam: hot } = ON_HEADS[name];
       const x = left + middle - Math.floor(wide / 2);
       g.drawImage(people.heads, x0, y0, wide, tall, x, y - tall, wide, tall);
       if (hips && breath(3.1)) g.drawImage(people.heads, x0, y0, wide, hips, x, y - tall + 1, wide, hips);
+      if (hot && i === pile.length - 1) steam([x + hot[0], y - tall + hot[1]], 3);
       y -= rests;
       if (i === 0 && ears) g.drawImage(right, from, 0, FRAME.width, crown, left, top + sinks, FRAME.width, crown);
     }
@@ -306,7 +365,8 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
     for (const { x, y, speed } of showers) {
       const column = view.left + Math.floor(wrap(x * view.width - now() * 12 * speed - view.left, view.width));
       const row = view.top + Math.floor(wrap(y * tall + now() * 130 * speed - view.top, tall)) - 4;
-      dot(column, row, 1, 4, "rgba(170, 190, 255, 0.34)");
+      const [top, long] = umbrellas.dropAt(column, row, 4);
+      dot(column, top, 1, long, "rgba(170, 190, 255, 0.34)");
     }
     // Where drops hit the stones.
     showers.slice(0, 22).forEach(({ x, y }, i) => {
@@ -314,7 +374,7 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
       const t = wrap(turn, 1);
       if (t > 0.35) return;
       const [column, row] = [wrap(x * 977 + Math.floor(turn) * 61, place.width), wrap(y * 1913 + Math.floor(turn) * 47, place.height)];
-      if (life.ground.isFree(column, row)) dot(column - (t < 0.15 ? 0 : 1), row, t < 0.15 ? 1 : 3, 1, "rgba(214, 222, 255, 0.55)");
+      if (life.ground.isFree(column, row) && !umbrellas.isDry(column, row)) dot(column - (t < 0.15 ? 0 : 1), row, t < 0.15 ? 1 : 3, 1, "rgba(214, 222, 255, 0.55)");
     });
   }
 
@@ -349,7 +409,8 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
   }
 
   function bubble(p) {
-    const [x, y] = [Math.round(p.x) + 9, Math.round(p.y - p.lift) - FRAME.foot];
+    const high = umbrellas.has(p) ? 25 : FRAME.foot; // under the umbrella, not on it
+    const [x, y] = [Math.round(p.x) + 9, Math.round(p.y - p.lift) - high];
     dot(x, y, 13, 7, INK);
     dot(x + 1, y - 1, 11, 9, INK);
     dot(x + 1, y, 11, 7, "#fff4df");
@@ -363,18 +424,27 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
       if (since < life.shrug) {
         const [x, y] = bubble(p);
         for (let i = 0; i < 3; i += 1) if (since > i * 0.16) dot(x + 2 + i * 3, y + 3, 2, 2, INK);
-      } else if (life.time - (p.greets ?? -9) < 2.2) {
+      } else if (life.time - (p.greets ?? -9) < 2.2 && !wishes.has(p)) {
         const [x, y] = bubble(p);
         [[3, 2, 1, 2], [9, 2, 1, 2], [3, 5, 1, 1], [9, 5, 1, 1], [4, 6, 5, 1]].forEach(([dx, dy, wide, tall]) => dot(x + dx, y + dy - 1, wide, tall, INK));
       }
     }
   }
 
+  function drawWants() {
+    for (const p of life.people) {
+      const crown = p.sits || p.carries?.length || p.look === "grandma" ? heightOf(p) : sheetOf(p).tall;
+      if (!p.gone) wishes.draw(p, Math.round(p.y - p.lift), crown, [view.left, view.top, view.left + view.width], people.wants);
+    }
+  }
+
   /** How far somebody's highest cell is over their feet, with everything that's piled up there. */
   function heightOf(p) {
-    if (!p.sits) return FRAME.foot + 1;
+    if (!p.sits) return Math.max(FRAME.foot + 1, carriedHeight({ ...p, look: lookOf(p) }));
     const { top, tall } = sheetOf(p).sit;
-    return p.head?.length ? p.head.reduce((height, name) => height + ON_HEADS[name].rests, FRAME.foot - top + 4) : tall;
+    const pile = pileOf(p);
+    const height = pile.length ? pile.reduce((sum, name) => sum + ON_HEADS[name].rests, FRAME.foot - top + 4) : tall;
+    return Math.max(height, umbrellas.heightOf(p));
   }
 
   /** Names are real text over the canvas, as in the tea room: people are called what they like, in any script. */
@@ -390,7 +460,7 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
         holder.append(label);
       }
       if (label.textContent !== p.name) label.textContent = p.name;
-      const [x, y] = [(Math.round(p.x) - view.left) * view.scale, (Math.round(p.y - p.lift) - heightOf(p) - 2 - view.top) * view.scale];
+      const [x, y] = [(Math.round(p.x) - view.left) * view.scale, (Math.round(p.y - p.lift) - heightOf(p) - wishes.heightOf(p) - 2 - view.top) * view.scale];
       label.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
     }
     for (const [id, label] of names) {
@@ -444,6 +514,10 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
     if (place.track?.clip) drawTrain();
     drawWater();
     drawSigns();
+    drawDoorways();
+    wishes.update(life);
+    umbrellas.update(life, people, sheetOf);
+    umbrellas.drawShadows();
 
     // From the back to the front: everything has a line on the ground where it stands.
     const signpost = place.signposts?.[isTurned ? 1 : 0];
@@ -455,7 +529,13 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
       ...place.cats.map((cat, i) => [cat.at[1], () => drawCat(cat, i)]),
       ...(place.stool ? [[place.stool[1], () => drawSitter("sitter", place.stool, 0)]] : []),
       ...place.sellers.map(({ thing: name, at, foot }, i) => [foot, () => drawSitter(name, at, i + 1)]),
-      ...life.people.filter((who) => !who.gone && !own.hides?.(who)).map((who) => [who.y, () => drawPerson(who)]),
+      ...doors.flatMap(({ slide, line, draws, rod }) => [
+        [line, () => draws.halves(g, slide, now())],
+        [line + 0.5, () => draws.cloth(g, slide, now())], // the cat on the step sits in front of it
+        [line + 5, rod],
+      ]),
+      ...life.people.filter((who) => !who.gone && !own.hides?.(who)).map((who) => [who.y, () => drawWho(who)]),
+      ...umbrellas.parts(),
       ...(own.things?.() ?? []),
     ].sort(([a], [b]) => a - b).forEach(([, paint]) => paint());
 
@@ -470,12 +550,14 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
       drawTrain();
       // Whoever stands at the top of the steps is closer to us than the train.
       const bottom = place.track.y + place.things.train.cut[3];
-      life.people.filter((who) => !who.gone && who.y - FRAME.foot < bottom).forEach(drawPerson);
+      const inFront = life.people.filter((who) => !who.gone && who.y - Math.max(FRAME.foot, umbrellas.heightOf(who)) < bottom);
+      [...umbrellas.parts(bottom), ...inFront.map((who) => [who.y, () => drawPerson(who)])].sort(([a], [b]) => a - b).forEach(([, paint]) => paint());
     }
     if (!still && !own.isDry) drawRain();
     drawArrows();
     drawMarks();
     drawBubbles();
+    drawWants();
     drawDark();
     drawNames();
   }
@@ -506,7 +588,7 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
 
   /** The real people first, each in a place somebody keeps free for them, then everybody who is always there. */
   function gather() {
-    const wearing = (friend) => ({ id: friend.id, name: friend.name, look: "student", belt: friend.belt, jacket: JACKETS[jacketOf(friend.id)], head: friend.head });
+    const wearing = (friend) => ({ id: friend.id, name: friend.name, look: "student", belt: friend.belt, jacket: JACKETS[jacketOf(friend.id)], head: friend.head, umbrella: friend.umbrella, carries: friend.carries });
     const inPlace = real.filter((friend) => friend.place === place.name);
     const here = inPlace.filter((friend) => !friend.at);
     const you = life.me();
@@ -535,7 +617,7 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
     for (const { id, mine, sits } of life.people) if (!mine && !wanted.some((p) => p.id === id && Boolean(p.sits) === Boolean(sits))) life.remove(id);
     for (const one of wanted) {
       const there = life.people.find((p) => p.id === one.id);
-      if (there) Object.assign(there, { name: one.name, belt: one.belt, head: one.head, ...(one.sits && { x: one.at[0], y: one.at[1], wants: one.wants }) });
+      if (there) Object.assign(there, { name: one.name, belt: one.belt, head: one.head, umbrella: one.umbrella, carries: one.carries, ...(one.sits && { x: one.at[0], y: one.at[1], wants: one.wants }) });
       else if (one.sits) life.add(one);
       else {
         const stop = free(one.stops);
@@ -560,9 +642,10 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
     isBroken = Boolean(place.shards) && Math.random() < 0.12;
     const sitsAt = Array.isArray(spot);
     const door = place.spots[spot]?.zone ? spot : Object.keys(place.ways)[0];
-    life = createLife({ place, ways: place.ways, mask: art.mask, stops: STOPS[name] }, hear);
+    life = createLife({ place, ways: place.ways, mask: art.mask, stops: STOPS[name], closedShops: closed }, hear);
+    hangDoors();
     own = place.brings?.({ g, place, art, life, view, people, sheetOf, dot, now, hear, still, gift: () => lies }) ?? {};
-    life.add({ id: "me", at: sitsAt ? life.ground.closest(...spot) : place.spots[door].at, mine: true });
+    life.add({ id: "me", at: sitsAt ? life.ground.closest(...spot) : place.spots[door].at, mine: true, ...gifts });
     gather();
     if (!sitsAt) {
       used.add(`${name} ${door}`);
@@ -685,6 +768,7 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
   }
 
   const observer = new ResizeObserver(() => { if (life) fit(); });
+  askAll();
   const ready = enter(startsAt, from);
 
   return {
@@ -707,12 +791,19 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
       goal = null;
       return life?.sit() ?? false;
     },
-    /** { skin, belt, jacket, friends, gift }, also in the middle of a step. */
-    set({ skin: look, friends: next, gift: left = lies, ...clothes }) {
+    /** { skin, belt, jacket, head, umbrella, carries, locals, friends, closed, gift }, also in the middle of a step. */
+    set({ skin: look, friends: next, locals: others = living, closed: shops, gift: left = lies, ...more }) {
+      closed = shops ?? closed;
       lies = left;
+      if (life) life.closedShops = closed;
+      const { head: onHead = gifts.head, umbrella: over = gifts.umbrella, carries: has = gifts.carries, ...clothes } = more;
+      gifts = { head: onHead, umbrella: over, carries: has };
+      if (life) Object.assign(life.me(), gifts);
       wears = { ...wears, ...clothes, ...(look && { look }) };
+      living = others;
+      if (next) real = next;
+      askAll();
       if (!next) return;
-      real = next;
       if (life) gather();
     },
     /** Moves the clock by hand and draws. */
@@ -723,6 +814,7 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
     /** What there is to see, as plain data. */
     look: () => ({
       place: place.name, time: life.time, dark: life.dark, skin: wears.look, near: life.near(), goal,
+      doors: Object.fromEntries(Object.entries(life.doors).map(([name, { open, hangs, lit }]) => [name, { open, hangs, lit }])),
       people: life.people.filter((p) => !p.gone).map((p) => ({
         id: p.id, name: p.name, x: p.x, y: p.y, lift: p.lift, face: p.face, flip: p.flip, walks: p.walks, busy: Boolean(p.busy), idle: !p.does, sits: Boolean(p.sits),
         onGround: life.ground.isFree(p.x, p.y),
@@ -760,4 +852,5 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
   };
 }
 
+export { MAP } from "./map.js";
 export { SKINS, placeIn };

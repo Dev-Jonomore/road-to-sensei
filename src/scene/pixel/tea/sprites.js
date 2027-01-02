@@ -8,7 +8,6 @@ import { JACKETS } from "../jackets.js";
 const URLS = {
   room: new URL("./room.png", import.meta.url).href,
   front: new URL("./front.png", import.meta.url).href,
-  curtain: new URL("./curtain.png", import.meta.url).href,
   table: new URL("./table.png", import.meta.url).href,
   cushion: new URL("./cushion.png", import.meta.url).href,
   hearth: new URL("./hearth.png", import.meta.url).href,

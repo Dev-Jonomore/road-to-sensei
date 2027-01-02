@@ -4,6 +4,9 @@
 import { BELTS } from "../belts.js";
 
 const HEADS = new URL("./people/heads.png", import.meta.url).href;
+const SHADE = new URL("./people/umbrella.png", import.meta.url).href;
+const LENSES = new URL("./people/glasses.png", import.meta.url).href;
+const PICTURES = new URL("./people/wants.png", import.meta.url).href;
 const PEOPLE = {
   student: new URL("./people/student.png", import.meta.url).href,
   duelist: new URL("./people/duelist.png", import.meta.url).href,
@@ -53,6 +56,46 @@ export const ON_HEADS = {
   leaf: { cut: [50, 0, 11, 9], rests: 5 },
   sardine: { cut: [62, 3, 15, 6], rests: 4 },
   cat: { cut: [78, 1, 13, 8], rests: 6, waist: 6 },
+  soup: { cut: [92, 0, 13, 9], rests: 6, steam: [6, 1] },
+  soup_half: { cut: [106, 0, 13, 9], rests: 6, steam: [6, 2] },
+  noodle: { cut: [120, 0, 13, 9], rests: 6 },
+};
+/** The same place on a head that walks, [row, column], for frames 0 to 8. */
+export const CARRY = {
+  student: [[15, 18], [16, 18], [16, 18], [15, 18], [16, 18], [16, 18], [15, 18], [15, 18], [15, 18]],
+  duelist: [[10, 17], [11, 17], [11, 17], [10, 17], [11, 17], [11, 17], [10, 18], [10, 18], [10, 18]],
+  robot: [[14, 18], [15, 18], [15, 18], [14, 18], [15, 18], [15, 18], [14, 19], [14, 19], [14, 19]],
+  mechanic: [[14, 18], [15, 18], [15, 18], [14, 18], [15, 18], [15, 18], [14, 16], [14, 16], [14, 16]],
+  cook: [[13, 18], [14, 18], [14, 18], [13, 17], [14, 17], [14, 17], [14, 18], [13, 18], [13, 18]],
+  ninja: [[14, 18], [15, 18], [15, 18], [14, 18], [15, 18], [15, 18], [13, 16], [13, 16], [13, 16]],
+  cat: [[19, 20], [20, 20], [20, 20], [19, 20], [20, 20], [20, 20], [19, 20], [18, 20], [18, 20]],
+  knitter: [[15, 18], [16, 18], [16, 18], [15, 18], [16, 18], [16, 18], [15, 17], [15, 17], [15, 17]],
+};
+/** Grandma's glasses in `glasses.png`, [cut, x, y] for frames 0 to 8: pushed up into her hair, where she can't find them, or on her nose. From
+ *  behind one doesn't see them. */
+const UP = [[0, 0, 8, 4], [9, 0, 5, 4]];
+const ON = [[15, 0, 8, 4], [24, 0, 8, 4]];
+export const GLASSES = {
+  hair: [[UP[0], 14, 14], [UP[0], 14, 15], [UP[0], 14, 15], null, null, null, [UP[1], 18, 13], [UP[1], 18, 13], [UP[1], 18, 13]],
+  nose: [[ON[0], 14, 19], [ON[0], 14, 20], [ON[0], 14, 20], null, null, null, [ON[1], 16, 19], [ON[1], 15, 19], [ON[1], 15, 19]],
+};
+/** Everything that lies on the head of somebody who sits: what he came with, and what friends put on it. */
+export const pileOf = ({ carries = [], head }) => [...(carries ?? []), ...(head ?? [])];
+/** The umbrella a friend leaves, in `umbrella.png`: shut, three pictures of it opening, and open. Its cloth is code cyan: the jacket of the
+ *  friend. The top stays where it is while it opens, and the pole is drawn by umbrella.js. */
+export const UMBRELLA = { cuts: [[0, 0, 7, 21], [8, 0, 17, 21], [26, 0, 27, 21], [54, 0, 35, 19], [90, 0, 41, 15]] };
+/** What somebody can want from you, in `wants.png`. `heart` is the thanks, and `angry` comes when it was too late. */
+export const WANTS = {
+  glasses: { cut: [0, 0, 13, 11] },
+  soup: { cut: [14, 0, 13, 11] },
+  coin: { cut: [28, 0, 13, 11] },
+  carrot: { cut: [42, 0, 13, 11] },
+  train: { cut: [56, 0, 13, 11] },
+  fish: { cut: [70, 0, 13, 11] },
+  umbrella: { cut: [84, 0, 13, 11] },
+  heart: { cut: [98, 0, 13, 11] },
+  angry: { cut: [112, 0, 13, 11] },
+  noodle: { cut: [126, 0, 13, 11] },
 };
 export const FRAME = { width: 36, height: 44, middle: 18, foot: 42, count: 11 };
 const NEIGHBOUR = ["#58b8b0", "#2f8f8c", "#1c6068"]; // the curtain next door, until it takes the color of a friend
@@ -69,17 +112,18 @@ export function load(url) {
   return image.decode().then(() => image);
 }
 
-function dye(image, belt, jacket) {
+/** The sheet in somebody's colors. Without a jacket only the belt is dyed. */
+export function dye(image, belt, jacket) {
   const copy = layer(image.width, image.height);
   const c = pen(copy);
   c.drawImage(image, 0, 0);
   const pixels = c.getImageData(0, 0, copy.width, copy.height);
   const d = pixels.data;
-  const [magenta, cyan] = [belt.map(rgb), jacket.map(rgb)];
+  const [magenta, cyan] = [belt.map(rgb), jacket?.map(rgb)];
   for (let i = 0; i < d.length; i += 4) {
     if (!d[i + 3]) continue;
     if (d[i + 1] <= 12 && d[i] >= 100 && Math.abs(d[i] - d[i + 2]) <= 12) d.set(magenta[shadeOf(d[i])], i);
-    else if (d[i] <= 12 && d[i + 1] >= 100 && Math.abs(d[i + 1] - d[i + 2]) <= 12) d.set(cyan[shadeOf(d[i + 1])], i);
+    else if (cyan && d[i] <= 12 && d[i + 1] >= 100 && Math.abs(d[i + 1] - d[i + 2]) <= 12) d.set(cyan[shadeOf(d[i + 1])], i);
   }
   c.putImageData(pixels, 0, 0);
   return copy;
@@ -126,14 +170,34 @@ function once(name, make) {
   return loaded.get(name);
 }
 
-/** @returns { heads, person({ look, jacket, belt, mine }) }: what can lie on a head, and somebody's sheets, looking right and left */
+/** For every column of an umbrella its first row and its last one: where the rain ends, and where it drips from. */
+function edgesOf(sheet, [x0, y0, width, height]) {
+  const { data } = pen(sheet).getImageData(x0, y0, width, height);
+  const rows = Array.from({ length: height }, (_, y) => y);
+  const solid = (x) => rows.filter((y) => data[(y * width + x) * 4 + 3] > 0);
+  return Array.from({ length: width }, (_, x) => [solid(x)[0], solid(x).at(-1)]);
+}
+
+/** @returns { heads, wants, glasses, person({ look, jacket, belt, mine }), umbrella(jacket) }: what can lie on a head, what one can want, somebody's sheets, looking right and
+ *  left, and an umbrella with the first and the last row of each column: { sheet, roofs, eaves } */
 export const loadPeople = () => once("people", async () => {
   const names = Object.keys(PEOPLE);
-  const [heads, ...images] = await Promise.all([HEADS, ...names.map((name) => PEOPLE[name])].map(load));
+  const [heads, shade, wants, glasses, ...images] = await Promise.all([HEADS, SHADE, PICTURES, LENSES, ...names.map((name) => PEOPLE[name])].map(load));
   const plain = Object.fromEntries(names.map((name, i) => [name, images[i]]));
   const made = new Map();
   return {
     heads,
+    wants,
+    glasses,
+    umbrella(jacket) {
+      const key = `umbrella ${jacket}`;
+      if (!made.has(key)) {
+        const sheet = dye(shade, BELTS.white, jacket);
+        const edges = UMBRELLA.cuts.map((cut) => edgesOf(sheet, cut));
+        made.set(key, { sheet, roofs: edges.map((all) => all.map(([first]) => first)), eaves: edges.map((all) => all.map(([, last]) => last)) });
+      }
+      return made.get(key);
+    },
     person({ look, jacket, belt = "white", mine = false }) {
       const key = `${look} ${jacket} ${belt} ${mine}`;
       if (!made.has(key)) {

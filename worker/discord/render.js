@@ -2,7 +2,7 @@
 import * as rules from "../../shared/rules.js";
 import {
   GOAL, UPGRADES, activityName, amount, chestText, duration, lampDeed, leavesNews, logSentence, nextBeltText, noteText, oilText,
-  friendsShopText, outsideText, rankName, shopSize, shopText,
+  friendsShopText, NO_NOTES, READ_NOTES, outsideText, rankName, shopSize, shopText,
 } from "../../shared/format.js";
 import { STORY } from "../../shared/story.js";
 import { PLACES } from "../../shared/world.js";
@@ -358,13 +358,16 @@ export const lampAlert = (actorName, deed) => message({
 
 /** The notes by a player's lamp. @param isOwner adds the way to everyone's log */
 export function notesCard({ entries, nextBefore }, { isOwner }) {
-  const lines = entries.map((note) => `${at(note.at)} **${plain(note.actor.name)}** ${noteText(note)}${quote(note.message)}`);
+  const lines = entries.map((note) => `${note.readAt ? "" : "🔸 "}${at(note.at)} **${plain(note.actor.name)}** ${noteText(note)}${quote(note.message)}`);
+  const hasNew = entries.some((note) => !note.readAt);
   return message({
     embeds: [{
       title: "Notes by your lamp",
-      description: lines.join("\n") || "None yet. Whoever comes by, pours oil into your lamp or drains it leaves one here.",
+      description: lines.join("\n") || NO_NOTES,
+      ...(lines.length > 0 && { footer: { text: READ_NOTES } }),
     }],
     components: [row(
+      ...(hasNew ? [button(`read:${entries[0].id}`, "Mark as read", { style: PRIMARY })] : []),
       ...(nextBefore ? [button(`log:${nextBefore}`, "Older")] : []),
       button("status", "My training"),
       ...(isOwner ? [button("everyone", "Everyone's log", { emoji: "📜" })] : []),

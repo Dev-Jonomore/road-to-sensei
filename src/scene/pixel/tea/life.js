@@ -3,6 +3,7 @@
 // Everybody has one generator that says what he does, and every step of the clock moves each of them on by
 // one `yield`. Cups and pots are things that exist once and are always in one place, so none can get lost.
 // Money, stars and who likes what are not in here either: whoever calls this hears events and decides.
+import { createSlide } from "../door.js";
 import { PLACES } from "./places.js";
 import { createGround } from "./walk.js";
 
@@ -22,7 +23,9 @@ const STRIDE = 7.5; // cells a step: with SPEED that is eight steps a second
 const STACK = 3; // used cups one can carry
 const DRAWER = PLACES.drawer.portions * 2 - 1; // the most one sees in a drawer
 const ORDERS = 3; // how many things can be tapped ahead
-const { spots, street, hearth } = PLACES;
+const AHEAD = 28; // cells before the door at which it opens for somebody: half a second
+const ROLLS_UP = 18; // and so many more when the curtain has to go up first
+const { spots, street, hearth, door: DOOR } = PLACES;
 const SIDES = [0, 1]; // left, right
 
 export const tableSpot = (n) => spots[`table-${n + 1}`];
@@ -37,7 +40,7 @@ export function readSpot(spot) {
 
 export function createLife(emit) {
   const ground = createGround(PLACES);
-  const life = { time: 0, people: [], cups: [], tables: [], pots: [], leaves: null, open: true, reach: 20, jolts: {}, wobble: -9, nextCup: 1 };
+  const life = { time: 0, people: [], cups: [], tables: [], pots: [], leaves: null, open: true, reach: 20, jolts: {}, wobble: -9, nextCup: 1, door: createSlide() };
   const gone = new Set(); // left by themselves while still on the caller's list: they do not come back in
   let steering = null; // { id, dx, dy }
 
@@ -83,6 +86,36 @@ export function createLife(emit) {
     cup.fly = from && { from, since: life.time };
   }
 
+  // ---- the door --------------------------------------------------------------
+
+  const isInside = ([x0, y0, x1, y1], x, y) => x >= x0 && x <= x1 && y >= y0 && y <= y1;
+
+  /** Is he in the door, or on his way through it and close to it? */
+  function wantsDoor(p) {
+    const [left, top, right, bottom] = DOOR.near;
+    if (isInside(DOOR.near, p.x, p.y)) return true;
+    const far = Math.hypot(Math.max(left - p.x, 0, p.x - right), Math.max(top - p.y, 0, p.y - bottom));
+    if (p.sits || p.tub !== null || far > AHEAD + (life.open ? 0 : ROLLS_UP)) return false;
+    const isIn = p.y < top;
+    if (steering?.id === p.id) return p.x > left && p.x < right && (isIn ? steering.dy > 0 : steering.dy < 0);
+    return p.walks && ((p.goal[1] < top) !== isIn || (p.leaves && p.goal[1] === street.inside[1]));
+  }
+
+  /** Nobody walks into it before it is open. dx, dy: where he is going. */
+  function waitsForDoor(p, dx, dy) {
+    if (life.door.isFree || isInside(DOOR.opening, p.x, p.y)) return false;
+    const part = Math.min(1, (SPEED * life.step) / (Math.hypot(dx, dy) || 1));
+    return isInside(DOOR.opening, p.x + dx * part, p.y + dy * part);
+  }
+
+  function moveDoor(step) {
+    const turns = life.door.tick(step, {
+      wants: life.people.some(wantsDoor),
+      closed: !life.open,
+    });
+    if (turns !== null) emit({ type: "door", where: "street", opens: turns });
+  }
+
   // ---- moving ----------------------------------------------------------------
 
   function* pause(seconds) {
@@ -106,6 +139,7 @@ export function createLife(emit) {
       for (;;) {
         const far = Math.hypot(toX - p.x, toY - p.y);
         if (far > 0.5) look(p, toX - p.x, toY - p.y);
+        while (waitsForDoor(p, toX - p.x, toY - p.y)) yield;
         const reach = left || SPEED * life.step;
         if (far <= reach) {
           Object.assign(p, { x: toX, y: toY, walked: p.walked + far });
@@ -827,7 +861,7 @@ export function createLife(emit) {
           const [dx, dy] = [(steering.dx / length) * SPEED * seconds, (steering.dy / length) * SPEED * seconds];
           look(p, steering.dx, steering.dy);
           // Along the wall when straight on is not possible.
-          const step = [[dx, dy], [dx, 0], [0, dy]].find(([sx, sy]) => (sx || sy) && ground.isFree(p.x + sx, p.y + sy));
+          const step = [[dx, dy], [dx, 0], [0, dy]].find(([sx, sy]) => (sx || sy) && ground.isFree(p.x + sx, p.y + sy) && !waitsForDoor(p, sx, sy));
           if (step) {
             p.x += step[0];
             p.y += step[1];
@@ -841,6 +875,7 @@ export function createLife(emit) {
         if (p.turns && !p.busy) restart(p);
         p.act.next();
       }
+      moveDoor(seconds);
     },
 
     isStepping: (p) => p.walks || p.steps === life.time,
