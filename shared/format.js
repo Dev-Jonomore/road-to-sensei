@@ -1,6 +1,6 @@
 // shared/format.js: wording shared by the Discord cards and the web page. No rules live here.
 import { MIND } from "./mind.js";
-import { ACTIVITIES, DAY, HOUR, NOTES, RANKS, SHOP, isDry, isInSpring } from "./rules.js";
+import { ACTIVITIES, DAY, FRIENDS, HOUR, NOTES, RANKS, SHOP, comfortOf, weatherAt } from "./rules.js";
 import { titleOf } from "./skins.js";
 import { wordsAt } from "./weather.js";
 import { ON_HEADS } from "./world.js";
@@ -62,12 +62,19 @@ export function shopText({ shop, activityId, oil, asleep }) {
 
 /** What it's worth to be outside. @param s from rules.describe(), while he's out there */
 export function outsideText({ oil, outside }, now) {
-  if (isInSpring(outside)) return "As fast as in your room, because the water is hot and nobody says a word.";
-  if (isDry({ outside }, now)) return `As fast as in your room, because ${wordsAt(now)[outside.umbrella.by ? "helps" : "helpsItself"](hours(outside.umbrella.until - now))}.`;
+  const comfort = comfortOf({ outside }, now);
+  if (comfort === "spring") return "As fast as in your room, because the water is hot and nobody says a word.";
+  if (comfort === "clear") return "As fast as in your room, because the sky is clear tonight. Your lamp at home waits for you.";
+  if (comfort) return `As fast as in your room, because ${wordsAt(now)[outside.umbrella.by ? "helps" : "helpsItself"](hours(outside.umbrella.until - now))}.`;
   return oil.leftMs > 0
     ? "Half as fast as in your room. Your lamp at home waits for you."
     : "As fast as in your room, because your lamp is empty.";
 }
+
+/** What an umbrella is good for when a friend gets it now. */
+export const giftText = (now) => (weatherAt(now) === "clear"
+  ? `Nobody needs one on a clear night, but it stays with them for ${hours(FRIENDS.UMBRELLA_MS)}, whatever comes after.`
+  : `With it, it's as fast as in a room, for ${hours(FRIENDS.UMBRELLA_MS)}.`);
 
 /** "a radish, a sardine and the cat", from the bottom up. @param head from state.outside. Skips what only a newer version knows */
 export function headText(head) {

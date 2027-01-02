@@ -1,17 +1,18 @@
 {
   "name": "road-to-sensei",
-  "version": "1.18.0",
+  "version": "1.19.0",
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "node scripts/arcade.js && wrangler dev",
-    "build": "node scripts/check-version.js && node scripts/arcade.js && vite build && node scripts/check-bundle.js",
+    "dev": "node scripts/arcade.js && node scripts/cards.js && wrangler dev",
+    "build": "node scripts/check-version.js && node scripts/arcade.js && node scripts/cards.js && vite build && node scripts/check-bundle.js",
     "deploy": "npm run db:remote && wrangler deploy",
     "db:local": "wrangler d1 migrations apply road-to-sensei --local",
     "db:remote": "wrangler d1 migrations apply road-to-sensei --remote",
     "register": "node scripts/register-commands.js",
     "local-player": "node scripts/local-player.js",
     "art": "vite --open /tools/art/",
+    "cards": "node tools/cards/take.js",
     "warp": "node scripts/time-warp.js",
     "simulate": "node scripts/simulate.js",
     "lint": "eslint ."

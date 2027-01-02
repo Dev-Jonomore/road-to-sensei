@@ -23,7 +23,7 @@ changes as soon as you save a file.
 | The city outside | `src/scene/City.jsx` |
 | Snow, rain, petals and leaves | `src/scene/Weather.jsx` |
 | Colors, fonts and layout | `src/styles.css`. The colors are listed at the top |
-| Pictures on the Discord cards | `public/art/`, JPG, 1200 × 672. Those of the places outside are 960 × 1040 |
+| Pictures on the Discord cards | They are the game's own drawing, one moment of it, so change that and run `node tools/cards/take.js`. Which moment and which piece is in `tools/cards/scenes.js`, see its [README](tools/cards/README.md) |
 | The app icon | `public/icon.svg`, plus `icon-180.png` and `icon-512.png` |
 | The tea room, which shows while somebody runs their shop | `src/scene/pixel/tea/`, see its [README](src/scene/pixel/tea/README.md). To try it with made-up numbers: `npx vite`, then open `/tools/tea/` |
 | The map of the world, still a sketch | `docs/world-map.svg`, together with [docs/WORLD.md](docs/WORLD.md) |
