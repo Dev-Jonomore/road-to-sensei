@@ -11,7 +11,7 @@ import { createArrival } from "../../src/scene/pixel/arrive/arrive.js";
 const query = new URLSearchParams(window.location.search);
 const find = (id) => document.getElementById(id);
 const ids = Object.keys(SKINS);
-const rank = Math.max(0, RANKS.findIndex(({ belt }) => belt === query.get("belt")));
+const rank = Math.max(0, RANKS.findIndex(({ belt }) => belt === (query.get("belt") ?? "white")));
 const { belt } = RANKS[rank];
 let at = Math.max(0, ids.indexOf(query.get("skin")));
 const events = [];
@@ -33,6 +33,13 @@ function pick(next) {
 }
 
 find("scene").addEventListener("click", ({ clientX }) => pick(at + (clientX < window.innerWidth / 2 ? -1 : 1)));
+/** The name goes on the wall between the two beams above the door. */
+function place() {
+  const [, top, , height] = arrival.look().door;
+  find("who").style.top = `${top - height * 0.41}px`;
+}
+arrival.ready.then(place);
+window.addEventListener("resize", () => requestAnimationFrame(place));
 window.addEventListener("keydown", ({ key }) => {
   if (key === "ArrowLeft") pick(at - 1);
   if (key === "ArrowRight") pick(at + 1);
@@ -40,4 +47,4 @@ window.addEventListener("keydown", ({ key }) => {
 find("me").addEventListener("click", () => arrival.enter());
 pick(at);
 
-window.arrive = { ...arrival, events };
+window.arrive = { ...arrival, events, pick: (id) => pick(ids.indexOf(id)) };

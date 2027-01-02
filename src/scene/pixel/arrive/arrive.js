@@ -23,8 +23,9 @@ const CAT = { x: 226, y: 192, width: 36, height: 44, waist: 24 };
 const FIGURE = { x: 177, foot: 151, inside: 166, waist: 34, width: FRONT.width + 2, height: FRONT.height + 2 }; // with one cell of space around
 
 // Seconds.
-const SHUTS = 0.3;
-const SWAPS = 0.35; // one shadow goes, the next one comes
+const SHUTS = 0.28;
+const SWAPS = 0.28; // one shadow goes, the next one comes
+const HOLDS = 0.12; // and stays long enough to wonder who that is
 const OPENS = 0.28;
 const BOUNCE = 1 / (DOOR.width / 2 - DOOR.stays); // one cell too far, and back
 const STEP = 0.42; // each of the two steps in
@@ -35,7 +36,7 @@ const DRIPS = 3.7; // from one drop off the sleeve to the next
 
 const WOOD = { edge: "#130a1d", light: "#b4622f", middle: "#7e3e26", dark: "#562b23", deep: "#401f27" };
 const PAPER = ["#b394c6", "#957ab2", "#765d98", "#58457c"]; // the neon outside makes it glow a bit
-const SHADOW = "#2a1a46";
+const SHADOW = { color: "#2a1a46", left: 15, up: 13 }; // it falls on one half, so that the head is not behind the wood in the middle
 const NIGHT = { left: "#38cbe8", right: "#f05a9e", lamp: "#f2a444" }; // the edges of whoever stands there
 
 const clamp = (value, low = 0, high = 1) => Math.max(low, Math.min(high, value));
@@ -49,11 +50,13 @@ const pattern = (x, y) => [0.125, 0.625, 0.875, 0.375][(y % 2) * 2 + (x % 2)];
 
 const IDS = Object.keys(HEROES);
 
-function load(url) {
+/** Not with decode(): when nothing else moves on the page, it sometimes never answers. */
+const load = (url) => new Promise((resolve, reject) => {
   const image = new Image();
+  image.onload = () => resolve(image);
+  image.onerror = () => reject(new Error(`no picture at ${url}`));
   image.src = url;
-  return image.decode().then(() => image);
-}
+});
 
 function sheet(width, height) {
   const canvas = layer(width, height);
@@ -77,11 +80,11 @@ function paintDoor() {
     for (let y = 2; y < board; y += 1) {
       for (let i = 2; i < half - 3; i += 1) { // from the outside to where they meet
         const x = from ? width - 1 - i : i;
-        if ((i - 2) % 7 === 6 || (y - 2) % 11 === 10) {
+        if ((i - 2) % 9 === 8 || (y - 2) % 16 === 15) {
           dot(x, y, 1, 1, WOOD.dark);
           continue;
         }
-        const far = Math.hypot((x - 38) / 40, (y - 30) / 46) * 3.2;
+        const far = Math.hypot((x - 18) / 46, (y - 34) / 50) * 3.2;
         dot(x, y, 1, 1, PAPER[clamp(Math.floor(far + pattern(x, y) - 0.3), 0, 3)]);
         paper.dot(x, y, 1, 1, "#000");
       }
@@ -206,10 +209,10 @@ function paintFigure(front, id, belt) {
     return one.canvas;
   };
 
-  const shadow = sheet(width, height);
-  shadow.c.drawImage(canvas, 0, 0);
+  const shadow = sheet(DOOR.width, DOOR.height); // as large as the door
+  shadow.c.drawImage(canvas, FIGURE.x - DOOR.x - SHADOW.left, DOOR.height - height - SHADOW.up);
   shadow.c.globalCompositeOperation = "source-in";
-  shadow.dot(0, 0, width, height, SHADOW);
+  shadow.dot(0, 0, DOOR.width, DOOR.height, SHADOW.color);
 
   // Where a drop leaves the sleeve: the outermost cell on the left, about where the hands are.
   let drip = [width / 2, 36];
@@ -260,6 +263,7 @@ export function createArrival(canvas, { who = "student", belt = "white", onEvent
   let here = known(who); // who stands in the door, or is about to when it opens
   let next = here;
   let open = 1;
+  let waited = 0; // seconds since the shadow is all there
   let move = null; // { from, to, at, long } while the door moves
   const there = Object.fromEntries(IDS.map((id) => [id, Number(id === here)])); // how much of everybody's shadow there is
   let enters = false; // as soon as the door is open
@@ -324,7 +328,8 @@ export function createArrival(canvas, { who = "student", belt = "white", onEvent
     }
     if (!open && !move) {
       for (const id of IDS) there[id] = towards(there[id], Number(id === here), step / SWAPS);
-      if (IDS.every((id) => there[id] === Number(id === here))) slide(1);
+      waited = IDS.every((id) => there[id] === Number(id === here)) ? waited + step : 0;
+      if (waited > HOLDS) slide(1);
     } else if (move?.to === 0 && next === here) slide(1); // back to the one before, and the door was not shut yet
     else if (open === 1 && !move && enters && next === here) {
       enters = false;
@@ -410,8 +415,8 @@ export function createArrival(canvas, { who = "student", belt = "white", onEvent
     veil.c.clearRect(0, 0, DOOR.width, DOOR.height);
     for (const id of IDS) {
       if (!there[id]) continue;
-      veil.c.globalAlpha = soft(there[id]) * 0.82;
-      veil.c.drawImage(figure(id).shadow, FIGURE.x - DOOR.x, FIGURE.foot - FRONT.foot - 1 - DOOR.y);
+      veil.c.globalAlpha = soft(there[id]) * 0.9;
+      veil.c.drawImage(figure(id).shadow, 0, 0);
     }
     veil.c.globalAlpha = 1;
     veil.c.globalCompositeOperation = "destination-in";
