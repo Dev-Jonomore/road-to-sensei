@@ -6,6 +6,7 @@
  * spots: by the same names as in src/scene/pixel/places/, each with
  *   name: on the small sign next to it. says: what you think when you look at it.
  *   card: what it opens, one of "friends", "training", "shop", "lamp". So nothing out here can do more than the menu.
+ *   closeUp: what one sees from up close there, only "machine" so far. In DMs it just has something to say.
  *   hidden: not on the card in DMs, because you have to get there yourself.
  *   to: [place, spot] where the way leads. inside: "dojo" or "tea_house", a door with work behind it.
  */
@@ -37,7 +38,7 @@ export const PLACES = {
       tea_house: { name: "Into your tea house", inside: "tea_house" },
       neighbour_door: { name: "The tea house next door", card: "friends" },
       ramen_stand: { name: "The ramen stand", says: "It smells like the pot has been on since yesterday. All the seats are taken." },
-      drinks_machine: { name: "A drinks machine", says: "Every can has a question mark on it. It hums as if it knew." },
+      drinks_machine: { name: "A drinks machine", closeUp: "machine", says: "Every can has a question mark on it. It hums as if it knew." },
       dojo_steps: { name: "Up to the dojo", to: ["dojo", "steps_down"] },
       market_road: { name: "To the market", to: ["market", "street_road"] },
       field_path: { name: "To the fields", says: "Too dark to go on. Nobody has lit the way yet." },
@@ -79,7 +80,7 @@ export const PLACES = {
       hot_spring: { name: "The hot spring", hidden: true, says: "They make room for you. Nobody says a word." },
       flat_rock: { name: "The flat rock", hidden: true, says: "Whoever makes it here leaves something for the next one." },
       towels: { name: "The towels", hidden: true, says: "Folded. You'd like to know who does that. So would the monkeys." },
-      drinks_machine: { name: "A drinks machine", says: "In the middle of the bamboo. It's plugged in, and you don't want to know where." },
+      drinks_machine: { name: "A drinks machine", closeUp: "machine", says: "In the middle of the bamboo. It's plugged in, and you don't want to know where." },
       signpost: { name: "A signpost", says: "It points straight into the bamboo. It's very sure about that." },
       sleeping_cat: { name: "A cat", says: "Asleep. It isn't lost, it lives in the moment." },
       frog: { name: "A frog", says: "It was here first. Now it isn't." },

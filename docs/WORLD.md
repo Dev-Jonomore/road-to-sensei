@@ -52,7 +52,8 @@ place is a button. The others out there don't step aside for you, you walk aroun
 
 Three places hang together: **in front of the dojo**, **the street** with the tea houses, and **the market**. You go out through a
 window or a door, or with the O key, and in DMs with `/outside`. The tea merchant, the boat with the lamp oil and the board with
-everyone's names open what the menu opens, too. Everything else out there has something to say, or it's still dark.
+everyone's names open what the menu opens, too. The two drinks machines, on the street and in the bamboo, show themselves from up close: what comes
+out is up to chance and isn't yours yet, that part needs the server. Everything else out there has something to say, or it's still dark.
 
 **Leave him alone out there, or close the page, and he sits down where he is and meditates.** Half as fast as in his room, because
 his lamp is at home. Its oil waits for him, and so does his list. After three days he goes home by himself. So the best place for

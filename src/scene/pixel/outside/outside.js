@@ -92,7 +92,8 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
   const pressed = new Set();
   const names = new Map(); // what floats over the heads of real people
   let wears = { look: skin, belt, jacket };
-  let gifts = { head, umbrella, carries }; // what friends left with him
+  const fits = (names) => names?.filter((name) => Object.hasOwn(ON_HEADS, name)); // not everything from a drinks machine has a picture for a head
+  let gifts = { head, umbrella, carries: fits(carries) }; // what friends left with him
   let real = friends;
   let living = locals;
   let lies = gift;
@@ -818,7 +819,7 @@ export function createOutside(canvas, { place: startsAt = "dojo", from, skin = "
       lies = left;
       if (life) life.closedShops = closed;
       const { head: onHead = gifts.head, umbrella: over = gifts.umbrella, carries: has = gifts.carries, ...clothes } = more;
-      gifts = { head: onHead, umbrella: over, carries: has };
+      gifts = { head: onHead, umbrella: over, carries: fits(has) };
       if (life) Object.assign(life.me(), gifts);
       wears = { ...wears, ...clothes, ...(look && { look }) };
       living = others;

@@ -12,10 +12,12 @@ import { prefersStillness } from "./canvas.js";
  * @param onPlace hears { place, x, y } whenever he comes into a place or sits down in one
  * @param onInside hears "dojo" or "tea_house" when he goes in there
  * @param onCard  opens the panel with this name, next to this element. onStart closes it again, when he walks on
+ * @param onCloseUp hears (name, place) when he stands in front of something one sees from up close
+ * @param carries what he carries on his head, names from ON_HEADS in pixel/outside/people.js
  * @param onFail  when the pictures didn't load
  * @param children what lies on top of the picture
  */
-export function OutsideScene({ from, belt, friends, isLeft, quiet, onPlace, onInside, onCard, onStart, onFail, children }) {
+export function OutsideScene({ from, belt, friends, carries, isLeft, quiet, onPlace, onInside, onCard, onCloseUp, onStart, onFail, children }) {
   const canvasRef = useRef(null);
   const anchorRef = useRef(null);
   const worldRef = useRef(null);
@@ -23,7 +25,7 @@ export function OutsideScene({ from, belt, friends, isLeft, quiet, onPlace, onIn
   const [sign, setSign] = useState(null); // { name, says } of what he's next to. Without `says` he hasn't had a look yet
   const [sits, setSits] = useState(false);
   const latest = useRef(null);
-  useEffect(() => { latest.current = { from, belt, friends, onPlace, onInside, onCard, onStart, onFail }; });
+  useEffect(() => { latest.current = { from, belt, friends, carries, onPlace, onInside, onCard, onCloseUp, onStart, onFail }; });
 
   useEffect(() => {
     let isOver = false;
@@ -45,6 +47,7 @@ export function OutsideScene({ from, belt, friends, isLeft, quiet, onPlace, onIn
       else if (type === "enters") setPlace(here);
       else if (type === "near") setSign(friend ? { name: friend.name } : spot ? { name: spot.name } : null);
       else if (type === "arrived" && spot?.card) openCard(spot.card, where);
+      else if (type === "arrived" && spot?.closeUp) latest.current.onCloseUp(spot.closeUp, here);
       else if (type === "arrived" && spot) setSign(spot);
       else if (type === "meets" && friend) openCard("friends", whom);
       // While he's on his feet the others see him where nobody is in anybody's way. Not in the door he just came out of.
@@ -56,8 +59,8 @@ export function OutsideScene({ from, belt, friends, isLeft, quiet, onPlace, onIn
 
     import("./pixel/outside/outside.js").then(({ createOutside }) => {
       if (isOver) return undefined;
-      const { from: { place: first, spot, x, y }, belt: wears, friends: others } = latest.current;
-      world = createOutside(canvasRef.current, { place: first, from: spot ?? [x, y], belt: wears, friends: others, still: prefersStillness(), onEvent: hear });
+      const { from: { place: first, spot, x, y }, belt: wears, friends: others, carries: has } = latest.current;
+      world = createOutside(canvasRef.current, { place: first, from: spot ?? [x, y], belt: wears, friends: others, carries: has, still: prefersStillness(), onEvent: hear });
       worldRef.current = world;
       return world.ready;
     }).catch((error) => {
@@ -73,6 +76,7 @@ export function OutsideScene({ from, belt, friends, isLeft, quiet, onPlace, onIn
 
   const others = JSON.stringify(friends);
   useEffect(() => worldRef.current?.set({ belt, friends: JSON.parse(others) }), [belt, others]);
+  useEffect(() => worldRef.current?.set({ carries }), [carries]);
   useEffect(() => { if (isLeft) worldRef.current?.sit(); }, [isLeft]);
   useEffect(() => {
     const leave = () => { if (document.visibilityState === "hidden") worldRef.current?.sit(); };
