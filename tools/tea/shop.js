@@ -1,11 +1,15 @@
 // tools/tea/shop.js: a MADE-UP tea shop, only to try the room out. The real numbers and rules belong in
 // shared/rules.js and on the server. Nothing in src/ uses this file, so it can be thrown away.
+import { CUPS_PER_POT } from "../../src/scene/pixel/tea/life.js";
+
 const NUMBERS = {
   startCoins: 0,
   startCups: 1,
   cupPrice: (bought) => 4 + 2 * bought,
   tablePrices: [12, 24], // the second and the third table
   cupsPerTable: 2,
+  leavesPrice: 3,
+  portions: 5, // what one buys at once, and what a new table brings along
   teas: ["green", "roasted", "cherry"], // table 1, 2, 3
   nextGuest: [2, 3], // seconds until somebody comes for a free seat
   rightTea: { coins: 3, stars: 1 },
@@ -29,10 +33,10 @@ const shuffled = (list) => list.map((item) => [Math.random(), item]).sort(([a], 
 /** @returns the shop. `onChange` is called when a number or a button changes. */
 export function createShop(room, onChange) {
   const shop = {
-    coins: NUMBERS.startCoins, stars: 0, peace: 0, cups: NUMBERS.startCups, tables: 1, oil: 1,
-    friendWashes: false, friendServes: false, served: 0, washed: 0, soaking: false, tub: 0,
+    coins: NUMBERS.startCoins, stars: 0, peace: 0, cups: NUMBERS.startCups, tables: 1, oil: 1, leaves: [NUMBERS.portions],
+    friendMakes: false, friendWashes: false, friendServes: false, brewed: 0, served: 0, washed: 0, soaking: false, tub: 0,
   };
-  let guests = []; // { id, kind, look, jacket, belt, table, side, done }, done once he has had his tea
+  let guests = []; // { id, kind, look, jacket, belt, table, side, served, done }, done once he has had his tea
   let nextGuestAt = 0;
   let guestNumber = 0;
   let lastLook = null;
@@ -45,16 +49,20 @@ export function createShop(room, onChange) {
   const price = {
     cup: () => NUMBERS.cupPrice(shop.cups - NUMBERS.startCups),
     table: () => NUMBERS.tablePrices[shop.tables - 1],
+    // Never a dead end: without leaves, tea and coins there is a gift.
+    leaves: () => (shop.coins < NUMBERS.leavesPrice && !room.look().pots.some(({ cups }, n) => cups || shop.leaves[n]) ? 0 : NUMBERS.leavesPrice),
   };
   const canBuy = {
     cup: () => shop.coins >= price.cup() && shop.cups < shop.tables * NUMBERS.cupsPerTable,
     table: () => shop.tables <= NUMBERS.tablePrices.length && shop.coins >= price.table(),
+    leaves: () => shop.coins >= price.leaves(),
   };
 
+  /** What is switched on, and everything while you sit or soak. */
   function friendJob() {
-    if (helpsOut || (shop.friendWashes && shop.friendServes)) return "help";
-    if (shop.friendWashes) return "wash";
-    return shop.friendServes ? "serve" : null;
+    if (helpsOut) return "help";
+    const jobs = [shop.friendMakes && "make", shop.friendServes && "serve", shop.friendWashes && "wash"].filter(Boolean);
+    return jobs.length ? jobs : null;
   }
 
   function setPeople() {
@@ -74,11 +82,19 @@ export function createShop(room, onChange) {
     const me = look.people.find(({ id }) => id === ME);
     if (!me || me.sits || me.soaks || me.away) return null;
     const waiting = look.people.find((p) => p.waiting);
-    if (me.pot) return waiting ? `table-${waiting.seat.n + 1}` : null;
+    const table = waiting ? `table-${waiting.seat.n + 1}` : null;
+    if (me.queue[0]?.startsWith("pot") || (me.pot && look.cups.some(({ who }) => who === ME))) return table;
     if (me.hands === "used" || look.cups.some(({ at }) => at === "sink")) return "sink";
     const used = look.cups.find(({ at, state }) => at === "table" && state === "used");
     if (used) return `table-${used.table + 1}`;
-    return waiting && look.cups.some(({ at }) => at === "shelf") ? `pot-${NUMBERS.teas.indexOf(waiting.wish) + 1}` : null;
+    const pot = waiting && NUMBERS.teas.indexOf(waiting.wish);
+    return waiting && (look.pots[pot].cups || shop.leaves[pot]) && look.cups.some(({ at }) => at === "shelf") ? `pot-${pot + 1}` : null;
+  }
+
+  /** Is there tea for one more at this table, after those who sit there without one? */
+  function hasTea(look, table) {
+    const promised = guests.filter((guest) => guest.table === table && !guest.served).length;
+    return look.pots[table].cups + shop.leaves[table] * CUPS_PER_POT > promised;
   }
 
   function invite(look) {
@@ -89,7 +105,7 @@ export function createShop(room, onChange) {
       ...look.cups.filter(({ at }) => at === "table").map(({ table, side }) => `${table} ${side}`),
     ]);
     const free = [];
-    for (let table = 0; table < shop.tables; table += 1) for (const side of [1, 0]) if (!taken.has(`${table} ${side}`)) free.push({ table, side });
+    for (let table = 0; table < shop.tables; table += 1) for (const side of [1, 0]) if (!taken.has(`${table} ${side}`) && hasTea(look, table)) free.push({ table, side });
     if (!free.length) return;
     // To the emptiest table first, so a new one is used at once.
     const count = ({ table }) => guests.filter((guest) => guest.table === table).length;
@@ -100,6 +116,11 @@ export function createShop(room, onChange) {
     guests.push({ id: `guest-${guestNumber}`, kind: lastLook, ...lastLook, ...seat });
     nextGuestAt = time + between(NUMBERS.nextGuest);
     setPeople();
+  }
+
+  function setLeaves(n, more) {
+    shop.leaves = shop.leaves.map((portions, i) => portions + (i === n ? more : 0));
+    room.set({ leaves: shop.leaves });
   }
 
   function earn(coins, stars, from) {
@@ -167,7 +188,7 @@ export function createShop(room, onChange) {
     helpIfNeeded(look);
     room.set({ oil: shop.oil, hint: hint(look) });
     shop.clean = look.cups.filter(({ at }) => at === "shelf").length;
-    const now = JSON.stringify([shop.coins, shop.stars, shop.peace, shop.clean, shop.cups, shop.tables, shop.oil === null, shop.served, shop.soaking, friendJob()]);
+    const now = JSON.stringify([shop.coins, shop.stars, shop.peace, shop.clean, shop.cups, shop.tables, shop.oil === null, shop.served, shop.soaking, shop.leaves, price.leaves(), friendJob()]);
     if (now !== shown) {
       shown = now;
       onChange(shop);
@@ -176,8 +197,16 @@ export function createShop(room, onChange) {
 
   const reactions = {
     tick: ({ seconds }) => tick(seconds),
-    served({ who }) {
+    brewed({ who, tea }) {
+      shop.brewed += 1;
+      const n = NUMBERS.teas.indexOf(tea);
+      setLeaves(n, -1);
+      if (who === ME) room.pop(ME, "leaf", { text: "-1" });
+    },
+    served({ who, guest: id }) {
       shop.served += 1;
+      const guest = guests.find((one) => one.id === id);
+      if (guest) guest.served = true;
       if (who === ME) taste = null; // back at work: that visit is over
     },
     tasted({ who, tea, wish }) {
@@ -216,7 +245,7 @@ export function createShop(room, onChange) {
   return Object.assign(shop, {
     price, canBuy, numbers: NUMBERS,
     start() {
-      room.set({ tables: [{ tea: NUMBERS.teas[0] }], cups: shop.cups, oil: shop.oil });
+      room.set({ tables: [{ tea: NUMBERS.teas[0] }], cups: shop.cups, oil: shop.oil, leaves: shop.leaves });
       setPeople();
     },
     hear: (event) => reactions[event.type]?.(event),
@@ -230,7 +259,16 @@ export function createShop(room, onChange) {
       if (!canBuy.table()) return;
       shop.coins -= price.table();
       shop.tables += 1;
-      room.set({ tables: NUMBERS.teas.slice(0, shop.tables).map((tea) => ({ tea })) });
+      shop.leaves = [...shop.leaves, NUMBERS.portions];
+      room.set({ tables: NUMBERS.teas.slice(0, shop.tables).map((tea) => ({ tea })), leaves: shop.leaves });
+    },
+    /** Five portions of the tea there is least of. */
+    buyLeaves() {
+      if (!canBuy.leaves()) return;
+      shop.coins -= price.leaves();
+      const n = shop.leaves.indexOf(Math.min(...shop.leaves));
+      setLeaves(n, NUMBERS.portions);
+      room.pop(`pot-${n + 1}`, "leaf", { text: `+${NUMBERS.portions}` });
     },
     toggle(which) {
       shop[which] = !shop[which];
@@ -248,9 +286,9 @@ export function createShop(room, onChange) {
       room.set({ oil: 1 });
     },
     /** For films and pictures: as if you had been here for a while. */
-    skipTo({ tables, cups, coins = shop.coins, oil = shop.oil }) {
-      Object.assign(shop, { tables, cups, coins, oil, washed: 9 });
-      room.set({ tables: NUMBERS.teas.slice(0, tables).map((tea) => ({ tea })), cups, oil });
+    skipTo({ tables, cups, coins = shop.coins, oil = shop.oil, leaves = Array(tables).fill(NUMBERS.portions) }) {
+      Object.assign(shop, { tables, cups, coins, oil, leaves, washed: 9 });
+      room.set({ tables: NUMBERS.teas.slice(0, tables).map((tea) => ({ tea })), cups, oil, leaves });
     },
   });
 }
