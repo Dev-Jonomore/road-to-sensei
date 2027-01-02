@@ -12,7 +12,7 @@
 //
 // STATE: functions never mutate. They return new state, or { ok, code?, state } for actions.
 
-export const RULES_VERSION = "4.3.0"; // bump when a rule, number or activity changes
+export const RULES_VERSION = "4.4.0"; // bump when a rule, number or activity changes
 
 export const MINUTE = 60_000;
 export const HOUR = 60 * MINUTE;
@@ -250,6 +250,7 @@ export function createState(now) {
                                 // eye cares where (see shared/world.js). `by` is a friend's id, `head` goes from the bottom up
     movedAt: now,               // when he last went out, in, or somewhere else out there
     shop: freshShop(),
+    skin: null,                 // who he is, from shared/skins.js, once he has said so. No rule ever asks for it
 
     // After the black belt. Nothing in Phase 1 changes these.
     stylesMastered: 0,          // prestige count
@@ -687,6 +688,12 @@ export function drain(me, them, now) {
   };
 }
 
+/** Says who he is, once and for all. It changes how he looks and what people call him, and nothing else. @param skin from shared/skins.js */
+export function arriveAs(state, skin, now) {
+  const s = checkIn(state, now);
+  return s.skin ? { ok: false, code: "ALREADY_SOMEBODY", state: s } : { ok: true, state: { ...s, skin } };
+}
+
 // ---------------------------------------------------------------------------
 // What friends do to whoever sits outside
 // ---------------------------------------------------------------------------
@@ -812,6 +819,7 @@ export function describe(state, now) {
   return {
     ...levelProgress(styleProgress(s), s.stylesMastered),
     rank: rankOf(s),
+    skin: s.skin,
     belt: beltOf(s),
     nextBelt: nextBeltOf(s),
     isDone: canPrestige(s), // level 50, which is the top for now

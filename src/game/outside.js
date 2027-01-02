@@ -9,9 +9,9 @@ export const wornOutside = ({ outside }, now) => ({
 });
 
 /** Who can be seen outside: whoever sits somewhere, and those who train martial arts, in front of the dojo. Only for the eye. */
-export const seenOutside = (players, now) => players.flatMap(({ id, name, belt, outside, activityId, asleep }) => {
-  if (isOutside(outside)) return [{ id, name, belt, place: outside.place, at: [outside.x, outside.y], ...wornOutside({ outside }, now) }];
-  return activityId === "martial_arts" && !asleep ? [{ id, name, belt, place: FIRST_PLACE }] : [];
+export const seenOutside = (players, now) => players.flatMap(({ id, name, belt, skin, outside, activityId, asleep }) => {
+  if (isOutside(outside)) return [{ id, name, belt, skin, place: outside.place, at: [outside.x, outside.y], ...wornOutside({ outside }, now) }];
+  return activityId === "martial_arts" && !asleep ? [{ id, name, belt, skin, place: FIRST_PLACE }] : [];
 });
 
 /** The doors on the street that are closed: yours without tea leaves, and the one next door if no friend has opened. */

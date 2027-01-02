@@ -51,6 +51,12 @@ npm run warp -- 4 --remote
 - [ ] The same in DMs: **Into the bamboo**, a few minutes of nothing, then **Follow the fireflies**
 - [ ] The door of a tea shop slides open when you walk up to it, and its curtain is gone when it's closed
 
+## Who are you?
+- [ ] After the story somebody stands in the open door. Go through all eight, with the arrows, the keys and by swiping
+- [ ] **That's me:** they come in, and from then on sit on your cushion, walk around outside, and have names of their own
+- [ ] It can't be changed afterwards, and your friends see it
+- [ ] The same in DMs, after the story or with `/who`
+
 ## Versions
 - [ ] The menu says what's new, and so does `/news`
 

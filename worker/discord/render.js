@@ -4,6 +4,7 @@ import {
   GOAL, UPGRADES, activityName, amount, chestText, duration, lampDeed, leavesNews, logSentence, nextBeltText, noteText, oilText,
   friendsShopText, headText, NO_NOTES, READ_NOTES, outsideText, rankName, shopSize, shopText,
 } from "../../shared/format.js";
+import { SKINS, skinOf, titleOf } from "../../shared/skins.js";
 import { STORY } from "../../shared/story.js";
 import { VERSIONS, shortVersion } from "../../shared/versions.js";
 import { ON_HEADS, PLACES } from "../../shared/world.js";
@@ -53,7 +54,8 @@ export function statusCard(snapshot, origin, headline = "") {
   const ids = Object.keys(rules.ACTIVITIES);
   return message({
     embeds: [{
-      title: `${plain(player.name)} · ${s.rank.name}, level ${s.level}`,
+      title: `${plain(player.name)} · ${titleOf(s).name}, level ${s.level}`,
+      thumbnail: { url: origin + portraitOf(skinOf(s), s.belt) },
       color: colorOf(s.activityId),
       description: [headline, recapText(snapshot), levelText(s)].filter(Boolean).join("\n\n"),
       fields: [
@@ -89,6 +91,7 @@ export function statusCard(snapshot, origin, headline = "") {
       ),
       row(
         ...(leavesNews(s) ? [button("chest", "Fill the tea chest", { emoji: "🍃", style: PRIMARY })] : []),
+        ...(s.skin ? [] : [button("who", "Who are you?", { emoji: "🚪", style: PRIMARY })]),
         button("outside", s.outside ? "Look around" : "Go outside", { emoji: "🌧️" }),
         button("log", "Notes", { emoji: "📝" }),
         button("status", "Refresh", { emoji: "🔄" }),
@@ -106,7 +109,7 @@ function levelText(s) {
       + "you earn until then still counts.";
   }
   return `${bar(s.into / s.size)}  ${amount(s.into)} / ${amount(s.size)} to level ${s.level + 1}\n`
-    + `You wear the ${s.belt} belt, and they call you ${rankName(s.rank)}. ${nextBeltText(s)}`;
+    + `You wear the ${s.belt} belt, and they call you ${rankName(titleOf(s))}. ${nextBeltText(s)}`;
 }
 
 function lampText({ oil, outside, nextDayAt }, now) {
@@ -468,8 +471,39 @@ export const newsCard = () => message({
   components: [row(button("status", "Your training"))],
 });
 
-/** The intro, one card per shot. The pictures are made by tools/intro/cards.py. @param shot counts from 0 */
-export function introCard(shot, origin) {
+/** Everybody at every belt, made by tools/dojo/portraits.py. */
+const portraitOf = (skin, belt) => `/art/who/${skin}-${belt}.png`;
+/** "You're the robot." */
+export const whoText = (skin) => `You're ${SKINS[skin].name.replace(/^The /, "the ")}.`;
+
+/** The door on the first evening: whoever he could be stands in it. Or who he is. @param skin whoever he's looking at */
+export function whoCard({ summary: s }, origin, skin = s.skin ?? Object.keys(SKINS)[0]) {
+  const id = s.skin ?? skin;
+  const { name, about, names } = SKINS[id];
+  return message({
+    embeds: [{
+      title: s.skin ? whoText(id) : name,
+      color: FLAME,
+      description: [
+        about,
+        names[0] === names[1] ? `Around here everybody calls you **${names[0]}**, whatever belt you wear.` : `Around here they'd call you **${names[0]}**, and with every belt something better.`,
+        s.skin ? `Right now it's **${titleOf(s).name}**. You can be somebody else once you're the sensei.`
+          : "It's only about how you look and what people call you. But you stay who you are until you're the sensei.",
+      ].join("\n\n"),
+      thumbnail: { url: origin + portraitOf(id, s.belt) },
+    }],
+    components: [
+      !s.skin && row({
+        type: SELECT, custom_id: "who", placeholder: "Somebody else",
+        options: Object.entries(SKINS).map(([value, one]) => ({ label: one.name, value, description: clip(one.about, 100), default: value === id })),
+      }),
+      row(...(s.skin ? [] : [button(`that-is-me:${id}`, "That's me", { style: PRIMARY })]), button("status", "Your training")),
+    ].filter(Boolean),
+  });
+}
+
+/** The intro, one card per shot. The pictures are made by tools/intro/cards.py. @param shot counts from 0. isNobody: hasn't said yet who he is */
+export function introCard(shot, origin, isNobody) {
   const isLast = shot === STORY.length - 1;
   return message({
     embeds: [{
@@ -479,7 +513,7 @@ export function introCard(shot, origin) {
       footer: { text: `${shot + 1} of ${STORY.length}` },
     }],
     components: [isLast
-      ? row(button("status", "Look around", { emoji: "🏮", style: PRIMARY }))
+      ? row(isNobody ? button("who", "Go in", { emoji: "🚪", style: PRIMARY }) : button("status", "Look around", { emoji: "🏮", style: PRIMARY }))
       : row(button(`intro:${shot + 1}`, "Next", { style: PRIMARY }), button("status", "Skip"))],
   });
 }

@@ -12,7 +12,7 @@ See it in every state with `npm run art`.
 | `lamp.png` | Two frames of 22 x 38: lit, out |
 | `hero.png` | Seven frames of 132 x 136, see below. The belt is in three shades of pure magenta, which `stage.js` turns into the real belt |
 | `hero_robot.png` and six more | The same seven frames for everybody else you can be. Their jacket is in three shades of pure cyan, which `stage.js` turns into the real one. The student's sheet has no such code: its cyan edge is light and stays |
-| `front.png` | 24 frames of 44 x 60: the eight from the front, each at the white belt, half way and at the top, for a screen that asks who you are: `arrive/` |
+| `front.png` | 24 frames of 44 x 60: the eight from the front, each at the white belt, half way and at the top, for a screen that asks who you are: `arrive/`. After changing it, run `python tools/dojo/portraits.py` for the Discord cards |
 | `arrive/` | That screen's picture: the front door from inside, on the first evening. See below |
 | `cat.png` | Four frames of 36 x 44: watches the lamp, watches you, blows, asleep |
 | `cat_drinks.png` | Three frames of 46 x 44: the cat with a straw in the lamp, and the oil on its way up. Wider than the others, because column 33 is where the lamp begins |

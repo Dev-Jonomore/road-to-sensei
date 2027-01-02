@@ -5,7 +5,7 @@ import { GameError, badRequest } from "./errors.js";
 import * as game from "./game.js";
 import { authenticate } from "./keys.js";
 import {
-  parseBoolean, parseChanges, parseHeadThing, parseList, parseMessage, parseNoteId, parseOutside, parsePlayerId, parseReportedProgress,
+  parseBoolean, parseChanges, parseHeadThing, parseList, parseMessage, parseNoteId, parseOutside, parsePlayerId, parseReportedProgress, parseSkin,
 } from "./validate.js";
 
 const MAX_BODY_LENGTH = 16_384;
@@ -27,6 +27,7 @@ const ROUTES = {
   "POST /api/activity": ({ env, playerId, body }) => game.switchActivity(env, playerId, body.activityId, {
     seen: parseBoolean(body.seen, "seen"),
   }),
+  "POST /api/skin": ({ env, playerId, body }) => game.arriveAs(env, playerId, parseSkin(body.skin), { seen: parseBoolean(body.seen, "seen") }),
   "POST /api/outside": ({ env, playerId, body }) => game.goOutside(env, playerId, parseOutside(body.outside), { seen: parseBoolean(body.seen, "seen") }),
   "POST /api/list": ({ env, playerId, body }) => {
     const list = parseList(body.list);

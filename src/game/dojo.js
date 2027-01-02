@@ -281,6 +281,8 @@ export function createDojo(key) {
     pourFor: (targetId, message) => act("/api/pour", { targetId, message }),
     drain: (targetId, message) => act("/api/drain", { targetId, message }),
     /** Both for a friend who sits outside. @param what a name from ON_HEADS in shared/world.js */
+    /** Who he is, once and for all. Answers with null if that didn't work. */
+    arriveAs: (skin) => act("/api/skin", { skin }),
     lendUmbrella: (targetId) => act("/api/umbrella", { targetId }),
     putOnHead: (targetId, what) => act("/api/head", { targetId, what }),
     /** They find a note about it. Nobody has to wait for the answer: what's there is known already. */

@@ -1,6 +1,7 @@
 // src/components/Status.jsx: who you are, how far along, and your lamp.
-import { amount, duration, hours, nextBeltText, oilText, rankName } from "../../shared/format.js";
+import { amount, atStart, duration, hours, nextBeltText, oilText, rankName } from "../../shared/format.js";
 import { LAMP, isDry, isInSpring } from "../../shared/rules.js";
+import { titleOf } from "../../shared/skins.js";
 import { clockTime } from "../time.js";
 
 export function Standing({ name, summary: s }) {
@@ -8,13 +9,13 @@ export function Standing({ name, summary: s }) {
     <section className="standing">
       <h1>{name}</h1>
       <p className="level">Level <b>{s.level}</b></p>
-      <p className="rank">{rankName(s.rank)}, {s.belt} belt</p>
+      <p className="rank">{atStart(rankName(titleOf(s)))}, {s.belt} belt</p>
       <p className="count">{s.isDone ? `${amount(s.into)} banked` : `${amount(s.into)} / ${amount(s.size)}`}</p>
       <progress value={s.isDone ? 1 : s.into / s.size} aria-label={`Progress to level ${s.level + 1}`} />
       {s.nextBelt && <p className="next-belt">{nextBeltText(s)}</p>}
       {s.isDone && (
         <p className="fork">
-          You&apos;ve made it to the black belt, and they call you Shogun. The road opens in a later update, and
+          You&apos;ve made it to the black belt, and they call you {titleOf(s).name}. The road opens in a later update, and
           everything you earn until then still counts.
         </p>
       )}

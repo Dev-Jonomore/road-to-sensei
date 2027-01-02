@@ -22,9 +22,10 @@ Authorization: Bearer <key>
 | `POST /api/buy` | `{ "what": "cup", "step": 1 }` | Buys something for your tea shop: `cup`, `table`, `tea` or `chest`. Take `step` from `summary.shop.next`, so a repeated request can't buy two |
 | `POST /api/pour` | `{ "targetId": "...", "message": "..." }` | Pours up to 2 hours of your oil into someone else's lamp. The note is optional |
 | `POST /api/drain` | `{ "targetId": "...", "message": "..." }` | Sends your cat, which drinks up to 2 hours of someone's oil. The note is optional |
+| `POST /api/skin` | `{ "skin": "robot" }` | Who you are: one of the eight in `shared/skins.js`. Only once, and it changes nothing but looks and names |
 | `POST /api/umbrella` | `{ "targetId": "...", "message": "..." }` | Leaves your umbrella with someone who sits outside. See [below](#outside) |
 | `POST /api/head` | `{ "targetId": "...", "what": "radish", "message": "..." }` | Puts something on the head of someone who sits outside: `radish`, `bowl`, `towel`, `tangerine`, `leaf`, `sardine` or `cat` |
-| `GET /api/players` | | Everyone else. `oilUntil` is when their oil runs out, `holdsMs` how much their lamp holds, `shop` their tea shop. It's open while `guestsPerHour` is over 0. `outside` is where they sit, or `null` |
+| `GET /api/players` | | Everyone else. `oilUntil` is when their oil runs out, `holdsMs` how much their lamp holds, `shop` their tea shop. It's open while `guestsPerHour` is over 0. `outside` is where they sit, or `null`. `skin` is who they are, and `rank` what people call them |
 | `POST /api/visit` | `{ "targetId": "..." }` | Comes by a friend's tea shop. Answers with `visited`, the same as their entry in `players`. They find one note a day about it, and nothing else changes |
 | `GET /api/log` | | The notes by your lamp, newest first: what the others did to it. For more, add `?before=` with `nextBefore`. What you've read has a `readAt`, and is gone three days later |
 | `POST /api/notes/read` | `{ "upTo": 123 }` | Marks your notes as read, up to the one with this `id`. Answers like `log` |
