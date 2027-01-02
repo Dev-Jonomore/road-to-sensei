@@ -11,6 +11,7 @@ const WICK = { x: 32, y: 58 };
 const FPS = 12;
 const REST = 0.55; // how big it is when nobody breathes: between 0.3, all out, and 1, all in
 const LOW = 0.34;
+const SETTLES = 900; // milliseconds from wherever it is back to rest
 const FIRE = ["#fff6d8", "#ffd98a", "#ff9f54", "#d9562f"]; // from the inside out
 const GLOW = [[30, "rgb(255 145 82 / 0.06)"], [22, "rgb(255 145 82 / 0.07)"], [14, "rgb(255 170 100 / 0.09)"]];
 const DISH = { rim: "#8f6a4b", body: "#5d4234", shade: "#3c2a26", oil: "#c98a3c", wick: "#2a211c" };
@@ -23,18 +24,24 @@ export function createFlame(canvas, { still }) {
   canvas.height = TALL;
   const c = canvas.getContext("2d");
   let breath = null; // { from, inMs, outMs }
+  let left = null;   // { at, size }: when the last breath ended or was skipped, and how big the flame was then
   let frame = 0;
   let last = -Infinity;
   let sheet = null;
   if (PAINTED) load(PAINTED).then((image) => { sheet = image; draw(performance.now()); });
 
+  /** Nobody breathes: at rest, or on its way there. */
+  const restAt = (now) => (left ? left.size + (REST - left.size) * ease((now - left.at) / SETTLES) : REST);
+
   function sizeAt(now) {
-    if (still || !breath || now < breath.from) return REST;
+    if (still) return REST;
+    if (!breath || now < breath.from) return restAt(now);
     const { from, inMs, outMs } = breath;
     const at = now - from;
-    if (at < inMs) return REST + (1 - REST) * ease(at / inMs);
+    const start = restAt(from);
+    if (at < inMs) return start + (1 - start) * ease(at / inMs);
     if (at < inMs + outMs) return 1 + (LOW - 1) * ease((at - inMs) / outMs);
-    return LOW + (REST - LOW) * ease((at - inMs - outMs) / 900);
+    return LOW + (REST - LOW) * ease((at - inMs - outMs) / SETTLES);
   }
 
   function draw(now) {
@@ -95,7 +102,11 @@ export function createFlame(canvas, { still }) {
     stop: () => cancelAnimationFrame(frame),
     /** One breath. @param from when it starts, in the time of performance.now() */
     breathe(from, inMs, outMs) { breath = { from, inMs, outMs }; },
-    /** Back to rest, if the breath was skipped. */
-    rest() { breath = null; },
+    /** The breath is over or was skipped: softly back to rest, from however big it is. */
+    rest() {
+      const now = performance.now();
+      left = { at: now, size: sizeAt(now) };
+      breath = null;
+    },
   };
 }
