@@ -59,6 +59,9 @@ export function Welcome({ name, onClose }) {
           <b>Visit your friends&apos; lamps.</b> Pour some of your oil in, or send the cat to drain it. That only ever costs
           time, never what anyone has earned. They can do the same to you.
         </li>
+        <li>
+          <b>Tap what glints.</b> Your lamp, your cat, yourself. Everything there is to know is in the menu.
+        </li>
       </ol>
       <div className="choices"><button type="button" className="primary" onClick={onClose}>Step inside</button></div>
     </Dialog>

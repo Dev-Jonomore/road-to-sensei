@@ -33,14 +33,17 @@ const wrap = (value, size) => ((value % size) + size) % size;
 
 /**
  * @param canvas  the visible canvas; its parent decides the size
- * @param options { onEvent(event), onTap(spot, side), keys, clock }
+ * @param options { onEvent(event), onTap(spot, side), onLayout(toPage), keys, clock }
  *   onEvent hears { type, who, where, ... }: brewed, filled, poured, served, collected, washed, tasted, soaking, left, nothing
  *   onTap may return true: then the tap is dealt with and nobody walks
- *   keys: true hears them on the whole page, an element only while it has the focus
+ *   onLayout hears about a new size, with a function that turns a box in the room [left, top, right, bottom] into one on
+ *   the canvas [x, y, width, height] in CSS pixels
+ *   keys: true hears them on the whole page, an element only while it has the focus. What's inside of something with
+ *   data-own-keys keeps its keys
  *   clock: "hand" means time only moves through advance(seconds)
  * @returns { ready, set, go, pop, advance, look, pointOf, stop }, see README.md
  */
-export function createTeaRoom(canvas, { onEvent, onTap, keys = true, clock = "screen" } = {}) {
+export function createTeaRoom(canvas, { onEvent, onTap, onLayout, keys = true, clock = "screen" } = {}) {
   const g = canvas.getContext("2d");
   const holder = canvas.parentElement;
   const listeners = new AbortController();
@@ -82,6 +85,8 @@ export function createTeaRoom(canvas, { onEvent, onTap, keys = true, clock = "sc
       scale: zoom / ratio,
     };
     draw();
+    const { left, top, scale } = view;
+    onLayout?.(([x0, y0, x1, y1]) => [(x0 - left) * scale, (y0 - top) * scale, (x1 - x0) * scale, (y1 - y0) * scale]);
   }
 
   // ---- small things ----------------------------------------------------------
@@ -765,7 +770,7 @@ export function createTeaRoom(canvas, { onEvent, onTap, keys = true, clock = "sc
   }
 
   function press(event) {
-    if (event.target.closest?.("input, textarea, select") || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.target.closest?.("input, textarea, select, [data-own-keys]") || event.ctrlKey || event.metaKey || event.altKey) return;
     if (KEYS[event.code]) {
       event.preventDefault();
       pressed.add(event.code);

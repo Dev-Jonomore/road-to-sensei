@@ -4,13 +4,16 @@
 import { createGuests } from "./guests.js";
 
 const TEAS = ["green", "roasted", "cherry"]; // what each table serves
+// What else can be tapped in the room, beside everything he works with: [left, top, right, bottom].
+const THINGS = { chest: [107, 76, 186, 90], shelf: [102, 30, 190, 56], lamp: [236, 140, 264, 172], door: [122, 172, 168, 200] };
 
 /**
  * @param still true draws one picture per change, without guests walking around
+ * @param onLayout hears { name: [x, y, width, height] } in CSS pixels, for what can be tapped, whenever the size changes
  * @returns { set(state), stop() }. state: { oil, leaves, belt, cups, tables, isOpen }, where oil and leaves are
  *   the share left in the lamp and in the tea chest, from 1 to 0
  */
-export function createTeaScene(canvas, { still = false } = {}) {
+export function createTeaScene(canvas, { still = false, onLayout } = {}) {
   let room = null;
   let guests = null;
   let state = null;
@@ -27,7 +30,10 @@ export function createTeaScene(canvas, { still = false } = {}) {
 
   import("./room.js").then(async ({ createTeaRoom }) => {
     if (stopped) return;
-    const made = createTeaRoom(canvas, { onEvent: (event) => guests?.hear(event), keys: canvas, clock: still ? "hand" : "screen" });
+    const made = createTeaRoom(canvas, {
+      onEvent: (event) => guests?.hear(event), clock: still ? "hand" : "screen",
+      onLayout: (toPage) => onLayout?.(Object.fromEntries(Object.entries(THINGS).map(([name, box]) => [name, toPage(box)]))),
+    });
     room = made;
     guests = createGuests(made);
     await made.ready;

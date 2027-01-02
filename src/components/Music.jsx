@@ -7,7 +7,7 @@ export function Music({ music: { view: { on, status, name }, toggle } }) {
       <svg viewBox="0 0 9 10" width="18" height="20" shapeRendering="crispEdges" aria-hidden="true">
         <path d="M3 0h6v8h-1v1h-3v-1h-1v-1h1v-1h2v-3h-3v5h-1v1h-2v-1h-1v-2h1v-1h2z" />
       </svg>
-      {text}
+      <span>{text}</span>
     </button>
   );
 }
