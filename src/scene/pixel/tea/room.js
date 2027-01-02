@@ -19,6 +19,12 @@ const LID = [6, 4, 8, 4]; // in pot.png: left, top, width, height
 const BAND = [0, 11, 18, 5]; // the stripe that fills up while the tea steeps
 const SPOUT = { grip: [10, 3], tip: [19, 12] }; // in pot_hand.png: where the fist is, and where the tea comes out when it is tipped
 const { art: ART, spots: SPOTS, street: STREET } = PLACES;
+// The smoke around the ninja, from where he stands: [x, y, size, when it comes, when it goes], in cells and seconds.
+const SMOKE = [
+  [-8, -6, 8, 0, 0.56], [8, -7, 8, 0.03, 0.6], [1, -5, 7, 0.02, 0.52], [0, -14, 10, 0, 0.62], [-10, -24, 9, 0.05, 0.6],
+  [10, -25, 9, 0.02, 0.66], [0, -30, 11, 0.04, 0.7], [-7, -39, 9, 0.07, 0.72], [8, -41, 9, 0.06, 0.78], [0, -48, 7, 0.09, 0.82],
+];
+const COVERED = 0.2; // seconds until nobody can see him in there
 const ICON = { coin: 0, star: 1, heart: 2, half: 3, cup: 4, drop: 5, dots: 6, moon: 7 };
 const ICONS = Object.keys(ICON).length;
 // Digits of three by five cells: one number per row, its bits are the cells.
@@ -276,6 +282,36 @@ export function createTeaRoom(canvas, { onEvent, onTap, onLayout, things = {}, o
     if (Math.random() < 0.3) drops.push({ x: cupX, y: cupY - 6, dx: (Math.random() - 0.5) * 16, dy: -14, floor: cupY, color: shades[0] });
   }
 
+  const tricks = new WeakMap(); // the ninja -> { isLog, since, was, seen }
+  /** He is never seen turning into the log he leaves behind, or back: there is smoke first, where he was, and it clears when it's done. */
+  function trickOf(p, seen) {
+    const isLog = seen.at === 24;
+    const trick = tricks.get(p) ?? { isLog, since: -9 };
+    if (trick.isLog !== isLog) Object.assign(trick, { isLog, since: life.time, was: trick.seen });
+    trick.seen = seen;
+    tricks.set(p, trick);
+    return trick;
+  }
+
+  /** Round puffs that grow until they hide him, and then get smaller on their way up. */
+  function drawSmoke(x, y, t) {
+    for (const [color, less] of [["#6c6a86", 0], ["#b9b8cf", 1], ["#e8e8f4", 4]]) {
+      for (const [dx, dy, size, comes, goes] of SMOKE) {
+        const grown = Math.min(1, (t - comes) / 0.1);
+        const left = Math.min(1, (goes - t) / 0.34);
+        const r = Math.round(size * Math.min(grown, left)) - less;
+        if (r < 1) continue;
+        const up = Math.round(Math.max(0, t - COVERED) * 14);
+        const aside = Math.round(Math.sign(dx) * Math.max(0, t - COVERED) * 9);
+        const light = less > 1 ? 2 : 0; // the lightest shade sits where the light comes from
+        for (let row = -r; row <= r; row += 1) {
+          const half = Math.round(Math.sqrt(r * r + r - row * row));
+          dot(x + dx + aside - half - light, y + dy - up + row - light, half * 2 + 1, 1, color);
+        }
+      }
+    }
+  }
+
   function drawPerson(p) {
     const sheet = sheetOf(p);
     const at = frameOf(p, sheet);
@@ -283,6 +319,14 @@ export function createTeaRoom(canvas, { onEvent, onTap, onLayout, things = {}, o
     const x = Math.round(p.x) + shaking;
     const y = Math.round(p.y - p.lift);
     const image = p.face === "side" && p.flip ? sheet.left : sheet.right;
+    const trick = p.look === "ninja" ? trickOf(p, { at, x, y, image }) : null;
+    const smokes = trick ? life.time - trick.since : 9;
+    if (smokes < COVERED) {
+      const { was } = trick;
+      g.drawImage(was.image, was.at * FRAME.width, 0, FRAME.width, FRAME.height, was.x - FRAME.middle, was.y - FRAME.foot, FRAME.width, FRAME.height);
+      drawSmoke(was.x, was.y, smokes);
+      return;
+    }
     const held = life.hands(p) !== "empty";
     const behind = p.face === "back"; // his back hides most of it
     if (held && behind) drawHeld(p, at, x, y - 2);
@@ -299,6 +343,7 @@ export function createTeaRoom(canvas, { onEvent, onTap, onLayout, things = {}, o
     if (held && !behind) drawHeld(p, at, x, y);
     if (p.doing === "wash" && Math.random() < 0.25) splash(SPOTS.sink.stand[0] + (Math.random() - 0.5) * 16, SPOTS.sink.foot - 14, 1);
     if (p.dozes) drawSleep(x + 9, y - heightOf(p) + 6);
+    if (smokes < 1) drawSmoke(trick.was.x, trick.was.y, smokes);
   }
 
   function drawSleep(x, y) {

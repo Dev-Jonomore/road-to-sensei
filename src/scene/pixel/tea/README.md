@@ -75,7 +75,8 @@ made one after the other.
 Pictures: `room.png` and `front.png` are 450 x 330 with (0, 0) at pixel (80, 50). People are frames of 44 x 60, standing
 on row 58, looking right: 0-2 front, 3-5 back, 6-8 side, 9 sits, 10 drinks; the eight also 11-19 like 0-8 with full hands,
 20-21 pours, 22-23 in the tub, 24 asleep. Nothing is in those hands: `HANDS` in `places.js` says for each of them where the pot goes.
-The cat sits on the edge of the tub, and the ninja sleeps somewhere else, his log is where he was. Pure magenta and pure cyan are dyed. `drawer.png` is closed and open,
+The cat sits on the edge of the tub, and the ninja sleeps somewhere else, his log is where he was. Nobody sees him turn into it: `SMOKE` in
+`room.js` comes first, and the frame changes inside of it. Pure magenta and pure cyan are dyed. `drawer.png` is closed and open,
 `pot_empty.png` is the pot without its lid, `kettle.png` is taken off the hearth while it pours.
 
 `tools/tea/shop.js` is made up, only to try the room: prices, guests and who likes what are for the real game to decide.
