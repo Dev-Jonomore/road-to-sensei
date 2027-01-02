@@ -58,6 +58,8 @@ database stores the game.
 | `migrations/` | The database tables |
 | `scripts/` | Registering commands, time warp, pacing simulation, secret check |
 | `tools/art/` | The art desk, for working on the scene. Not part of the game |
+| `tools/cards/` | Takes the pictures on the Discord cards again, after a place, a figure or a belt has changed: `node tools/cards/take.js`, see its [README](tools/cards/README.md) |
+| `cards/` | Those pictures, one per person and scene. `scripts/cards.js` makes one per belt out of each before every build |
 | `music/` | The music: the notes, the recorded instruments and the script that turns them into the MP3s in `src/music/` |
 
 Three ideas hold it together:

@@ -78,7 +78,7 @@ export function statusCard(snapshot, origin, headline = "") {
             `${rules.ACTIVITIES[a.id].emoji} ${activityName(a.id)}: level ${a.level}, ${amount(a.progress)} earned`).join("\n"),
         },
       ],
-      image: { url: origin + (s.outside ? pictureOf(s.outside.place, now) : activity.art) },
+      ...pictureOf(s, origin, now),
     }],
     components: [
       ...chunk(ids, MAX_ROW_BUTTONS).slice(0, MAX_ACTIVITY_ROWS).map((group) => row(...group.map((id) =>
@@ -216,7 +216,7 @@ export function kataCard({ state, summary, serverTime: now }, origin, headline) 
   return message({
     embeds: [{
       ...kataEmbed([headline, rounds, [known, next].filter(Boolean).join(" ")].filter(Boolean).join("\n\n")),
-      image: { url: origin + rules.ACTIVITIES[KATA.ACTIVITY].art },
+      ...pictureOf(summary, origin, now, KATA.ACTIVITY),
     }],
     components: [row(
       button("kata-start", "Start a round", { style: PRIMARY }),
@@ -292,7 +292,6 @@ export function roundOverCard(news, worthMs) {
 // The world outside: a card for each place
 // ---------------------------------------------------------------------------
 
-const pictureOf = (place, now) => `/art/outside/${place}${{ snow: "-snow", clear: "-clear" }[weatherAt(now)] ?? ""}.jpg`; // how they're made is in src/scene/pixel/outside/README.md
 const lowerFirst = (text) => text[0].toLowerCase() + text.slice(1);
 
 /**
@@ -322,7 +321,7 @@ export function outsideCard({ summary: s }, { players, serverTime: now }, origin
         others.length > 0 && `${others.slice(0, 10).map(inWords).join(", ")} ${others.length > 1 ? "sit" : "sits"} here, too.`,
         `Your list waits until you go back in. At the latest that's ${at(until, "f")}.`,
       ].filter(Boolean).join("\n"),
-      image: { url: origin + pictureOf(place, now) },
+      ...pictureOf(s, origin, now),
     }],
     components: [
       row({
@@ -668,6 +667,25 @@ export const newsCard = () => message({
   })),
   components: [row(button("status", "Your training"))],
 });
+
+// What there is a picture of: the three rooms, and every place outside in each weather. The card of anything else does without.
+const TAKEN = ["meditation", "martial_arts", "tea_ceremony", "street", "market", "dojo", "grove", "fields", "spring"];
+
+function sceneOf({ outside, activityId }) {
+  if (!outside) return activityId;
+  return rules.isInSpring(outside) ? "spring" : outside.place;
+}
+
+/**
+ * The picture on a card: where he is or what he's doing right now, with himself in it and the belt he wears. How they're made
+ * is in tools/cards/README.md.
+ * @param scene something else than right now, by the names in TAKEN
+ */
+function pictureOf(s, origin, now, scene = sceneOf(s)) {
+  if (!TAKEN.includes(scene)) return {};
+  const weather = Object.hasOwn(rules.ACTIVITIES, scene) ? "" : `-${weatherAt(now)}`;
+  return { image: { url: `${origin}/art/cards/${scene}${weather}-${skinOf(s)}-${s.belt}.png` } };
+}
 
 /** Everybody at every belt, made by tools/dojo/portraits.py. */
 const portraitOf = (skin, belt) => `/art/who/${skin}-${belt}.png`;

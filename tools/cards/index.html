@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The pictures on the Discord cards</title>
+  <style>
+    body { margin: 1rem; background: #1a141f; color: #f3e9da; font: 1rem/1.4 system-ui, sans-serif; }
+    select { font: inherit; }
+    #stage { position: absolute; left: -9999px; }
+    #shown { display: block; width: min(100%, 1200px); margin-top: 1rem; image-rendering: pixelated; }
+  </style>
+</head>
+<body>
+  <form id="choice"></form>
+  <canvas id="shown"></canvas>
+  <div id="stage"></div>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>
