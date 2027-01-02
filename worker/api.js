@@ -4,7 +4,7 @@ import { GameError, badRequest } from "./errors.js";
 import * as game from "./game.js";
 import { authenticate } from "./keys.js";
 import {
-  parseBoolean, parseChanges, parseList, parseMessage, parsePlayerId, parseReportedProgress,
+  parseBoolean, parseChanges, parseList, parseMessage, parseOutside, parsePlayerId, parseReportedProgress,
 } from "./validate.js";
 
 const MAX_BODY_LENGTH = 16_384;
@@ -26,6 +26,7 @@ const ROUTES = {
   "POST /api/activity": ({ env, playerId, body }) => game.switchActivity(env, playerId, body.activityId, {
     seen: parseBoolean(body.seen, "seen"),
   }),
+  "POST /api/outside": ({ env, playerId, body }) => game.goOutside(env, playerId, parseOutside(body.outside), { seen: parseBoolean(body.seen, "seen") }),
   "POST /api/list": ({ env, playerId, body }) => {
     const list = parseList(body.list);
     return game.changeList(env, playerId, () => list, { seen: parseBoolean(body.seen, "seen") });
@@ -75,10 +76,10 @@ async function checkHealth(env) {
 }
 
 function describeRules() {
-  const { RULES_VERSION, TIMING, SYNC, LAMP, LIST, FRIENDS, SHOP, PROGRESSION, RANKS, BELTS, ACTIVITIES } = rules;
+  const { RULES_VERSION, TIMING, SYNC, LAMP, LIST, OUTSIDE, FRIENDS, SHOP, PROGRESSION, RANKS, BELTS, ACTIVITIES } = rules;
   return {
     rulesVersion: RULES_VERSION, serverTime: Date.now(), activities: ACTIVITIES, ranks: RANKS, belts: BELTS,
-    lamp: LAMP, list: LIST, friends: FRIENDS, shop: SHOP, progression: PROGRESSION, timing: TIMING, sync: SYNC,
+    lamp: LAMP, list: LIST, outside: OUTSIDE, friends: FRIENDS, shop: SHOP, progression: PROGRESSION, timing: TIMING, sync: SYNC,
   };
 }
 

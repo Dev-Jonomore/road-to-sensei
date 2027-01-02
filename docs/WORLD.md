@@ -12,8 +12,8 @@ What the owner has in mind:
 - **A land like Hyrule in Ocarina of Time.** Separate regions, each with a look of its own.
 
 The map was drawn before that, so it doesn't show it yet. [A sketch further down](#draft-the-belts-light-it-up) does. The
-map gives a home to everything that was already planned, and only the dojo has its light on, because that's the only place
-in the game so far.
+map gives a home to everything that was already planned. Only the dojo has its light on, because it was the only place in the
+game back then.
 
 ## Changing it
 
@@ -46,9 +46,43 @@ is one message with a picture and buttons, so nothing may depend on seeing the m
 
 **Draft: how you walk.** One screen at a time, as in the old Link's Awakening. You can go anywhere from the first day. In some
 places it's just too dark to do anything until [somebody has lit them](#draft-the-belts-light-it-up). In DMs every way out of a
-place is a button. The [tea room](https://road-to-sensei.roadtosensei.workers.dev/tools/tea/) already works like this inside, and
-[the street](https://road-to-sensei.roadtosensei.workers.dev/tools/street/) in front of it outside. The others out there don't step
-aside for you, you walk around them.
+place is a button. The others out there don't step aside for you, you walk around them.
+
+## What's there already
+
+Three places hang together: **in front of the dojo**, **the street** with the tea houses, and **the market**. You go out through a
+window or a door, or with the O key, and in DMs with `/outside`. The tea merchant, the boat with the lamp oil and the board with
+everyone's names open what the menu opens, too. Everything else out there has something to say, or it's still dark.
+
+**Leave him alone out there, or close the page, and he sits down where he is and meditates.** Half as fast as in his room, because
+his lamp is at home. Its oil waits for him, and so does his list. After three days he goes home by himself. So the best place for
+every activity is the one it belongs to, and being outside is for doing things.
+
+Try all of it without playing: [tools/street](https://road-to-sensei.roadtosensei.workers.dev/tools/street/). How to add a place:
+[its README](../src/scene/pixel/places/README.md).
+
+## What to do out there
+
+Between the places it should be full of small things to do. You do them yourself, never while you're away. **Decided:** petting
+cats, talking to whoever is around, going into your friends' rooms to look at their things and to help or annoy them, and small
+favors. A favor has a time limit. When it runs out, whoever asked is mad at you and your good name suffers, you shrug, and you
+meditate. Real quests and the Ronin's road are something else.
+
+**Draft, the ideas so far:**
+
+- **The umbrella.** It always rains out there, and that's why meditating is slower. To help a friend who sits outside, you leave
+  them your umbrella: now they're as fast as in their room.
+- **Things on your head.** To annoy them, you put something on their head instead. One thing each, and it stacks: a radish, three
+  bowls, and the cat on top.
+- **Favors are a picture over somebody's head.** Nobody explains anything. A grandmother's glasses are on her own head. Soup has to
+  go across the bridge, without running, and the cats can smell it. The vending machine ate a coin, so kick it. Ten carrots from
+  the field, and one is always a radish. Somebody is late for the last train, so you stand in the door.
+- **Too late?** Nobody yells. You get a bowl with a single noodle until you've made up for it.
+- **A good name shows.** The cats follow you around, more of them the nicer you are.
+- **The bamboo maze,** different every week. You see only as far as your lamp, and running around doesn't help. Sit down and wait, and
+  the fireflies show you the way. In the middle there's a hot spring full of monkeys, as there really is in Nagano. They make room, and
+  you come home with a towel on your head.
+- **At a friend's:** hang their calligraphy upside down and count the days until they notice.
 
 ## Draft: the regions
 

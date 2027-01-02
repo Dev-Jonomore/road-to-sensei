@@ -1,4 +1,4 @@
-// src/scene/pixel/door.js: the sliding door of the tea shop, the same one seen from the street and from the room.
+// src/scene/pixel/door.js: the sliding door of the tea shop, the same one seen from outside and from the room.
 //
 // Two halves that part to both sides, with a curtain in front of them. createSlide() is how far they are open and
 // how the curtain swings, without drawing anything. createDoor() draws a door of any size in whole cells.
@@ -30,7 +30,7 @@ const towards = (value, goal, step) => value + clamp(goal - value, -step, step);
 /** Always the same number between 0 and 1 for the same n. */
 const chance = (n) => Math.abs(Math.sin(n * 127.1 + 11.7) * 43758.5) % 1;
 
-/** @returns { open, curtain, lit, hangs, tick }. open: 0 to 1, for a moment a bit more. curtain: 1 is parted */
+/** @returns { open, curtain, lit, hangs, tick, openAtOnce }. open: 0 to 1, for a moment a bit more. curtain: 1 is parted */
 export function createSlide({ lit = 1, hangs = 1 } = {}) {
   let move = { from: 0, to: 0, at: 1, long: 1 };
   let unused = 0;
@@ -57,6 +57,11 @@ export function createSlide({ lit = 1, hangs = 1 } = {}) {
       const way = !past ? soft(move.at) : move.at < 0.8 ? soft(move.at / 0.8) * (1 + past) : 1 + past * (1 - (move.at - 0.8) / 0.2);
       slide.open = move.from + (to - move.from) * way;
       return turns ? Boolean(to) : null;
+    },
+    /** Somebody is already in it when the picture begins. */
+    openAtOnce() {
+      move = { from: 1, to: 1, at: 1, long: 1 };
+      [slide.open, slide.curtain] = [1, 1];
     },
   };
   return slide;

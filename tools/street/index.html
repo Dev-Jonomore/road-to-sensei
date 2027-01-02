@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>The street, to try out</title>
+  <title>The world outside, to try out</title>
   <style>
     @font-face { font-family: "Zen Maru Gothic"; font-weight: 500; src: url("../../node_modules/@fontsource/zen-maru-gothic/files/zen-maru-gothic-latin-500-normal.woff2") format("woff2"); }
     @font-face { font-family: "Zen Maru Gothic"; font-weight: 700; src: url("../../node_modules/@fontsource/zen-maru-gothic/files/zen-maru-gothic-latin-700-normal.woff2") format("woff2"); }
@@ -30,18 +30,22 @@
     .skins button { display: grid; place-items: center; padding: 0; background: var(--wall-raised); }
     .skins button[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--flame); }
     .skins canvas { width: 44px; height: 44px; max-width: 100%; image-rendering: pixelated; }
+    .near { color: var(--muted); font-size: 0.85rem; }
+    .tea-name { position: absolute; top: 0; left: 0; padding: 0.1rem 0.5rem; border-radius: 5px; background: rgb(18 12 26 / 0.72); color: #ffe9c9; font-size: 0.8rem; white-space: nowrap; pointer-events: none; }
     .spots { display: flex; flex-wrap: wrap; gap: 0.45rem; }
     .spots button { padding: 0.3rem 0.65rem; background: var(--wall-raised); color: var(--muted); font-size: 0.85rem; }
   </style>
 </head>
 <body>
   <div class="scene">
-    <canvas id="street" class="pixels" aria-label="A street at night in the rain. Your student walks where you tap."></canvas>
+    <canvas id="street" class="pixels" aria-label="Outside at night, in the rain. Your student walks where you tap."></canvas>
     <p id="help" class="help">tap where you want to go</p>
   </div>
   <main class="panel">
     <div id="skins" class="skins"></div>
+    <div id="places" class="spots"></div>
     <div id="spots" class="spots"></div>
+    <p class="near">next to: <span id="near"></span></p>
   </main>
   <script type="module" src="./main.js"></script>
 </body>

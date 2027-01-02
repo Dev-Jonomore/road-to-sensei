@@ -3,6 +3,7 @@
 // What can have several colours is drawn in pure magenta or pure cyan, in three shades each. Here it
 // becomes the tea that is in the pot, or the jacket and the belt of whoever wears it.
 import { BELTS } from "../belts.js";
+import { JACKETS } from "../jackets.js";
 
 const URLS = {
   room: new URL("./room.png", import.meta.url).href,
@@ -37,13 +38,6 @@ export const TEAS = {
   green: ["#b9dd7a", "#86b84c", "#4f7a30"],
   roasted: ["#eeaa55", "#cf7f2f", "#8a4a1c"],
   cherry: ["#ffc0d0", "#ee8fac", "#a8506f"],
-};
-export const JACKETS = {
-  night: ["#4a4470", "#2e2a4c", "#1b1830"],
-  red: ["#b4524e", "#8a3238", "#571d28"],
-  teal: ["#3f9a93", "#28706f", "#174748"],
-  ochre: ["#c99a45", "#966a2a", "#5e3f1a"],
-  plum: ["#8a5a9a", "#633c74", "#3d2449"],
 };
 export const FRAME = { width: 44, height: 60, middle: 22, foot: 58 };
 const EDGE = { left: "#35e0ff", right: "#ffd23c" }; // the neon on one side, the lamp on the other, as in the dojo

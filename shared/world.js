@@ -1,0 +1,81 @@
+// shared/world.js: the world outside in words. Which places there are, what's in them, and where their ways out lead. The
+// page draws them (src/scene/pixel/outside/), and in DMs each place is a card. No rules live here.
+
+/**
+ * name: what a place is called. rest: where somebody sits down who comes here from Discord, in cells of its picture.
+ * spots: by the same names as in src/scene/pixel/places/, each with
+ *   name: on the small sign next to it. says: what you think when you look at it.
+ *   card: what it opens, one of "friends", "training", "shop", "lamp". So nothing out here can do more than the menu.
+ *   to: [place, spot] where the way leads. inside: "dojo" or "tea_house", a door with work behind it.
+ */
+export const PLACES = {
+  dojo: {
+    name: "In front of the dojo",
+    rest: [406, 344],
+    spots: {
+      dojo_door: { name: "Into the dojo", inside: "dojo" },
+      name_board: { name: "The name board", card: "friends" },
+      sword_rack: { name: "The wooden swords", card: "training" },
+      yard: { name: "The training ground", says: "Swept twice a day. Nobody has ever seen by whom." },
+      dummy_1: { name: "The left dummy", says: "It has lost every fight so far, and it doesn't seem to mind." },
+      dummy_2: { name: "The middle dummy", says: "Somebody drew a face on the back. It looks like your friend." },
+      dummy_3: { name: "The right dummy", says: "They say this one once hit back." },
+      well: { name: "The well", says: "Deep. You drop a pebble and never hear it land." },
+      quiet_rock: { name: "The quiet rock", says: "There's nothing to do here. That's what it's for." },
+      bench: { name: "The bench", says: "Wet. You sit down anyway, in your head." },
+      lookout: { name: "The railing", says: "The whole city is down there, and the last train. It's never really the last one." },
+      dark_lamp: { name: "A dark lamp", says: "Nobody has lit this one yet." },
+      steps_down: { name: "Down to the street", to: ["street", "dojo_steps"] },
+      grove_path: { name: "Into the bamboo", says: "Too dark to go on. Nobody has lit the way yet." },
+    },
+  },
+  street: {
+    name: "The street",
+    rest: [334, 283],
+    spots: {
+      tea_house: { name: "Into your tea house", inside: "tea_house" },
+      neighbour_door: { name: "The tea house next door", card: "friends" },
+      ramen_stand: { name: "The ramen stand", says: "It smells like the pot has been on since yesterday. All the seats are taken." },
+      dojo_steps: { name: "Up to the dojo", to: ["dojo", "steps_down"] },
+      market_road: { name: "To the market", to: ["market", "street_road"] },
+      field_path: { name: "To the fields", says: "Too dark to go on. Nobody has lit the way yet." },
+      dark_lamp: { name: "A dark lamp", says: "Nobody has lit this one yet." },
+      dark_path: { name: "The dark path", says: "There's nothing but dark in there. And frogs." },
+    },
+  },
+  market: {
+    name: "The market",
+    rest: [316, 420],
+    spots: {
+      street_road: { name: "Back to the street", to: ["street", "market_road"] },
+      tea_leaves: { name: "The tea merchant", card: "shop" },
+      pottery: { name: "Cups and bowls", card: "shop" },
+      station_steps: { name: "The station", says: "The platform is closed. The last train doesn't stop here tonight." },
+      dark_lamp: { name: "A dark lamp", says: "Nobody has lit this one yet." },
+      this_and_that: { name: "This and that", says: "One of everything. She's still putting price tags on it, so come back another day." },
+      we_buy: { name: "We buy", says: "They buy whatever you find. You haven't found anything yet." },
+      exchange: { name: "The exchange", says: "The fuse isn't burning, so nobody is trading. It opens soon." },
+      quest_board: { name: "The quest board", says: "Every note asks for a belt, and none of them is for tonight." },
+      signpost: { name: "The signpost", says: "You turn it around. Now it's right. Or it was before." },
+      arcade_door: { name: "The arcade", says: "Closed. Something in there is still beeping." },
+      square: { name: "The square", says: "Empty, until there's something to celebrate." },
+      dumplings: { name: "The dumpling cart", says: "Three on a stick. He says they need a little longer, and he has said so all night." },
+      vegetables: { name: "Vegetables", says: "The radish at the back is bigger than your cat." },
+      umbrellas: { name: "Umbrellas", says: "You're already wet, so it isn't urgent." },
+      wagon: { name: "The hand cart", says: "For people who can't decide what to leave at home." },
+      water_bench: { name: "The bench by the water", says: "The whole city, upside down." },
+      oil_boat: { name: "Lamp oil and sardines", card: "lamp" },
+    },
+  },
+};
+
+export const FIRST_PLACE = "dojo"; // where he comes out
+
+export const SIZE = [480, 520]; // of every place, in cells
+
+/** True for { place, x, y }, somewhere outside. */
+export const isOutside = (at) => Object.hasOwn(PLACES, at?.place ?? "")
+  && [at.x, at.y].every((n, i) => Number.isInteger(n) && n >= 0 && n < SIZE[i]);
+
+/** Where somebody sits who came here without walking. */
+export const restIn = (place) => ({ place, x: PLACES[place].rest[0], y: PLACES[place].rest[1] });

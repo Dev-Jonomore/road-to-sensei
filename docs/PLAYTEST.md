@@ -36,6 +36,14 @@ npm run warp -- 4 --remote
 - [ ] Buy a second cup. Twice as many guests come from then on
 - [ ] What's too expensive can't be bought, on the page and with the buttons under `/shop`
 
+## Outside
+- [ ] Out of the window or with the O key, down the steps to the street, and over to the market
+- [ ] Let go of everything. After 20 seconds you sit down right there and meditate, half as fast as in your room
+- [ ] Close the page while you walk. When you open it again you're sitting where you were
+- [ ] Your friends see you there, and the oil in your lamp at home is as high as before
+- [ ] Walk into your tea house. The shop is open. Walk out again, and it's closed
+- [ ] `/outside` in DMs: the same places, as pictures with buttons
+
 ## Friends' lamps
 - [ ] Drain the other person's lamp and leave a note. They have 2 hours less, and everything they had earned is still there
 - [ ] Their recap says who did it, blames the cat, and shows the note
@@ -44,7 +52,7 @@ npm run warp -- 4 --remote
 - [ ] Pour some of your oil into their lamp. They have up to 2 hours more, and you have that much less to pour today
 
 ## Discord only
-- [ ] In DMs with the bot, do all of it without the page: `/status`, `/train`, `/list`, `/shop`, `/visit`, `/fill`, `/pour`, `/drain`, `/notes`
+- [ ] In DMs with the bot, do all of it without the page: `/status`, `/train`, `/list`, `/shop`, `/outside`, `/visit`, `/fill`, `/pour`, `/drain`, `/notes`
 - [ ] The buttons under `/status` work too
 - [ ] `/alerts on:True`, then have someone drain your lamp. You get one DM
 

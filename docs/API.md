@@ -16,12 +16,13 @@ Authorization: Bearer <key>
 | `POST /api/sync` | `{ "seen": true }` | Saves your training up to now. `seen` marks the recap as read. For a page that stays open there's `changes`, see [below](#coming-by) |
 | `POST /api/activity` | `{ "activityId": "tea_ceremony" }` | Does this now, and the rest of your list after it |
 | `POST /api/list` | `{ "list": ["meditation", "martial_arts"] }` | Replaces your whole list. `listFits` says how long it can be |
+| `POST /api/outside` | `{ "outside": { "place": "street", "x": 334, "y": 283 } }` | Goes outside and sits down there. See [below](#outside) |
 | `POST /api/fill` | `{}` | Fills up your lamp, as far as today's oil goes |
 | `POST /api/chest` | `{}` | Fills up your tea chest |
 | `POST /api/buy` | `{ "what": "cup", "step": 1 }` | Buys something for your tea shop: `cup`, `table`, `tea` or `chest`. Take `step` from `summary.shop.next`, so a repeated request can't buy two |
 | `POST /api/pour` | `{ "targetId": "...", "message": "..." }` | Pours up to 2 hours of your oil into someone else's lamp. The note is optional |
 | `POST /api/drain` | `{ "targetId": "...", "message": "..." }` | Sends your cat, which drinks up to 2 hours of someone's oil. The note is optional |
-| `GET /api/players` | | Everyone else. `oilUntil` is when their oil runs out, `holdsMs` how much their lamp holds, `shop` their tea shop. It's open while `guestsPerHour` is over 0 |
+| `GET /api/players` | | Everyone else. `oilUntil` is when their oil runs out, `holdsMs` how much their lamp holds, `shop` their tea shop. It's open while `guestsPerHour` is over 0. `outside` is where they sit, or `null` |
 | `POST /api/visit` | `{ "targetId": "..." }` | Comes by a friend's tea shop. Answers with `visited`, the same as their entry in `players`. They find one note a day about it, and nothing else changes |
 | `GET /api/log` | | The notes by your lamp, newest first: what the others did to it. For more, add `?before=` with `nextBefore` |
 | `GET /api/admin/log` | | What everyone did. Only for the dojo's owner |
@@ -35,7 +36,7 @@ Everything except `rules`, `players`, `visit` and `log` answers with the same sh
   "summary": {
     "level": 5, "into": 152, "size": 752, "rank": { "id": "deshi", "name": "Deshi", "means": "pupil" },
     "belt": "yellow", "nextBelt": { "id": "orange", "level": 9 },
-    "activityId": "meditation", "perHour": 130,
+    "activityId": "meditation", "outside": null, "perHour": 130,
     "list": [{ "id": "tea_ceremony", "finished": true }, { "id": "meditation", "startsAt": 0, "endsAt": 0, "runsOut": false }],
     "listFits": 3, "asleep": false,
     "oil": { "leftMs": 0, "until": 0, "holdsMs": 43200000, "todayMs": 0, "fillMs": 0, "refusal": null },
@@ -78,6 +79,15 @@ Syncing every 5 minutes is plenty. Between requests you keep going until everyth
 speed while there's oil in your lamp, and at half speed without. When your tea leaves are gone, the next thing on the list
 starts.
 
+### Outside
+
+The places are `dojo`, `street` and `market`, each 480 wide and 520 high, and `x` and `y` are whole numbers in there. Names and
+ways are in `shared/world.js`.
+
+Whoever is outside meditates at half speed. The list waits, the tea shop is closed, and no oil burns at home. `activityId` is
+`meditation` for as long, and `outside.until` in the summary is when you'd go home by yourself, three days after you last came by.
+`POST /api/activity` brings you back in, with anything you like.
+
 ### Coming by
 
 Every `POST` counts as coming by and starts your list from the top again. A `GET` doesn't.
@@ -89,11 +99,13 @@ and how long ago. An empty list means that nothing happened.
 { "seen": true, "changes": [
   { "secondsAgo": 90 },
   { "activityId": "tea_ceremony", "secondsAgo": 60 },
-  { "list": ["meditation", "martial_arts"], "secondsAgo": 5 }
+  { "list": ["meditation", "martial_arts"], "secondsAgo": 30 },
+  { "outside": { "place": "dojo", "x": 406, "y": 344 }, "secondsAgo": 5 }
 ] }
 ```
 
-The first one only came by, the second one is `POST /api/activity`, and the third one `POST /api/list`.
+The first one only came by, the second one is `POST /api/activity`, the third one `POST /api/list`, and the last one
+`POST /api/outside`.
 
 `POST /api/lamp` and `POST /api/blow-out` are what `fill` and `drain` were called before. They still work.
 
