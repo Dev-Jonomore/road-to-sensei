@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { amount, duration, friendsShopText, headText, hours, oilText, outsideText, shopSize } from "../shared/format.js";
 import { SHOP, describe, oilLeft, seasonAt, workBehind } from "../shared/rules.js";
+import { skinOf, titleOf } from "../shared/skins.js";
 import { VERSION, shortVersion } from "../shared/versions.js";
 import { weekOf } from "../shared/world.js";
+import { Arrival } from "./components/Arrival.jsx";
 import { Card } from "./components/Card.jsx";
 import { Friend } from "./components/Friend.jsx";
 import { Gate } from "./components/Gate.jsx";
@@ -60,6 +62,7 @@ function Dojo({ playerKey, onKey }) {
   const [everyones, setEveryones] = useState(false);
   const [sawIntro, setSawIntro] = useState(readIntro);
   const [replaying, setReplaying] = useState(false);
+  const [who, setWho] = useState("asked"); // "asked" at the door, until he has said so. "enters" while he walks in, "later" for not now
   const [busy, setBusy] = useState(false);
   const [isMenuOpen, setMenuOpen] = useState(false);
   const [lessonStep, setLessonStep] = useState(null); // how many steps of the tutorial are done, while you're in one
@@ -79,6 +82,8 @@ function Dojo({ playerKey, onKey }) {
     setDoor(from);
   }
   const summary = view.state && describe(view.state, view.now);
+  const skin = summary && skinOf(summary);
+  const isAtTheDoor = Boolean(summary) && (who === "enters" || (who === "asked" && !summary.skin && view.online !== null && !view.recap && !replaying && (!view.newcomer || sawIntro)));
   const friend = view.players.find(({ id }) => id === hostId);
   const friendsOil = friend && oilLeft(friend, view.now);
   const music = useMusic(summary, friend && { hasOil: friendsOil > 0 });
@@ -166,7 +171,7 @@ function Dojo({ playerKey, onKey }) {
     music: <Songs music={music} activityId={songsFor} summary={summary} />,
     friends: (
       <Plates
-        me={{ id: view.player.id, name: view.player.name, level: summary.level, rank: summary.rank.name }}
+        me={{ id: view.player.id, name: view.player.name, level: summary.level, rank: titleOf(summary).name }}
         summary={summary} players={view.players} now={view.now} {...deeds}
       />
     ),
@@ -197,10 +202,10 @@ function Dojo({ playerKey, onKey }) {
   return (
     <main className="dojo" data-menu={isMenuOpen} data-quiet={isIdle && !card && !isMenuOpen} data-card={card !== null}>
       {friend ? (
-        <TeaScene key={friend.id} host={friend} oil={{ share: friendsOil / friend.holdsMs }} shop={friend.shop} belt={summary.belt} spots={spotsAtFriends}>{hud}</TeaScene>
+        <TeaScene key={friend.id} host={friend} oil={{ share: friendsOil / friend.holdsMs }} shop={friend.shop} belt={summary.belt} skin={skin} spots={spotsAtFriends}>{hud}</TeaScene>
       ) : outside ? (
         <OutsideScene
-          from={outside} belt={summary.belt} friends={seenOutside(view.players, view.now)} worn={wornOutside(summary, view.now)} week={weekOf(view.now)} closed={closedShops(shop, view.players, view.now)}
+          from={outside} belt={summary.belt} skin={skin} friends={seenOutside(view.players, view.now)} worn={wornOutside(summary, view.now)} week={weekOf(view.now)} closed={closedShops(shop, view.players, view.now)}
           quiet={`${headText(summary.outside?.head) && `On your head: ${headText(summary.outside.head)}. `}${outsideText(summary, view.now)}`}
           isLeft={isLeft && !card && !isMenuOpen}
           onPlace={(at) => { dojo.goOutside(at); setDoor(null); }}
@@ -210,10 +215,10 @@ function Dojo({ playerKey, onKey }) {
           {hud}
         </OutsideScene>
       ) : place === "tea room" ? (
-        <TeaScene key="mine" onLesson={isLesson ? setLessonStep : undefined} oil={oil} shop={shop} belt={summary.belt} spots={spotsInShop}>{hud}</TeaScene>
+        <TeaScene key="mine" onLesson={isLesson ? setLessonStep : undefined} oil={oil} shop={shop} belt={summary.belt} skin={skin} spots={spotsInShop}>{hud}</TeaScene>
       ) : (
         <PixelScene
-          activityId={summary.activityId} oil={oil} season={seasonAt(view.now)} asleep={summary.asleep} belt={summary.belt}
+          activityId={summary.activityId} oil={oil} season={seasonAt(view.now)} asleep={summary.asleep} belt={summary.belt} skin={skin}
           notes={notes} spots={spots}
         >
           {hud}
@@ -227,6 +232,7 @@ function Dojo({ playerKey, onKey }) {
           <p className="extras">
             <button type="button" onClick={() => setNews(true)}>New in {shortVersion(VERSION)}</button>
             <button type="button" onClick={() => setReplaying(true)}>Watch the story</button>
+            {!summary.skin && <button type="button" onClick={() => setWho("asked")}>Who are you?</button>}
             <button type="button" onClick={() => setCredits(true)}>Music credits</button>
             {canLearn && <button type="button" onClick={() => { setLessonStep(0); setMenuOpen(false); }}>How to make tea</button>}
             {view.player.isOwner && <button type="button" onClick={() => { dojo.openEveryones(); setEveryones(true); }}>Everyone&apos;s log</button>}
@@ -244,7 +250,13 @@ function Dojo({ playerKey, onKey }) {
           onClose={() => { storeIntro(); setSawIntro(true); setReplaying(false); }}
         />
       )}
-      {view.newcomer && sawIntro && !replaying && <Welcome name={view.player.name} onClose={dojo.dismissWelcome} />}
+      {isAtTheDoor && (
+        <Arrival
+          summary={summary} problem={view.notice?.text} onClose={() => setWho("later")}
+          onPick={async (id) => { setWho("enters"); const isSaved = Boolean(await dojo.arriveAs(id)); if (!isSaved) setWho("asked"); return isSaved; }}
+        />
+      )}
+      {view.newcomer && sawIntro && !replaying && !isAtTheDoor && <Welcome name={view.player.name} onClose={dojo.dismissWelcome} />}
       {news && <News onClose={() => setNews(false)} />}
       {credits && <Credits onClose={() => setCredits(false)} />}
       {everyones && <EveryonesLog log={view.everyones} now={view.now} onOlder={dojo.readOlderEveryones} onClose={() => setEveryones(false)} />}

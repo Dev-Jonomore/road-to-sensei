@@ -4,6 +4,7 @@
 // becomes the tea that is in the pot, or the jacket and the belt of whoever wears it.
 import { BELTS } from "../belts.js";
 import { JACKETS } from "../jackets.js";
+import { SKINS } from "../outside/people.js";
 
 const URLS = {
   room: new URL("./room.png", import.meta.url).href,
@@ -31,6 +32,10 @@ const URLS = {
   teal: new URL("./teal.png", import.meta.url).href,
   beard: new URL("./beard.png", import.meta.url).href,
 };
+
+// Whoever works here needs all 25 frames of student.png. The other seven aren't painted yet: until then they look like the student, in
+// their own jacket. For each that is: its picture in URLS, under its name in shared/skins.js, and that name in here.
+const WORKERS = ["student"];
 
 /** Light, middle, dark. A new tea is one line here. */
 export const TEAS = {
@@ -147,8 +152,8 @@ export async function loadSprites() {
     }),
     /** Somebody's sheet, looking right and looking left. */
     person: ({ look, jacket, belt, mine }) => remember(`${look} ${jacket} ${belt} ${mine}`, () => {
-      const right = look === "student"
-        ? recolor(plain.student, BELTS[belt] ?? BELTS.white, JACKETS[jacket] ?? JACKETS.night)
+      const right = Object.hasOwn(SKINS, look)
+        ? recolor(plain[WORKERS.includes(look) ? look : "student"], BELTS[belt] ?? BELTS.white, JACKETS[jacket] ?? SKINS[jacket] ?? JACKETS.night)
         : recolor(plain[look] ?? plain.kid);
       const left = mirror(right);
       if (mine) [right, left].forEach(addEdge);

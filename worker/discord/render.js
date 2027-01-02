@@ -483,7 +483,7 @@ export function whoCard({ summary: s }, origin, skin = s.skin ?? Object.keys(SKI
       color: FLAME,
       description: [
         about,
-        `Around here they'd call you **${names[0]}**, and with every belt something better.`,
+        names[0] === names[1] ? `Around here everybody calls you **${names[0]}**, whatever belt you wear.` : `Around here they'd call you **${names[0]}**, and with every belt something better.`,
         s.skin ? `Right now it's **${titleOf(s).name}**. You can be somebody else once you're the sensei.`
           : "It's only about how you look and what people call you. But you stay who you are until you're the sensei.",
       ].join("\n\n"),

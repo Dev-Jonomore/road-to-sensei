@@ -15,7 +15,7 @@ const percent = (share) => Math.ceil(share * 100) / 100; // the room doesn't sho
  * @param onLesson turns on the tutorial, and hears how many steps of it are done
  * @param children what lies on top of the picture
  */
-export function TeaScene({ oil, shop, belt, host, spots = {}, onLesson, children }) {
+export function TeaScene({ oil, shop, belt, skin, host, spots = {}, onLesson, children }) {
   const canvasRef = useRef(null);
   const sceneRef = useRef(null);
   const [boxes, setBoxes] = useState({});
@@ -37,10 +37,10 @@ export function TeaScene({ oil, shop, belt, host, spots = {}, onLesson, children
     return () => scene.stop();
   }, []);
 
-  const { id: hostId, name: hostName, belt: hostBelt } = host ?? {};
+  const { id: hostId, name: hostName, belt: hostBelt, skin: hostSkin } = host ?? {};
   useEffect(() => sceneRef.current.set({
-    oil: level, leaves, belt, cups, tables, isOpen, host: hostId && { id: hostId, name: hostName, belt: hostBelt }, isLesson,
-  }), [level, leaves, belt, cups, tables, isOpen, hostId, hostName, hostBelt, isLesson]);
+    oil: level, leaves, belt, skin, cups, tables, isOpen, host: hostId && { id: hostId, name: hostName, belt: hostBelt, skin: hostSkin }, isLesson,
+  }), [level, leaves, belt, skin, cups, tables, isOpen, hostId, hostName, hostBelt, hostSkin, isLesson]);
 
   return (
     <div className="scene tea" data-lit={oil.share > 0}>

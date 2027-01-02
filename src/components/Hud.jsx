@@ -1,7 +1,8 @@
 // src/components/Hud.jsx: what's written on the picture itself. It fades when nobody moves, so an open page is
 // just a picture.
 import { useEffect, useState } from "react";
-import { amount, hours } from "../../shared/format.js";
+import { amount, atStart, hours } from "../../shared/format.js";
+import { titleOf } from "../../shared/skins.js";
 import leaf from "../scene/pixel/tea/leaf.png";
 import { Coins } from "./Coins.jsx";
 import { Flask } from "./Status.jsx";
@@ -14,11 +15,12 @@ import { Flask } from "./Status.jsx";
  * @param onLamp, onShop, onYou open the panel for it. They get the click, to know where
  */
 export function Hud({ name, summary: s, online, isMenuOpen, onMenu, onLamp, onShop, onYou, visiting, onLeave, isOutside, onOutside, lesson, children }) {
+  const title = atStart(titleOf(s).name);
   return (
     <div className="hud">
-      <button type="button" className="sign-you" aria-label={`${name}, ${s.rank.name}, level ${s.level}`} onClick={onYou}>
+      <button type="button" className="sign-you" aria-label={`${name}, ${title}, level ${s.level}`} onClick={onYou}>
         <b>{name}</b>
-        <span>{s.rank.name}, level {s.level}</span>
+        <span>{title}, level {s.level}</span>
         <progress value={s.isDone ? 1 : s.into / s.size} aria-hidden="true" />
       </button>
       {online === false && <p className="offline">Offline</p>}

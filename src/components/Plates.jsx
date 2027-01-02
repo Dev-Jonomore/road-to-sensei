@@ -1,7 +1,7 @@
 // src/components/Plates.jsx: everyone in the dojo, as the wooden name plates a real dojo hangs on
 // its wall in order of rank.
 import { useState } from "react";
-import { duration, oilText } from "../../shared/format.js";
+import { atStart, duration, oilText } from "../../shared/format.js";
 import { FRIENDS, MINUTE, oilLeft } from "../../shared/rules.js";
 import { Dialog } from "./Dialog.jsx";
 
@@ -32,7 +32,7 @@ export function Plate({ player, summary, now, busy, onPour, onDrain, onVisit }) 
   return (
     <li className="plate" data-lit={left > 0}>
       <b>{player.name}</b>
-      <span>{player.rank}, level {player.level}</span>
+      <span>{atStart(player.rank)}, level {player.level}</span>
       <span className="plate-state">{player.isMe ? "You" : `${left > 0 ? oilText(left) : "No oil"}${player.outside ? ", outside" : player.asleep ? ", asleep" : ""}`}</span>
       {!player.isMe && (
         <span className="plate-deeds">

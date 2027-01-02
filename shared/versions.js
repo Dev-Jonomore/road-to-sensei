@@ -5,6 +5,14 @@
 /** id, date, name, and news: what a player notices, one thing a line. */
 export const VERSIONS = [
   {
+    id: "1.8.0", date: "2027-01-02", name: "Who are you?",
+    news: [
+      "Say who you are: one of eight stands in the door, and with every belt people call them something else",
+      "Your friends see it, in the dojo, outside and on their Discord cards",
+      "In Discord it's /who",
+    ],
+  },
+  {
     id: "1.7.0", date: "2027-01-02", name: "The umbrella and the bamboo",
     news: [
       "Leave your umbrella with a friend who sits outside, and they're as fast as in their room",
