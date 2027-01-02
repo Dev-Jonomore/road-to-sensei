@@ -5,6 +5,13 @@
 /** id, date, name, and news: what a player notices, one thing a line. */
 export const VERSIONS = [
   {
+    id: "1.13.0", date: "2027-01-02", name: "All eight of them",
+    news: [
+      "In the tea shop everybody is themselves now: whoever you are at the door is who carries the cups, and who sits down at a friend's",
+      "Friends who get tired together don't pick the same spot any more",
+    ],
+  },
+  {
     id: "1.12.0", date: "2027-01-02", name: "On the mat",
     news: [
       "Train martial arts yourself: you're shown a row of cuts, and you do them back. Three rounds a day are worth an hour or more each",
