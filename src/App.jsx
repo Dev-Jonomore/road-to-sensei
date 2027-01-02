@@ -3,7 +3,7 @@ import { amount, duration, friendsShopText, headText, hours, oilText, outsideTex
 import { SHOP, describe, oilLeft, seasonAt, workBehind } from "../shared/rules.js";
 import { skinOf, titleOf } from "../shared/skins.js";
 import { VERSION, shortVersion } from "../shared/versions.js";
-import { weekOf } from "../shared/world.js";
+import { GROWS, weekOf } from "../shared/world.js";
 import { Arrival } from "./components/Arrival.jsx";
 import { Card } from "./components/Card.jsx";
 import { Friend } from "./components/Friend.jsx";
@@ -21,8 +21,10 @@ import { Plates } from "./components/Plates.jsx";
 import { Scrolls } from "./components/Scrolls.jsx";
 import { Shop } from "./components/Shop.jsx";
 import { Lamp, Standing } from "./components/Status.jsx";
+import { askBed, leftInBeds } from "./game/beds.js";
+import { offer, wantedOutside } from "./game/farmer.js";
 import { standInMachine } from "./game/machine.js";
-import { closedShops, outOf, seenOutside, wornOutside } from "./game/outside.js";
+import { LIT, closedShops, outOf, seenOutside, withOneMore, withoutHarvest, wornOutside } from "./game/outside.js";
 import { readIntro, readKey, storeIntro, storeKey, takeKeyFromUrl } from "./game/storage.js";
 import { useDojo } from "./game/useDojo.js";
 import { useHotkeys } from "./game/useHotkeys.js";
@@ -72,13 +74,14 @@ function Dojo({ playerKey, onKey }) {
   const [door, setDoor] = useState(null); // { place, spot } you're just going out of
   const [card, setCard] = useState(null); // { name, anchor, place, whom } of the small panel that's open
   const [machine, setMachine] = useState(null); // { isRich, cans } of the drinks machine you're in front of, see game/machine.js
-  const [finds, setFinds] = useState([]); // what came out of it, the last three. You carry them on your head as you walk on
+  const [finds, setFinds] = useState([]); // what came out of it, the last three, and what you pulled in the fields. You carry it on your head as you walk on
   const closeCard = useCallback(() => setCard(null), []);
   const isIdle = useIdle(QUIET_AFTER_MS);
   const isLeft = useIdle(SITS_AFTER_MS);
   function goHome() {
     setHostId(null);
     setDoor(null);
+    setFinds(withoutHarvest);
     dojo.goHome();
   }
   function goOutside(from) {
@@ -212,6 +215,9 @@ function Dojo({ playerKey, onKey }) {
         <OutsideScene
           from={outside} belt={summary.belt} skin={skin} friends={seenOutside(view.players, view.now)} worn={{ ...worn, carries: [...worn.carries, ...finds] }} week={weekOf(view.now)} closed={closedShops(shop, view.players, view.now)}
           quiet={`${headText(summary.outside?.head) && `On your head: ${headText(summary.outside.head)}. `}${outsideText(summary, view.now)}`}
+          lit={LIT} beds={leftInBeds()} locals={wantedOutside()} onPull={askBed} onFall={() => setFinds(withoutHarvest)}
+          onPulled={(what) => setFinds((before) => (GROWS[what] ? withOneMore(before, GROWS[what]) : [...before]))}
+          onOffer={() => { const answer = offer(finds); if (answer.takes) setFinds(withoutHarvest); return answer; }}
           isLeft={isLeft && !card && !isMenuOpen && !machine}
           onPlace={(at) => { dojo.goOutside(at); setDoor(null); }}
           onInside={(behind) => { setDoor(null); setFinds([]); dojo.switchActivity(workBehind(behind, view.state)); }}
@@ -222,7 +228,7 @@ function Dojo({ playerKey, onKey }) {
           {machine && (
             <MachineScene
               machine={machine.cans} isRich={machine.isRich}
-              onFound={(what) => setFinds((before) => [...before, what].slice(-3))} onClose={() => setMachine(null)}
+              onFound={(what) => setFinds((before) => withOneMore(before, what))} onClose={() => setMachine(null)}
             />
           )}
         </OutsideScene>

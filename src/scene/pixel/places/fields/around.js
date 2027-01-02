@@ -20,7 +20,7 @@ const LEAP = 0.52;
 const STAYS = 5; // seconds under water, at least
 
 /** @param water from paddies.js */
-export function createAround({ g, place, art, life, dot, now, wears, still }, piece, water) {
+export function createAround({ g, place, art, life, dot, now, wears, asks, still }, piece, water) {
   const sizeOf = (name) => place.things[name].cut.slice(2);
   const standing = (name, [x, y], more) => {
     const [wide, tall] = sizeOf(name);
@@ -150,7 +150,7 @@ export function createAround({ g, place, art, life, dot, now, wears, still }, pi
     tick() {
       const p = farmer();
       if (p) p.lift = place.farmer[2]; // so that what she wants is right over her head
-      if (isNear(place.farmer, GUEST)) wakes = life.time;
+      if (asks("farmer") === "carrot" && isNear(place.farmer, GUEST)) wakes = life.time;
       turnHead();
       tickFrogs();
     },

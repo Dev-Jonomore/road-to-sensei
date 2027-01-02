@@ -30,6 +30,7 @@ changes as soon as you save a file.
 | The sketch of the land and its lights | `docs/world-land.png` and `docs/world-belts.gif`, made in [tools/map](tools/map/README.md) |
 | The world outside: the yard, the street and the market | The pictures are in `src/scene/pixel/places/`, see the [README](src/scene/pixel/places/README.md), and [`src/scene/pixel/outside/`](src/scene/pixel/outside/README.md) moves them. The words are in `shared/world.js`. To try it: `npx vite`, then open `/tools/street/` |
 | The drinks machine up close | `src/scene/pixel/machine/`, see its [README](src/scene/pixel/machine/README.md). The words are in `shared/finds.js`. To try it: `npx vite`, then open `/tools/machine/` |
+| The fields: what comes out of a carrot bed, and what the farmer says | `src/game/beds.js` and `src/game/farmer.js`, both stand-ins until the server decides. What you think of it is in `shared/world.js`, the picture in `src/scene/pixel/places/fields/` |
 | The exchange, not in the game yet | `src/scene/pixel/exchange/` is the picture, `src/exchange/rules.js` the rules, see [docs/EXCHANGE.md](docs/EXCHANGE.md). To try it: `npx vite`, then open `/tools/exchange/` |
 | Writing with a brush, not in the game yet | `src/brush/`, see its [README](src/brush/README.md). To try it: `npx vite`, then open `/tools/brush/` |
 | The music | `music/`: open the MIDI in any music program, or read [music/README.md](music/README.md) |

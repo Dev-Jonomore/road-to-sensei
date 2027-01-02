@@ -1,6 +1,7 @@
 // src/scene/pixel/outside/people.js: loads the pictures of a place and of the people in it, and dyes them.
 //
 // The same two code colours as in the tea room: pure cyan is the jacket, pure magenta the belt, three shades each.
+import { GROWS } from "../../../../shared/world.js";
 import { BELTS } from "../belts.js";
 
 export const HEADS = new URL("./people/heads.png", import.meta.url).href;
@@ -74,7 +75,7 @@ export const ON_HEADS = {
   one_sandal: { cut: [230, 1, 10, 10], rests: 7 },
 };
 /** What grows in the fields. He carries it home on his head, but once he has sat down it falls like everything else when he gets up. */
-export const HARVEST = ["carrot", "big_radish"];
+export const HARVEST = Object.values(GROWS);
 const CROOKED = [0, 1, -1, 0, -1, 1, 1];
 /** Nobody stacks carrots straight: how many cells the one at this height lies beside the middle. */
 export const besideOf = (name, i) => (HARVEST.includes(name) ? CROOKED[i % CROOKED.length] : 0);

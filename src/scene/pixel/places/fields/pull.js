@@ -2,6 +2,7 @@
 //
 // Every bed has ten, and one of the ten is a radish. Its leaves are a bit broader, and nobody says so. Now and then a mole
 // holds on at the other end. What he gets flies onto his head.
+import { GROWS } from "../../../../../shared/world.js";
 import { CARRY, FRAME, ON_HEADS, SIT, SKINS, besideOf, pileOf } from "../../outside/people.js";
 
 export const PER_BED = 10;
@@ -19,14 +20,14 @@ const WONDERS = 0.9;
 const BENT = 10; // cells his head is in front of his feet then,
 const BENDS_BACK = 11; // and behind them when he pulls
 const BACK = 9; // cells he falls back
-const GROWS = 2.6; // parts a second
+const SPROUTS = 2.6; // parts a second
 const PULL = 230;
 const SIDE = 6; // the frame from the side
 const AWAKE = 10; // and the ones sitting
 const SHUT = 9;
 const HIP = 32; // the row
 const HEAVE_COUNT = { carrot: 3, radish: 6, mole: 3 };
-const ON_HEAD = { carrot: "carrot", radish: "big_radish" };
+const PATIENCE = 8; // seconds he heaves without an answer. Then he lets go
 const EARTH = ["#8a5f78", "#6a4562", "#4a3050"];
 const SKIN = "#ffc98f";
 const SKINS_OF = { robot: "#6f76a8", cat: "#3a3248" };
@@ -40,11 +41,11 @@ const ease = (t) => t * t * (3 - 2 * t);
  * @param tools  what outside.js gives, see ../grove/alive.js
  * @param piece  (name, left, top, { flip, rows, from, skew }) draws something out of things.png
  */
-export function createPulling({ g, place, life, people, sheetOf, dot, hear, soil, beds, wears, give }, piece) {
+export function createPulling({ g, place, life, people, sheetOf, dot, hear, goOn, onPull, soil, beds, wears, give }, piece) {
   const sizeOf = (name) => place.things[name].cut.slice(2);
   const all = {}; // by bed: [{ bed, x, y, slot, isRadish, part, bends }]
   let asked = null;
-  let wants = null; // { bed, what, plant, tries, does } he's on his way there
+  let wants = null; // { plant, ask, tries, does } he's on his way there
   let act = null; // what he does right now
   let specks = [];
 
@@ -61,7 +62,7 @@ export function createPulling({ g, place, life, people, sheetOf, dot, hear, soil
 
   /** As many as the game says. It only says so when something has changed. */
   function count() {
-    if (asked === beds()) return;
+    if (act || asked === beds()) return; // what he holds right now counts once it is out
     asked = beds();
     for (const [bed, left] of Object.entries(asked ?? {})) {
       const here = soil.get(bed);
@@ -111,17 +112,19 @@ export function createPulling({ g, place, life, people, sheetOf, dot, hear, soil
     return places[other ? 1 : 0] ?? places[0];
   }
 
-  /** "radish" and "mole" when somebody wants it so, otherwise it's whatever grows nearest. */
-  function pull(bed, what) {
+  /** Without anybody to ask: the broad leaves are the radish, and now and then there's a mole. */
+  const byChance = (_, isBroad) => ({ what: isBroad ? "radish" : Math.random() < MOLES ? "mole" : "carrot" });
+
+  /** The nearest one. what: "carrot", "radish" or "mole" when somebody wants it so, otherwise onPull says it once he has hold. x: near there. */
+  function pull(bed, what, x = life.me().x) {
     const me = life.me();
     if (!all[bed] || me.busy || act) return false;
     count();
     const { radish } = soil.get(bed);
     const isKind = ({ slot }) => !what || (slot === radish) === (what === "radish");
-    const [plant] = all[bed].filter(isIn).sort((a, b) => Number(isKind(b)) - Number(isKind(a)) || Math.abs(a.x - me.x) - Math.abs(b.x - me.x));
+    const [plant] = all[bed].filter(isIn).sort((a, b) => Number(isKind(b)) - Number(isKind(a)) || Math.abs(a.x - x) - Math.abs(b.x - x));
     if (!plant) return false;
-    const kind = what ?? (plant.slot === radish ? "radish" : Math.random() < MOLES ? "mole" : "carrot");
-    wants = { plant, what: kind, tries: 0 };
+    wants = { plant, ask: what ? () => ({ what }) : onPull ?? byChance, tries: 0 };
     walkThere();
     return true;
   }
@@ -139,7 +142,7 @@ export function createPulling({ g, place, life, people, sheetOf, dot, hear, soil
 
   function begin() {
     const me = life.me();
-    const { plant, what } = wants;
+    const { plant, ask } = wants;
     const far = Math.abs(plant.x - me.x);
     if (!isIn(plant)) wants = null;
     else if (far < BESIDE - 4 || far > BESIDE + 6 || Math.abs(me.y - place.beds[plant.bed].stand) > 4) {
@@ -149,9 +152,18 @@ export function createPulling({ g, place, life, people, sheetOf, dot, hear, soil
     } else {
       const way = Math.sign(plant.x - me.x);
       Object.assign(me, { busy: true, way: [], does: null, face: "side", flip: way < 0 });
-      act = { plant, what, way, t: 0, step: "bends", count: 0, isIn: true, out: 0, skew: 0, lean: 0, sinks: 0, from: me.x, isMade: false };
+      act = { plant, what: null, answer: null, since: life.time, way, t: 0, step: "bends", count: 0, isIn: true, out: 0, skew: 0, lean: 0, sinks: 0, from: me.x, isMade: false };
       wants = null;
+      hears(act, ask);
     }
+  }
+
+  /** What it is somebody else says, and that can take a moment. */
+  function hears(mine, ask) {
+    const say = (answer) => { mine.answer = Object.hasOwn(HEAVE_COUNT, answer?.what ?? "") ? answer : { what: null }; };
+    const answer = ask(mine.plant.bed, soil.get(mine.plant.bed).radish === mine.plant.slot);
+    if (answer?.then) answer.then(say, () => say(null));
+    else say(answer);
   }
 
   function throwEarth(x, y, many, high = 1) {
@@ -163,11 +175,16 @@ export function createPulling({ g, place, life, people, sheetOf, dot, hear, soil
   const next = (step) => Object.assign(act, { step, t: 0 });
   const handOf = () => [life.me().x + act.way * 11, life.me().y - 11];
 
-  /** What's on his head from now on, and who hears about it. */
-  function lands() {
+  function tells() {
+    const { what, plant: { bed } } = act;
     const me = life.me();
-    give([...(me.carries ?? []), ON_HEAD[act.what]]);
+    hear({ type: "pulls", who: "me", what, where: bed, left: soil.get(bed).has.filter(Boolean).length, at: [Math.round(me.x), Math.round(me.y)] });
+  }
+
+  function lands() {
+    give([...(life.me().carries ?? []), GROWS[act.what]]);
     act.landed = life.time;
+    tells();
   }
 
   const STEPS = {
@@ -177,7 +194,7 @@ export function createPulling({ g, place, life, people, sheetOf, dot, hear, soil
       if (act.t >= BENDS) next("heaves");
     },
     heaves() {
-      const all_ = HEAVE_COUNT[act.what];
+      const all_ = HEAVE_COUNT[act.what] ?? 3;
       const u = clamp(act.t / HEAVES, 0, 1);
       // Slowly back, a tremble at the end of it, and back down for the next one.
       const back = u < 0.62 ? ease(u / 0.62) : 1 - ease((u - 0.62) / 0.38);
@@ -185,7 +202,7 @@ export function createPulling({ g, place, life, people, sheetOf, dot, hear, soil
       const isLast = act.count === all_ - 1;
       const shakes = u > 0.3 && u < 0.66 ? Math.sin(act.t * 70) * 0.9 : 0;
       Object.assign(act, { lean: BENT - (BENT + BENDS_BACK) * back * strong, sinks: 6 - 3 * back, skew: -act.way * back * strong * 6 + shakes });
-      act.out = Math.max(act.out, back * (act.count + 1) * (act.what === "radish" ? 1.1 : 1.3));
+      if (act.what) act.out = Math.max(act.out, back * (act.count + 1) * (act.what === "radish" ? 1.1 : 1.3));
       if (!act.isMade && u > 0.4) {
         act.isMade = true;
         throwEarth(act.plant.x, act.plant.y, act.what === "radish" ? 6 : 4, 0.6 + 0.3 * act.count / all_);
@@ -196,7 +213,22 @@ export function createPulling({ g, place, life, people, sheetOf, dot, hear, soil
         soil.get(act.plant.bed).has[act.plant.slot] = false;
         throwEarth(act.plant.x, act.plant.y, act.what === "radish" ? 20 : 12, 1.3);
         next("falls");
-      } else if (u >= 1) Object.assign(act, { t: 0, count: act.count + 1, isMade: false });
+      } else if (u >= 1) {
+        if (!act.answer && life.time - act.since > PATIENCE) act.answer = { what: null };
+        if (act.answer && !act.answer.what) next("lets_go");
+        else {
+          act.what ??= act.answer?.what ?? null;
+          Object.assign(act, { t: 0, count: act.what ? act.count + 1 : 1, isMade: false }); // one, two, and two again until he knows
+        }
+      }
+    },
+    lets_go() {
+      const u = 1 - ease(clamp(act.t / BENDS, 0, 1));
+      Object.assign(act, { lean: BENT * u, sinks: 6 * u });
+      if (act.t < BENDS) return;
+      act.isIn = false;
+      tells();
+      ends();
     },
     falls() {
       const u = clamp(act.t / FALLS, 0, 1);
@@ -224,6 +256,7 @@ export function createPulling({ g, place, life, people, sheetOf, dot, hear, soil
     dives() {
       if (act.t < DIVES) return;
       soil.get(act.plant.bed).has[act.plant.slot] = true; // it is where it was, and so are its leaves
+      tells();
       next("wonders");
     },
     wonders() { if (act.t >= WONDERS) ends(); },
@@ -231,18 +264,16 @@ export function createPulling({ g, place, life, people, sheetOf, dot, hear, soil
   };
 
   function ends() {
-    const { what, plant } = act;
-    const me = life.me();
-    me.busy = false;
+    life.me().busy = false;
     act = null;
-    hear({ type: "pulls", who: "me", what, where: plant.bed, left: soil.get(plant.bed).has.filter(Boolean).length, at: [Math.round(me.x), Math.round(me.y)] });
+    goOn();
   }
 
   function tick(step) {
     count();
     for (const plants of Object.values(all)) {
       for (const plant of plants) {
-        if (act?.plant !== plant || act.step === "wonders") plant.part = clamp(plant.part + (isIn(plant) ? step : -step) * GROWS, 0, 1);
+        if (act?.plant !== plant || act.step === "wonders") plant.part = clamp(plant.part + (isIn(plant) ? step : -step) * SPROUTS, 0, 1);
         plant.bends *= Math.max(0, 1 - step * 12);
       }
     }
@@ -257,14 +288,8 @@ export function createPulling({ g, place, life, people, sheetOf, dot, hear, soil
     STEPS[act.step]();
   }
 
-  /** Somebody taps elsewhere: as long as it's still in the ground he lets go. */
-  function letGo() {
-    wants = null;
-    if (!act?.isIn) return;
-    act.plant.bends = act.skew;
-    life.me().busy = false;
-    act = null;
-  }
+  /** Somebody taps elsewhere while he's on his way. Once he has hold of it he sees it through. */
+  function forget() { wants = null; }
 
   // ---- drawing --------------------------------------------------------------------------
 
@@ -317,7 +342,7 @@ export function createPulling({ g, place, life, people, sheetOf, dot, hear, soil
     const { look, jacket } = wears();
     const [, sleeve] = jacket ?? SKINS[look] ?? SKINS.student;
     const shoulder = [x + shiftOf(25) + way * 2, y - FRAME.foot + 26 + Math.round(sinks)];
-    const reach = ease(clamp(act.step === "bends" ? (act.t / BENDS) * 1.4 : 1, 0, 1));
+    const reach = ease(clamp(act.step === "bends" ? (act.t / BENDS) * 1.4 : act.step === "lets_go" ? 1 - (act.t / BENDS) * 1.4 : 1, 0, 1));
     const held = [act.plant.x + act.skew * 0.7 - way * 2, act.plant.y - 7 - act.out];
     const hand = [mix(shoulder[0] + way * 3, held[0], reach), mix(shoulder[1] + 8, held[1], reach)];
     const long = Math.ceil(Math.max(Math.abs(hand[0] - shoulder[0]), Math.abs(hand[1] - shoulder[1])));
@@ -354,7 +379,7 @@ export function createPulling({ g, place, life, people, sheetOf, dot, hear, soil
       drawMole();
       return;
     }
-    const name = ON_HEAD[what];
+    const name = GROWS[what];
     const [x, y] = handOf();
     if (step === "falls" || step === "looks") {
       const u = step === "falls" ? clamp(t / FALLS, 0, 1) : 1;
@@ -401,7 +426,7 @@ export function createPulling({ g, place, life, people, sheetOf, dot, hear, soil
   function drawMe() {
     const me = life.me();
     const sheet = sheetOf(me);
-    if (act.step === "bends" || act.step === "heaves") drawStanding(me, sheet);
+    if (["bends", "heaves", "lets_go"].includes(act.step)) drawStanding(me, sheet);
     else drawCatch(drawSitting(me, sheet));
   }
 
@@ -421,7 +446,9 @@ export function createPulling({ g, place, life, people, sheetOf, dot, hear, soil
   return {
     pull,
     tick,
-    letGo,
+    forget,
+    onHead,
+    has: (bed) => Boolean(all[bed]?.some(isIn)),
     hides: (p) => Boolean(act) && Boolean(p.mine),
     get isBusy() { return Boolean(act); },
     left: () => Object.fromEntries([...soil].map(([bed, { has }]) => [bed, has.filter(Boolean).length])),

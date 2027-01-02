@@ -1,12 +1,16 @@
 // shared/world.js: the world outside in words. Which places there are, what's in them, and where their ways out lead. The
 // page draws them (src/scene/pixel/outside/), and in DMs each place is a card. No rules live here.
 
+const EMPTY = "Ten holes. It all grows back overnight, and nobody asks how.";
+
 /**
  * name: what a place is called. rest: where somebody sits down who comes here from Discord, in cells of its picture.
  * spots: by the same names as in src/scene/pixel/places/, each with
  *   name: on the small sign next to it. says: what you think when you look at it.
  *   card: what it opens, one of "friends", "training", "shop", "lamp". So nothing out here can do more than the menu.
  *   closeUp: what one sees from up close there, only "machine" so far. In DMs it just has something to say.
+ *   pulls: true for a bed, where something comes out of the ground. `empty` is what one thinks when nothing is left.
+ *   gives: true for somebody one can bring something. What they say to it comes from src/game/farmer.js.
  *   hidden: not on the card in DMs, because you have to get there yourself.
  *   to: [place, spot] where the way leads. inside: "dojo" or "tea_house", a door with work behind it.
  */
@@ -76,13 +80,14 @@ export const PLACES = {
     spots: {
       street_path: { name: "Back to the street", to: ["street", "field_path"] },
       moon_fields: { name: "The flooded fields", says: "One moon up there, and six down here. You count again. Still six." },
-      bed_1: { name: "The first bed", says: "Ten rows of green. Carrots, mostly." },
-      bed_2: { name: "The second bed", says: "Something down there is holding on to something." },
-      bed_3: { name: "The third bed", says: "One of these has broader leaves. It hopes you won't notice." },
+      bed_1: { name: "The first bed", pulls: true, empty: EMPTY, says: "Ten rows of green. Carrots, mostly." },
+      bed_2: { name: "The second bed", pulls: true, empty: EMPTY, says: "Something down there is holding on to something." },
+      bed_3: { name: "The third bed", pulls: true, empty: EMPTY, says: "One of these has broader leaves. It hopes you won't notice." },
       scarecrow: { name: "The scarecrow", says: "Nice jacket." },
       stall: { name: "The stall", says: "Nobody's here, only a tin box. Everybody pays. Nobody knows why." },
       persimmon_tree: { name: "The persimmon tree", says: "The ones at the top are for the crows. That was agreed on long ago." },
       hut: { name: "The farmer's hut", says: "The light is on, so somebody's home. She's outside, asleep." },
+      farmer: { name: "The farmer", gives: true, says: "Asleep. Ten carrots would wake her up." },
       stove: { name: "The kettle", says: "It's almost boiling. It has been almost boiling for a while." },
       wheelbarrow: { name: "The wheelbarrow", says: "It squeaks. That's how she knows where it is." },
       dog: { name: "The dog", says: "It guards the house. From in here, with its eyes shut." },
@@ -114,6 +119,24 @@ export const PLACES = {
       ball: { name: "A red ball", says: "It rolled in here by itself. It says." },
     },
   },
+};
+
+/** What grows in the beds, and its picture on his head. */
+export const GROWS = { carrot: "carrot", radish: "big_radish" };
+
+const PULLED = {
+  carrot: [
+    "Orange. It had other plans.", "It let go first. You're the one sitting.", "Up on your head with it. Better not nod.",
+    "Crooked. The row it grew in was straight.", "It held on longer than most.", "You said sorry. It didn't say anything.",
+  ],
+  radish: ["That's no carrot. It's just as surprised.", "White, heavy, and on your head now."],
+  mole: ["Somebody had the other end. It was his first.", "He looked at you. You let him have it."],
+  nothing: ["It didn't feel like it. Ask again later."],
+};
+/** What he thinks of it. what: "carrot", "radish", "mole" or null. left: how many are left in there, so it isn't the same line every time */
+export const saysPulled = (what, left) => {
+  const lines = PULLED[what] ?? PULLED.nothing;
+  return lines[left % lines.length];
 };
 
 /** What friends put on the head of whoever sits out there, by the names of their pictures in src/scene/pixel/outside/people.js. */

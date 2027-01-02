@@ -1,9 +1,11 @@
 // src/scene/pixel/places/fields/alive.js: what only this place has: the moons, the train, the beds, and who lives here.
 //
-// outside.js asks for it like for the grove's, the list is at the top of ../grove/alive.js. One more is in here:
-//   pull(spot, what): what outside.pull calls.
+// outside.js asks for it like for the grove's, the list is at the top of ../grove/alive.js. These are in here, too:
+//   pull(spot, what), hand(to): what outside.pull and outside.hand call. uses(spot, x): true when he does something there himself.
+//   isBusy: he has something in his hands, and hears nobody.
 import { layer } from "../../outside/people.js";
 import { createAround } from "./around.js";
+import { createHanding } from "./hand.js";
 import { createPaddies } from "./paddies.js";
 import { createPulling } from "./pull.js";
 
@@ -59,6 +61,7 @@ export function createAlive(tools) {
   const paddies = createPaddies(tools);
   const pulling = createPulling(tools, piece);
   const around = createAround(tools, piece, paddies);
+  const handing = createHanding(tools, pulling.onHead);
 
   /** Where the last train is right now, its left end. Null while it's elsewhere. */
   function trainAt() {
@@ -115,20 +118,28 @@ export function createAlive(tools) {
     isDry: true,
     night,
     pull: pulling.pull,
+    hand: handing.hand,
+    /** Somebody taps a bed, or presses E at it: he needn't walk to its middle first. */
+    uses: (where, x) => pulling.has(where) && pulling.pull(where, undefined, x),
+    get isBusy() { return pulling.isBusy || handing.isBusy; },
     hides: (p) => pulling.hides(p) || around.hides(p),
     tick(step) {
       pulling.tick(step);
       around.tick(step);
+      handing.tick(step);
     },
-    hear({ type }) { if (type === "starts") pulling.letGo(); },
+    hear({ type, where }) {
+      if (type === "starts") pulling.forget();
+      if (type === "arrived" && pulling.has(where)) pulling.pull(where);
+    },
     things: () => [
       [-1, () => paddies.draw(windows())],
       [place.things.bridge.foot + 0.5, drawTrain],
       ...around.things(),
       ...pulling.things(),
+      ...handing.things(),
     ],
     /** For the tests. */
     get beds() { return pulling.left(); },
-    get isPulling() { return pulling.isBusy; },
   };
 }

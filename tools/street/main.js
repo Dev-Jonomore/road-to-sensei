@@ -37,7 +37,6 @@ const outside = createOutside(find("street"), {
   clock: query.get("clock") === "hand" ? "hand" : "screen",
   onEvent({ type, where, place: here }) {
     if (type === "enters") showSpots(here);
-    if (type === "arrived" && where?.startsWith("bed_")) outside.pull(where);
     if (type === "near") find("near").textContent = where ?? "";
     if (type !== "leaves" || where !== "tea_house" || query.has("stay")) return false; // elsewhere he simply comes back
     window.location.href = "../tea/";

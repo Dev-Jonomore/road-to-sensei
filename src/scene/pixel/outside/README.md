@@ -44,12 +44,13 @@ outside.goTo("market", "dumplings"); // the whole way, through as many places as
 outside.sit(); // right where he is. Anything he's asked to do gets him up again
 outside.set({ skin: "ninja" }); // also in the middle of a step
 outside.pull("bed_2"); // only in the fields: a carrot, a radish or a mole. False when there's nothing left to pull
+outside.hand("farmer"); // what he has pulled flies over to her, and she says thanks
 ```
 
 - **Spots for `go`** are the names in a place's `places.js`, or a point `[x, y]`. Asked while he comes out of a door, he does it
   right after.
 - **Events:** `enters` (a place), `near` (what he's next to, `where` or `whom`), `starts`, `arrived`, `meets` (a friend), `leaves`,
-  `comes` (back in), `shrugs` (a way that's closed), `pets` (a cat), `sits`, `stands`, `bathes` (he's in the hot spring), `pulls` (out of a bed in the fields, with `what` and `left`). Each has `who`, `where`, `place` and `at`.
+  `comes` (back in), `shrugs` (a way that's closed), `pets` (a cat), `sits`, `stands`, `bathes` (he's in the hot spring), `pulls` (out of a bed in the fields, with `what` and `left`, `what` is null when nothing came), `hands` (something over, `to` whom and `what`). Each has `who`, `where`, `place` and `at`.
 - **Spots with a `zone`** lead on: whoever steps in leaves, by tap or by key. Where to is in `shared/world.js`. Without a `to`, an
   `inside` or a `card` it's still closed: he looks into the dark, shrugs and turns around.
 - **Doors** open for whoever is on his way in or out, and stay shut for whoever walks past. Nobody steps into one that isn't open
@@ -71,6 +72,8 @@ outside.pull("bed_2"); // only in the fields: a carrot, a radish or a mole. Fals
 - **The harvest:** `carrot` and `big_radish` are in `carries`, too, but they grow there by themselves (`HARVEST` in `people.js`). They move to `head`
   when he sits down and are gone once he gets up. More than ten look silly, and that's the idea.
 - **Dark places:** `lit: ["fields"]` lights one. `beds: { bed_1: 4 }` says how many are left in the beds there. Both also in `set`.
+- **Who says what comes out of a bed:** `onPull(bed, isBroad)` answers `{ what }`, or promises it. Until then he heaves, after eight seconds he lets go. Without `onPull`
+  it's chance. Once he has hold of it he hears nobody until it is out.
 - **What somebody wants:** `wants: "soup", left: 0.8` on a friend, and for the ones who live there
   `outside.set({ locals: { grandma: { wants: "soup", left: 0.8 } } })`, always all of them at once. `left` goes from 1 to 0, set it as often
   as you like, the line has 56 cells. `wants: "heart"` is the thanks, at 0 the scribble comes by itself, and both go after a second.

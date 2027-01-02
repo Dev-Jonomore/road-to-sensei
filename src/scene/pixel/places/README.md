@@ -75,6 +75,7 @@ Flooded paddies on the left, carrots and a farmer's hut on the right. It doesn't
 | `alive.js` | Puts it together: the light, and the last train |
 | `paddies.js` | What the water shows: a moon in each paddy, stars, rings, the lit windows of the train |
 | `pull.js` | The beds, and how something comes out of them |
+| `hand.js` | How a harvest goes over to the farmer |
 | `around.js` | The scarecrow, the farmer, the dog, the kettle and the frogs |
 
 - **It's dark** until somebody has lit it: `lit: ["fields"]` in `createOutside` or `set`. Until then there are only the moons, one's own lamp,
@@ -87,7 +88,8 @@ Flooded paddies on the left, carrots and a farmer's hut on the right. It doesn't
 - **The harvest** stays on his head as `carries` and comes along through all the places. When he sits down it stays up there, and when he
   gets up it falls off.
 - **The scarecrow** wears the jacket of whoever walks here, and its head turns after him, one step late.
-- **The farmer** sleeps. `locals: { farmer: { wants: "carrot", left: 1 } }` wakes her, and `"heart"` is her thanks.
+- **A tap on a bed, or E beside it,** pulls: he needn't be sent. `row` in `places.js` is the line he can stand at.
+- **The farmer** sleeps, and only opens her eyes for company while she wants something. `locals: { farmer: { wants: "carrot", left: 1 } }` wakes her, and `"heart"` is her thanks.
 - **The train** comes every 52 seconds, and drives through all the paddies upside down.
 - **`press_path`** is for a place that doesn't exist yet.
 - **Narrow on purpose:** the walls between the paddies. People squeeze past each other there.

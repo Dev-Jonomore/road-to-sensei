@@ -335,9 +335,9 @@ export function createLife({ place, ways, mask, stops = {}, closedShops = [] }, 
   /** What he could use from where he stands, and who he could talk to. */
   function findNear(p) {
     const far = ([x, y]) => Math.hypot((x - p.x) / NEAR[0], (y - p.y) / NEAR[1]);
-    /** A way out is near from where one comes back out of it on, not only right at its end. */
+    /** A way out is near from where one comes back out of it on, not only right at its end. And a bed has a whole `row` to stand at. */
     const nearest = (name) => {
-      const [[ax, ay], [bx, by]] = [stands[name], spots[name].out ?? stands[name]];
+      const [[ax, ay], [bx, by]] = spots[name].row ?? [stands[name], spots[name].out ?? stands[name]];
       const long = (bx - ax) ** 2 + (by - ay) ** 2;
       const part = long ? Math.max(0, Math.min(1, ((p.x - ax) * (bx - ax) + (p.y - ay) * (by - ay)) / long)) : 0;
       return [ax + (bx - ax) * part, ay + (by - ay) * part];
