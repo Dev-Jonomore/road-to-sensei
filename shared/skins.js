@@ -1,5 +1,5 @@
 // shared/skins.js: the eight you can be, in words. You pick one at the start and stay that one. What they look like
-// is in src/scene/pixel/heroes.js and src/scene/pixel/street/sprites.js, under the same ids.
+// is in src/scene/pixel/heroes.js and src/scene/pixel/outside/people.js, under the same ids.
 import { RANKS } from "./rules.js";
 
 /** `names` go with RANKS: one per belt, and the last one is for coming home as a sensei. */
