@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { duration, hours } from "../shared/format.js";
-import { describe, seasonAt } from "../shared/rules.js";
+import { SHOP, describe, seasonAt } from "../shared/rules.js";
 import { Gate } from "./components/Gate.jsx";
 import { Intro } from "./components/Intro.jsx";
 import { List } from "./components/List.jsx";
@@ -16,6 +16,7 @@ import { readIntro, readKey, storeIntro, storeKey, takeKeyFromUrl } from "./game
 import { useDojo } from "./game/useDojo.js";
 import { useMusic } from "./game/useMusic.js";
 import { PixelScene } from "./scene/PixelScene.jsx";
+import { TeaScene } from "./scene/TeaScene.jsx";
 
 export function App() {
   const [key, setKey] = useState(readKey);
@@ -72,12 +73,16 @@ function Dojo({ playerKey, onKey }) {
 
   return (
     <main className="dojo">
-      <PixelScene
-        activityId={summary.activityId} oil={summary.oil} season={seasonAt(view.now)}
-        asleep={summary.asleep} belt={summary.belt}
-      >
-        <Music music={music} />
-      </PixelScene>
+      {summary.activityId === SHOP.ACTIVITY && !summary.asleep ? (
+        <TeaScene oil={summary.oil} shop={summary.shop} belt={summary.belt}><Music music={music} /></TeaScene>
+      ) : (
+        <PixelScene
+          activityId={summary.activityId} oil={summary.oil} season={seasonAt(view.now)}
+          asleep={summary.asleep} belt={summary.belt}
+        >
+          <Music music={music} />
+        </PixelScene>
+      )}
       <div className="panel">
         <Standing name={view.player.name} summary={summary} />
         <Lamp summary={summary} now={view.now} busy={busy} onFill={() => whileBusy(dojo.fillLamp())} />

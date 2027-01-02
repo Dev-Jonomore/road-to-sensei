@@ -32,6 +32,7 @@ const wrap = (value, size) => ((value % size) + size) % size;
  * @param options { onEvent(event), onTap(spot, side), keys, clock }
  *   onEvent hears { type, who, where, ... }: filled, poured, served, collected, washed, tasted, soaking, left, nothing
  *   onTap may return true: then the tap is dealt with and nobody walks
+ *   keys: true hears them on the whole page, an element only while it has the focus
  *   clock: "hand" means time only moves through advance(seconds)
  * @returns { ready, set, go, pop, advance, look, pointOf, stop }, see README.md
  */
@@ -697,7 +698,8 @@ export function createTeaRoom(canvas, { onEvent, onTap, keys = true, clock = "sc
   canvas.style.touchAction = "manipulation";
   canvas.addEventListener("pointerdown", tap, { signal });
   if (keys) {
-    window.addEventListener("keydown", press, { signal });
+    (keys === true ? window : keys).addEventListener("keydown", press, { signal });
+    if (keys !== true) keys.addEventListener("blur", () => { pressed.clear(); steer(); }, { signal });
     window.addEventListener("keyup", ({ code }) => { if (pressed.delete(code)) steer(); }, { signal });
     window.addEventListener("blur", () => { pressed.clear(); steer(); }, { signal });
   }
