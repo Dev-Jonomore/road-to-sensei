@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Who are you, to try out</title>
+  <style>
+    @font-face { font-family: "Zen Maru Gothic"; font-weight: 500; src: url("../../node_modules/@fontsource/zen-maru-gothic/files/zen-maru-gothic-latin-500-normal.woff2") format("woff2"); }
+    @font-face { font-family: "Zen Maru Gothic"; font-weight: 700; src: url("../../node_modules/@fontsource/zen-maru-gothic/files/zen-maru-gothic-latin-700-normal.woff2") format("woff2"); }
+    :root { color-scheme: dark; --text: #f3e9da; --muted: #b5a6a3; --flame: #ff9152; }
+    * { box-sizing: border-box; margin: 0; }
+    body { height: 100dvh; overflow: hidden; background: #140b1d; color: var(--text); font: 500 1rem/1.35 "Zen Maru Gothic", ui-rounded, system-ui, sans-serif; text-align: center; }
+    .scene { position: absolute; inset: 0; overflow: hidden; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+    .scene canvas { position: absolute; inset: 0 auto auto 0; image-rendering: pixelated; cursor: pointer; }
+    .who { position: absolute; inset: calc(env(safe-area-inset-top) + 2vh) 0 auto; pointer-events: none; }
+    .who b { display: block; font-size: 1.4rem; }
+    .who span { color: var(--muted); }
+    button { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 3vh); translate: -50%; min-height: 48px; padding: 0 1.6rem; border: 0; border-radius: 10px; background: var(--flame); color: #241019; font: inherit; font-weight: 700; cursor: pointer; }
+    :focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
+  </style>
+</head>
+<body>
+  <div class="scene" id="scene"><canvas id="arrive" aria-label="The open door of the dojo on a rainy night. Somebody stands in it: that could be you."></canvas></div>
+  <div class="who" aria-live="polite"><b id="name"></b><span id="rank"></span></div>
+  <button id="me" type="button">that's me</button>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>
