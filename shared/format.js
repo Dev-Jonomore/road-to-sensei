@@ -21,6 +21,12 @@ export const hours = (ms) => duration(ms, { inDays: false });
 /** "7h 30m of oil" */
 export const oilText = (ms) => `${hours(ms)} of oil`;
 
+/** What the first note says about the lamp. It burns from the start, and somebody may read that note a day later. @param oil from describe() */
+export const firstOilText = ({ leftMs, holdsMs }) => {
+  if (leftMs === 0) return "It's empty by now, so that comes first.";
+  return holdsMs - leftMs < HOUR ? `It's full now, which lasts ${hours(holdsMs)}.` : `There's ${oilText(leftMs)} left in it.`;
+};
+
 /** 12,345 */
 export const amount = (n) => Math.floor(n).toLocaleString("en-US");
 

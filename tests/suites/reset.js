@@ -53,13 +53,29 @@ await p.waitForSelector(".outside");
 await sleep(500);
 assert((await api("GET", "/api/state", K.Open)).state.outside);
 await p.keyboard.press("m");
+await p.click("text=New in"); // reading the news while waiting for it
+await p.waitForSelector("dialog:has-text(\"What's new\")");
+await c.route("**/api/sync", async (route) => { await sleep(400); await route.continue(); }); // a server as far away as a phone has it
+await p.evaluate(() => {
+  window.doorsFirst = 0; // frames with the front door before the story
+  const look = () => {
+    const open = [...document.querySelectorAll("dialog[open]")].map((d) => d.className);
+    if (open.includes("intro")) return;
+    if (open.includes("intro arrival")) window.doorsFirst++;
+    requestAnimationFrame(look);
+  };
+  requestAnimationFrame(look);
+});
 await p.waitForSelector("text=It starts with a light going out", { timeout: NOON - Date.now() + 8000 });
 const took = Date.now() - NOON;
+await c.unroute("**/api/sync");
+assert.equal(await p.evaluate(() => window.doorsFirst), 0, "the door came before the story");
 await sleep(400);
 await p.screenshot({ path: `${S}/t37-the-story.png` });
 assert.match(await p.textContent(".sign-you"), /level 1$/);
 assert.equal(await p.$(".outside"), null, "still outside");
 assert.equal(await p.$(".menu"), null);
+assert.equal(await p.locator("dialog[open]").count(), 1, "something from before is still open");
 assert.deepEqual(await p.evaluate(() => ["kata", "bout", "mind"].map((name) => window.localStorage.getItem(`sensei.${name}`))), ["", "", ""]);
 await p.click("text=Watch the story");
 await p.waitForSelector("text=Every valley used to have a light at night.");
@@ -183,6 +199,21 @@ assert.equal(rules.belts[1].level, 30);
 assert.equal(rules.season.STARTS_AT, NOON);
 assert.equal(sql("SELECT count(*) n FROM dojo_log WHERE kind = 'ranked_up' AND at >= ?", NOON)[0].n, 0);
 ok("nobody was congratulated on losing a belt");
+warp(13);
+{
+  const d = await (await b.newContext()).newPage();
+  d.on("pageerror", (e) => errs.push(e.message));
+  await d.goto(`${B}/#key=${K.Btn}`);
+  await d.click("text=Skip it");
+  await d.click("text=That's me");
+  await d.waitForSelector("dialog:has-text('Day one')");
+  const late = await d.textContent("dialog[open]");
+  assert.match(late, /You're at level [2-9] already/);
+  assert.match(late, /It's empty by now/, "the lamp burned out an hour ago");
+  await d.screenshot({ path: `${S}/t37-half-a-day-later.png` });
+  await d.close();
+}
+ok("half a day later the note knows that the lamp has burned out");
 assert.deepEqual(errs, []);
 await b.close();
 console.log("ALL PASSED");
