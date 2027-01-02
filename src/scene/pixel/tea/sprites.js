@@ -29,6 +29,7 @@ const URLS = {
   student: new URL("./student.png", import.meta.url).href,
   duelist: new URL("./duelist.png", import.meta.url).href,
   robot: new URL("./robot.png", import.meta.url).href,
+  robotSip: new URL("./robot_sip.png", import.meta.url).href,
   mechanic: new URL("./mechanic.png", import.meta.url).href,
   cook: new URL("./cook.png", import.meta.url).href,
   ninja: new URL("./ninja.png", import.meta.url).href,
@@ -66,17 +67,18 @@ function load(url) {
   return image.decode().then(() => image);
 }
 
-function recolor(image, magenta, cyan) {
+function recolor(image, magenta, cyan, green) {
   const copy = layer(image.width, image.height);
   const c = copy.getContext("2d", { willReadFrequently: true });
   c.drawImage(image, 0, 0);
   const pixels = c.getImageData(0, 0, copy.width, copy.height);
   const d = pixels.data;
-  const [first, second] = [magenta?.map(rgb), cyan?.map(rgb)];
+  const [first, second, third] = [magenta?.map(rgb), cyan?.map(rgb), green?.map(rgb)];
   for (let i = 0; i < d.length; i += 4) {
     if (!d[i + 3]) continue;
     if (first && d[i + 1] <= 12 && d[i] >= 100 && Math.abs(d[i] - d[i + 2]) <= 12) d.set(first[shadeOf(d[i])], i);
     else if (second && d[i] <= 12 && d[i + 1] >= 100 && Math.abs(d[i + 1] - d[i + 2]) <= 12) d.set(second[shadeOf(d[i + 1])], i);
+    else if (third && d[i] <= 12 && d[i + 2] <= 12 && d[i + 1] >= 100) d.set(third[shadeOf(d[i + 1])], i);
   }
   c.putImageData(pixels, 0, 0);
   return copy;
@@ -158,10 +160,11 @@ export async function loadSprites() {
       const dyed = recolor(plain[name], colors);
       return name === "icons" ? dyeCup(dyed, colors) : dyed;
     }),
-    /** Somebody's sheet, looking right and looking left. */
-    person: ({ look, jacket, belt, mine }) => remember(`${look} ${jacket} ${belt} ${mine}`, () => {
+    /** Somebody's sheet, looking right and looking left. `sip` is a tea: then it's the sheet of how he drinks that, which only the robot has. */
+    person: ({ look, jacket, belt, mine, sip = false }) => remember(`${look} ${jacket} ${belt} ${mine} ${sip}`, () => {
+      const own = WORKERS.includes(look) ? look : "student";
       const right = Object.hasOwn(SKINS, look)
-        ? recolor(plain[WORKERS.includes(look) ? look : "student"], BELTS[belt] ?? BELTS.white, JACKETS[jacket] ?? SKINS[jacket] ?? JACKETS.night)
+        ? recolor(plain[sip ? `${own}Sip` : own], BELTS[belt] ?? BELTS.white, JACKETS[jacket] ?? SKINS[jacket] ?? JACKETS.night, sip ? TEAS[sip] ?? TEAS.green : undefined)
         : recolor(plain[look] ?? plain.kid);
       const left = mirror(right);
       if (mine) [right, left].forEach(addEdge);

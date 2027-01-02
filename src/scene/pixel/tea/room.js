@@ -25,6 +25,14 @@ const SMOKE = [
   [10, -25, 9, 0.02, 0.66], [0, -30, 11, 0.04, 0.7], [-7, -39, 9, 0.07, 0.72], [8, -41, 9, 0.06, 0.78], [0, -48, 7, 0.09, 0.82],
 ];
 const COVERED = 0.2; // seconds until nobody can see him in there
+// How the robot drinks. His arm is so long that one has to see it come and go, so there's a sheet of its own for it, robot_sip.png:
+// [from which second of a sip on, picture, x, y], where x and y are the corner of the cup in his frame. Between two sips his hand stays on it.
+const SIP = [
+  [0, 2], [0.49, 3, 37, 35], [0.557, 4, 32, 27], [0.623, 5, 31, 16], [0.69, 6, 29, 6], [0.757, 7, 22, 10], [0.823, 8, 23, 12],
+  [0.89, 9, 23, 12], [1.257, 10, 23, 12], [1.323, 7, 22, 10], [1.39, 6, 29, 6], [1.457, 5, 31, 16], [1.523, 4, 32, 27], [1.59, 3, 37, 35],
+];
+const TIPPED = 7; // from this picture on the cup is in the picture itself
+const REACH_STEP = 0.067; // seconds for each of the first three pictures, from his lap to the cup
 const ICON = { coin: 0, star: 1, heart: 2, half: 3, cup: 4, drop: 5, dots: 6, moon: 7 };
 const ICONS = Object.keys(ICON).length;
 // Digits of three by five cells: one number per row, its bits are the cells.
@@ -201,8 +209,21 @@ export function createTeaRoom(canvas, { onEvent, onTap, onLayout, things = {}, o
 
   // ---- people ----------------------------------------------------------------
 
-  const sheetOf = (p) => art.person({ look: p.look, jacket: p.jacket, belt: p.belt, mine: Boolean(p.steered) });
-  const sipping = (p) => p.drinks && wrap(life.time - p.since, DRINK_SECONDS / 3) > DRINK_SECONDS / 6;
+  const sheetOf = (p, sip = false) => art.person({ look: p.look, jacket: p.jacket, belt: p.belt, mine: Boolean(p.steered), sip });
+  /** Has he the cup in his hand? Then it isn't on the table. */
+  const sipping = (p) => p.drinks && wrap(life.time - p.since, DRINK_SECONDS / 3) > (p.look === "robot" ? SIP[1][0] : DRINK_SECONDS / 6);
+
+  const reached = new WeakMap(); // the robot -> when his hand was last out for a cup
+  /** What he does with his arm right now, as [picture, x, y] of SIP. Nothing while it lies in his lap, and nothing for all the others. */
+  function sipOf(p) {
+    if (p.look !== "robot" || !p.sits) return null;
+    const since = life.time - p.since;
+    if (p.drinks) reached.set(p, life.time);
+    // Seconds until he lifts it for the first time, or since he put it down for the last time.
+    const away = p.drinks ? SIP[1][0] - since : life.time - (reached.get(p) ?? -9) + 0.01;
+    if (away > 0) return away < REACH_STEP * 3 ? [2 - Math.floor(away / REACH_STEP)] : null;
+    return (SIP.filter(([from]) => wrap(since, DRINK_SECONDS / 3) > from).at(-1) ?? SIP[0]).slice(1);
+  }
 
   function frameOf(p, sheet) {
     const student = sheet.frames > 11; // the others have no frames for carrying, soaking and dozing off
@@ -312,9 +333,20 @@ export function createTeaRoom(canvas, { onEvent, onTap, onLayout, things = {}, o
     }
   }
 
+  const teaOf = ({ seat: { n, side } }) => life.cupOn(n, side)?.tea ?? "green";
+
+  /** The cup that is on its way, with its steam. In the pictures where he tips it only the steam is missing. */
+  function drawLifted(p, [picture, cupX, cupY], x, y) {
+    const { n, side } = p.seat;
+    const left = p.flip ? x + 15 - cupX : x - FRAME.middle + cupX; // mirrored around his middle
+    if (picture < TIPPED) sprite(art.withTea("cup", teaOf(p)), 1, 3, left, y - FRAME.foot + cupY);
+    steam(left + 4, y - FRAME.foot + cupY - 2, n * 2 + side);
+  }
+
   function drawPerson(p) {
-    const sheet = sheetOf(p);
-    const at = frameOf(p, sheet);
+    const sip = sipOf(p);
+    const sheet = sheetOf(p, sip ? teaOf(p) : false);
+    const at = sip ? sip[0] : frameOf(p, sheet);
     const shaking = life.time - p.shakes < 0.3 ? [-1, 1][Math.floor(life.time * 20) % 2] : 0;
     const x = Math.round(p.x) + shaking;
     const y = Math.round(p.y - p.lift);
@@ -333,14 +365,16 @@ export function createTeaRoom(canvas, { onEvent, onTap, onLayout, things = {}, o
     const left = x - FRAME.middle;
     const top = y - FRAME.foot;
     const part = (from, height, sink = 0) => g.drawImage(image, at * FRAME.width, from, FRAME.width, height, left, top + from + sink, FRAME.width, height);
+    const sinks = (p.sits || p.dozes) && wrap(life.time + p.id.length, 3.6) > 2;
     if (p.soaks) part(0, 48, p.look !== "cat" && wrap(life.time, 4) > 2 ? 1 : 0); // the cat sits on the rim and doesn't float
-    else if ((p.sits || p.dozes) && wrap(life.time + p.id.length, 3.6) > 2) {
+    else if (sinks) {
       // Breathing: what is above the waist sinks by one cell.
       const waist = FRAME.foot - 14;
       part(waist, FRAME.height - waist);
       part(0, waist, 1);
     } else part(0, FRAME.height);
     if (held && !behind) drawHeld(p, at, x, y);
+    if (sip?.length > 1) drawLifted(p, sip, x, y + Number(sinks));
     if (p.doing === "wash" && Math.random() < 0.25) splash(SPOTS.sink.stand[0] + (Math.random() - 0.5) * 16, SPOTS.sink.foot - 14, 1);
     if (p.dozes) drawSleep(x + 9, y - heightOf(p) + 6);
     if (smokes < 1) drawSmoke(trick.was.x, trick.was.y, smokes);
@@ -716,7 +750,8 @@ export function createTeaRoom(canvas, { onEvent, onTap, onLayout, things = {}, o
       [PLACES.front.foot, drawFront],
       ...PLACES.lanterns.map((lantern) => [lantern.foot, () => drawLantern(lantern)]),
       ...life.tables.map((table, n) => [tableSpot(n).foot, () => drawTable(table, n)]),
-      ...life.people.filter((p) => !p.soaks).map((p) => [p.y, () => drawPerson(p)]),
+      // Whoever reaches over his table is in front of it.
+      ...life.people.filter((p) => !p.soaks).map((p) => [sipOf(p) ? tableSpot(p.seat.n).foot + 1 : p.y, () => drawPerson(p)]),
     ];
     things.sort(([a], [b]) => a - b).forEach(([, paint]) => paint());
     drawRain();
