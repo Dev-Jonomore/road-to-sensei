@@ -54,6 +54,10 @@ Pixel art. A quiet dojo above a neon city: warm lamplight inside, cold neon outs
 follows Japan's seasons. Things on the page are things in the room: activities are hanging scrolls, and players are the
 wooden name plates a dojo hangs on its wall.
 
+**The page is the picture.** It fills the window, and you do things by tapping what's in it: the lamp, the cat, yourself. All the
+buttons and numbers are in a menu that opens with a button or with M. After a few seconds without a touch even the small signs
+in the corners fade, so you can push the page to your other monitor and have something nice to look at.
+
 **The lamp is the timer.** Its six panes go dark one by one as the midnight oil runs down, and its light shrinks with
 them. It never goes out. When someone takes oil, you see the cat drink it through a straw, and then look at you as if nothing
 had happened.
@@ -102,9 +106,8 @@ Every belt brings a new name. From foot soldier up, that's the order people real
 
 More about both is [further down](#sensei-and-ronin).
 
-**For 1.0: 200 levels, maybe more.** More levels, not slower ones. At today's pace, someone who checks in three times a day
-needs about 100 days for 200. They still gain about 2 a day later on, and a new belt comes every two weeks. A long path
-also suits a long list: 4 days away is a sixth of 25 days, and next to nothing of 100.
+**Coming: six months to Sensei,** with 200 levels or more. A long path also suits a long list: 4 days away is a sixth of 25 days,
+and next to nothing of 180. And Sensei is a big moment, but not the end. There are more names after it.
 
 Until then level 50 is the top, and the path isn't in the game yet. The fastest anyone can get there is about 22 days, and
 progress past it still counts.
@@ -215,8 +218,37 @@ own, one for every belt and the last one for coming home.
 Besides the student there are a duelist, a robot with a paper lantern for a head, a cyber samurai, a cook, a ninja, a black cat
 and a grandma.
 
-**Starting over:** once you've come home, you can begin again as somebody else. Whoever you finished hangs on the wall of your
-dojo. There are eight frames from the first day, so you can see who's still missing.
+**You pick on the first day, and that's who you are.** As the sensei you can start a new adventure as somebody else and keep the
+old one: you leave the lamp on, and the next one walks in. The intro plays again, only this time it's your old character who takes
+the last train. Whoever you finished hangs on the wall of your dojo. There are eight frames from the first day, so you can see
+who's still missing.
+
+Starting from zero is a button of its own, with an "are you sure". It isn't `/newkey`, which only swaps your link.
+
+### What opens when
+
+Not everything is there from the start. Every belt opens something, and there are only as many activities as there are really
+different ones: if it's just earning coins to buy a better one, it's the same game again.
+
+| Belt | Opens |
+|---|---|
+| White | Meditation, martial arts, the tea shop |
+| Yellow | The market |
+| Orange | Quests |
+| Green | Calligraphy |
+| Blue | The road |
+| Purple | Swordsmithing |
+| Brown, black | Still open |
+
+**Draft,** except that quests start with Kenshi. Something for the cyberpunk side is still missing, a stock market at least.
+Fishing and cooking go together, and the hot tub and tea at a friend's are both resting.
+
+- **Quests** hang on a board in the market. You take one down, alone or with a friend, and it takes as long as it says. There's a
+  chance of something great, and you see how good it is before you leave. A friend raises it. Somebody who turns the signpost
+  around lowers it. Nobody comes home with nothing. In the worst case it's a radish.
+- **Calligraphy** instead of studying: you practice, or you just doodle. What you paint hangs in your dojo where everyone sees
+  it. The prank: the cat walks over it while the ink is still wet.
+- **Swordsmithing** is best with a friend. Smiths really worked in pairs, one hits and the other one right in between.
 
 ### Stats
 
@@ -225,7 +257,7 @@ toward. They never go down. The same time gives everyone the same number of poin
 stats.
 
 - **A good name** comes from serving tea and from fair trades. Whoever has one gets better prices.
-- **Focus** comes from studying, fishing and washing up.
+- **Focus** comes from calligraphy, fishing and washing up.
 
 **Your crest shows them.** Everybody gets a family crest like the ones in old Japan, with a petal for every stat that grows with
 what you do. It sits next to your name and hangs on your shop's curtain, so you can see what somebody is like without a number.
@@ -383,14 +415,12 @@ you go and look for somebody, players and bots alike, as in an agent town.
 
 Until then everyone talks in Discord.
 
-### Fishing, the arcade, studying
+### Fishing, the arcade
 
 For later, in no particular order.
 
 - **Fishing:** sardines turn into lamp oil. The cat wants them too.
 - **The arcade in the city:** small games as cabinets, with everybody's best score on them.
-- **Studying** only counts while you really do it. You set 25 minutes and put the phone away, your student sits at his desk the
-  whole time, and you both come out smarter. If a friend is studying too, you share the desk.
 
 ### Sensei and Ronin
 

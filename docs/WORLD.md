@@ -46,7 +46,9 @@ is one message with a picture and buttons, so nothing may depend on seeing the m
 
 **Draft: how you walk.** One screen at a time, as in the old Link's Awakening. You can go anywhere from the first day. In some
 places it's just too dark to do anything until [somebody has lit them](#draft-the-belts-light-it-up). In DMs every way out of a
-place is a button. The [tea room](https://road-to-sensei.roadtosensei.workers.dev/tools/tea/) already works like this inside.
+place is a button. The [tea room](https://road-to-sensei.roadtosensei.workers.dev/tools/tea/) already works like this inside, and
+[the street](https://road-to-sensei.roadtosensei.workers.dev/tools/street/) in front of it outside. The others out there don't step
+aside for you, you walk around them.
 
 ## Draft: the regions
 
