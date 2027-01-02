@@ -57,8 +57,8 @@ When something is refused, the status is 4xx and the body says why. `retryAt` is
 ```
 
 Syncing every 5 minutes is plenty. Between requests you keep going until everything on your list has reached its limit: at
-full speed while there's oil in your lamp, and at half speed without. Every `POST` counts as a visit and starts all limits
-over. A `GET` doesn't.
+full speed while there's oil in your lamp, and at half speed without. Every `POST` counts as a visit and starts
+your list from the top again. A `GET` doesn't.
 
 `POST /api/lamp` and `POST /api/blow-out` are what `fill` and `drain` were called before. They still work.
 

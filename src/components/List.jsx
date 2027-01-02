@@ -37,7 +37,7 @@ export function List({ summary: s, now, onChange }) {
           ))}
         </p>
       )}
-      <p className="hint">Your {s.belt} belt fits {s.listFits} things. Coming back starts every limit over.</p>
+      <p className="hint">Your {s.belt} belt fits {s.listFits} things. Whenever you come by, it starts from the top again.</p>
     </section>
   );
 }

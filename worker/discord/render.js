@@ -147,7 +147,7 @@ export function listCard({ summary: s }) {
       color: colorOf(s.activityId),
       description: [
         ...onList.map((id, i) => `${i + 1}. ${named(id)}, for ${duration(rules.ACTIVITIES[id].limitMs)}`),
-        "\nEach goes on until its limit, then the next one starts. Coming back starts every limit over.",
+        "\nEach goes on until its limit, then the next one starts. Whenever you come by, it starts from the top again.",
       ].join("\n"),
       footer: { text: `Your ${s.belt} belt fits ${s.listFits} things.` },
     }],

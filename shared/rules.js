@@ -12,7 +12,7 @@
 //
 // STATE: functions never mutate. They return new state, or { ok, code?, state } for actions.
 
-export const RULES_VERSION = "3.0.0"; // bump when a rule, number or activity changes
+export const RULES_VERSION = "3.1.0"; // bump when a rule, number or activity changes
 
 export const MINUTE = 60_000;
 export const HOUR = 60 * MINUTE;
@@ -85,8 +85,8 @@ export const TIMING = Object.freeze({
   DAY_RESET_UTC_HOUR: 9,
 });
 
-// The to-do list. Activities run one after the other, each until its own limit, and a visit starts
-// every limit over. So how long someone can stay away is the sum of the limits on their list.
+// The to-do list. Activities run one after the other, each until its own limit, and a visit starts the
+// list from the top again. So how long someone can stay away is the sum of the limits on their list.
 export const LIST = Object.freeze({
   FITS_AT_FIRST: 2, // things on a white belt's list
   PER_BELT: 1,      // and how many more fit with each belt after that
@@ -374,11 +374,12 @@ function nextRecruitProgress(state) {
   return level > PROGRESSION.MAX_LEVEL ? Infinity : progressForLevel(level, state.stylesMastered);
 }
 
-/** Call whenever the player opens the game or acts. Banks progress and starts every limit over. */
+/** Call whenever the player opens the game or acts. Banks progress and starts the list from the top again. */
 export function checkIn(state, now) {
   const s = settle(state, now);
   const visit = Math.max(s.lastSeenAt, now);
-  return { ...s, lastSeenAt: visit, startedAt: visit, finished: 0 };
+  const toDo = s.list.length - s.finished; // what has reached its limit went to the back, so it comes first again
+  return { ...s, list: [...s.list.slice(toDo), ...s.list.slice(0, toDo)], lastSeenAt: visit, startedAt: visit, finished: 0 };
 }
 
 // ---------------------------------------------------------------------------
@@ -420,7 +421,7 @@ export function setList(state, list, now) {
  * Each change lands between settledAt (already credited) and now, so it only decides what the
  * server's own elapsed time is spent on. Changes older than the current list are skipped, so the
  * latest one wins across devices and a repeated request changes nothing.
- * A change counts as a visit, so it also starts the limits over. That's the one thing taken on
+ * A change counts as a visit, so it also starts the list over. That's the one thing taken on
  * trust, and it's worth no more than opening the page would have been.
  */
 export function replayChanges(state, changes, now) {

@@ -119,7 +119,7 @@ from a simulation, there to be argued with.
 
 You line up things to do, and your student does them one after the other, page open or closed. Every activity has a limit
 of its own. When it's reached, the next thing on the list starts. So the limits add up: you can be away for days, and
-something happens the whole time. Coming back starts every limit over.
+something happens the whole time. Whenever you come by, it starts from the top again.
 
 | Activity | Stops when | You gain |
 |---|---|---|
