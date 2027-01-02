@@ -3,10 +3,10 @@ import { CABINETS } from "../../shared/arcade.js";
 import * as rules from "../../shared/rules.js";
 import {
   GOAL, UPGRADES, activityName, amount, chestText, duration, lampDeed, leavesNews, logSentence, nextBeltText, noteText, oilText,
-  friendsShopText, headText, NO_NOTES, READ_NOTES, outsideText, rankName, shopSize, shopText,
+  friendsShopText, headText, heartText, nextVerseText, NO_NOTES, READ_NOTES, outsideText, rankName, shopSize, shopText,
 } from "../../shared/format.js";
 import { CUTS, FAMILIES, KATA, MOVES, arrowsOf, describeKata } from "../../shared/kata.js";
-import { MIND, describeMind, partsOf, thoughtAt } from "../../shared/mind.js";
+import { MIND, describeMind, piecesOf, progressOf, thoughtAt } from "../../shared/mind.js";
 import { FINDS } from "../../shared/finds.js";
 import { SKINS, skinOf, titleOf } from "../../shared/skins.js";
 import { STORY } from "../../shared/story.js";
@@ -218,7 +218,7 @@ const kataEmbed = (description, title = "Kata") => ({ title, color: colorOf(KATA
 /** How many rounds still count today, for kata and for meditation. */
 const roundsText = ({ roundsLeft, roundsPerDay, worthMs }, nextDayAt) => (roundsLeft === 0
   ? `Today's three are done. More are just for fun, until ${at(nextDayAt)}.`
-  : `${roundsLeft} ${roundsLeft < roundsPerDay ? "more " : ""}${roundsLeft === 1 ? "round counts" : "rounds count"} today, each worth ${duration(worthMs)}.`);
+  : `${roundsLeft} ${roundsLeft < roundsPerDay ? "more " : ""}${roundsLeft === 1 ? "round counts" : "rounds count"} today, whatever you play, each worth ${duration(worthMs)}.`);
 
 /** After a good round. */
 const wellDone = (worthMs) => (worthMs > 0
@@ -314,12 +314,6 @@ const firstLine = (text) => text.split("\n")[0];
 const dayOf = (until) => at(until - rules.DAY / 2, "D");
 const thoughtLine = ({ text, until }) => `💭 ${plain(clip(firstLine(text), 120))}${until === null ? "" : `, ${dayOf(until)}`}`;
 
-/** How far somebody is with a text. @param back says when one they know comes back */
-const progressText = ({ stage, isByHeart, next }, now, back) => {
-  if (!isByHeart) return `${stage} of ${MIND.STAGES}`;
-  return next > now ? `by heart, back ${back(next)}` : "by heart, and due again";
-};
-
 /** How the rounds stand, what's there, and what you can do with it. */
 export function mindCard({ state, summary, serverTime: now }, headline) {
   const mind = describeMind(state, now);
@@ -328,7 +322,7 @@ export function mindCard({ state, summary, serverTime: now }, headline) {
   const reminders = thoughts.filter(({ isVerse }) => !isVerse);
   const lines = (most) => [
     verses.length > 0 && "**To know by heart**",
-    ...verses.map((one) => `• ${plain(clip(firstLine(one.text), Math.min(most, 80)))} · ${progressText(one, now, at)}`),
+    ...verses.map((one) => `• ${plain(clip(firstLine(one.text), Math.min(most, 80)))} · ${heartText(one, now)}`),
     reminders.length > 0 && "**Reminders**",
     ...reminders.map((one) => `• ${plain(clip(one.text.replace(/\n+/g, " "), most))}`
       + (one.until === null ? "" : ` · ${dayOf(one.until)}${one.isOver ? ", gone by" : ""}`)),
@@ -344,10 +338,9 @@ export function mindCard({ state, summary, serverTime: now }, headline) {
 
   // Your own, then the haiku somebody has started or knows.
   const about = [
-    ...verses.map((one) => ({ id: one.id, text: one.text, says: progressText(one, now, backIn(now)) })),
+    ...verses.map((one) => ({ id: one.id, text: one.text, says: heartText(one, now) })),
     ...Object.entries(HAIKU).filter(([id]) => state.mind.learned[id]).map(([id, { text, by }]) => {
-      const { stage, next: due } = state.mind.learned[id];
-      return { id, text, says: `by ${by}, ${progressText({ stage, isByHeart: stage > MIND.STAGES, next: due }, now, backIn(now))}` };
+      return { id, text, says: `by ${by}, ${heartText(progressOf(state, id), now)}` };
     }),
   ];
   const menu = (custom_id, placeholder, choices) => choices.length > 0 && row({
@@ -371,18 +364,12 @@ export function mindCard({ state, summary, serverTime: now }, headline) {
   });
 }
 
-// Menus don't show Discord's timestamps.
-const backIn = (now) => (next) => `in ${duration(next - now)}`;
-
 export const mindMissText = (misses) => `Not that one. That's ${misses} of ${MIND.MISSES}.`;
 
 /** The text with its gaps, and three words for the one it's about. Nothing here may give away a word that's still to come. */
 export function verseCard({ state: { mind: { round } } }, headline) {
   const gaps = round.passes[round.pass];
-  const numberOf = new Map(gaps.map(([word], n) => [word, n]));
-  let words = 0;
-  const text = partsOf(round.text).map(({ gap, open, word, close }) => {
-    const n = word ? numberOf.get(words++) : undefined;
+  const text = piecesOf(round.text, gaps).map(({ gap, open, word, close, n }) => {
     let shown = plain(word);
     if (n < round.gap) shown = `**${shown}**`;
     else if (n === round.gap) shown = plain("__ ? __");
@@ -390,28 +377,18 @@ export function verseCard({ state: { mind: { round } } }, headline) {
     return gap + plain(open) + shown + plain(close);
   }).join("");
   const step = `${round.id}.${round.pass}.${round.gap}.${round.misses}`;
-  const footer = [`Word ${round.gap + 1} of ${gaps.length}`, round.by].filter(Boolean).join(" · ");
+  const footer = [`${gaps[0][2] > 1 ? "Part" : "Word"} ${round.gap + 1} of ${gaps.length}`, round.by].filter(Boolean).join(" · ");
   return message({
     embeds: [{ ...mindEmbed([headline, text].filter(Boolean).join("\n\n"), "Meditation"), footer: { text: footer } }],
     components: [row(...gaps[round.gap][1].map((word, choice) => button(`mind-pick:${step}.${choice}`, clip(word, 80))))],
   });
 }
 
-/** What the next time brings, for a text that just went well. */
-function comesNext({ stage, next }, now) {
-  if (stage > MIND.STAGES) {
-    const days = Math.round((next - now) / rules.DAY);
-    return `You know this one by heart. It comes back in ${days} ${days === 1 ? "day" : "days"}.`;
-  }
-  // With one stage to go every word is missing already.
-  return stage >= MIND.STAGES - 1 ? "Next time all of it is missing." : "More of it is missing next time.";
-}
-
 /** @param news "over" or "done", from the last word. @param played the round as it was: { verse, text, by } */
 export function verseOverCard(news, worthMs, { state, serverTime: now }, { verse, text, by }) {
   const isDone = news === "done";
   const description = isDone
-    ? [plain(text), by && `*${plain(by)}*`, wellDone(worthMs), comesNext(state.mind.learned[verse], now)]
+    ? [plain(text), by && `*${plain(by)}*`, wellDone(worthMs), nextVerseText(progressOf(state, verse), now)]
     : ["Your mind has wandered off. It happens to everybody, and it costs nothing."];
   return message({
     embeds: [mindEmbed(description.filter(Boolean).join("\n\n"), "Meditation")],

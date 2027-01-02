@@ -40,6 +40,7 @@ const REFUSALS = {
   ROUND_IS_OVER: "That round is over. Start another one.",
   NOT_A_ROUND: "That wasn't what you were shown. Start another one.",
   MIND_FULL: "That's all that fits on your mind for now. Let go of something first.",
+  NO_THOUGHT: "There's nothing there yet. Write something first.",
   THOUGHT_TOO_LONG: "That's too long for one thought. Cut it in two.",
   NOT_A_VERSE: "To learn something by heart it takes at least four words, and 48 at most.",
   NO_VERSE: "That isn't on your mind any more.",

@@ -138,7 +138,7 @@ they go in.
 
 ### Kata
 
-Martial arts you play yourself. Three good rounds a day count, each adds `worthMs` worth of training on top, and more are for fun. The rules
+Martial arts you play yourself. Three good rounds a day count, whatever you play, each adds `worthMs` worth of training on top, and more are for fun. The rules
 are in `shared/kata.js`, the moves in `shared/moves.js`.
 
 Two fields of `state` belong to it. `kata` is `{ "moves": ["palm"], "round": null }`: the ids of the moves you know, and the round that's
@@ -159,8 +159,8 @@ the refusal is `ROUND_IS_OVER`. Wrong answers, or too fast ones, are `NOT_A_ROUN
 
 ### Meditation
 
-You can meditate yourself. Three good rounds a day count, each adds as much training on top as a round of kata, and
-more are for fun. The rules are in `shared/mind.js`, some old haiku in `shared/verses.js`. A round is a text with words missing, and for
+You can meditate yourself. A good round adds as much training on top as a round of kata, and
+shares the three a day with it. The rules are in `shared/mind.js`, some old haiku in `shared/verses.js`. A round is a text with words missing, and for
 each gap you pick one of three.
 
 `state.mind` is `{ "thoughts": [], "learned": {}, "round": null }`, and yours alone: nobody else gets to see any of it.
@@ -173,15 +173,15 @@ each gap you pick one of three.
 
 To put something there, `POST /api/mind/add` with `text` (240 characters at most), `isVerse`, and for a reminder `until` in milliseconds if
 it's about a day. A text to learn needs 4 to 48 words. There's room for 3 with a white belt and one more with every belt. Refusals are
-`MIND_FULL`, `THOUGHT_TOO_LONG` and `NOT_A_VERSE`.
+`MIND_FULL`, `NO_THOUGHT`, `THOUGHT_TOO_LONG` and `NOT_A_VERSE`.
 
 A bot plays a round like this:
 
 1. `POST /api/mind`, with `verse` (the id of one of your texts or of a haiku) or without it for what comes next. An id that isn't there is
    `NO_VERSE`. The round is in `state.mind.round`: `{ "id": "k3x9qa", "verse": "pond", "text": "...", "by": "Basho", "passes": [...], "at": 0,
    "pass": 0, "gap": 0, "misses": 0 }`. A new round replaces an open one.
-2. `passes` has the text three times, with more gaps each time. Each gap is `[word, choices]`, such as `[4, ["frog", "pond", "water"]]`.
-   `word` counts the words of `text` from 0. Words are what's between spaces and line breaks, without the punctuation at either end, and
+2. `passes` has the text three times, with more gaps each time. Each gap is `[word, choices, many]`, such as `[4, ["frog", "pond", "water"], 1]`.
+   `many` is how many words are missing there, and always 1 in the long form. `word` counts the words of `text` from 0. Words are what's between spaces and line breaks, without the punctuation at either end, and
    a dash on its own isn't one (`wordsOf()` in `shared/mind.js`).
 3. For each gap find the choice that is that word, capital letters or not, and note its index: 0, 1 or 2. `answers` is one list for each
    pass, with one index for each gap.
@@ -192,7 +192,8 @@ The answer has `round`: `{ "news": "done", "worthMs": 3600000 }`, where `worthMs
 more, `news` is `over` and nothing is counted. A round can be finished for an hour. After that, or once another one has started, the refusal
 is `ROUND_IS_OVER`. Wrong answers, or too fast ones, are `NOT_A_ROUND`.
 
-`"isShort": true` on `POST /api/mind` gives one pass with at most 8 gaps, which is what the bot in Discord plays.
+`"isShort": true` on `POST /api/mind` gives one pass with at most 8 gaps, which is what the bot in Discord plays. If more
+than 8 words are missing, a gap is a few words in a row, and so is each choice.
 
 ### Coming by
 

@@ -178,7 +178,7 @@ export function cutOnce(state, id, step, cut, now) {
 /** Everything to show about it. */
 export function describeKata(state, now) {
   return {
-    roundsLeft: roundsLeft(state, KATA.ACTIVITY, now), // that count today. More are only for fun
+    roundsLeft: roundsLeft(state, now), // that count today, whatever you play. More are only for fun
     roundsPerDay: ROUNDS.PER_DAY,
     worthMs: roundWorthMs(state),
     moves: movesOf(state),

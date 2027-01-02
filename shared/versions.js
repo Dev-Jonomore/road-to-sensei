@@ -5,6 +5,16 @@
 /** id, date, name, and news: what a player notices, one thing a line. */
 export const VERSIONS = [
   {
+    id: "1.16.0", date: "2027-01-02", name: "On your mind",
+    news: [
+      "Meditate yourself: a text comes with words missing, and you pick the ones that belong. It's worth as much as a round of kata, and the two share the three rounds that count each day",
+      "Put a text of your own on your mind, and with every round more of it is missing, until you know it by heart. Without one you get old poems",
+      "Or leave yourself a reminder. It drifts by while your student meditates. Nobody else ever sees any of it",
+      "It's in the menu under Training, or tap your student. In Discord it's /mind",
+      "In the tea shop the robot drinks with its own arm now, and the things for a friend's head look like themselves again",
+    ],
+  },
+  {
     id: "1.15.0", date: "2027-01-02", name: "It's snowing",
     news: [
       "There's weather now, one a day and the same for everybody. Right now it snows, until the 4th",

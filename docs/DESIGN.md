@@ -335,12 +335,20 @@ each student a natural lean, anywhere from 30/70 to 70/30, fixes that. You'd fin
 
 The one that's useful outside of the game too. It's also the quietest: you do it by yourself.
 
-- **Leave yourself a note:** something you're learning by heart, something you should be doing, something coming up. While
-  your student meditates, it drifts by like a thought. In DMs it's on the card.
-- **Learning by heart:** it comes back with one more word missing every time, and you tap the one that goes there. At some
-  point all of them are gone, and you know it.
+- **On your mind:** something you want to know by heart, something you should be doing, something coming up. A reminder drifts by
+  like a thought every few minutes while your student meditates. In DMs it's on the card.
+- **Learning by heart:** you sit down in front of a flame, and the text comes with words missing. You pick the one that belongs, out of
+  three. It comes three times a round, and between two times you breathe with the flame, in for 4 beats of Midnight Oil and out for 6.
+  With every good round more words are missing. After six all of them are gone, and if you get through that once more, you know it.
+- **What you know comes back,** after 1, 3, 7, 21 and then every 60 days, because that's how it stays. A slip costs you one step, not all of it.
+- **The mind wanders.** Something silly drifts over the page now and then, and it's gone if you tap it. It never gets into the text:
+  that may be dear to somebody. The wrong words come from the same text, too, if it has enough of them.
+- **Without a text of your own you get old haiku,** 14 so far, in our own English. They and the silly thoughts are a line each in
+  [shared/verses.js](../shared/verses.js), so adding some is easy.
+- **It pays like martial arts,** and shares the three rounds a day with it. The third mistake ends a round and costs nothing.
 - **Nobody but you ever sees your notes.** Not the others, and not the log.
-- **One note at first,** more with a better mat.
+- **Three notes at first,** and one more with every belt.
+- **All of this is in the game since 1.16.** Not yet: a reminder that comes as a DM on its day, for whoever wants that.
 
 ### Martial arts
 

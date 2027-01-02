@@ -105,16 +105,22 @@ export function friendsShopText({ name, activityId, asleep, outside, shop }, has
 /** What's in a tea shop, as in "1 table and 2 cups". */
 export const shopSize = ({ tables, cups }) => `${tables} ${tables === 1 ? "table" : "tables"} and ${cups} ${cups === 1 ? "cup" : "cups"}`;
 
+/** 3 days, or hours on the last one. */
+const daysText = (ms) => {
+  const days = Math.round(ms / DAY);
+  return ms < DAY - HOUR / 2 ? duration(ms) : `${days} ${days === 1 ? "day" : "days"}`;
+};
+
 /** How far somebody is with a text they learn by heart. @param one { stage, isByHeart, next } from describeMind() */
 export function heartText({ stage, isByHeart, next }, now) {
-  if (isByHeart) return next > now ? `by heart, back in ${duration(next - now)}` : "by heart, and due again";
+  if (isByHeart) return next > now ? `by heart, back in ${daysText(next - now)}` : "by heart, and due again";
   return stage === 0 ? "new" : `${stage} of ${MIND.STAGES}`;
 }
 
 /** And after a good round: what comes next. */
 export function nextVerseText({ stage, isByHeart, next }, now) {
-  if (isByHeart) return `You know this one by heart. It comes back in ${duration(next - now)}.`;
-  return stage === MIND.STAGES ? "Next time all of it is missing." : "Next time more of it is missing.";
+  if (isByHeart) return `You know this one by heart. It comes back in ${daysText(next - now)}.`;
+  return stage >= MIND.STAGES - 1 ? "Next time all of it is missing." : "Next time more of it is missing.";
 }
 
 export const NO_NOTES = "None right now. Whoever comes by, pours oil into your lamp or drains it leaves one here.";

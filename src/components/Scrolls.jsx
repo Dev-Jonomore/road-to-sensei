@@ -6,8 +6,9 @@ import { ACTIVITIES } from "../../shared/rules.js";
 /**
  * @param kata   from describeKata() in shared/kata.js
  * @param onKata opens the dojo, where you train yourself
+ * @param onMind sits you down to meditate yourself
  */
-export function Scrolls({ summary, onChoose, kata, onKata }) {
+export function Scrolls({ summary, onChoose, kata, onKata, onMind }) {
   return (
     <section aria-labelledby="training-title">
       <h2 id="training-title">Training</h2>
@@ -31,10 +32,12 @@ export function Scrolls({ summary, onChoose, kata, onKata }) {
       </div>
       <p className="train-yourself">
         <span>
-          {kata.offer ? "There's a new move to choose in the dojo." : kata.roundsLeft > 0
-            ? `Martial arts by yourself: ${kata.roundsLeft} ${kata.roundsLeft === 1 ? "round counts" : "rounds count"} today, ${duration(kata.worthMs)} of training each.`
-            : "Martial arts by yourself: today's rounds are done. More are just for fun."}
+          {kata.offer && "There's a new move to choose in the dojo. "}
+          {kata.roundsLeft > 0
+            ? `Training yourself: ${kata.roundsLeft} ${kata.roundsLeft === 1 ? "round counts" : "rounds count"} today, whatever you play, ${duration(kata.worthMs)} of training each.`
+            : "Training yourself: today's rounds are done. More are just for fun."}
         </span>
+        <button type="button" className="quiet" onClick={onMind}>Meditate</button>
         <button type="button" className={kata.offer ? "primary" : "quiet"} onClick={onKata}>Step on the mat</button>
       </p>
     </section>

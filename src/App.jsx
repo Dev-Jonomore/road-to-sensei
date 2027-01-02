@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { amount, duration, friendsShopText, headText, hours, oilText, outsideText, shopSize } from "../shared/format.js";
-import { describeKata } from "../shared/kata.js";
+import { KATA, describeKata } from "../shared/kata.js";
+import { MIND, describeMind, thoughtAt } from "../shared/mind.js";
 import { SHOP, describe, oilLeft, seasonAt, workBehind } from "../shared/rules.js";
 import { skinOf, titleOf } from "../shared/skins.js";
 import { VERSION, shortVersion } from "../shared/versions.js";
@@ -8,6 +9,7 @@ import { weatherAt } from "../shared/weather.js";
 import { GROWS, weekOf } from "../shared/world.js";
 import { Arrival } from "./components/Arrival.jsx";
 import { Card } from "./components/Card.jsx";
+import { Drift } from "./components/Drift.jsx";
 import { Found } from "./components/Found.jsx";
 import { Friend } from "./components/Friend.jsx";
 import { Gate } from "./components/Gate.jsx";
@@ -16,6 +18,7 @@ import { Intro } from "./components/Intro.jsx";
 import { Lesson } from "./components/Lesson.jsx";
 import { List } from "./components/List.jsx";
 import { Menu } from "./components/Menu.jsx";
+import { Mind } from "./components/Mind.jsx";
 import { MusicSign, SongOutside, Songs } from "./components/Music.jsx";
 import { Credits, News, Recap, Welcome } from "./components/Notes.jsx";
 import { Notice } from "./components/Notice.jsx";
@@ -39,6 +42,7 @@ import { MachineScene } from "./scene/MachineScene.jsx";
 import { OutsideScene } from "./scene/OutsideScene.jsx";
 import { PixelScene } from "./scene/PixelScene.jsx";
 import { TeaScene } from "./scene/TeaScene.jsx";
+import { VerseScene } from "./scene/VerseScene.jsx";
 import { prefersStillness } from "./scene/canvas.js";
 
 const QUIET_AFTER_MS = 6000; // without a touch, until only the picture is left
@@ -80,6 +84,7 @@ function Dojo({ playerKey, onKey }) {
   const [card, setCard] = useState(null); // { name, anchor, place, whom } of the small panel that's open
   const [machine, setMachine] = useState(null); // { where, cans } of the drinks machine you're in front of, see game/machine.js
   const [isTraining, setTraining] = useState(false); // on the mat, in KataScene
+  const [sits, setSits] = useState(null); // { verse } while you meditate yourself, in VerseScene. verse: what you chose, or null
   const [isAtTheArcade, setAtTheArcade] = useState(false); // in front of the cabinets, in ArcadeScene
   const [isPlayingAGame, setPlayingAGame] = useState(false); // one of them
   const [finds, setFinds] = useState([]); // what came out of it, the last three, and what you pulled in the fields. You carry it on your head as you walk on
@@ -104,7 +109,7 @@ function Dojo({ playerKey, onKey }) {
   const room = summary?.activityId === SHOP.ACTIVITY && !summary.asleep ? "tea room" : "dojo";
   const outside = door ?? summary?.outside;
   const isOutside = Boolean(outside) && !friend;
-  const music = useMusic(summary, friend && { hasOil: friendsOil > 0 }, isOutside ? outside.place : null, isMenuOpen, isTraining, isPlayingAGame);
+  const music = useMusic(summary, friend && { hasOil: friendsOil > 0 }, isOutside ? outside.place : null, isMenuOpen, isTraining ? KATA.ACTIVITY : sits ? MIND.ACTIVITY : undefined, isPlayingAGame);
   const toggleOutside = () => (outside ? goHome() : goOutside(outOf(room)));
   useHotkeys({
     KeyM: () => setMenuOpen(!isMenuOpen),
@@ -177,6 +182,14 @@ function Dojo({ playerKey, onKey }) {
     setMenuOpen(false);
     setTraining(true);
   }
+  const mind = describeMind(view.state, view.now);
+  function sitDown(verse = null) {
+    closeCard();
+    setMenuOpen(false);
+    setSits({ verse });
+  }
+  const isMeditating = !friend && (outside ? isLeft : room === "dojo" && summary.activityId === MIND.ACTIVITY && !summary.asleep);
+  const drift = isMeditating && !sits && !isTraining && !isAtTheArcade && !machine && <Drift thought={thoughtAt(mind, view.now)} now={view.now} />;
   const deeds = {
     busy, onVisit: visit,
     onPour: (targetId, message) => whileBusy(dojo.pourFor(targetId, message)),
@@ -189,7 +202,8 @@ function Dojo({ playerKey, onKey }) {
     you: <Standing name={view.player.name} summary={summary} />,
     lamp: <Lamp summary={summary} now={view.now} busy={busy} onFill={() => whileBusy(dojo.fillLamp())} />,
     notes: <Pile notes={view.notes} now={view.now} busy={busy} onOlder={dojo.readOlderNotes} onRead={() => whileBusy(dojo.markNotesRead())} />,
-    training: <Scrolls summary={summary} onChoose={(id) => dojo.switchActivity(id)} kata={kata} onKata={train} />,
+    training: <Scrolls summary={summary} onChoose={(id) => dojo.switchActivity(id)} kata={kata} onKata={train} onMind={() => sitDown()} />,
+    mind: <Mind mind={mind} now={view.now} dojo={dojo} onSit={sitDown} />,
     list: <List summary={summary} now={view.now} onChange={(list) => dojo.setList(list)} onWake={dojo.wakeUp} />,
     found: Object.values(summary.things).some((n) => n > 0) && <Found things={summary.things} />,
     shop: <Shop summary={summary} busy={busy} onFill={() => whileBusy(dojo.fillChest())} onBuy={(what, step) => whileBusy(dojo.buy(what, step))} />,
@@ -208,8 +222,8 @@ function Dojo({ playerKey, onKey }) {
     ),
   };
   const cards = { // what each small panel is called, and what's in it
-    you: ["You", parts.you, parts.training, parts.list], lamp: ["Your lamp", parts.lamp, parts.notes], notes: ["Notes by your lamp", parts.notes],
-    training: ["What to do next", parts.training, parts.list], shop: ["Your tea shop", parts.shop], friends: ["Your friends' lamps", parts.friends],
+    you: ["You", parts.you, parts.training, parts.mind, parts.list], lamp: ["Your lamp", parts.lamp, parts.notes], notes: ["Notes by your lamp", parts.notes],
+    training: ["What to do next", parts.training, parts.mind, parts.list], shop: ["Your tea shop", parts.shop], friends: ["Your friends' lamps", parts.friends],
     music: ["Music", parts.music], friend: [met?.name, parts.friend],
   };
   const hud = (
@@ -235,7 +249,7 @@ function Dojo({ playerKey, onKey }) {
           lit={LIT} beds={leftInBeds()} locals={wantedOutside()} onPull={askBed} onFall={() => setFinds(withoutHarvest)}
           onPulled={(what) => setFinds((before) => (GROWS[what] ? withOneMore(before, GROWS[what]) : [...before]))}
           onOffer={() => { const answer = offer(finds); if (answer.takes) setFinds(withoutHarvest); return answer; }}
-          isLeft={isLeft && !card && !isMenuOpen && !machine && !isTraining && !isAtTheArcade}
+          isLeft={isLeft && !card && !isMenuOpen && !machine && !isTraining && !sits && !isAtTheArcade}
           onPlace={(at) => { dojo.goOutside(at); setDoor(null); }}
           onInside={(behind) => { setDoor(null); setFinds([]); dojo.switchActivity(workBehind(behind, view.state)); }}
           onCard={(name, anchor, whom) => setCard({ name, anchor, place: "outside", whom })} onStart={closeCard} onFail={goHome}
@@ -274,11 +288,18 @@ function Dojo({ playerKey, onKey }) {
           kata={kata} dojo={dojo} skin={skin} belt={summary.belt} beatOf={music.beatOf} hasSound={music.view.status === "playing"} onClose={() => setTraining(false)}
         />
       )}
+      {drift}
+      {sits && (
+        <VerseScene
+          mind={mind} state={view.state} now={view.now} verse={sits.verse} dojo={dojo} beatOf={music.beatOf} hasSound={music.view.status === "playing"}
+          onClose={() => setSits(null)}
+        />
+      )}
       {isAtTheArcade && <ArcadeScene onPlaying={setPlayingAGame} onClose={() => setAtTheArcade(false)} />}
       {card && <Card isBelow={card.name === "music"} key={card.name} anchor={card.anchor} label={cards[card.name][0]} onClose={closeCard}>{cards[card.name].slice(1)}</Card>}
       {isMenuOpen && (
         <Menu onClose={() => setMenuOpen(false)}>
-          {[parts.you, parts.lamp, parts.notes, parts.training, parts.list, parts.shop, parts.found, parts.friends, parts.music]}
+          {[parts.you, parts.lamp, parts.notes, parts.training, parts.mind, parts.list, parts.shop, parts.found, parts.friends, parts.music]}
           <Connection view={view} onRetry={dojo.retry} />
           <p className="extras">
             <button type="button" onClick={() => setNews(true)}>New in {shortVersion(VERSION)}</button>

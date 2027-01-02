@@ -11,7 +11,7 @@ export const MIND = Object.freeze({
   FEWEST_WORDS: 4, MOST_WORDS: 48, // of something to learn by heart
   STAGES: 6,                 // good rounds until every word is missing. The next one you get through like that, and you know it
   PASSES: [0.25, 0.5, 1],    // it comes three times a round, and the last time with all the gaps of the stage
-  BUTTON_GAPS: 8,            // in DMs it comes once, with so many gaps at most
+  BUTTON_GAPS: 8,            // in DMs it comes once, with so many gaps at most. Then a gap is a few words in a row
   CHOICES: 3,                // words to pick from for every gap
   MISSES: 3,                 // and with the third your mind has wandered off. It costs nothing, you just start over
   FASTEST_MS: 150,           // nobody reads and taps faster than that
@@ -32,6 +32,28 @@ export const partsOf = (text) => [...text.matchAll(/(\s*)(\S+)/gu)].map(([, gap,
   return { gap, open, word, close };
 });
 export const wordsOf = (text) => partsOf(text).map(({ word }) => word).filter(Boolean);
+
+/** The same for a round: what's in a gap is one part, even if it's several words, and `n` says which of the gaps it is. */
+export function piecesOf(text, gaps) {
+  const starts = new Map(gaps.map(([word, , many], n) => [word, { n, many }]));
+  const pieces = [];
+  let word = -1;
+  let more = 0; // words that still belong to the gap before
+  for (const part of partsOf(text)) {
+    if (part.word) word += 1;
+    if (more > 0) {
+      const last = pieces.at(-1);
+      last.word += last.close + part.gap + part.open + part.word;
+      last.close = part.close;
+      if (part.word) more -= 1;
+    } else {
+      const start = part.word ? starts.get(word) : undefined;
+      pieces.push({ ...part, n: start?.n });
+      more = start ? start.many - 1 : 0;
+    }
+  }
+  return pieces;
+}
 
 /** As it's kept: without spaces nobody sees, and never more than one empty line. */
 export const tidy = (text) => text.replace(/\r\n?/g, "\n").replace(/[^\S\n]+/g, " ").replace(/ ?\n ?/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
@@ -56,7 +78,8 @@ export function addThought(state, { text, isVerse, until = null }, dice, now) {
   const kept = tidy(text);
   const words = wordsOf(kept).length;
   if (thoughts.length >= mindHolds(s)) return { ok: false, code: "MIND_FULL", state: s };
-  if (kept.length === 0 || kept.length > MIND.LONGEST) return { ok: false, code: "THOUGHT_TOO_LONG", state: s };
+  if (kept.length === 0) return { ok: false, code: "NO_THOUGHT", state: s };
+  if (kept.length > MIND.LONGEST) return { ok: false, code: "THOUGHT_TOO_LONG", state: s };
   if (isVerse && (words < MIND.FEWEST_WORDS || words > MIND.MOST_WORDS)) return { ok: false, code: "NOT_A_VERSE", state: s };
   const thought = { id: `t${idOf(dice)}`, text: kept, isVerse, since: now, until: isVerse ? null : until };
   return { ok: true, state: { ...s, mind: { ...s.mind, thoughts: [...thoughts, thought] } } };
@@ -66,7 +89,8 @@ export function addThought(state, { text, isVerse, until = null }, dice, now) {
 export function forgetThought(state, id, now) {
   const s = checkIn(state, now);
   const learned = Object.fromEntries(Object.entries(s.mind.learned).filter(([one]) => one !== id));
-  return { ok: true, state: { ...s, mind: { ...s.mind, thoughts: s.mind.thoughts.filter((one) => one.id !== id), learned } } };
+  const round = s.mind.round?.verse === id ? null : s.mind.round;
+  return { ok: true, state: { ...s, mind: { ...s.mind, thoughts: s.mind.thoughts.filter((one) => one.id !== id), learned, round } } };
 }
 
 /** How well somebody knows a text. stage: good rounds so far, up to MIND.STAGES. times: how often it came back since they knew it. next: when it's due */
@@ -116,11 +140,18 @@ function dressedLike(word, right) {
   return /^I\b/.test(word) ? word : (isBig ? first.toLocaleUpperCase("en") : first.toLocaleLowerCase("en")) + word.slice(first.length);
 }
 
-/** So many gaps, in order: [[which word, what there is to pick from], ...]. The long words go first, they say more. */
-function rollGaps(words, many, dice) {
-  const all = shuffled(words.map((_, i) => i), dice);
-  const chosen = [...all.filter((i) => words[i].length > 3), ...all.filter((i) => words[i].length <= 3)].slice(0, many).sort((a, b) => a - b);
-  const others = Object.values(HAIKU).flatMap(({ text }) => wordsOf(text));
+/** The words of a text, so many in a row each. */
+const inRuns = (words, run) => Array.from({ length: Math.ceil(words.length / run) }, (_, i) => words.slice(i * run, (i + 1) * run).join(" "));
+
+/**
+ * Gaps for so many words, in order: [[the first word that's missing, what there is to pick from, how many words that is], ...].
+ * The long words go first, they say more.
+ */
+function rollGaps(all, many, run, dice) {
+  const words = inRuns(all, run);
+  const order = shuffled(words.map((_, i) => i), dice);
+  const chosen = [...order.filter((i) => words[i].length > 3), ...order.filter((i) => words[i].length <= 3)].slice(0, Math.ceil(many / run)).sort((a, b) => a - b);
+  const others = Object.values(HAIKU).flatMap(({ text }) => inRuns(wordsOf(text), run));
   return chosen.map((i) => {
     const choices = [words[i]];
     // Out of the same text if there's enough in it. That's harder, and nothing odd gets into something that's dear to somebody.
@@ -131,7 +162,7 @@ function rollGaps(words, many, dice) {
         if (!choices.some((one) => isSame(one, word))) choices.push(dressedLike(word, words[i]));
       }
     }
-    return [i, shuffled(choices, dice)];
+    return [i * run, shuffled(choices, dice), Math.min(run, all.length - i * run)];
   });
 }
 
@@ -147,8 +178,9 @@ export function startVerse(state, id, { isShort = false }, dice, now) {
   if (!verse) return { ok: false, code: "NO_VERSE", state: s };
   const words = wordsOf(verse.text);
   const most = gapsAt(words, learnedOf(s, verse.id));
-  const sizes = isShort ? [Math.min(MIND.BUTTON_GAPS, most)] : MIND.PASSES.map((share) => Math.ceil(most * share));
-  const round = { id: idOf(dice), verse: verse.id, text: verse.text, by: verse.by, passes: sizes.map((many) => rollGaps(words, many, dice)), at: now, pass: 0, gap: 0, misses: 0 };
+  const sizes = isShort ? [most] : MIND.PASSES.map((share) => Math.ceil(most * share));
+  const run = isShort && most > MIND.BUTTON_GAPS ? Math.ceil(words.length / MIND.BUTTON_GAPS) : 1;
+  const round = { id: idOf(dice), verse: verse.id, text: verse.text, by: verse.by, passes: sizes.map((many) => rollGaps(words, many, run, dice)), at: now, pass: 0, gap: 0, misses: 0 };
   return { ok: true, state: { ...s, mind: { ...s.mind, round } } };
 }
 
@@ -172,8 +204,8 @@ function finished(s, now) {
 }
 const lost = (s, now) => ({ ok: true, state: closed(s, false, now), news: "over", worthMs: 0 });
 
-/** Whether that's the word. @param gap [which word, what there is to pick from], one of a pass */
-export const isRight = (round, [word, choices], choice) => choices[choice] !== undefined && isSame(choices[choice], wordsOf(round.text)[word]);
+/** Whether that's the word. @param gap one of a pass: [the first word, what there is to pick from, how many words] */
+export const isRight = (round, [word, choices, many], choice) => choices[choice] !== undefined && isSame(choices[choice], wordsOf(round.text).slice(word, word + many).join(" "));
 
 /**
  * A whole round at once, from the page, where it's played.
@@ -223,7 +255,7 @@ export function describeMind(state, now) {
   const { thoughts } = state.mind;
   const verse = nextVerse(state, now);
   return {
-    roundsLeft: roundsLeft(state, MIND.ACTIVITY, now), // that count today. More are only for yourself
+    roundsLeft: roundsLeft(state, now), // that count today, whatever you play. More are only for yourself
     roundsPerDay: ROUNDS.PER_DAY,
     worthMs: roundWorthMs(state),
     holds: mindHolds(state),

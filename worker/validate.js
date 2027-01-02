@@ -56,7 +56,7 @@ export function parseRound({ answers, misses }) {
 
 /** Something to keep on one's mind. What fits is up to the rules, this only looks at what it is. */
 export function parseThought({ text, isVerse, until }) {
-  if (typeof text !== "string" || text.length > MIND.LONGEST * 2 || /[^\P{C}\n\r\t]/u.test(text)) throw badRequest("text must be a text.");
+  if (typeof text !== "string" || text.length > MIND.LONGEST * 2 || /[^\P{Cc}\n\r\t]|\p{Cs}/u.test(text)) throw badRequest("text must be a text.");
   if (until !== undefined && until !== null && (!Number.isSafeInteger(until) || until < 0)) throw badRequest("until must be a moment in milliseconds, or null.");
   return { text, isVerse: parseBoolean(isVerse, "isVerse"), until: until ?? null };
 }

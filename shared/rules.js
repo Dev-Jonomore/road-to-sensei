@@ -386,12 +386,12 @@ export const beltsEarned = (state) => BELTS.findIndex(({ id }) => id === beltOf(
 /** What a good round is worth to this player, in time spent training. */
 export const roundWorthMs = (state) => ROUNDS.WORTH_MS + ROUNDS.PER_BELT_MS * beltsEarned(state);
 
-/** How many more good rounds of this count today. */
-export const roundsLeft = (state, activityId, now) => Math.max(0, ROUNDS.PER_DAY - (todayOf(state, now).rounds[activityId] ?? 0));
+/** How many more good rounds count today, whatever he plays. */
+export const roundsLeft = (state, now) => Math.max(0, ROUNDS.PER_DAY - Object.values(todayOf(state, now).rounds).reduce((sum, n) => sum + n, 0));
 
 /** A good round: training on top, if it still counts today. @param state settled up to now */
 export function creditRound(state, activityId, now) {
-  if (roundsLeft(state, activityId, now) === 0) return { state, worthMs: 0 };
+  if (roundsLeft(state, now) === 0) return { state, worthMs: 0 };
   const today = todayOf(state, now), worthMs = roundWorthMs(state);
   const gained = (PROGRESSION.BASE_PER_HOUR * ACTIVITIES[activityId].yieldMultiplier * worthMs) / HOUR;
   return {

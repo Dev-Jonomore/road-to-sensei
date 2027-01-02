@@ -10,8 +10,8 @@ export const BREATH_MS = BREATH.BEAT_MS * (BREATH.IN + BREATH.OUT);
 export const FIRST_BREATH = {
   text: "A warm lamp, a quiet room,\nand nothing to do\nuntil the tea is ready.",
   passes: [
-    [[2, ["lamp", "room", "tea"]], [7, ["ready", "nothing", "quiet"]]],
-    [[1, ["warm", "quiet", "ready"]], [5, ["do", "room", "tea"]], [10, ["until", "nothing", "lamp"]], [14, ["warm", "ready", "quiet"]]],
+    [[2, ["lamp", "room", "tea"], 1], [7, ["ready", "nothing", "quiet"], 1]],
+    [[1, ["warm", "quiet", "ready"], 1], [5, ["do", "room", "tea"], 1], [10, ["until", "nothing", "lamp"], 1], [14, ["warm", "ready", "quiet"], 1]],
   ],
 };
 

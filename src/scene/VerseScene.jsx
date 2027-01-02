@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { HeadThing } from "../components/HeadThing.jsx";
 import { duration, heartText, nextVerseText } from "../../shared/format.js";
-import { MIND, partsOf, progressOf, verseOf } from "../../shared/mind.js";
+import { MIND, piecesOf, progressOf, verseOf } from "../../shared/mind.js";
 import { SILLY } from "../../shared/verses.js";
 import { readFirstBreath, storeFirstBreath } from "../game/storage.js";
 import { createStrings } from "../game/strings.js";
@@ -55,6 +55,9 @@ export function VerseScene({ mind, state, now, verse, dojo, beatOf, hasSound, on
   // The button that was pressed is gone with every step, and the keys would go nowhere.
   useEffect(() => { if (!dialogRef.current.contains(document.activeElement)) dialogRef.current.focus(); }, [at, breathes]);
 
+  // A long text doesn't fit on a small phone, so the paper moves along.
+  useEffect(() => { dialogRef.current.querySelector("i[data-now='true']")?.scrollIntoView({ block: "center" }); }, [play]);
+
   // One breath, with the music if it's on.
   useEffect(() => {
     if (!breathes) return undefined;
@@ -76,7 +79,7 @@ export function VerseScene({ mind, state, now, verse, dojo, beatOf, hasSound, on
 
   // Nobody thinks of nothing.
   useEffect(() => {
-    if (!isThinking) return undefined;
+    if (!isThinking || prefersStillness()) return undefined; // they move, that's all they do
     let timer = setTimeout(function come() {
       think(setThoughts);
       timer = setTimeout(come, NEXT_THOUGHT_MS[0] + Math.random() * (NEXT_THOUGHT_MS[1] - NEXT_THOUGHT_MS[0]));
@@ -120,7 +123,7 @@ export function VerseScene({ mind, state, now, verse, dojo, beatOf, hasSound, on
     setPlay(next);
     if (next.misses > play.misses) {
       sound("miss");
-      if (next.phase !== "over") think(setThoughts);
+      if (next.phase !== "over" && !prefersStillness()) think(setThoughts);
     } else sound(next.phase === "done" ? "calm" : "word", next.answers.flat().length - 1);
     if (next.phase !== "over" && next.phase !== "done") return;
 
@@ -168,7 +171,7 @@ export function VerseScene({ mind, state, now, verse, dojo, beatOf, hasSound, on
     >
       <canvas ref={canvasRef} className="pixels" aria-hidden="true" />
       <p role="status"><b>{title}</b><span>{text}</span></p>
-      <blockquote data-door={at === "door"}>
+      <blockquote>
         {play ? <Verse text={play.round.text} gaps={isPlaying && play.phase !== "read" ? gaps : []} gap={play.phase === "breath" ? -1 : play.gap} /> : <NextUp verse={next} progress={progressOf(state, next.id)} now={now} />}
         {play?.round.by && (at === "over" || play.phase === "read") && <cite>{play.round.by}</cite>}
       </blockquote>
@@ -229,21 +232,15 @@ function wordsFor({ phase, pass, gap, misses, wrong, round }, inhales, isLesson)
   return ["Which word is missing?", isLesson ? TEACHES[pass === 0 ? "first" : "then"] : where];
 }
 
-/** @param gaps the missing words, [[which word], ...]. gap: the one it's about. Those before it are back */
+/** @param gaps the missing words, as in a pass of the round. gap: the one it's about. Those before it are back */
 function Verse({ text, gaps, gap }) {
-  const nth = new Map(gaps.map(([word], i) => [word, i]));
-  let word = -1;
-  return partsOf(text).map((part, i) => {
-    if (part.word) word += 1;
-    const n = part.word ? nth.get(word) : undefined;
-    return (
-      <span key={i}>
-        {part.gap}{part.open}
-        {n === undefined ? part.word : n < gap ? <b>{part.word}</b> : <i data-now={n === gap}><span className="aloud">{n === gap ? "this word" : "blank"}</span></i>}
-        {part.close}
-      </span>
-    );
-  });
+  return piecesOf(text, gaps).map(({ gap: space, open, word, close, n }, i) => (
+    <span key={i}>
+      {space}{open}
+      {n === undefined ? word : n < gap ? <b>{word}</b> : <i data-now={n === gap}><span className="aloud">{n === gap ? "this word" : "blank"}</span></i>}
+      {close}
+    </span>
+  ));
 }
 
 function NextUp({ verse: { by, text }, progress, now }) {
