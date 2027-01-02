@@ -295,6 +295,10 @@ The one that's useful outside of the game too. It's also the quietest: you do it
   you get their deck.
 - **Better gear and better places** cost coins. Better moves come with levels.
 
+**Whatever you can't pick up by watching has a tutorial you can skip.** You learn it by doing it, in three steps or so, with an
+arrow over what to tap. In DMs the same steps are a few lines of text above the buttons. The tea room doesn't need one: your student
+shows you how it's done while you watch. Whoever wants it anyway finds "How to make tea" in the menu.
+
 ### The tea shop
 
 Everyone has a tea shop of their own, and the others can walk in: to help, to drink, or to make trouble. With the page open

@@ -8,10 +8,11 @@ import { Flask } from "./Status.jsx";
 
 /**
  * @param children the sign for the music
+ * @param lesson  the tutorial, while there is one
  * @param visiting whose tea shop this is, if it isn't yours: { name, text, size }. With the way home, onLeave
  * @param onLamp, onShop, onYou open the panel for it. They get the click, to know where
  */
-export function Hud({ name, summary: s, online, isMenuOpen, onMenu, onLamp, onShop, onYou, visiting, onLeave, children }) {
+export function Hud({ name, summary: s, online, isMenuOpen, onMenu, onLamp, onShop, onYou, visiting, onLeave, lesson, children }) {
   return (
     <div className="hud">
       <button type="button" className="sign-you" aria-label={`${name}, ${s.rank.name}, level ${s.level}`} onClick={onYou}>
@@ -34,6 +35,7 @@ export function Hud({ name, summary: s, online, isMenuOpen, onMenu, onLamp, onSh
           <span>Menu</span>
         </button>
       </div>
+      {lesson}
       <div className="stock">
         <button type="button" aria-label={`Your lamp: ${s.oil.leftMs > 0 ? `${hours(s.oil.leftMs)} of oil` : "no oil left"}`} data-low={s.oil.share < 0.2} onClick={onLamp}>
           <Flask share={s.oil.share} /><b>{s.oil.leftMs > 0 ? hours(s.oil.leftMs) : "No oil"}</b>

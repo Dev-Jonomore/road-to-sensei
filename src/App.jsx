@@ -5,6 +5,7 @@ import { Card } from "./components/Card.jsx";
 import { Gate } from "./components/Gate.jsx";
 import { Hud, toggleFullScreen } from "./components/Hud.jsx";
 import { Intro } from "./components/Intro.jsx";
+import { Lesson } from "./components/Lesson.jsx";
 import { List } from "./components/List.jsx";
 import { Menu } from "./components/Menu.jsx";
 import { MusicSign, Songs } from "./components/Music.jsx";
@@ -22,6 +23,7 @@ import { useIdle } from "./game/useIdle.js";
 import { useMusic } from "./game/useMusic.js";
 import { PixelScene } from "./scene/PixelScene.jsx";
 import { TeaScene } from "./scene/TeaScene.jsx";
+import { prefersStillness } from "./scene/canvas.js";
 
 const QUIET_AFTER_MS = 6000; // without a touch, until only the picture is left
 
@@ -53,6 +55,7 @@ function Dojo({ playerKey, onKey }) {
   const [replaying, setReplaying] = useState(false);
   const [busy, setBusy] = useState(false);
   const [isMenuOpen, setMenuOpen] = useState(false);
+  const [lessonStep, setLessonStep] = useState(null); // how many steps of the tutorial are done, while you're in one
   const [hostId, setHostId] = useState(null); // whose tea shop you're in, if it isn't yours
   const [card, setCard] = useState(null); // { name, anchor, place } of the small panel that's open
   const closeCard = useCallback(() => setCard(null), []);
@@ -103,6 +106,8 @@ function Dojo({ playerKey, onKey }) {
     lamp: { label: `Your lamp, ${oil.leftMs > 0 ? oilText(oil.leftMs) : "no oil left"}`, onTap: open("lamp") },
     notes: notes > 0 && { label: "Notes by your lamp", onTap: open("notes") },
   };
+  const canLearn = place === "tea room" && shop.guestsPerHour > 0 && !prefersStillness(); // it needs guests, and things that move
+  const isLesson = canLearn && lessonStep !== null;
   const spotsAtFriends = friend && {
     lamp: { label: `${friend.name}'s lamp, ${friendsOil > 0 ? oilText(friendsOil) : "no oil left"}`, onTap: open("friends") },
     door: { label: "Go home", onTap: () => setHostId(null) },
@@ -150,6 +155,7 @@ function Dojo({ playerKey, onKey }) {
       name={view.player.name} summary={summary} online={view.online} isMenuOpen={isMenuOpen} onMenu={() => { closeCard(); setMenuOpen(!isMenuOpen); }}
       onYou={open("you")} onLamp={open("lamp")} onShop={open("shop")}
       visiting={friend && { name: friend.name, text: friendsShopText(friend, friendsOil > 0), size: `${shopSize(friend.shop)}, ${amount(friend.shop.guests)} served so far` }} onLeave={() => setHostId(null)}
+      lesson={isLesson && !isMenuOpen && <Lesson id={SHOP.ACTIVITY} done={lessonStep} onClose={() => setLessonStep(null)} />}
     >
       <MusicSign music={music} activityId={songsFor} summary={summary} isOpen={card?.name === "music"} onOpen={open("music")} />
     </Hud>
@@ -160,7 +166,7 @@ function Dojo({ playerKey, onKey }) {
       {friend ? (
         <TeaScene key={friend.id} host={friend} oil={{ share: friendsOil / friend.holdsMs }} shop={friend.shop} belt={summary.belt} spots={spotsAtFriends}>{hud}</TeaScene>
       ) : place === "tea room" ? (
-        <TeaScene key="mine" oil={oil} shop={shop} belt={summary.belt} spots={spotsInShop}>{hud}</TeaScene>
+        <TeaScene key="mine" onLesson={isLesson ? setLessonStep : undefined} oil={oil} shop={shop} belt={summary.belt} spots={spotsInShop}>{hud}</TeaScene>
       ) : (
         <PixelScene
           activityId={summary.activityId} oil={oil} season={seasonAt(view.now)} asleep={summary.asleep} belt={summary.belt}
@@ -177,6 +183,7 @@ function Dojo({ playerKey, onKey }) {
           <p className="extras">
             <button type="button" onClick={() => setReplaying(true)}>Watch the story</button>
             <button type="button" onClick={() => setCredits(true)}>Music credits</button>
+            {canLearn && <button type="button" onClick={() => { setLessonStep(0); setMenuOpen(false); }}>How to make tea</button>}
             {view.player.isOwner && <button type="button" onClick={() => { dojo.openEveryones(); setEveryones(true); }}>Everyone&apos;s log</button>}
           </p>
           <p className="hint keys"><kbd>M</kbd> opens and closes this menu, <kbd>F</kbd> fills the screen. In the tea room you walk with the arrow keys, and <kbd>E</kbd> does it.</p>
