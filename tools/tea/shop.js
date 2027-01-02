@@ -78,7 +78,7 @@ export function createShop(room, onChange, { skin = "student", everybody = false
   function friends() {
     if (!shop.everybody) return [];
     return Object.keys(SKINS).filter((look) => look !== shop.skin)
-      .map((look, i) => ({ id: look, name: SKINS[look].name, look, jacket: jacketOf(look), belt: BELTS[i], ...JOBS[i] }));
+      .map((look, i) => ({ id: look, name: SKINS[look].name.replace("The ", ""), look, jacket: jacketOf(look), belt: BELTS[i], ...JOBS[i] }));
   }
 
   function setPeople() {

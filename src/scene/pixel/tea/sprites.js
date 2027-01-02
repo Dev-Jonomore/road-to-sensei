@@ -29,7 +29,9 @@ const URLS = {
   student: new URL("./student.png", import.meta.url).href,
   duelist: new URL("./duelist.png", import.meta.url).href,
   robot: new URL("./robot.png", import.meta.url).href,
+  mechanic: new URL("./mechanic.png", import.meta.url).href,
   cook: new URL("./cook.png", import.meta.url).href,
+  ninja: new URL("./ninja.png", import.meta.url).href,
   cat: new URL("./cat.png", import.meta.url).href,
   knitter: new URL("./knitter.png", import.meta.url).href,
   grandma: new URL("./grandma.png", import.meta.url).href,
@@ -41,7 +43,7 @@ const URLS = {
 // Whoever works here needs all 25 frames of student.png. For each that is: its picture in URLS, under its name in shared/skins.js,
 // that name in here, and in places.js where its hands are if they aren't where the student's are. Without a picture he looks like the
 // student, in his own jacket.
-const WORKERS = ["student", "duelist", "robot", "cook", "cat", "knitter"];
+const WORKERS = ["student", "duelist", "robot", "mechanic", "cook", "ninja", "cat", "knitter"];
 
 /** Light, middle, dark. A new tea is one line here. */
 export const TEAS = {

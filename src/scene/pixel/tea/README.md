@@ -54,7 +54,8 @@ made one after the other.
   drinks and leaves (`lingers: 20` keeps him sitting 20 seconds longer, `stays: true` until you take him off the list,
   with one tea after the other), `soak` goes into the tub. `visit` is a guest steered by you: he comes in, sits down, gets
   one tea after the other as long as somebody serves, and goes where you tap. Pots and the sink aren't his.
-- **Looks:** `student`, `grandma`, `kid`, `teal`, `beard`. Only students can carry, soak and doze off.
+- **Looks:** the eight one can be, by their names in `shared/skins.js` (`student`, `duelist`, `robot`, `mechanic`, `cook`, `ninja`, `cat`,
+  `knitter`), and the guests `grandma`, `kid`, `teal`, `beard`. Only the eight can carry, soak and doze off.
 - **Spots for `go`:** `pot-1` to `pot-3`, `table-1` to `table-3`, `sink`, `tub`, `street`, and `seat-1-left` and so on
   to sit down. At a table he pours if he has a pot, otherwise he takes the used cups. Up to three can be queued.
 - **Events:** `brewed` (with `tea`), `filled` (pot and cups in his hands), `poured`, `served` (with `tea` and `wish`),
@@ -72,8 +73,9 @@ made one after the other.
 **Another place for a table:** `places.js`, its `spots` entry, with `blocked` for where nobody can stand.
 
 Pictures: `room.png` and `front.png` are 450 x 330 with (0, 0) at pixel (80, 50). People are frames of 44 x 60, standing
-on row 58, looking right: 0-2 front, 3-5 back, 6-8 side, 9 sits, 10 drinks; students also 11-19 the same with full hands,
-20-21 pours, 22-23 in the tub, 24 asleep. Pure magenta and pure cyan are dyed. `drawer.png` is closed and open,
+on row 58, looking right: 0-2 front, 3-5 back, 6-8 side, 9 sits, 10 drinks; the eight also 11-19 like 0-8 with full hands,
+20-21 pours, 22-23 in the tub, 24 asleep. Nothing is in those hands: `HANDS` in `places.js` says for each of them where the pot goes.
+The cat sits on the edge of the tub, and the ninja sleeps somewhere else, his log is where he was. Pure magenta and pure cyan are dyed. `drawer.png` is closed and open,
 `pot_empty.png` is the pot without its lid, `kettle.png` is taken off the hearth while it pours.
 
 `tools/tea/shop.js` is made up, only to try the room: prices, guests and who likes what are for the real game to decide.
