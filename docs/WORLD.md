@@ -52,9 +52,8 @@ place is a button. The others out there don't step aside for you, you walk aroun
 
 Three places hang together: **in front of the dojo**, **the street** with the tea houses, and **the market**. You go out through a
 window or a door, or with the O key, and in DMs with `/outside`. The tea merchant, the boat with the lamp oil and the board with
-everyone's names open what the menu opens, too. The two drinks machines, on the street and in the bamboo, show themselves from up close: what comes
-out is up to chance and isn't yours yet, that part needs the server. The same goes for the carrots in the fields: you pull them, the farmer wants ten a day, and
-nobody gets anything for it yet. Everything else out there has something to say, or it's still dark.
+everyone's names open what the menu opens, too. The two drinks machines, on the street and in the bamboo, show themselves from up close.
+Everything else out there has something to say, or it's still dark.
 
 **Leave him alone out there, or close the page, and he sits down where he is and meditates. In front of the dojo he trains martial arts instead,**
 slowly, with the wooden sword. Not on the stairs that lead up to it, and not on the quiet rock, that one is for meditation. Half as fast as in his room, because
@@ -88,13 +87,16 @@ meditate. Real quests and the Ronin's road are something else.
 - **The fields** behind the railway bridge, where it never rains. There's a moon in every paddy and it walks along with you. You can pull
   carrots, ten a bed, and carry them home on your head. Sometimes it's a mole. The scarecrow has your jacket on.
 
+- **Favors are a picture over somebody's head.** Three a day for everybody, others for each of you, and the farmer always. A few minutes for each, and the edge
+  of the picture burns down like a fuse. A grandmother's glasses are on her own head. Soup has to go across the bridge. The vending machine ate a coin, so
+  kick it. Ten carrots from the field, and one is always a radish. Somebody is late for the last train, so you stand in the door. Done is worth
+  coins and a good name. In DMs it's part of `/outside`: nobody walks there, so you get three places to look at, and one is it.
+- **Too late?** Nobody yells. You get a bowl with a single noodle until you've made up for it.
+
 **Draft, the ideas so far:**
 
-- **Favors are a picture over somebody's head.** Nobody explains anything. A grandmother's glasses are on her own head. Soup has to
-  go across the bridge, without running, and the cats can smell it. The vending machine ate a coin, so kick it. Ten carrots from
-  the field, and one is always a radish. Somebody is late for the last train, so you stand in the door.
-- **Too late?** Nobody yells. You get a bowl with a single noodle until you've made up for it.
-- **A good name shows.** The cats follow you around, more of them the nicer you are.
+- **Soup without running,** and the cats can smell it.
+- **A good name shows.** So far people only say so. The cats follow you around, more of them the nicer you are.
 - **At a friend's:** hang their calligraphy upside down and count the days until they notice.
 
 ## Draft: the regions

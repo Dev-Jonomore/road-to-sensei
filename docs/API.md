@@ -43,6 +43,9 @@ Authorization: Bearer <key>
 | `POST /api/mind/forget` | `{ "id": "t4m2p0" }` | Lets go of it, and of how far you were with it |
 | `POST /api/kata/own` | `{ "moves": ["palm", "roundhouse"] }` | Puts your own kata together, in this order. `[]` goes back to your newest moves. See [below](#kata) |
 | `POST /api/spar` | `{ "targetId": "...", "isSlow": false }` | Starts a round against a friend's kata. See [below](#sparring) |
+| `POST /api/favor` | `{ "id": "soup" }` | You do it. See [below](#favors) |
+| `POST /api/favor/step` | `{ "step": 0, "where": "street.ramen_stand" }` | You're there, or you say something: `answer` |
+| `POST /api/pull` | `{ "bed": "bed_2", "isBroad": false }` | Pulls something out of a bed in the fields |
 | `POST /api/can` | `{ "place": "street", "slot": 3 }` | A coin into the drinks machine where you sit. See [below](#the-drinks-machines) |
 | `POST /api/kick` | `{ "place": "street" }` | Kicks the machine that took your coin and gave nothing |
 | `GET /api/players` | | Everyone else. `oilUntil` is when their oil runs out, `holdsMs` how much their lamp holds, `shop` their tea shop. It's open while `guestsPerHour` is over 0. `outside` is where they sit, or `null`. `skin` is who they are, and `rank` what people call them. `cans` is what they took from the drinks machines today, `{ "street": [3], "grove": [] }`. `kata` is how theirs did in the last seven days, `{ "moves": 3, "held": 1, "passed": 0 }`, never what's in it. Next to `players`, `yours` is the same about your own, and `sweeps` is who has the broom today, `{ "loser": { "id", "name" }, "winner": { "id", "name" } }` or `null` |
@@ -148,6 +151,28 @@ soup and a small umbrella keep you dry outside for a while (`outside.umbrella` w
 `grove` is the bamboo, with a maze that changes every Monday, 00:00 UTC. Its hot spring stays where it is: whoever sits close to
 `outside.SPRING` from `GET /api/rules` is in the water and as fast as in their room. From then on they have `"towel": true` until
 they go in.
+
+#### Favors
+
+Some of those who live outside would like something. What there is, is in `FAVORS` in `shared/favors.js`, and `describeFavors(state, now)` in there says who asks
+you today, what you're on and until when. Everybody is asked for other things, and for new ones at midnight UTC.
+
+1. `POST /api/favor` with its `id`. The clock runs from then on, `state.favors.open.until`. One at a time.
+2. `POST /api/favor/step` whenever you're somewhere: `step` is the one you're at, and `where` the place and the thing in it, `"street.ramen_stand"`, or only
+   `"market"` for whoever asked you there. The wrong place, or the wrong `answer`, costs a minute.
+3. After the last step it's done: 20 coins and 10 more for each belt you've earned, and your good name grows, `state.favors.name`.
+
+Each answers like the rest, plus `favor`:
+
+```json
+{ "favor": { "news": "done", "says": "He drinks it in one go and gives you back the bowl.", "coins": 20, "name": 1, "knows": null } }
+```
+
+`news` is `"took"`, `"step"`, `"wrong"`, `"more"` (the harvest is too small), `"again"` (that step was done before), `"done"` or `"late"`. `knows` says what people think
+of you once that changes. Whoever you let down is in `state.favors.sulks` until you've done something for them, for nothing.
+
+`POST /api/pull` answers with `{ "favor": { "what": "carrot", "left": 7 } }`, where `what` can be `"radish"`, `"mole"` or `null`, too. You have to be in `fields`. What you've
+pulled is `state.favors.harvest`, and it's gone once you sit down or go in.
 
 ### Kata
 
