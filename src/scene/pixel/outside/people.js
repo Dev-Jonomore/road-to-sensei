@@ -6,6 +6,7 @@ import { BELTS } from "../belts.js";
 const HEADS = new URL("./people/heads.png", import.meta.url).href;
 const SHADE = new URL("./people/umbrella.png", import.meta.url).href;
 const LENSES = new URL("./people/glasses.png", import.meta.url).href;
+const CAT = new URL("./people/cat_walks.png", import.meta.url).href;
 const PICTURES = new URL("./people/wants.png", import.meta.url).href;
 const PEOPLE = {
   student: new URL("./people/student.png", import.meta.url).href,
@@ -90,10 +91,14 @@ export const GLASSES = {
   nose: [[ON[0], 14, 19], [ON[0], 14, 20], [ON[0], 14, 20], null, null, null, [ON[1], 16, 19], [ON[1], 15, 19], [ON[1], 15, 19]],
 };
 /** Everything that lies on the head of somebody who sits: what he came with, and what friends put on it. */
-export const pileOf = ({ carries = [], head }) => [...(carries ?? []), ...(head ?? [])];
+export const pileOf = (p) => [...(p.carries ?? []), ...headOf(p)];
+/** What friends put there. `fell`: what came down when he got up. It doesn't come back by itself, only something new does. */
+export const headOf = ({ head, fell }) => (!head || String(head) === fell ? [] : head);
+/** The cat who was on somebody's head, in `cat_walks.png`, looking right: how she looks at him, and three pictures of a step. */
+export const CAT_WALKS = { width: 16, height: 11, looks: 0, steps: [1, 2, 3, 2], stands: 2 };
 /** The umbrella a friend leaves, in `umbrella.png`: shut, three pictures of it opening, and open. Its cloth is code cyan: the jacket of the
- *  friend. The top stays where it is while it opens, and the pole is drawn by umbrella.js. */
-export const UMBRELLA = { cuts: [[0, 0, 7, 21], [8, 0, 17, 21], [26, 0, 27, 21], [54, 0, 35, 19], [90, 0, 41, 15]] };
+ *  friend. The last four are for whoever walks: on the way to it, straight, and leaning to the right and to the left. The top stays where it is while it opens, and the pole is drawn by umbrella.js. */
+export const UMBRELLA = { cuts: [[0, 0, 7, 21], [8, 0, 17, 21], [26, 0, 27, 21], [54, 0, 35, 19], [90, 0, 41, 15], [132, 0, 35, 15], [168, 0, 29, 14], [198, 0, 29, 15], [228, 0, 29, 15]] };
 /** What somebody can want from you, in `wants.png`. `heart` is the thanks, and `angry` comes when it was too late. */
 export const WANTS = {
   glasses: { cut: [0, 0, 13, 11] },
@@ -188,17 +193,18 @@ function edgesOf(sheet, [x0, y0, width, height]) {
   return Array.from({ length: width }, (_, x) => [solid(x)[0], solid(x).at(-1)]);
 }
 
-/** @returns { heads, wants, glasses, person({ look, jacket, belt, mine }), umbrella(jacket) }: what can lie on a head, what one can want, somebody's sheets, looking right and
+/** @returns { heads, wants, glasses, cat, person({ look, jacket, belt, mine }), umbrella(jacket) }: what can lie on a head, what one can want, somebody's sheets, looking right and
  *  left, and an umbrella with the first and the last row of each column: { sheet, roofs, eaves } */
 export const loadPeople = () => once("people", async () => {
   const names = Object.keys(PEOPLE);
-  const [heads, shade, wants, glasses, ...images] = await Promise.all([HEADS, SHADE, PICTURES, LENSES, ...names.map((name) => PEOPLE[name])].map(load));
+  const [heads, shade, wants, glasses, cat, ...images] = await Promise.all([HEADS, SHADE, PICTURES, LENSES, CAT, ...names.map((name) => PEOPLE[name])].map(load));
   const plain = Object.fromEntries(names.map((name, i) => [name, images[i]]));
   const made = new Map();
   return {
     heads,
     wants,
     glasses,
+    cat,
     umbrella(jacket) {
       const key = `umbrella ${jacket}`;
       if (!made.has(key)) {
